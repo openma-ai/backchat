@@ -877,6 +877,7 @@ impl Backchat {
             .child(content)
     }
     pub(super) fn render_openma_settings(&self, cx: &Context<Self>) -> Div {
+        let l = self.layout();
         let o = &self.openma;
         let mut direct = div()
             .p_4()
@@ -1166,7 +1167,7 @@ impl Backchat {
                     .child(error.clone()),
             );
         }
-        let mut content=div().max_w(px(920.)).w_full().mx_auto().p_6().flex().flex_col().gap_6().child(div().text_size(px(24.)).font_weight(FontWeight::SEMIBOLD).child("OpenMA")).child(self.openma_section(self.tr("Agent connections","Agent 服务连接"),self.tr("Each connection appears as a separate tenant in the sidebar, alongside your OpenMA workspaces.","每个连接作为独立租户显示在侧栏，与 OpenMA 租户并存。"),direct_list)).child(self.openma_section("OpenMA",self.tr("Connect your OpenMA account to work across cloud agents and local runners.","连接 OpenMA 账号，使用云端智能体和本地运行器。"),account));
+        let mut content=div().max_w(px(l.px(800.))).w_full().mx_auto().flex().flex_col().gap(px(l.px(32.))).text_size(px(l.px(12.))).child(div().text_size(px(l.px(24.))).letter_spacing(px(l.px(-0.48))).font_weight(FontWeight::MEDIUM).child("OpenMA")).child(self.openma_section(self.tr("Agent connections","Agent 服务连接"),self.tr("Each connection appears as a separate tenant in the sidebar, alongside your OpenMA workspaces.","每个连接作为独立租户显示在侧栏，与 OpenMA 租户并存。"),direct_list)).child(self.openma_section("OpenMA",self.tr("Connect your OpenMA account to work across cloud agents and local runners.","连接 OpenMA 账号，使用云端智能体和本地运行器。"),account));
         if signed && o.state["provider"].is_null() && o.state["canManageRuntimes"] != false {
             let enabled = o.runner_state["enabled"] == true;
             let runner=div().p_4().rounded_lg().border_1().border_color(self.theme.border).bg(self.theme.panel).child(div().flex().items_start().gap_3().child(self.button("openma-runner",if enabled{"☑"}else{"☐"}).when(o.busy||o.state["activeWorkspaceId"].is_null(),|d|d.opacity(0.4)).on_click(cx.listener(move|s,_,_,cx|{if !s.openma.busy&&!s.openma.state["activeWorkspaceId"].is_null(){s.openma_runner_action(!enabled,cx);}}))).child(div().flex_1().child(div().text_size(px(12.)).font_weight(FontWeight::MEDIUM).child(if o.runner_state["hosting"]=="external"{self.tr("Use existing runner","使用已有运行器")}else{self.tr("Connect this machine","连接此机器")})).child(div().mt_1().text_size(px(11.)).text_color(self.theme.muted).child(self.tr("Make local agents and linked project environments available to this workspace.","让此工作区使用本机智能体和已关联项目环境。"))))).child(div().mt_2().text_size(px(11.)).text_color(self.theme.subtle).child(o.runner_state["status"].as_str().unwrap_or("disabled").to_string())).when(o.runner_state["message"].is_string(),|d|d.child(div().text_size(px(11.)).text_color(self.theme.subtle).child(o.runner_state["message"].as_str().unwrap().to_string()))).when(o.runner_state["status"]=="registering",|d|d.child(self.button("runner-cancel",self.tr("Cancel","取消")).on_click(cx.listener(|s,_,_,cx|s.openma_runner_action(false,cx)))));
@@ -1175,13 +1176,21 @@ impl Backchat {
         if signed && o.state["provider"].is_null() && !o.state["activeWorkspaceId"].is_null() {
             content = content.child(self.render_openma_project_bindings(cx));
         }
-        div().flex_1().min_w_0().h_full().pt_6().child(
-            div()
-                .id("openma-settings-scroll")
-                .size_full()
-                .overflow_y_scroll()
-                .child(content),
-        )
+        div()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .pt(px(l.shell.page_top))
+            .child(
+                div()
+                    .id("openma-settings-scroll")
+                    .px(px(l.px(32.)))
+                    .pt(px(l.px(8.)))
+                    .pb(px(l.px(64.)))
+                    .size_full()
+                    .overflow_y_scroll()
+                    .child(content),
+            )
     }
     fn render_openma_project_bindings(&self, cx: &Context<Self>) -> Div {
         let o = &self.openma;
@@ -2899,5 +2908,175 @@ impl Backchat {
                 .overflow_y_scroll()
                 .child(content),
         )
+    }
+}
+
+impl Backchat {
+    pub(super) fn load_runtime_locations(&mut self, cx: &mut Context<Self>) {
+        if let Some(scope) = self.openma.current_scope() {
+            self.load_openma_catalog(scope, cx);
+        }
+    }
+    pub(super) fn runtime_location_label(&self) -> String {
+        self.openma
+            .drafts
+            .get(&self.active)
+            .map(|t| {
+                format!(
+                    "{} · {}",
+                    t["runtimeName"].as_str().unwrap_or(""),
+                    t["environmentName"].as_str().unwrap_or("")
+                )
+            })
+            .unwrap_or_else(|| self.tr("Local", "本机").into())
+    }
+    pub(super) fn render_runtime_locations(&self, cx: &Context<Self>) -> Div {
+        let signed = self.openma.state["status"] == "signed_in";
+        let locked = !self.active.starts_with("draft");
+        let scope = self.openma.current_scope();
+        let mut menu = div().flex().flex_col().gap_1().child(
+            self.row(
+                "runtime-account",
+                self.tr(
+                    if signed {
+                        "OpenMA account"
+                    } else {
+                        "Sign in to OpenMA"
+                    },
+                    if signed {
+                        "OpenMA 账户"
+                    } else {
+                        "登录 OpenMA"
+                    },
+                ),
+                false,
+            )
+            .on_click(cx.listener(|s, _, _, cx| {
+                s.popup = None;
+                s.previous_page = s.page.clone();
+                s.page = Page::Settings("openma".into());
+                cx.notify();
+            })),
+        );
+        if locked {
+            menu = menu.child(
+                div()
+                    .px_2()
+                    .py_2()
+                    .text_size(px(11.))
+                    .text_color(self.theme.subtle)
+                    .child(self.tr(
+                        "The runtime location is fixed for this conversation",
+                        "此会话的运行位置已固定",
+                    )),
+            );
+        } else {
+            menu = menu
+                .child(div().h(px(1.)).bg(self.theme.border).my_1())
+                .child(
+                    self.row("runtime-local", "", false)
+                        .child(div().flex_1().child(self.tr("Local", "本机")))
+                        .when(!self.openma.drafts.contains_key(&self.active), |d| {
+                            d.child(icon("check.svg", 14.).text_color(self.theme.fg))
+                        })
+                        .on_click(cx.listener(|s, _, _, cx| {
+                            s.openma.drafts.remove(&s.active);
+                            s.popup = None;
+                            cx.notify();
+                        })),
+                );
+            if let Some(scope) = &scope {
+                let key = scope_key(scope);
+                if let Some(catalog) = self.openma.catalogs.get(&key) {
+                    for (target, offline) in remote_targets(scope, catalog) {
+                        let selected = self.openma.drafts.get(&self.active).is_some_and(|t| {
+                            t["agentId"] == target["agentId"]
+                                && t["environmentId"] == target["environmentId"]
+                        });
+                        let label = format!(
+                            "{} · {}\n{}{}",
+                            target["runtimeName"].as_str().unwrap_or(""),
+                            target["environmentName"].as_str().unwrap_or(""),
+                            target["agentName"].as_str().unwrap_or(""),
+                            if offline { " · Offline" } else { "" }
+                        );
+                        menu = menu.child(
+                            self.row(
+                                format!(
+                                    "runtime-target-{}-{}",
+                                    target["environmentId"], target["agentId"]
+                                ),
+                                "",
+                                false,
+                            )
+                            .h(px(44.))
+                            .child(div().flex_1().child(label))
+                            .when(selected, |d| {
+                                d.child(icon("check.svg", 14.).text_color(self.theme.fg))
+                            })
+                            .when(offline, |d| d.opacity(0.4))
+                            .on_click(cx.listener(
+                                move |s, _, _, cx| {
+                                    if offline {
+                                        return;
+                                    }
+                                    let mut target = target.clone();
+                                    if s.openma.state["workspaces"]
+                                        .as_array()
+                                        .into_iter()
+                                        .flatten()
+                                        .any(|w| {
+                                            w["id"] == target["workspaceId"]
+                                                && w["provider"] == "cursor-cloud"
+                                        })
+                                    {
+                                        target["cursor"] = json!({"sourcePath":s.cwd});
+                                    }
+                                    s.openma.drafts.insert(s.active.clone(), target);
+                                    s.popup = None;
+                                    cx.notify();
+                                },
+                            )),
+                        );
+                    }
+                }
+                if self.openma.loading.contains(&format!("catalog:{key}")) {
+                    menu = menu.child(
+                        div()
+                            .p_2()
+                            .text_color(self.theme.subtle)
+                            .child(self.tr("Loading locations…", "正在加载运行位置…")),
+                    );
+                } else if let Some(error) = self.openma.catalog_errors.get(&key) {
+                    menu = menu.child(
+                        div()
+                            .p_2()
+                            .text_color(self.theme.subtle)
+                            .child(format!("Locations unavailable: {error}")),
+                    );
+                }
+            }
+        }
+        if signed {
+            menu = menu.child(
+                self.row(
+                    "runtime-manage",
+                    self.tr("Manage resources", "管理资源"),
+                    false,
+                )
+                .on_click(cx.listener(|s, _, _, cx| {
+                    s.popup = None;
+                    if let Some(account) = &s.openma.account {
+                        if let Ok(connection) = account.connection(None) {
+                            let _ = std::process::Command::new("open")
+                                .arg(connection.base_url)
+                                .spawn();
+                        }
+                    }
+                    cx.notify();
+                })),
+            );
+        }
+        menu
     }
 }

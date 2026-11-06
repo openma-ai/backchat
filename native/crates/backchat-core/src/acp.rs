@@ -158,7 +158,9 @@ impl Connection {
                 }
             }
         });
+        let process_group = ProcessGroupGuard::new(pid);
         tokio::spawn(async move {
+            let _process_group = process_group;
             let status = tokio::select! {
                 status = child.wait() => status,
                 _ = &mut closing => {
@@ -174,7 +176,7 @@ impl Connection {
             })
             .await;
             writer.abort();
-            kill_process_group(pid);
+            _process_group.kill();
             let _ = events.send(WireEvent::Exited(status.ok().and_then(|s| s.code())));
         });
         Ok((
@@ -218,6 +220,31 @@ impl Connection {
 impl Drop for Connection {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+/// Owns a fresh child process group. Cancellation of an async waiter must not
+/// leave descendants behind when Tokio stops driving graceful termination.
+#[derive(Clone)]
+pub(crate) struct ProcessGroupGuard(std::sync::Arc<ProcessGroupOwner>);
+struct ProcessGroupOwner(std::sync::Mutex<Option<u32>>);
+impl ProcessGroupGuard {
+    pub(crate) fn new(pid: Option<u32>) -> Self {
+        Self(std::sync::Arc::new(ProcessGroupOwner(
+            std::sync::Mutex::new(pid),
+        )))
+    }
+    pub(crate) fn kill(&self) {
+        if let Some(pid) = self.0.0.lock().unwrap().take() {
+            kill_process_group(Some(pid));
+        }
+    }
+}
+impl Drop for ProcessGroupOwner {
+    fn drop(&mut self) {
+        if let Some(pid) = self.0.get_mut().unwrap().take() {
+            kill_process_group(Some(pid));
+        }
     }
 }
 

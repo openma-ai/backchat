@@ -163,7 +163,7 @@ impl Backchat {
     }
     fn resolve_request(&mut self, id: &Value, result: Value, cx: &mut Context<Self>) {
         self.command(Command::Reply {
-            local_id: self.active.clone(),
+            local_id: self.native_callback_owner(&self.active),
             request_id: id.clone(),
             result,
         });

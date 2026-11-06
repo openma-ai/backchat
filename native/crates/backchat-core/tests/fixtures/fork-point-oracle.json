@@ -1,0 +1,699 @@
+[
+  {
+    "input": [],
+    "expected": {}
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "answer",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m:segment:0",
+                "content": {
+                  "type": "text",
+                  "text": "a"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m:segment:1",
+                "content": {
+                  "type": "text",
+                  "text": "b"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "ab",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "same"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "two",
+        "status": "complete",
+        "startedAt": 2,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m2",
+                "content": {
+                  "type": "text",
+                  "text": "same"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "same",
+        "messageOccurrence": 1
+      },
+      "two": {
+        "messageId": "m2",
+        "messageText": "same",
+        "messageOccurrence": 2
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "same"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "two",
+        "status": "complete",
+        "startedAt": 2,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": " again"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "same again",
+        "messageOccurrence": 1
+      },
+      "two": {
+        "messageId": "m",
+        "messageText": "same again",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "two",
+        "status": "complete",
+        "startedAt": 1,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m2",
+                "content": {
+                  "type": "text",
+                  "text": "same"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "same"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "same",
+        "messageOccurrence": 1
+      },
+      "two": {
+        "messageId": "m2",
+        "messageText": "same",
+        "messageOccurrence": 2
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "running",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "text"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {}
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "cancelled",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "text"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {}
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "parentToolUseId": "tool"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "answer",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "parentToolUseId": " "
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "nested",
+        "messageText": "excluded",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "_meta": {
+                  "claudeCode": {
+                    "parentToolUseId": "tool"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "answer",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "_meta": {
+                  "codex": {
+                    "subagent": {}
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "answer",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "_meta": {
+                  "codex": {
+                    "subagent": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "nested",
+        "messageText": "excluded",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "_meta": {
+                  "codex": {
+                    "collaboration": {}
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m",
+        "messageText": "answer",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "answer"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "nested",
+                "content": {
+                  "type": "text",
+                  "text": "excluded"
+                },
+                "_meta": {
+                  "codex": {
+                    "phase": "commentary"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "nested",
+        "messageText": "excluded",
+        "messageOccurrence": 1
+      }
+    }
+  },
+  {
+    "input": [
+      {
+        "id": "one",
+        "status": "complete",
+        "startedAt": 0,
+        "events": [
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m:segment:01",
+                "content": {
+                  "type": "text",
+                  "text": "a"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m:segment:x",
+                "content": {
+                  "type": "text",
+                  "text": "b"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "  ",
+                "content": {
+                  "type": "text",
+                  "text": "none"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m",
+                "content": {
+                  "type": "text",
+                  "text": "c"
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m2",
+                "content": {
+                  "type": "text",
+                  "text": ""
+                }
+              }
+            }
+          },
+          {
+            "payload": {
+              "update": {
+                "sessionUpdate": "agent_message_chunk",
+                "messageId": "m3",
+                "content": {
+                  "type": "text",
+                  "text": "🚀中文"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "one": {
+        "messageId": "m3",
+        "messageText": "🚀中文",
+        "messageOccurrence": 1
+      }
+    }
+  }
+]

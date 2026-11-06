@@ -1,0 +1,4189 @@
+[
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://example.com/a",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://example.com/a",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://example.com/a",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://example.com/a",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://example.com/a",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://example.com/a",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://example.com/a",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://example.com/a",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://example.com/a",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://example.com/a",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://example.com/a",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://example.com/a",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://example.com/a",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://example.com/a",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://example.com/a"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://example.com/a"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://example.com/a",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://example.com/a"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://example.com/a"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "https://example.com/a"
+          },
+          {
+            "type": "diff",
+            "path": "https://example.com/a"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "https://example.com/a"
+          },
+          {
+            "type": "diff",
+            "path": "https://example.com/a"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "HTTP://EXAMPLE.COM/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "HTTP://EXAMPLE.COM/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "HTTP://EXAMPLE.COM/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "HTTP://EXAMPLE.COM/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "HTTP://EXAMPLE.COM/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "HTTP://EXAMPLE.COM/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "HTTP://EXAMPLE.COM/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "HTTP://EXAMPLE.COM/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "HTTP://EXAMPLE.COM/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "HTTP://EXAMPLE.COM/x",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "HTTP://EXAMPLE.COM/x",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "HTTP://EXAMPLE.COM/x",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "HTTP://EXAMPLE.COM/x",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "HTTP://EXAMPLE.COM/x",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "HTTP://EXAMPLE.COM/x"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "HTTP://EXAMPLE.COM/x"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "HTTP://EXAMPLE.COM/x",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "HTTP://EXAMPLE.COM/x"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "HTTP://EXAMPLE.COM/x"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "HTTP://EXAMPLE.COM/x"
+          },
+          {
+            "type": "diff",
+            "path": "HTTP://EXAMPLE.COM/x"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "HTTP://EXAMPLE.COM/x"
+          },
+          {
+            "type": "diff",
+            "path": "HTTP://EXAMPLE.COM/x"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/a%20b.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a b.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/a%20b.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a b.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/a%20b.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a b.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/a%20b.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a b.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/a%20b.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/a%20b.png",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/a%20b.png",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a b.png",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/a%20b.png",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/a%20b.png",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      "/tmp/a b.png"
+    ]
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/a%20b.png"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/a%20b.png"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a b.png",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/a%20b.png"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/a%20b.png"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file:///tmp/a%20b.png"
+          },
+          {
+            "type": "diff",
+            "path": "file:///tmp/a%20b.png"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file:///tmp/a%20b.png"
+          },
+          {
+            "type": "diff",
+            "path": "file:///tmp/a%20b.png"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file://server/tmp/a.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a.txt",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file://server/tmp/a.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a.txt",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file://server/tmp/a.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a.txt",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file://server/tmp/a.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a.txt",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file://server/tmp/a.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file://server/tmp/a.txt",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file://server/tmp/a.txt",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a.txt",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file://server/tmp/a.txt",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file://server/tmp/a.txt",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      "/tmp/a.txt"
+    ]
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file://server/tmp/a.txt"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file://server/tmp/a.txt"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/a.txt",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file://server/tmp/a.txt"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file://server/tmp/a.txt"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file://server/tmp/a.txt"
+          },
+          {
+            "type": "diff",
+            "path": "file://server/tmp/a.txt"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file://server/tmp/a.txt"
+          },
+          {
+            "type": "diff",
+            "path": "file://server/tmp/a.txt"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%E4%B8%AD.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/中.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%E4%B8%AD.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/中.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%E4%B8%AD.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/中.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%E4%B8%AD.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/中.png",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%E4%B8%AD.png",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%E4%B8%AD.png",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%E4%B8%AD.png",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/中.png",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%E4%B8%AD.png",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%E4%B8%AD.png",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      "/tmp/中.png"
+    ]
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%E4%B8%AD.png"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%E4%B8%AD.png"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/中.png",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%E4%B8%AD.png"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%E4%B8%AD.png"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file:///tmp/%E4%B8%AD.png"
+          },
+          {
+            "type": "diff",
+            "path": "file:///tmp/%E4%B8%AD.png"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file:///tmp/%E4%B8%AD.png"
+          },
+          {
+            "type": "diff",
+            "path": "file:///tmp/%E4%B8%AD.png"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%zz",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%zz",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%zz",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%zz",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "file:///tmp/%zz",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%zz",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%zz",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%zz",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "file:///tmp/%zz",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%zz"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%zz"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%zz"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "file:///tmp/%zz"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file:///tmp/%zz"
+          },
+          {
+            "type": "diff",
+            "path": "file:///tmp/%zz"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "file:///tmp/%zz"
+          },
+          {
+            "type": "diff",
+            "path": "file:///tmp/%zz"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "/tmp/abc",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/abc",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "/tmp/abc",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/abc",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "/tmp/abc",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/abc",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "/tmp/abc",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/abc",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "/tmp/abc",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "/tmp/abc",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "/tmp/abc",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/abc",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "/tmp/abc",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "/tmp/abc",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "/tmp/abc"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "/tmp/abc"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "file",
+        "uri": "/tmp/abc",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "/tmp/abc"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "/tmp/abc"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "/tmp/abc"
+          },
+          {
+            "type": "diff",
+            "path": "/tmp/abc"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "/tmp/abc"
+          },
+          {
+            "type": "diff",
+            "path": "/tmp/abc"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "relative.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "relative.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "relative.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "relative.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "relative.txt",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "relative.txt",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "relative.txt",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "relative.txt",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "relative.txt",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "relative.txt"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "relative.txt"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "relative.txt"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "relative.txt"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "relative.txt"
+          },
+          {
+            "type": "diff",
+            "path": "relative.txt"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "relative.txt"
+          },
+          {
+            "type": "diff",
+            "path": "relative.txt"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "mailto:x@y",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "mailto:x@y",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "mailto:x@y",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "mailto:x@y",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "mailto:x@y",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "mailto:x@y",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "mailto:x@y",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "mailto:x@y",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "mailto:x@y",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "mailto:x@y"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "mailto:x@y"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "mailto:x@y"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "mailto:x@y"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "mailto:x@y"
+          },
+          {
+            "type": "diff",
+            "path": "mailto:x@y"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "mailto:x@y"
+          },
+          {
+            "type": "diff",
+            "path": "mailto:x@y"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "user.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://localhost:3000/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://localhost:3000/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://localhost:3000/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://localhost:3000/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.message_chunk",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://localhost:3000/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://localhost:3000/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "agent.thinking",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://localhost:3000/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://localhost:3000/x",
+        "label": "Label"
+      }
+    ]
+  },
+  {
+    "fn": "content_sources",
+    "args": [
+      {
+        "type": "tool.call",
+        "data": {
+          "content": {
+            "type": "resource_link",
+            "uri": "https://localhost:3000/x",
+            "title": "Label"
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://localhost:3000/x",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://localhost:3000/x",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://localhost:3000/x",
+        "label": "resource"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://localhost:3000/x",
+              "name": "resource"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "uri": "https://localhost:3000/x",
+              "name": "resource"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://localhost:3000/x"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://localhost:3000/x"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "kind": "web",
+        "uri": "https://localhost:3000/x",
+        "label": "title"
+      }
+    ]
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://localhost:3000/x"
+              },
+              "title": "title"
+            }
+          },
+          {
+            "type": "content",
+            "content": {
+              "resource": {
+                "uri": "https://localhost:3000/x"
+              },
+              "title": "title"
+            }
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "tool_sources",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "https://localhost:3000/x"
+          },
+          {
+            "type": "diff",
+            "path": "https://localhost:3000/x"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "output_files",
+    "args": [
+      {
+        "content": [
+          {
+            "type": "diff",
+            "path": "https://localhost:3000/x"
+          },
+          {
+            "type": "diff",
+            "path": "https://localhost:3000/x"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  },
+  {
+    "fn": "file_paths",
+    "args": [
+      null
+    ],
+    "expected": []
+  },
+  {
+    "fn": "file_paths",
+    "args": [
+      []
+    ],
+    "expected": []
+  },
+  {
+    "fn": "file_paths",
+    "args": [
+      {}
+    ],
+    "expected": []
+  },
+  {
+    "fn": "file_paths",
+    "args": [
+      {
+        "path": "a.pdf",
+        "file_path": "b.ts",
+        "files": [
+          {
+            "filePath": "c.png"
+          }
+        ],
+        "edits": [
+          {
+            "filename": "d.txt"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      "a.pdf",
+      "b.ts",
+      "c.png",
+      "d.txt"
+    ]
+  },
+  {
+    "fn": "file_paths",
+    "args": [
+      {
+        "paths": [
+          "/ignored.txt",
+          {
+            "target_file": "/x.html",
+            "files": [
+              {
+                "path": "/nested.png"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "expected": [
+      "/x.html",
+      "/nested.png"
+    ]
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "x.pdf"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "x.rs"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "/tmp/.png"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "/tmp/中文.PNG?download=1"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "x.tar.gz"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "a.pptx#x"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "x.mp3"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "x.webm"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "x.json"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "a."
+    ],
+    "expected": false
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "dir.ext/file"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "deliverable",
+    "args": [
+      "C:\\test\\x.JPG"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "codex_citations",
+    "args": [
+      "::codex-file-citation{path=\"/tmp/a.pdf\"}"
+    ],
+    "expected": {
+      "outputs": [
+        "/tmp/a.pdf"
+      ],
+      "sources": []
+    }
+  },
+  {
+    "fn": "codex_citations",
+    "args": [
+      ":codex-file-citation {path=\"/x.rs\" purpose=\"output\"} :::codex-file-citation {path=\"/source.txt\" purpose=\"source\"}"
+    ],
+    "expected": {
+      "outputs": [],
+      "sources": [
+        "/source.txt"
+      ]
+    }
+  },
+  {
+    "fn": "codex_citations",
+    "args": [
+      ":::codex-file-citation{path=\" /a.html \" purpose=\"invalid\"}"
+    ],
+    "expected": {
+      "outputs": [],
+      "sources": []
+    }
+  },
+  {
+    "fn": "codex_citations",
+    "args": [
+      "::codex-file-citation {path=\"/a.png\"} ::codex-file-citation {path=\"/a.png\"}"
+    ],
+    "expected": {
+      "outputs": [
+        "/a.png"
+      ],
+      "sources": []
+    }
+  },
+  {
+    "fn": "html_paths",
+    "args": [
+      {
+        "command": "open /a.html /b.htm"
+      }
+    ],
+    "expected": [
+      "/a.html",
+      "/b.htm"
+    ]
+  },
+  {
+    "fn": "html_paths",
+    "args": [
+      {
+        "command": [
+          "/bin/sh",
+          "-lc",
+          "open /tmp/a.html"
+        ]
+      }
+    ],
+    "expected": [
+      "/tmp/a.html"
+    ]
+  },
+  {
+    "fn": "html_paths",
+    "args": [
+      {
+        "command": "echo /a.htmlx /b.html; /c.htm"
+      }
+    ],
+    "expected": [
+      "/c.htm"
+    ]
+  },
+  {
+    "fn": "html_paths",
+    "args": [
+      null
+    ],
+    "expected": []
+  },
+  {
+    "fn": "services",
+    "args": [
+      "at http://localhost:3000. and http://127.0.0.1:8000/path)."
+    ],
+    "expected": [
+      "http://localhost:3000",
+      "http://127.0.0.1:8000/path"
+    ]
+  },
+  {
+    "fn": "services",
+    "args": [
+      {
+        "stdout": "http://0.0.0.0:80/a?q=1;"
+      }
+    ],
+    "expected": [
+      "http://0.0.0.0:80/a?q=1"
+    ]
+  },
+  {
+    "fn": "services",
+    "args": [
+      null
+    ],
+    "expected": []
+  },
+  {
+    "fn": "services",
+    "args": [
+      42
+    ],
+    "expected": []
+  },
+  {
+    "fn": "services",
+    "args": [
+      {
+        "deep": {
+          "x": "http://localhost:8080"
+        }
+      }
+    ],
+    "expected": [
+      "http://localhost:8080"
+    ]
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [
+          "/tmp/art.png"
+        ],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": [
+        {
+          "kind": "web",
+          "uri": "https://example.com"
+        }
+      ]
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "codex-acp",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [
+          "/tmp/deck.pptx"
+        ],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": [
+        {
+          "kind": "web",
+          "uri": "https://example.com"
+        },
+        {
+          "kind": "web",
+          "uri": "https://external.example"
+        }
+      ]
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "claude-acp",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [
+          "/tmp/deck.pptx"
+        ],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "pi",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [
+          "/tmp/out.html"
+        ],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "opencode",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": [
+        {
+          "kind": "web",
+          "uri": "https://example.com"
+        }
+      ]
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [
+          "/tmp/out.html"
+        ],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kilo",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": [
+        {
+          "kind": "web",
+          "uri": "https://example.com"
+        }
+      ]
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "kimi",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "cursor",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "completed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "title": "Write",
+        "status": "failed",
+        "rawInput": {
+          "path": "/tmp/deck.pptx"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "toolName": "functions.web_fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com",
+          "urls": [
+            "http://localhost:9",
+            "https://external.example"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "title": "image generation",
+        "status": "completed",
+        "rawOutput": {
+          "savedPath": "/tmp/art.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "kind": "search",
+        "status": "completed",
+        "rawInput": {
+          "action": {
+            "type": "openPage",
+            "url": "https://example.com"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "filePath": "/tmp/out.html"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "provider_tool",
+    "args": [
+      "custom",
+      {
+        "toolCallId": "x",
+        "kind": "fetch",
+        "status": "completed",
+        "rawInput": {
+          "url": "https://example.com"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "cursor_raw",
+    "args": [
+      {
+        "type": "acp.extension_request",
+        "method": "cursor/generate_image",
+        "params": {
+          "filePath": "/tmp/a.png",
+          "referenceImagePaths": [
+            "/tmp/a",
+            "/tmp/a",
+            null,
+            ""
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [
+          "/tmp/a.png"
+        ],
+        "services": []
+      },
+      "sources": [
+        {
+          "kind": "file",
+          "uri": "/tmp/a"
+        }
+      ]
+    }
+  },
+  {
+    "fn": "cursor_raw",
+    "args": [
+      {
+        "type": "wrong",
+        "method": "cursor/generate_image",
+        "params": {
+          "filePath": "/tmp/a.png"
+        }
+      }
+    ],
+    "expected": {
+      "outputs": {
+        "files": [],
+        "services": []
+      },
+      "sources": []
+    }
+  },
+  {
+    "fn": "related_reviews",
+    "args": [
+      [
+        "https://github.com/org/repo/pull/123/files#x",
+        "again https://github.com/org/repo/pull/123."
+      ]
+    ],
+    "expected": [
+      {
+        "url": "https://github.com/org/repo/pull/123",
+        "kind": "PR",
+        "repository": "org/repo",
+        "number": "123"
+      }
+    ]
+  },
+  {
+    "fn": "related_reviews",
+    "args": [
+      [
+        "https://gitlab.com/group/repo/-/merge_requests/8"
+      ]
+    ],
+    "expected": [
+      {
+        "url": "https://gitlab.com/group/repo/-/merge_requests/8",
+        "kind": "MR",
+        "repository": "group/repo",
+        "number": "8"
+      }
+    ]
+  },
+  {
+    "fn": "related_reviews",
+    "args": [
+      [
+        "https://u:p@host/a/b/pull/1",
+        "https://host/a/pull/5junk"
+      ]
+    ],
+    "expected": []
+  },
+  {
+    "fn": "related_reviews",
+    "args": [
+      [
+        "broken https://github.com/a/b/pull/2). https://gitlab.com/a/b/-/merge_requests/9,"
+      ]
+    ],
+    "expected": [
+      {
+        "url": "https://github.com/a/b/pull/2",
+        "kind": "PR",
+        "repository": "a/b",
+        "number": "2"
+      },
+      {
+        "url": "https://gitlab.com/a/b/-/merge_requests/9",
+        "kind": "MR",
+        "repository": "a/b",
+        "number": "9"
+      }
+    ]
+  },
+  {
+    "fn": "dedupe",
+    "args": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "b",
+        "b"
+      ],
+      2,
+      false
+    ],
+    "expected": [
+      "b",
+      "b",
+      "a"
+    ]
+  },
+  {
+    "fn": "dedupe",
+    "args": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c",
+        "d",
+        "e"
+      ],
+      1,
+      false
+    ],
+    "expected": [
+      "c",
+      "d",
+      "e",
+      "a"
+    ]
+  },
+  {
+    "fn": "dedupe",
+    "args": [
+      [
+        "a"
+      ],
+      [],
+      0,
+      false
+    ],
+    "expected": [
+      "a"
+    ]
+  }
+]

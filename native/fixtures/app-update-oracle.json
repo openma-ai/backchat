@@ -1,0 +1,5995 @@
+[
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "0.0.20"
+    ],
+    "value": {
+      "major": 0,
+      "minor": 0,
+      "patch": 20,
+      "previewBuild": null
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "0.0.20"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "0.0.20"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3-preview.20"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.3.0-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "2.0.0"
+    ],
+    "value": -2
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "0.0.0"
+    ],
+    "value": 20
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3-preview.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.20",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "0.0.20"
+    ],
+    "value": {
+      "version": "0.0.20",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3"
+    ],
+    "value": {
+      "major": 1,
+      "minor": 2,
+      "patch": 3,
+      "previewBuild": null
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "0.0.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3-preview.1"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3-preview.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.3.0-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "2.0.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "0.0.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3-preview.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3"
+    ],
+    "value": {
+      "version": "1.2.3",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "major": 1,
+      "minor": 2,
+      "patch": 3,
+      "previewBuild": 1
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3-preview.1"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "0.0.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3-preview.1"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3-preview.20"
+    ],
+    "value": -19
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.3.0-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "2.0.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "0.0.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3-preview.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.1",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3-preview.1"
+    ],
+    "value": {
+      "version": "1.2.3-preview.1",
+      "channel": "preview",
+      "build": 1,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "major": 1,
+      "minor": 2,
+      "patch": 3,
+      "previewBuild": 20
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3-preview.20"
+    ],
+    "value": 20
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "0.0.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3-preview.1"
+    ],
+    "value": 19
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3-preview.20"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.3.0-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "2.0.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "0.0.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3-preview.0"
+    ],
+    "value": 20
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.20",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "dev",
+      "build": 20,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "dev",
+      "build": 20,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "dev",
+      "build": 20,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "dev",
+      "build": 20,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3-preview.20"
+    ],
+    "value": {
+      "version": "1.2.3-preview.20",
+      "channel": "preview",
+      "build": 20,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "major": 1,
+      "minor": 3,
+      "patch": 0,
+      "previewBuild": 1
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.3.0-preview.1"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "0.0.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3-preview.1"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3-preview.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.3.0-preview.1"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "2.0.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "0.0.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3-preview.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.3.0-preview.1",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "dev",
+      "build": 1,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.3.0-preview.1"
+    ],
+    "value": {
+      "version": "1.3.0-preview.1",
+      "channel": "preview",
+      "build": 1,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "2.0.0"
+    ],
+    "value": {
+      "major": 2,
+      "minor": 0,
+      "patch": 0,
+      "previewBuild": null
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "2.0.0"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "0.0.20"
+    ],
+    "value": 2
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3-preview.1"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3-preview.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.3.0-preview.1"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "2.0.0"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "0.0.0"
+    ],
+    "value": 2
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3-preview.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "2.0.0",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "2.0.0"
+    ],
+    "value": {
+      "version": "2.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "0.0.0"
+    ],
+    "value": {
+      "major": 0,
+      "minor": 0,
+      "patch": 0,
+      "previewBuild": null
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "0.0.0"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "0.0.20"
+    ],
+    "value": -20
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3-preview.20"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.3.0-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "2.0.0"
+    ],
+    "value": -2
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "0.0.0"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3-preview.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "0.0.0",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "0.0.0"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "01.2.3"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "01.2.3",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "01.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "major": 1,
+      "minor": 2,
+      "patch": 3,
+      "previewBuild": 0
+    }
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3-preview.0"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "0.0.20"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3-preview.20"
+    ],
+    "value": -20
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.3.0-preview.1"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "2.0.0"
+    ],
+    "value": -1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "0.0.0"
+    ],
+    "value": 1
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3-preview.0"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.0",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3-preview.0"
+    ],
+    "value": {
+      "version": "1.2.3-preview.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3-preview.01"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-preview.01",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3-preview.01"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3-beta.1"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3-beta.1",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3-beta.1"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "v1.2.3"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "v1.2.3",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "v1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      " 1.2.3"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      " 1.2.3",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      " 1.2.3"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseAppVersion",
+    "args": [
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "buildFromVersion",
+    "args": [
+      "1.2.3\n"
+    ],
+    "value": 0
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "0.0.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3-preview.20"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.3.0-preview.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "2.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "0.0.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "01.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3-preview.0"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3-preview.01"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3-beta.1"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "v1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      " 1.2.3"
+    ],
+    "value": null
+  },
+  {
+    "fn": "compareAppVersions",
+    "args": [
+      "1.2.3\n",
+      "1.2.3\n"
+    ],
+    "value": null
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      null,
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {},
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      [],
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "stable",
+        "build": 0,
+        "signed": true,
+        "commit": "abcdef123"
+      },
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "stable",
+      "build": 0,
+      "commit": "abcdef123",
+      "signed": true
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 17,
+        "signed": false
+      },
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 17,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "wrong",
+        "build": -1,
+        "signed": 1,
+        "commit": "ABCDEF1"
+      },
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "dev",
+        "build": 1.1,
+        "commit": "1234567"
+      },
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "dev",
+      "build": 0,
+      "commit": "1234567",
+      "signed": false
+    }
+  },
+  {
+    "fn": "parseUpdateIdentity",
+    "args": [
+      {
+        "channel": "preview",
+        "build": 9007199254740992,
+        "signed": true,
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "1.2.3\n"
+    ],
+    "value": {
+      "version": "0.0.0",
+      "channel": "preview",
+      "build": 0,
+      "commit": "",
+      "signed": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {}
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": ""
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "   "
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://github.com/openma-ai/backchat/test"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "http://127.0.0.1:19111"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://localhost/feed"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "http://[::1]:1911/feed"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://evil.example/feed"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://a:b@github.com/feed"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "dev",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "bad"
+      }
+    ],
+    "value": null
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {}
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/releases/download/preview",
+      "channel": "preview",
+      "fileName": "preview-mac.yml",
+      "allowPrerelease": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": ""
+      }
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/releases/download/preview",
+      "channel": "preview",
+      "fileName": "preview-mac.yml",
+      "allowPrerelease": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "   "
+      }
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/releases/download/preview",
+      "channel": "preview",
+      "fileName": "preview-mac.yml",
+      "allowPrerelease": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://github.com/openma-ai/backchat/test"
+      }
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/test",
+      "channel": "preview",
+      "fileName": "preview-mac.yml",
+      "allowPrerelease": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "http://127.0.0.1:19111"
+      }
+    ],
+    "value": {
+      "url": "http://127.0.0.1:19111",
+      "channel": "preview",
+      "fileName": "preview-mac.yml",
+      "allowPrerelease": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://localhost/feed"
+      }
+    ],
+    "value": {
+      "url": "https://localhost/feed",
+      "channel": "preview",
+      "fileName": "preview-mac.yml",
+      "allowPrerelease": true
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "http://[::1]:1911/feed"
+      }
+    ],
+    "error": "update feed url is not allowed"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://evil.example/feed"
+      }
+    ],
+    "error": "update feed url is not allowed"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://a:b@github.com/feed"
+      }
+    ],
+    "error": "update feed url cannot include credentials"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "preview",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "bad"
+      }
+    ],
+    "error": "update feed url is invalid"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {}
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/releases/latest/download",
+      "channel": "latest",
+      "fileName": "latest-mac.yml",
+      "allowPrerelease": false
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": ""
+      }
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/releases/latest/download",
+      "channel": "latest",
+      "fileName": "latest-mac.yml",
+      "allowPrerelease": false
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "   "
+      }
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/releases/latest/download",
+      "channel": "latest",
+      "fileName": "latest-mac.yml",
+      "allowPrerelease": false
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://github.com/openma-ai/backchat/test"
+      }
+    ],
+    "value": {
+      "url": "https://github.com/openma-ai/backchat/test",
+      "channel": "latest",
+      "fileName": "latest-mac.yml",
+      "allowPrerelease": false
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "http://127.0.0.1:19111"
+      }
+    ],
+    "value": {
+      "url": "http://127.0.0.1:19111",
+      "channel": "latest",
+      "fileName": "latest-mac.yml",
+      "allowPrerelease": false
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://localhost/feed"
+      }
+    ],
+    "value": {
+      "url": "https://localhost/feed",
+      "channel": "latest",
+      "fileName": "latest-mac.yml",
+      "allowPrerelease": false
+    }
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "http://[::1]:1911/feed"
+      }
+    ],
+    "error": "update feed url is not allowed"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://evil.example/feed"
+      }
+    ],
+    "error": "update feed url is not allowed"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "https://a:b@github.com/feed"
+      }
+    ],
+    "error": "update feed url cannot include credentials"
+  },
+  {
+    "fn": "feedForChannel",
+    "args": [
+      "stable",
+      {
+        "BACKCHAT_UPDATE_FEED_URL": "bad"
+      }
+    ],
+    "error": "update feed url is invalid"
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "location"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": true
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": true
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "location"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "location"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "location"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": true
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "location"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "unsigned"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "darwin",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "dev"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "linux",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": true,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": true,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": null
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.app/"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/nested/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Back..chat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/tmp/Backchat.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/.app"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "canInstallUpdate",
+    "args": [
+      {
+        "platform": "win32",
+        "packaged": false,
+        "signed": false,
+        "appBundlePath": "/Applications/Backchat.APP"
+      }
+    ],
+    "value": {
+      "ok": false,
+      "reason": "platform"
+    }
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "/Applications/Backchat.app/Contents/MacOS/Backchat",
+      "darwin"
+    ],
+    "value": "/Applications/Backchat.app"
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "/Applications/Backchat.app/Contents/MacOS/Backchat",
+      "linux"
+    ],
+    "value": null
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "/tmp/app",
+      "darwin"
+    ],
+    "value": null
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "/tmp/app",
+      "linux"
+    ],
+    "value": null
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "C:\\App.app\\Contents\\MacOS\\App",
+      "darwin"
+    ],
+    "value": "C:/App.app"
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "C:\\App.app\\Contents\\MacOS\\App",
+      "linux"
+    ],
+    "value": null
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "/tmp/A.app/Contents/MacOS/B.app/Contents/MacOS/B",
+      "darwin"
+    ],
+    "value": "/tmp/A.app/Contents/MacOS/B.app"
+  },
+  {
+    "fn": "appBundlePathFromExecutable",
+    "args": [
+      "/tmp/A.app/Contents/MacOS/B.app/Contents/MacOS/B",
+      "linux"
+    ],
+    "value": null
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "SHA512 mismatch"
+    ],
+    "value": "checksum"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "checksum sha256"
+    ],
+    "value": "checksum"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "Invalid YAML"
+    ],
+    "value": "manifest"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "missing channel file"
+    ],
+    "value": "manifest"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "invalid update info"
+    ],
+    "value": "manifest"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "Cannot install"
+    ],
+    "value": "install"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "network timeout"
+    ],
+    "value": "network"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "Manifest bad"
+    ],
+    "value": "manifest"
+  },
+  {
+    "fn": "updateErrorCode",
+    "args": [
+      "x"
+    ],
+    "value": "network"
+  }
+]

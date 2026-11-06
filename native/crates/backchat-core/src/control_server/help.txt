@@ -1,0 +1,58 @@
+backchat — local control CLI for a running Backchat app
+
+Usage:
+  backchat project list [--json]
+  backchat project show <id> [--json]
+  backchat project create --name <name> --source <dir> [--source <dir> ...] [--json]
+  backchat project remove <id> [--force] [--json]
+  backchat workspace list [--project <id>] [--json]
+  backchat workspace show <id> [--json]
+  backchat workspace create --project <id> --branch <name> [--base <ref>] [--json]
+  backchat workspace remove <id> [--force] [--json]
+  backchat session list [--workspace <id>] [--project <id>] [--json]
+  backchat session start --workspace <id> --agent <id> [--root <dir>] [--dir <dir>] [--prompt <text>] [--approve ask|auto-read|auto-edit|auto-all] [--json]
+  backchat session send <id> <message> [--wait] [--stream] [--timeout <sec>] [--json]
+  backchat session status <id> [--json]
+  backchat session transcript <id> [--since <cursor>] [--json]
+  backchat session cancel <id> [--json]
+  backchat session pending <id> [--json]
+  backchat session respond <id> <requestId> <option> [--json]
+  backchat work submit --project <id> --text <text> [--type message|delegate|steer|cancel] [--worker <id>] [--json]
+  backchat work list --project <id> [--json]
+  backchat work status [<projectId>] [--json]
+  backchat work view --project <id> [--task <id>] [--json]
+  backchat work steer --project <id> --task <id> --text <text> [--json]
+  backchat work cancel --project <id> --task <id> [--text <text>] [--json]
+  backchat work transcript --project <id> --task <id> [--json]
+  backchat work goal --project <id> --thread <id> [--status active|paused] [--objective <text>] [--clear] [--json]
+
+Coordinator loop (set --client or BACKCHAT_CLIENT):
+  project create → workspace create → session start
+  session send --stream (read each line as it arrives; session respond on permission)
+  session status / transcript / cancel
+  work submit (no built-in coordinator setup required)
+  work list|status|view|steer|cancel|transcript for that client's tasks
+  session send to steer a live thread; session cancel to stop it
+
+Cursor edits:
+  Cursor writes files itself in agent mode. It does not ask first, and
+  clientCapabilities.fs does not change that. Edits cannot be approved one
+  by one. --approve ask, --approve auto-read, and a read-only session switch
+  Cursor to plan or ask mode so it does not write. --approve auto-edit opts
+  into those direct writes and auto-approves edit and read calls; shell still
+  waits for session respond. --approve auto-all also approves shell. A
+  rejected tool is outcome denied on the stream and in the transcript. A
+  tool_call status of completed is not success.
+
+Global:
+  --json              machine-readable stdout. Argument errors are JSON on stderr.
+  --client <name>     caller identity (or BACKCHAT_CLIENT). Filters session list and work list/status/view to that client.
+  --help
+
+Exit codes:
+  0 ok
+  1 generic error
+  2 Backchat is not running
+  3 not found
+  4 timeout
+  5 invalid arguments

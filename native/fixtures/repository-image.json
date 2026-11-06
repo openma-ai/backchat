@@ -1,0 +1,1547 @@
+{
+  "custom": [
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": null,
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": null,
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": null,
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": null,
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": null,
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": null,
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": 1,
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": 1,
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": 1,
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": 1,
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": 1,
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": 1,
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com/org?s=64",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com/org?s=64",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com/org?s=64",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com/org?s=64",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://avatars.githubusercontent.com/org?s=64",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://avatars.githubusercontent.com/org?s=64",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://github.com/user-attachments/assets/abc",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": "https://github.com/user-attachments/assets/abc"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://github.com/user-attachments/assets/abc",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://github.com/user-attachments/assets/abc"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://github.com/user-attachments/assets/abc",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://github.com/user-attachments/assets/abc",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://github.com/user-attachments/assets/abc",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://github.com/user-attachments/assets/abc",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://github.com/other",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://github.com/other",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://github.com/other",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://github.com/other",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://github.com/other",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://github.com/other",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "http://avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "http://avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "http://avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "http://avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "http://avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "http://avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://u:p@avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://u:p@avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://u:p@avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://u:p@avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://u:p@avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://u:p@avatars.githubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://evilgithubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://evilgithubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://evilgithubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://evilgithubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://evilgithubusercontent.com/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://evilgithubusercontent.com/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://GITHUB.COM/user-attachments/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": "https://github.com/user-attachments/a"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://GITHUB.COM/user-attachments/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://github.com/user-attachments/a"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://GITHUB.COM/user-attachments/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://GITHUB.COM/user-attachments/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://GITHUB.COM/user-attachments/a",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://GITHUB.COM/user-attachments/a",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "https://avatars.githubusercontent.com",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://avatars.githubusercontent.com",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "https://avatars.githubusercontent.com",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "data:image/png;whatever",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": true,
+        "openGraphImageUrl": "data:image/png;whatever",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "data:image/png;whatever",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "usesCustomOpenGraphImage": false,
+        "openGraphImageUrl": "data:image/png;whatever",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "data:image/png;whatever",
+        "owner": {
+          "avatarUrl": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "openGraphImageUrl": "data:image/png;whatever",
+        "owner": {
+          "avatarUrl": "https://avatars.githubusercontent.com/fallback"
+        }
+      },
+      "expected": "https://avatars.githubusercontent.com/fallback"
+    }
+  ],
+  "fetch": [
+    {
+      "remote": "git@github.com:org/repo.git",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "remote": "git@github.com:org/repo.git",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "remote": "git@github.com:org/repo.git",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://github.com/user-attachments/hello"
+    },
+    {
+      "remote": "https://github.com/org/repo.git/",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "remote": "https://github.com/org/repo.git/",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "remote": "https://github.com/org/repo.git/",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://github.com/user-attachments/hello"
+    },
+    {
+      "remote": "ssh://git@github.com/org/repo",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "remote": "ssh://git@github.com/org/repo",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/org?s=64"
+    },
+    {
+      "remote": "ssh://git@github.com/org/repo",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=org",
+            "-f",
+            "name=repo"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://github.com/user-attachments/hello"
+    },
+    {
+      "remote": "https://github.com/org/repo/extra",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/org/repo/extra",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/org/repo/extra",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://gitlab.com/org/repo",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://gitlab.com/org/repo",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://gitlab.com/org/repo",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "bad",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "bad",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "bad",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/a/../b",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/a/../b",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/a/../b",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/a%20b",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/a%20b",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/a%20b",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/.",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/.",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/.",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "remote": "https://github.com/o/r",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/o?s=64"
+    },
+    {
+      "remote": "https://github.com/o/r",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/o?s=64"
+    },
+    {
+      "remote": "https://github.com/o/r",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://github.com/user-attachments/hello"
+    },
+    {
+      "remote": "https://github.com/o/r.git.git",
+      "response": null,
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r.git"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/o?s=64"
+    },
+    {
+      "remote": "https://github.com/o/r.git.git",
+      "response": {},
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r.git"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://avatars.githubusercontent.com/o?s=64"
+    },
+    {
+      "remote": "https://github.com/o/r.git.git",
+      "response": {
+        "data": {
+          "repository": {
+            "usesCustomOpenGraphImage": true,
+            "openGraphImageUrl": "https://github.com/user-attachments/hello"
+          }
+        }
+      },
+      "calls": [
+        {
+          "name": "git",
+          "args": [
+            "remote",
+            "get-url",
+            "origin"
+          ],
+          "cwd": "/project"
+        },
+        {
+          "name": "gh",
+          "args": [
+            "api",
+            "graphql",
+            "--hostname",
+            "github.com",
+            "-f",
+            "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){usesCustomOpenGraphImage openGraphImageUrl owner{avatarUrl(size:64)}}}",
+            "-f",
+            "owner=o",
+            "-f",
+            "name=r.git"
+          ],
+          "cwd": "/project"
+        }
+      ],
+      "expected": "https://github.com/user-attachments/hello"
+    }
+  ]
+}

@@ -120,10 +120,19 @@ pub fn to_config_row(agent: &Value) -> Value {
     }
     if let Some(env) = agent.get("env") {
         // JavaScript Object.entries emits canonical uint32 keys first.
-        let mut entries:Vec<_>=env.as_object().into_iter().flatten().collect();
-        let index=|key:&str|key.parse::<u32>().ok().filter(|n|*n<u32::MAX&&n.to_string()==key);
-        entries.sort_by_key(|(name,_)|index(name).map(|n|(0,n)).unwrap_or((1,0)));
-        row["env"]=json!(entries.into_iter().map(|(name,value)|json!({"name":name,"value":value})).collect::<Vec<_>>());
+        let mut entries: Vec<_> = env.as_object().into_iter().flatten().collect();
+        let index = |key: &str| {
+            key.parse::<u32>()
+                .ok()
+                .filter(|n| *n < u32::MAX && n.to_string() == key)
+        };
+        entries.sort_by_key(|(name, _)| index(name).map(|n| (0, n)).unwrap_or((1, 0)));
+        row["env"] = json!(
+            entries
+                .into_iter()
+                .map(|(name, value)| json!({"name":name,"value":value}))
+                .collect::<Vec<_>>()
+        );
     }
     row
 }

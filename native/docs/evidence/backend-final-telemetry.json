@@ -1,0 +1,113 @@
+[
+  {
+    "timestamp": "2026-11-06T07:06:17.814Z",
+    "level": "info",
+    "component": "renderer",
+    "event": "span.end",
+    "name": "ui.startup",
+    "scope": "backchat.renderer",
+    "trace_id": "16cd91732f37466d90620fca7cd9b668",
+    "span_id": "66aa9ee9329443db",
+    "traceparent": "00-16cd91732f37466d90620fca7cd9b668-66aa9ee9329443db-01",
+    "start_ms": 1793948777729,
+    "duration_ms": 86.224,
+    "status": "unset",
+    "attributes": {}
+  },
+  {
+    "timestamp": "2026-11-06T07:09:02.234Z",
+    "level": "info",
+    "component": "main",
+    "event": "span.end",
+    "name": "create_agent",
+    "scope": "backchat.acp",
+    "trace_id": "5dae71775c484d8793428de4465b585d",
+    "span_id": "ad1bcd86fae44d0c",
+    "traceparent": "00-5dae71775c484d8793428de4465b585d-ad1bcd86fae44d0c-01",
+    "start_ms": 1793948942227,
+    "duration_ms": 7.584,
+    "status": "ok",
+    "attributes": {
+      "gen_ai.conversation.id": "visualization-ui-test",
+      "gen_ai.agent.name": "viz-fixture",
+      "backchat.acp.resumed": true,
+      "backchat.acp.forked": false,
+      "gen_ai.operation.name": "create_agent",
+      "openma.acp_session_id": "fixture-session"
+    }
+  },
+  {
+    "timestamp": "2026-11-06T07:09:02.238Z",
+    "level": "info",
+    "component": "main",
+    "event": "span.end",
+    "name": "invoke_agent",
+    "scope": "backchat.acp",
+    "trace_id": "ec065d6b587c43eb8574b067a911e0f4",
+    "span_id": "86486d0aee994008",
+    "traceparent": "00-ec065d6b587c43eb8574b067a911e0f4-86486d0aee994008-01",
+    "start_ms": 1793948942238,
+    "duration_ms": 0.529,
+    "status": "ok",
+    "attributes": {
+      "gen_ai.conversation.id": "visualization-ui-test",
+      "gen_ai.agent.name": "viz-fixture",
+      "backchat.acp.resumed": true,
+      "backchat.acp.forked": false,
+      "openma.acp_session_id": "fixture-session",
+      "gen_ai.operation.name": "invoke_agent",
+      "openma.turn_id": "02869082-2a0f-4725-ba7f-f17e962e71df",
+      "openma.prompt_chars": 21,
+      "gen_ai.response.finish_reasons": [
+        "end_turn"
+      ]
+    }
+  },
+  {
+    "timestamp": "2026-11-06T07:10:03.841Z",
+    "level": "info",
+    "component": "renderer",
+    "event": "span.end",
+    "name": "ui.prompt.send",
+    "scope": "backchat.renderer",
+    "trace_id": "6b1a200e84e84624b1171e6ae9f490c7",
+    "span_id": "712173cdad4d4c85",
+    "traceparent": "00-6b1a200e84e84624b1171e6ae9f490c7-712173cdad4d4c85-01",
+    "start_ms": 1793949003838,
+    "duration_ms": 3.313,
+    "status": "unset",
+    "attributes": {
+      "backchat.prompt.chars": 22,
+      "backchat.prompt.retry": false,
+      "backchat.ui.action": "prompt.send"
+    }
+  },
+  {
+    "timestamp": "2026-11-06T07:10:03.841Z",
+    "level": "info",
+    "component": "main",
+    "event": "span.end",
+    "name": "invoke_agent",
+    "scope": "backchat.acp",
+    "trace_id": "6b1a200e84e84624b1171e6ae9f490c7",
+    "span_id": "eb6d4254cea541d5",
+    "traceparent": "00-6b1a200e84e84624b1171e6ae9f490c7-eb6d4254cea541d5-01",
+    "start_ms": 1793949003841,
+    "duration_ms": 0.863,
+    "status": "ok",
+    "attributes": {
+      "gen_ai.conversation.id": "visualization-ui-test",
+      "gen_ai.agent.name": "viz-fixture",
+      "backchat.acp.resumed": true,
+      "backchat.acp.forked": false,
+      "openma.acp_session_id": "fixture-session",
+      "gen_ai.operation.name": "invoke_agent",
+      "openma.turn_id": "769e12fe-f4bf-488a-b857-833960d44e16",
+      "openma.prompt_chars": 22,
+      "gen_ai.response.finish_reasons": [
+        "end_turn"
+      ]
+    },
+    "parent_span_id": "712173cdad4d4c85"
+  }
+]

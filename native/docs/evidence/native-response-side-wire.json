@@ -1,0 +1,6 @@
+[
+  {
+    "text": "# Response annotations:\nEach item contains text selected from an earlier assistant response and may include a user comment. Use every selection as context and address every comment in your response.\n<response-annotations>\n[{\"text\":\"第一段中文与 粗体，保留原有文字\"}]\n</response-annotations>",
+    "type": "text"
+  }
+]

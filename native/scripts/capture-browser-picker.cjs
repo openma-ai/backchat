@@ -1,0 +1,9 @@
+const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
+const path='src/main/browser-element-picker.ts';const source=fs.readFileSync(path,'utf8');const context=vm.createContext({exports:{},require:()=>({})});
+vm.runInContext(ts.transpileModule(source+'\nglobalThis.capture={EXTRACT_ELEMENT_FUNCTION,DRAW_CAPTURE_MARKER_FUNCTION,CLEAR_CAPTURE_MARKER_FUNCTION,CLEAR_REGION_CAPTURE_EXPRESSION,drawRegionCaptureExpression,hoverSelector,rectFromBorderQuad,normalizeRegion};',{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,context);
+const out='native/crates/backchat-core/assets/browser-picker';fs.mkdirSync(out,{recursive:true});for(const key of ['EXTRACT_ELEMENT_FUNCTION','DRAW_CAPTURE_MARKER_FUNCTION','CLEAR_CAPTURE_MARKER_FUNCTION','CLEAR_REGION_CAPTURE_EXPRESSION'])fs.writeFileSync(out+'/'+key+'.js',context.capture[key]);fs.writeFileSync(out+'/region.js',context.capture.drawRegionCaptureExpression({__BACKCHAT_RECT__:true}).replace('{"__BACKCHAT_RECT__":true}','__BACKCHAT_RECT__'));
+const rows=[];function call(name,...args){rows.push({name,args,result:context.capture[name](...args)});}
+for(const tag of ['div','button','input',''])for(const attrs of [{},{id:'item'},{id:'1 thing'},{id:'-2项'},{'data-testid':'form"button'},{class:'foo bar  baz'}])call('hoverSelector',tag,attrs);
+for(const rect of [{x:0,y:0,width:40,height:30},{x:-10,y:5,width:45,height:100},{x:22.226,y:33.333,width:-12.124,height:-50},{x:400,y:300,width:10,height:20}])for(const viewport of [{width:100,height:60},{width:0,height:0},{width:800,height:600}])call('normalizeRegion',rect,viewport);
+for(const border of [[],null,[1,2,3,4,5,6,7,8],[0,0,20,0,20,10,0,10]])for(const layout of [{pageX:0,pageY:0},{pageX:10.123,pageY:99.999}])call('rectFromBorderQuad',border,layout);
+fs.writeFileSync('native/fixtures/browser-picker-oracle.json',JSON.stringify(rows,null,2)+'\n');console.log(rows.length);

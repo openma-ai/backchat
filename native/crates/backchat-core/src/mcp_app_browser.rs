@@ -54,6 +54,30 @@ impl ResourceServer {
             task: task.abort_handle(),
         })
     }
+    /// Inline visualizations have scripts only: no forms or same-origin privilege.
+    pub fn visualization_host(&self, document_url: &str) -> Result<String> {
+        let document = url::Url::parse(document_url)?;
+        ensure!(
+            document.scheme() == "oma-mcp-app" && document.host_str() == Some("view"),
+            "Visualization document URL is invalid"
+        );
+        let token = document.path().trim_start_matches('/');
+        ensure!(
+            self.state.documents.token(token).is_some(),
+            "Visualization document is unavailable"
+        );
+        let body = format!(
+            "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; frame-src {}; style-src 'unsafe-inline'; script-src 'none'\"><style>html,body{{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}}iframe{{display:block;border:0;width:100%;height:100%;background:transparent}}</style></head><body><iframe id=\"app\" sandbox=\"allow-scripts\" data-src=\"{}/view/{token}\"></iframe></body></html>",
+            self.base, self.base
+        );
+        let id = uuid::Uuid::new_v4().to_string();
+        let mut hosts = self.state.hosts.lock().unwrap();
+        if hosts.len() >= 128 {
+            hosts.pop_front();
+        }
+        hosts.push_back((id.clone(), body));
+        Ok(format!("{}/host/{id}", self.base))
+    }
     pub fn host(&self, resource: &Value) -> Result<String> {
         let document = url::Url::parse(
             resource["document_url"]

@@ -25,10 +25,11 @@ From this directory:
 export CEF_PATH=/absolute/path/to/cef148
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 export LIBCLANG_PATH=/Library/Developer/CommandLineTools/usr/lib
-cargo build --locked --release -p backchat-desktop -p backchat-browser
+cargo build --locked --release -p backchat-desktop -p backchat-browser -p backchat-core
 python3 scripts/package-macos.py \
   --desktop target/release/backchat-desktop \
   --browser target/release/backchat-browser \
+  --cli target/release/backchat \
   --cef "$CEF_PATH" \
   --output dist/Backchat.app
 open dist/Backchat.app
@@ -58,4 +59,4 @@ cargo test --locked -p backchat-desktop
 
 Real account validation is distinct from fixture validation: during migration the Claude adapter required sign-in and a Codex prompt timed out after initialization/session creation. Those attempts did not prove a live authenticated completion.
 
-The task's `migration/` directory outside this repository contains the detailed source inventory, UI/layout/token measurements and execution receipts; the final delivery report must identify remaining gaps instead of claiming complete parity from unit tests alone.
+See [delivery status](docs/DELIVERY.md), [UI validation](docs/UI_VALIDATION.md), [channel matrix](BACKEND_CHANNEL_STATUS.md), [backend evidence](BACKEND_PARITY.md), [runtime evidence](RUNTIME_VALIDATION.md), and [CLI usage](CONTROL.md). Portable UI evidence is included in `docs/evidence/`; the task workspace's `migration/` and `validation/` directories retain full execution logs and additional receipts. Passing tests does not establish full original UI/UX equivalence.

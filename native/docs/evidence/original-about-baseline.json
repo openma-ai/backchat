@@ -1,0 +1,226 @@
+[
+  {
+    "tag": "H1",
+    "text": "About",
+    "bounds": {
+      "x": 360,
+      "y": 50,
+      "w": 800,
+      "h": 32
+    },
+    "fontSize": "24px",
+    "lineHeight": "32px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DL",
+    "text": "VersionBackchat 42.11.16DevelopmentEngineElectron 42 · React 19 · TanStack RouterProtocolAgent Client Protocol 0.23Config file~/.oma/config.toml",
+    "bounds": {
+      "x": 360,
+      "y": 114,
+      "w": 800,
+      "h": 171.65625
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DIV",
+    "text": "VersionBackchat 42.11.16Development",
+    "bounds": {
+      "x": 361,
+      "y": 115,
+      "w": 798,
+      "h": 49.65625
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "8px 12px",
+    "gap": "12px"
+  },
+  {
+    "tag": "DT",
+    "text": "Version",
+    "bounds": {
+      "x": 373,
+      "y": 131.328125,
+      "w": 120,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DD",
+    "text": "Backchat 42.11.16Development",
+    "bounds": {
+      "x": 505,
+      "y": 123,
+      "w": 642,
+      "h": 32.65625
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "SPAN",
+    "text": "Backchat 42.11.16",
+    "bounds": {
+      "x": 505,
+      "y": 123,
+      "w": 101.609375,
+      "h": 15
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DIV",
+    "text": "EngineElectron 42 · React 19 · TanStack Router",
+    "bounds": {
+      "x": 361,
+      "y": 164.65625,
+      "w": 798,
+      "h": 40
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "8px 12px",
+    "gap": "12px"
+  },
+  {
+    "tag": "DT",
+    "text": "Engine",
+    "bounds": {
+      "x": 373,
+      "y": 176.15625,
+      "w": 120,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DD",
+    "text": "Electron 42 · React 19 · TanStack Router",
+    "bounds": {
+      "x": 505,
+      "y": 176.15625,
+      "w": 642,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DIV",
+    "text": "ProtocolAgent Client Protocol 0.23",
+    "bounds": {
+      "x": 361,
+      "y": 204.65625,
+      "w": 798,
+      "h": 40
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "8px 12px",
+    "gap": "12px"
+  },
+  {
+    "tag": "DT",
+    "text": "Protocol",
+    "bounds": {
+      "x": 373,
+      "y": 216.15625,
+      "w": 120,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DD",
+    "text": "Agent Client Protocol 0.23",
+    "bounds": {
+      "x": 505,
+      "y": 216.15625,
+      "w": 642,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DIV",
+    "text": "Config file~/.oma/config.toml",
+    "bounds": {
+      "x": 361,
+      "y": 244.65625,
+      "w": 798,
+      "h": 40
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "8px 12px",
+    "gap": "12px"
+  },
+  {
+    "tag": "DT",
+    "text": "Config file",
+    "bounds": {
+      "x": 373,
+      "y": 256.65625,
+      "w": 120,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "DD",
+    "text": "~/.oma/config.toml",
+    "bounds": {
+      "x": 505,
+      "y": 256.65625,
+      "w": 642,
+      "h": 16
+    },
+    "fontSize": "12px",
+    "lineHeight": "16px",
+    "padding": "0px",
+    "gap": "normal"
+  },
+  {
+    "tag": "P",
+    "text": "Development builds are not replaced automatically.",
+    "bounds": {
+      "x": 360,
+      "y": 377.65625,
+      "w": 672,
+      "h": 20
+    },
+    "fontSize": "11px",
+    "lineHeight": "20px",
+    "padding": "0px",
+    "gap": "normal"
+  }
+]

@@ -142,14 +142,17 @@ async fn actual_chromium_sandbox_app_handshake_tool_call_queue_and_teardown() ->
         mcp_app_browser::{AppChannel, ResourceServer},
     };
     use std::time::{Duration, Instant};
-    let executable = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(4)
-        .unwrap()
-        .join("delivery/BackchatBrowser148.app/Contents/MacOS/BackchatBrowser");
+    let executable = std::env::var_os("BACKCHAT_BROWSER_EXECUTABLE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(4)
+                .unwrap()
+                .join("delivery/BackchatBrowser148.app/Contents/MacOS/BackchatBrowser")
+        });
     if !executable.is_file() {
-        eprintln!("Chromium app integration requires bundled delivery/BackchatBrowser148.app");
-        return Ok(());
+        anyhow::bail!("Chromium app integration requires bundled delivery/BackchatBrowser148.app");
     }
     let fixture = fixture("http")?;
     let config =

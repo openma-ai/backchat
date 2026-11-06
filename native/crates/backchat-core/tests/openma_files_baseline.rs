@@ -76,7 +76,9 @@ async fn original_file_membership_headers_preview_and_limits() -> Result<()> {
     let f: Value = serde_json::from_str(include_str!("fixtures/openma-files-oracle.json"))?;
     for (step, case) in f["steps"].as_array().unwrap().iter().enumerate() {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
-        let connection = OpenmaConnection { auth_method:None,can_manage_runtimes:None,
+        let connection = OpenmaConnection {
+            auth_method: None,
+            can_manage_runtimes: None,
             base_url: format!("http://{}", listener.local_addr()?),
             api_key: "fixture-key".into(),
             workspace_id: "team".into(),

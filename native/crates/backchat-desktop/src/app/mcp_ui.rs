@@ -29,11 +29,18 @@ impl McpSettings {
                 cx,
             );
             i.min_height = 64.;
-            i.enter_inserts_newline=true;
+            i.enter_inserts_newline = true;
             i
         });
         for input in [&name, &url, &command, &args] {
-            cx.subscribe(input, |s, _, event, cx| {if matches!(event,InputEvent::Submit{..}){s.save_mcp(cx);}else{cx.notify();}}).detach();
+            cx.subscribe(input, |s, _, event, cx| {
+                if matches!(event, InputEvent::Submit { .. }) {
+                    s.save_mcp(cx);
+                } else {
+                    cx.notify();
+                }
+            })
+            .detach();
         }
         Self {
             editing: None,
@@ -114,8 +121,22 @@ impl Backchat {
                 i.set_text(initial["value"].as_str().unwrap_or("").to_string(), cx)
             });
         }
-        cx.subscribe(&name, |s, _, event, cx| {if matches!(event,InputEvent::Submit{..}){s.save_mcp(cx);}else{cx.notify();}}).detach();
-        cx.subscribe(&value, |s, _, event, cx| {if matches!(event,InputEvent::Submit{..}){s.save_mcp(cx);}else{cx.notify();}}).detach();
+        cx.subscribe(&name, |s, _, event, cx| {
+            if matches!(event, InputEvent::Submit { .. }) {
+                s.save_mcp(cx);
+            } else {
+                cx.notify();
+            }
+        })
+        .detach();
+        cx.subscribe(&value, |s, _, event, cx| {
+            if matches!(event, InputEvent::Submit { .. }) {
+                s.save_mcp(cx);
+            } else {
+                cx.notify();
+            }
+        })
+        .detach();
         self.mcp_settings.pairs.push(Pair {
             id: Uuid::new_v4().to_string(),
             name,
@@ -205,16 +226,17 @@ impl Backchat {
             .child(self.mcp_input(input, multiline))
     }
     pub(super) fn render_mcp_settings(&self, cx: &Context<Self>) -> Div {
+        let l = self.layout();
         let state = &self.mcp_settings;
         let mut content = div()
-            .max_w(px(920.))
+            .max_w(px(l.px(800.)))
             .w_full()
             .mx_auto()
-            .p_6()
+            .text_size(px(l.px(12.)))
             .flex()
             .flex_col()
-            .gap_5();
-        let mut heading=div().flex().items_start().gap_3().child(div().flex_1().child(div().text_size(px(24.)).font_weight(FontWeight::SEMIBOLD).child(self.tr("MCP servers","MCP 服务器"))).child(div().mt_2().text_size(px(12.)).text_color(self.theme.muted).child("Tools & data sources every chat session connects to. Forwarded verbatim to session/new.")));
+            .gap(px(l.px(32.)));
+        let mut heading=div().flex().items_start().gap_3().child(div().flex_1().child(div().text_size(px(l.px(24.))).letter_spacing(px(l.px(-0.48))).font_weight(FontWeight::MEDIUM).child(self.tr("MCP servers","MCP 服务器"))).child(div().mt_2().text_size(px(12.)).text_color(self.theme.muted).child("Tools & data sources every chat session connects to. Forwarded verbatim to session/new.")));
         if state.editing.is_none() {
             heading = heading.child(
                 self.button("add-mcp", "+ Add server")
@@ -521,12 +543,20 @@ impl Backchat {
             }
             content = content.child(list);
         }
-        div().flex_1().min_w_0().h_full().pt_6().child(
-            div()
-                .id("mcp-settings-scroll")
-                .size_full()
-                .overflow_y_scroll()
-                .child(content),
-        )
+        div()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .pt(px(l.shell.page_top))
+            .child(
+                div()
+                    .id("mcp-settings-scroll")
+                    .px(px(l.px(32.)))
+                    .pt(px(l.px(8.)))
+                    .pb(px(l.px(64.)))
+                    .size_full()
+                    .overflow_y_scroll()
+                    .child(content),
+            )
     }
 }

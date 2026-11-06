@@ -608,7 +608,6 @@ impl Backchat {
                         continue;
                     }
                     if frame.mode == "fullscreen" || frame.docked {
-                        self.right = true;
                         self.mcp_apps.selected_side = Some(event.key.clone());
                     }
                     if frame.mode == "pip" {
@@ -888,7 +887,12 @@ impl Backchat {
     }
 }
 impl Backchat {
-    fn queue_mcp_message(&mut self, id: &str, turn: &str, text: &str) -> Result<(), String> {
+    pub(super) fn queue_mcp_message(
+        &mut self,
+        id: &str,
+        turn: &str,
+        text: &str,
+    ) -> Result<(), String> {
         let row = self
             .sessions
             .iter()
@@ -983,6 +987,8 @@ impl Backchat {
         true
     }
 }
-impl Backchat{
- pub(crate) fn mcp_apps_test_snapshot(&self,cx:&App)->Value{json!({"active":self.active,"frames":self.mcp_apps.records.iter().map(|(key,row)|{let state=row.view.as_ref().map(|v|v.read(cx));json!({"key":key,"dismissed":row.dismissed,"error":row.error.as_ref().or_else(||state.and_then(|s|s.error.as_ref())),"initialized":state.is_some_and(|s|s.channel.bridge.initialized),"mode":state.map(|s|s.mode.clone()),"height":state.map(|s|s.height),"docked":state.is_some_and(|s|s.docked),"browser_tab":state.map(|s|s.view.read(cx).tab_id().to_string()),"label":state.map(|s|s.label.clone())})}).collect::<Vec<_>>()})}
+impl Backchat {
+    pub(crate) fn mcp_apps_test_snapshot(&self, cx: &App) -> Value {
+        json!({"active":self.active,"frames":self.mcp_apps.records.iter().map(|(key,row)|{let state=row.view.as_ref().map(|v|v.read(cx));json!({"key":key,"dismissed":row.dismissed,"error":row.error.as_ref().or_else(||state.and_then(|s|s.error.as_ref())),"initialized":state.is_some_and(|s|s.channel.bridge.initialized),"mode":state.map(|s|s.mode.clone()),"height":state.map(|s|s.height),"docked":state.is_some_and(|s|s.docked),"browser_tab":state.map(|s|s.view.read(cx).tab_id().to_string()),"label":state.map(|s|s.label.clone())})}).collect::<Vec<_>>()})
+    }
 }

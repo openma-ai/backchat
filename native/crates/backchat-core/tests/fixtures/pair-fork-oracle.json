@@ -1,0 +1,1413 @@
+[
+  {
+    "input": {},
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": null
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": null,
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": null,
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": null,
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": null,
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": null,
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "not-initialized",
+      "message": "This agent has not reported whether it can fork a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {}
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {},
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {},
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {},
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {},
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {},
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": null
+        }
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": null
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": null
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": null
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": null
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": null
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "none",
+      "reason": "session-fork-not-advertised",
+      "message": "This agent does not support forking a session."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        }
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-not-advertised",
+      "message": "This agent can fork the whole session but not from a specific message."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-not-advertised",
+      "message": "This agent can fork the whole session but not from a specific message."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-not-advertised",
+      "message": "This agent can fork the whole session but not from a specific message."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-verified-adapter",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "verified-adapter"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-not-advertised",
+      "message": "This agent can fork the whole session but not from a specific message."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-verified-adapter",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "verified-adapter"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": null
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": null
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": null
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": null
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": null
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": null
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {}
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {}
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {}
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {}
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {}
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {}
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": []
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": []
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": []
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": []
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": []
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": []
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-advertised",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "capability"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-advertised",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "capability"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-advertised",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "capability"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-advertised",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "capability"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-advertised",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "capability"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "message",
+      "reason": "message-fork-advertised",
+      "message": "This agent can fork from a specific message.",
+      "messageFork": {
+        "version": 1,
+        "inclusive": true,
+        "source": "capability"
+      }
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 2,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 2,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 2,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 2,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 2,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 2,
+                "inclusive": true
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": false
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "fixture",
+        "version": "9.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": false
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.9.9"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": false
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": false
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "codex-acp",
+        "version": "1.10.0-beta"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  },
+  {
+    "input": {
+      "agentCapabilities": {
+        "sessionCapabilities": {
+          "fork": {}
+        },
+        "_meta": {
+          "jetbrains": {
+            "air": {
+              "fork": {
+                "version": 1,
+                "inclusive": false
+              }
+            }
+          }
+        }
+      },
+      "agentInfo": {
+        "name": "claude-acp",
+        "version": "0.75.1"
+      }
+    },
+    "result": {
+      "level": "session",
+      "reason": "message-fork-capability-invalid",
+      "message": "This agent advertised a message fork capability this client does not recognize."
+    }
+  }
+]

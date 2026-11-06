@@ -1,0 +1,1953 @@
+{
+  "specs": [
+    {
+      "name": "src",
+      "dir": true
+    },
+    {
+      "name": "docs.md",
+      "dir": true
+    },
+    {
+      "name": "src/main.ts",
+      "text": "export const 值 = 1;\n"
+    },
+    {
+      "name": "README.md",
+      "text": "# Original\n\n**Text**"
+    },
+    {
+      "name": ".env",
+      "text": "SECRET=fixture"
+    },
+    {
+      "name": "app.json",
+      "text": "{}"
+    },
+    {
+      "name": "zero.bin",
+      "bytes": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "bom.txt",
+      "bytes": [
+        239,
+        187,
+        191,
+        65,
+        66
+      ]
+    },
+    {
+      "name": "invalid.txt",
+      "bytes": [
+        65,
+        255,
+        128,
+        66
+      ]
+    },
+    {
+      "name": "edge.txt",
+      "repeat": "x",
+      "count": 2097151,
+      "tail": [
+        228,
+        184,
+        173
+      ]
+    },
+    {
+      "name": "later-nul.txt",
+      "repeat": "x",
+      "count": 8000,
+      "tail": [
+        0
+      ]
+    },
+    {
+      "name": "chart.PNG",
+      "bytes": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ]
+    },
+    {
+      "name": "large.png",
+      "repeat": "x",
+      "count": 20971521
+    },
+    {
+      "name": "report.docx",
+      "text": "docx"
+    },
+    {
+      "name": "docx_render_final",
+      "dir": true
+    },
+    {
+      "name": "docx_render_final/report.pdf",
+      "text": "pdf"
+    },
+    {
+      "name": "old.doc",
+      "text": "doc"
+    },
+    {
+      "name": "document-render-2026",
+      "dir": true
+    },
+    {
+      "name": "document-render-2026/page-1.png",
+      "text": "png"
+    },
+    {
+      "name": "empty.txt",
+      "text": ""
+    },
+    {
+      "name": "éclair.txt",
+      "text": "x"
+    },
+    {
+      "name": "Alpha.txt",
+      "text": "x"
+    },
+    {
+      "name": "alpha-2.txt",
+      "text": "x"
+    },
+    {
+      "name": "zebra.txt",
+      "text": "x"
+    },
+    {
+      "name": "symlink",
+      "symlink": "src"
+    },
+    {
+      "name": "broken",
+      "symlink": "missing"
+    },
+    {
+      "name": "node_modules",
+      "dir": true
+    },
+    {
+      "name": "node_modules/ignored.txt",
+      "text": "ignore"
+    },
+    {
+      "name": ".git",
+      "dir": true
+    },
+    {
+      "name": ".git/ignored.txt",
+      "text": "ignore"
+    }
+  ],
+  "contents": [
+    {
+      "path": "src",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/src",
+        "previewPath": "$ROOT/src",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": "docs.md",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/docs.md",
+        "previewPath": "$ROOT/docs.md",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "read": {
+        "kind": "text",
+        "content": "export const 值 = 1;\n",
+        "size": 22,
+        "truncated": false
+      },
+      "preview": null
+    },
+    {
+      "path": "README.md",
+      "read": {
+        "kind": "text",
+        "content": "# Original\n\n**Text**",
+        "size": 20,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/README.md",
+        "previewPath": "$ROOT/README.md",
+        "kind": "text"
+      }
+    },
+    {
+      "path": ".env",
+      "read": {
+        "kind": "text",
+        "content": "SECRET=fixture",
+        "size": 14,
+        "truncated": false
+      },
+      "preview": null
+    },
+    {
+      "path": "app.json",
+      "read": {
+        "kind": "text",
+        "content": "{}",
+        "size": 2,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/app.json",
+        "previewPath": "$ROOT/app.json",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "zero.bin",
+      "read": {
+        "kind": "binary",
+        "size": 4
+      },
+      "preview": null
+    },
+    {
+      "path": "bom.txt",
+      "read": {
+        "kind": "text",
+        "content": "AB",
+        "size": 5,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/bom.txt",
+        "previewPath": "$ROOT/bom.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "invalid.txt",
+      "read": {
+        "kind": "text",
+        "content": "A��B",
+        "size": 4,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/invalid.txt",
+        "previewPath": "$ROOT/invalid.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "edge.txt",
+      "read": {
+        "kind": "text",
+        "contentDigest": "3fdf16de51bc65c0b440c524e0afe9057fb19877c589519f0ffcd1c6264b8228",
+        "contentLength": 2097152,
+        "size": 2097154,
+        "truncated": true
+      },
+      "preview": {
+        "sourcePath": "$ROOT/edge.txt",
+        "previewPath": "$ROOT/edge.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "later-nul.txt",
+      "read": {
+        "kind": "text",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u0000",
+        "size": 8001,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/later-nul.txt",
+        "previewPath": "$ROOT/later-nul.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "chart.PNG",
+      "read": {
+        "kind": "image",
+        "size": 8,
+        "dataUrl": "data:image/png;base64,iVBORw0KGgo="
+      },
+      "preview": {
+        "sourcePath": "$ROOT/chart.PNG",
+        "previewPath": "$ROOT/chart.PNG",
+        "kind": "image"
+      }
+    },
+    {
+      "path": "large.png",
+      "read": {
+        "kind": "too-large",
+        "size": 20971521
+      },
+      "preview": {
+        "sourcePath": "$ROOT/large.png",
+        "previewPath": "$ROOT/large.png",
+        "kind": "image"
+      }
+    },
+    {
+      "path": "report.docx",
+      "read": {
+        "kind": "text",
+        "content": "docx",
+        "size": 4,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/report.docx",
+        "previewPath": "$ROOT/docx_render_final/report.pdf",
+        "kind": "document"
+      }
+    },
+    {
+      "path": "docx_render_final",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/docx_render_final",
+        "previewPath": "$ROOT/docx_render_final",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": "docx_render_final/report.pdf",
+      "read": {
+        "kind": "text",
+        "content": "pdf",
+        "size": 3,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/docx_render_final/report.pdf",
+        "previewPath": "$ROOT/docx_render_final/report.pdf",
+        "kind": "document"
+      }
+    },
+    {
+      "path": "old.doc",
+      "read": {
+        "kind": "text",
+        "content": "doc",
+        "size": 3,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/old.doc",
+        "previewPath": "$ROOT/document-render-2026/page-1.png",
+        "kind": "document"
+      }
+    },
+    {
+      "path": "document-render-2026",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/document-render-2026",
+        "previewPath": "$ROOT/document-render-2026",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": "document-render-2026/page-1.png",
+      "read": {
+        "kind": "image",
+        "size": 3,
+        "dataUrl": "data:image/png;base64,cG5n"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/document-render-2026/page-1.png",
+        "previewPath": "$ROOT/document-render-2026/page-1.png",
+        "kind": "image"
+      }
+    },
+    {
+      "path": "empty.txt",
+      "read": {
+        "kind": "text",
+        "content": "",
+        "size": 0,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/empty.txt",
+        "previewPath": "$ROOT/empty.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "éclair.txt",
+      "read": {
+        "kind": "text",
+        "content": "x",
+        "size": 1,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/éclair.txt",
+        "previewPath": "$ROOT/éclair.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "Alpha.txt",
+      "read": {
+        "kind": "text",
+        "content": "x",
+        "size": 1,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/Alpha.txt",
+        "previewPath": "$ROOT/Alpha.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "alpha-2.txt",
+      "read": {
+        "kind": "text",
+        "content": "x",
+        "size": 1,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/alpha-2.txt",
+        "previewPath": "$ROOT/alpha-2.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "zebra.txt",
+      "read": {
+        "kind": "text",
+        "content": "x",
+        "size": 1,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/zebra.txt",
+        "previewPath": "$ROOT/zebra.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "symlink",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/symlink",
+        "previewPath": "$ROOT/symlink",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": "broken",
+      "read": {
+        "kind": "error",
+        "message": "ENOENT: no such file or directory, stat '$ROOT/broken'"
+      },
+      "preview": null
+    },
+    {
+      "path": "node_modules",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/node_modules",
+        "previewPath": "$ROOT/node_modules",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": "node_modules/ignored.txt",
+      "read": {
+        "kind": "text",
+        "content": "ignore",
+        "size": 6,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/node_modules/ignored.txt",
+        "previewPath": "$ROOT/node_modules/ignored.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": ".git",
+      "read": {
+        "kind": "directory"
+      },
+      "preview": {
+        "sourcePath": "$ROOT/.git",
+        "previewPath": "$ROOT/.git",
+        "kind": "directory"
+      }
+    },
+    {
+      "path": ".git/ignored.txt",
+      "read": {
+        "kind": "text",
+        "content": "ignore",
+        "size": 6,
+        "truncated": false
+      },
+      "preview": {
+        "sourcePath": "$ROOT/.git/ignored.txt",
+        "previewPath": "$ROOT/.git/ignored.txt",
+        "kind": "text"
+      }
+    },
+    {
+      "path": "missing",
+      "read": {
+        "kind": "error",
+        "message": "ENOENT: no such file or directory, stat '$ROOT/missing'"
+      },
+      "preview": null
+    }
+  ],
+  "icons": [
+    {
+      "name": "README.md",
+      "light": false,
+      "expected": "readme"
+    },
+    {
+      "name": "README.md",
+      "light": true,
+      "expected": "readme"
+    },
+    {
+      "name": "foo.d.ts",
+      "light": false,
+      "expected": "typescript-def"
+    },
+    {
+      "name": "foo.d.ts",
+      "light": true,
+      "expected": "typescript-def"
+    },
+    {
+      "name": "test.test.tsx",
+      "light": false,
+      "expected": "test-jsx"
+    },
+    {
+      "name": "test.test.tsx",
+      "light": true,
+      "expected": "test-jsx"
+    },
+    {
+      "name": ".env",
+      "light": false,
+      "expected": "tune"
+    },
+    {
+      "name": ".env",
+      "light": true,
+      "expected": "tune"
+    },
+    {
+      "name": "Dockerfile",
+      "light": false,
+      "expected": "docker"
+    },
+    {
+      "name": "Dockerfile",
+      "light": true,
+      "expected": "docker"
+    },
+    {
+      "name": "Dockerfile.prod",
+      "light": false,
+      "expected": "docker"
+    },
+    {
+      "name": "Dockerfile.prod",
+      "light": true,
+      "expected": "docker"
+    },
+    {
+      "name": "a.json",
+      "light": false,
+      "expected": "json"
+    },
+    {
+      "name": "a.json",
+      "light": true,
+      "expected": "json"
+    },
+    {
+      "name": "a.go",
+      "light": false,
+      "expected": "go"
+    },
+    {
+      "name": "a.go",
+      "light": true,
+      "expected": "go"
+    },
+    {
+      "name": "a.toml",
+      "light": false,
+      "expected": "toml"
+    },
+    {
+      "name": "a.toml",
+      "light": true,
+      "expected": "toml_light"
+    },
+    {
+      "name": "foo.rs",
+      "light": false,
+      "expected": "rust"
+    },
+    {
+      "name": "foo.rs",
+      "light": true,
+      "expected": "rust"
+    },
+    {
+      "name": "x.yml",
+      "light": false,
+      "expected": "yaml"
+    },
+    {
+      "name": "x.yml",
+      "light": true,
+      "expected": "yaml"
+    },
+    {
+      "name": "x.cs",
+      "light": false,
+      "expected": "csharp"
+    },
+    {
+      "name": "x.cs",
+      "light": true,
+      "expected": "csharp"
+    },
+    {
+      "name": "x.h",
+      "light": false,
+      "expected": "h"
+    },
+    {
+      "name": "x.h",
+      "light": true,
+      "expected": "h"
+    },
+    {
+      "name": "x.hpp",
+      "light": false,
+      "expected": "hpp"
+    },
+    {
+      "name": "x.hpp",
+      "light": true,
+      "expected": "hpp"
+    },
+    {
+      "name": "x.kt",
+      "light": false,
+      "expected": "kotlin"
+    },
+    {
+      "name": "x.kt",
+      "light": true,
+      "expected": "kotlin"
+    },
+    {
+      "name": "x.zsh",
+      "light": false,
+      "expected": "console"
+    },
+    {
+      "name": "x.zsh",
+      "light": true,
+      "expected": "console"
+    },
+    {
+      "name": "a.svg",
+      "light": false,
+      "expected": "svg"
+    },
+    {
+      "name": "a.svg",
+      "light": true,
+      "expected": "svg"
+    },
+    {
+      "name": "LICENSE",
+      "light": false,
+      "expected": "license"
+    },
+    {
+      "name": "LICENSE",
+      "light": true,
+      "expected": "license"
+    },
+    {
+      "name": "unknown.weird",
+      "light": false,
+      "expected": "file"
+    },
+    {
+      "name": "unknown.weird",
+      "light": true,
+      "expected": "file"
+    },
+    {
+      "name": "archive.tar.gz",
+      "light": false,
+      "expected": "zip"
+    },
+    {
+      "name": "archive.tar.gz",
+      "light": true,
+      "expected": "zip"
+    },
+    {
+      "name": "CMakeLists.txt",
+      "light": false,
+      "expected": "cmake"
+    },
+    {
+      "name": "CMakeLists.txt",
+      "light": true,
+      "expected": "cmake"
+    },
+    {
+      "name": "foo.mdx",
+      "light": false,
+      "expected": "mdx"
+    },
+    {
+      "name": "foo.mdx",
+      "light": true,
+      "expected": "mdx"
+    },
+    {
+      "name": "Brewfile",
+      "light": false,
+      "expected": "ruby"
+    },
+    {
+      "name": "Brewfile",
+      "light": true,
+      "expected": "ruby"
+    },
+    {
+      "name": ".gitignore",
+      "light": false,
+      "expected": "git"
+    },
+    {
+      "name": ".gitignore",
+      "light": true,
+      "expected": "git"
+    },
+    {
+      "name": "program",
+      "light": false,
+      "expected": "file"
+    },
+    {
+      "name": "program",
+      "light": true,
+      "expected": "file"
+    },
+    {
+      "name": "a.LOG",
+      "light": false,
+      "expected": "log"
+    },
+    {
+      "name": "a.LOG",
+      "light": true,
+      "expected": "log"
+    },
+    {
+      "name": "foo.lock",
+      "light": false,
+      "expected": "lock"
+    },
+    {
+      "name": "foo.lock",
+      "light": true,
+      "expected": "lock"
+    },
+    {
+      "name": "foo.ts",
+      "light": false,
+      "expected": "typescript"
+    },
+    {
+      "name": "foo.ts",
+      "light": true,
+      "expected": "typescript"
+    },
+    {
+      "name": "foo.tsx",
+      "light": false,
+      "expected": "react_ts"
+    },
+    {
+      "name": "foo.tsx",
+      "light": true,
+      "expected": "react_ts"
+    },
+    {
+      "name": "foo.py",
+      "light": false,
+      "expected": "python"
+    },
+    {
+      "name": "foo.py",
+      "light": true,
+      "expected": "python"
+    },
+    {
+      "name": "foo.cjs",
+      "light": false,
+      "expected": "javascript"
+    },
+    {
+      "name": "foo.cjs",
+      "light": true,
+      "expected": "javascript"
+    },
+    {
+      "name": "foo.astro",
+      "light": false,
+      "expected": "astro"
+    },
+    {
+      "name": "foo.astro",
+      "light": true,
+      "expected": "astro"
+    },
+    {
+      "name": "foo.svelte",
+      "light": false,
+      "expected": "svelte"
+    },
+    {
+      "name": "foo.svelte",
+      "light": true,
+      "expected": "svelte"
+    },
+    {
+      "name": "foo.md",
+      "light": false,
+      "expected": "markdown"
+    },
+    {
+      "name": "foo.md",
+      "light": true,
+      "expected": "markdown"
+    },
+    {
+      "name": "src",
+      "light": false,
+      "open": false,
+      "expected": "folder-src"
+    },
+    {
+      "name": "src",
+      "light": false,
+      "open": true,
+      "expected": "folder-src-open"
+    },
+    {
+      "name": "src",
+      "light": true,
+      "open": false,
+      "expected": "folder-src"
+    },
+    {
+      "name": "src",
+      "light": true,
+      "open": true,
+      "expected": "folder-src-open"
+    },
+    {
+      "name": "dist",
+      "light": false,
+      "open": false,
+      "expected": "folder-dist"
+    },
+    {
+      "name": "dist",
+      "light": false,
+      "open": true,
+      "expected": "folder-dist-open"
+    },
+    {
+      "name": "dist",
+      "light": true,
+      "open": false,
+      "expected": "folder-dist"
+    },
+    {
+      "name": "dist",
+      "light": true,
+      "open": true,
+      "expected": "folder-dist-open"
+    },
+    {
+      "name": ".github",
+      "light": false,
+      "open": false,
+      "expected": "folder-github"
+    },
+    {
+      "name": ".github",
+      "light": false,
+      "open": true,
+      "expected": "folder-github-open"
+    },
+    {
+      "name": ".github",
+      "light": true,
+      "open": false,
+      "expected": "folder-github"
+    },
+    {
+      "name": ".github",
+      "light": true,
+      "open": true,
+      "expected": "folder-github-open"
+    },
+    {
+      "name": "node_modules",
+      "light": false,
+      "open": false,
+      "expected": "folder-node"
+    },
+    {
+      "name": "node_modules",
+      "light": false,
+      "open": true,
+      "expected": "folder-node-open"
+    },
+    {
+      "name": "node_modules",
+      "light": true,
+      "open": false,
+      "expected": "folder-node"
+    },
+    {
+      "name": "node_modules",
+      "light": true,
+      "open": true,
+      "expected": "folder-node-open"
+    },
+    {
+      "name": "docs",
+      "light": false,
+      "open": false,
+      "expected": "folder-docs"
+    },
+    {
+      "name": "docs",
+      "light": false,
+      "open": true,
+      "expected": "folder-docs-open"
+    },
+    {
+      "name": "docs",
+      "light": true,
+      "open": false,
+      "expected": "folder-docs"
+    },
+    {
+      "name": "docs",
+      "light": true,
+      "open": true,
+      "expected": "folder-docs-open"
+    },
+    {
+      "name": "assets",
+      "light": false,
+      "open": false,
+      "expected": "folder-resource"
+    },
+    {
+      "name": "assets",
+      "light": false,
+      "open": true,
+      "expected": "folder-resource-open"
+    },
+    {
+      "name": "assets",
+      "light": true,
+      "open": false,
+      "expected": "folder-resource"
+    },
+    {
+      "name": "assets",
+      "light": true,
+      "open": true,
+      "expected": "folder-resource-open"
+    },
+    {
+      "name": "lib",
+      "light": false,
+      "open": false,
+      "expected": "folder-lib"
+    },
+    {
+      "name": "lib",
+      "light": false,
+      "open": true,
+      "expected": "folder-lib-open"
+    },
+    {
+      "name": "lib",
+      "light": true,
+      "open": false,
+      "expected": "folder-lib"
+    },
+    {
+      "name": "lib",
+      "light": true,
+      "open": true,
+      "expected": "folder-lib-open"
+    },
+    {
+      "name": "unknown",
+      "light": false,
+      "open": false,
+      "expected": "folder"
+    },
+    {
+      "name": "unknown",
+      "light": false,
+      "open": true,
+      "expected": "folder-open"
+    },
+    {
+      "name": "unknown",
+      "light": true,
+      "open": false,
+      "expected": "folder"
+    },
+    {
+      "name": "unknown",
+      "light": true,
+      "open": true,
+      "expected": "folder-open"
+    }
+  ],
+  "languages": [
+    {
+      "path": "README.md",
+      "expected": "markdown"
+    },
+    {
+      "path": "foo.d.ts",
+      "expected": "typescript"
+    },
+    {
+      "path": "test.test.tsx",
+      "expected": "tsx"
+    },
+    {
+      "path": ".env",
+      "expected": "dotenv"
+    },
+    {
+      "path": "Dockerfile",
+      "expected": "docker"
+    },
+    {
+      "path": "Dockerfile.prod",
+      "expected": "docker"
+    },
+    {
+      "path": "a.json",
+      "expected": "json"
+    },
+    {
+      "path": "a.go",
+      "expected": "go"
+    },
+    {
+      "path": "a.toml",
+      "expected": "toml"
+    },
+    {
+      "path": "foo.rs",
+      "expected": "rust"
+    },
+    {
+      "path": "x.yml",
+      "expected": "yaml"
+    },
+    {
+      "path": "x.cs",
+      "expected": "csharp"
+    },
+    {
+      "path": "x.h",
+      "expected": "c"
+    },
+    {
+      "path": "x.hpp",
+      "expected": "cpp"
+    },
+    {
+      "path": "x.kt",
+      "expected": "kotlin"
+    },
+    {
+      "path": "x.zsh",
+      "expected": "shellscript"
+    },
+    {
+      "path": "a.svg",
+      "expected": "xml"
+    },
+    {
+      "path": "LICENSE",
+      "expected": "text"
+    },
+    {
+      "path": "unknown.weird",
+      "expected": "text"
+    },
+    {
+      "path": "archive.tar.gz",
+      "expected": "text"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "expected": "cmake"
+    },
+    {
+      "path": "foo.mdx",
+      "expected": "mdx"
+    },
+    {
+      "path": "Brewfile",
+      "expected": "ruby"
+    },
+    {
+      "path": ".gitignore",
+      "expected": "shellscript"
+    },
+    {
+      "path": "program",
+      "expected": "text"
+    },
+    {
+      "path": "a.LOG",
+      "expected": "log"
+    },
+    {
+      "path": "foo.lock",
+      "expected": "json"
+    },
+    {
+      "path": "foo.ts",
+      "expected": "typescript"
+    },
+    {
+      "path": "foo.tsx",
+      "expected": "tsx"
+    },
+    {
+      "path": "foo.py",
+      "expected": "python"
+    },
+    {
+      "path": "foo.cjs",
+      "expected": "javascript"
+    },
+    {
+      "path": "foo.astro",
+      "expected": "astro"
+    },
+    {
+      "path": "foo.svelte",
+      "expected": "svelte"
+    },
+    {
+      "path": "foo.md",
+      "expected": "markdown"
+    }
+  ],
+  "searches": [
+    {
+      "query": "",
+      "limit": 1,
+      "expected": [
+        {
+          "name": ".env",
+          "path": "$ROOT/.env",
+          "uri": "file://$ROOT/.env",
+          "kind": "file",
+          "mimeType": "application/octet-stream",
+          "size": 14
+        }
+      ]
+    },
+    {
+      "query": "",
+      "limit": 8,
+      "expected": [
+        {
+          "name": ".env",
+          "path": "$ROOT/.env",
+          "uri": "file://$ROOT/.env",
+          "kind": "file",
+          "mimeType": "application/octet-stream",
+          "size": 14
+        },
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "Alpha.txt",
+          "path": "$ROOT/Alpha.txt",
+          "uri": "file://$ROOT/Alpha.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "app.json",
+          "path": "$ROOT/app.json",
+          "uri": "file://$ROOT/app.json",
+          "kind": "file",
+          "mimeType": "application/json",
+          "size": 2
+        },
+        {
+          "name": "bom.txt",
+          "path": "$ROOT/bom.txt",
+          "uri": "file://$ROOT/bom.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 5
+        },
+        {
+          "name": "chart.PNG",
+          "path": "$ROOT/chart.PNG",
+          "uri": "file://$ROOT/chart.PNG",
+          "kind": "image",
+          "mimeType": "image/png",
+          "size": 8,
+          "data": "iVBORw0KGgo="
+        },
+        {
+          "name": "page-1.png",
+          "path": "$ROOT/document-render-2026/page-1.png",
+          "uri": "file://$ROOT/document-render-2026/page-1.png",
+          "kind": "image",
+          "mimeType": "image/png",
+          "size": 3,
+          "data": "cG5n"
+        },
+        {
+          "name": "report.pdf",
+          "path": "$ROOT/docx_render_final/report.pdf",
+          "uri": "file://$ROOT/docx_render_final/report.pdf",
+          "kind": "file",
+          "mimeType": "application/pdf",
+          "size": 3
+        }
+      ]
+    },
+    {
+      "query": "",
+      "limit": 30,
+      "expected": [
+        {
+          "name": ".env",
+          "path": "$ROOT/.env",
+          "uri": "file://$ROOT/.env",
+          "kind": "file",
+          "mimeType": "application/octet-stream",
+          "size": 14
+        },
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "Alpha.txt",
+          "path": "$ROOT/Alpha.txt",
+          "uri": "file://$ROOT/Alpha.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "app.json",
+          "path": "$ROOT/app.json",
+          "uri": "file://$ROOT/app.json",
+          "kind": "file",
+          "mimeType": "application/json",
+          "size": 2
+        },
+        {
+          "name": "bom.txt",
+          "path": "$ROOT/bom.txt",
+          "uri": "file://$ROOT/bom.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 5
+        },
+        {
+          "name": "chart.PNG",
+          "path": "$ROOT/chart.PNG",
+          "uri": "file://$ROOT/chart.PNG",
+          "kind": "image",
+          "mimeType": "image/png",
+          "size": 8,
+          "data": "iVBORw0KGgo="
+        },
+        {
+          "name": "page-1.png",
+          "path": "$ROOT/document-render-2026/page-1.png",
+          "uri": "file://$ROOT/document-render-2026/page-1.png",
+          "kind": "image",
+          "mimeType": "image/png",
+          "size": 3,
+          "data": "cG5n"
+        },
+        {
+          "name": "report.pdf",
+          "path": "$ROOT/docx_render_final/report.pdf",
+          "uri": "file://$ROOT/docx_render_final/report.pdf",
+          "kind": "file",
+          "mimeType": "application/pdf",
+          "size": 3
+        },
+        {
+          "name": "éclair.txt",
+          "path": "$ROOT/éclair.txt",
+          "uri": "file://$ROOT/%C3%A9clair.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "edge.txt",
+          "path": "$ROOT/edge.txt",
+          "uri": "file://$ROOT/edge.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 2097154
+        },
+        {
+          "name": "empty.txt",
+          "path": "$ROOT/empty.txt",
+          "uri": "file://$ROOT/empty.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 0
+        },
+        {
+          "name": "invalid.txt",
+          "path": "$ROOT/invalid.txt",
+          "uri": "file://$ROOT/invalid.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 4
+        },
+        {
+          "name": "large.png",
+          "path": "$ROOT/large.png",
+          "uri": "file://$ROOT/large.png",
+          "kind": "image",
+          "mimeType": "image/png",
+          "size": 20971521
+        },
+        {
+          "name": "later-nul.txt",
+          "path": "$ROOT/later-nul.txt",
+          "uri": "file://$ROOT/later-nul.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 8001
+        },
+        {
+          "name": "old.doc",
+          "path": "$ROOT/old.doc",
+          "uri": "file://$ROOT/old.doc",
+          "kind": "file",
+          "mimeType": "application/octet-stream",
+          "size": 3
+        },
+        {
+          "name": "README.md",
+          "path": "$ROOT/README.md",
+          "uri": "file://$ROOT/README.md",
+          "kind": "file",
+          "mimeType": "text/markdown",
+          "size": 20
+        },
+        {
+          "name": "report.docx",
+          "path": "$ROOT/report.docx",
+          "uri": "file://$ROOT/report.docx",
+          "kind": "file",
+          "mimeType": "application/octet-stream",
+          "size": 4
+        },
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        },
+        {
+          "name": "zebra.txt",
+          "path": "$ROOT/zebra.txt",
+          "uri": "file://$ROOT/zebra.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "zero.bin",
+          "path": "$ROOT/zero.bin",
+          "uri": "file://$ROOT/zero.bin",
+          "kind": "file",
+          "mimeType": "application/octet-stream",
+          "size": 4
+        }
+      ]
+    },
+    {
+      "query": "main",
+      "limit": 1,
+      "expected": [
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "query": "main",
+      "limit": 8,
+      "expected": [
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "query": "main",
+      "limit": 30,
+      "expected": [
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "query": "txt",
+      "limit": 1,
+      "expected": [
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "txt",
+      "limit": 8,
+      "expected": [
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "Alpha.txt",
+          "path": "$ROOT/Alpha.txt",
+          "uri": "file://$ROOT/Alpha.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "bom.txt",
+          "path": "$ROOT/bom.txt",
+          "uri": "file://$ROOT/bom.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 5
+        },
+        {
+          "name": "éclair.txt",
+          "path": "$ROOT/éclair.txt",
+          "uri": "file://$ROOT/%C3%A9clair.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "edge.txt",
+          "path": "$ROOT/edge.txt",
+          "uri": "file://$ROOT/edge.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 2097154
+        },
+        {
+          "name": "empty.txt",
+          "path": "$ROOT/empty.txt",
+          "uri": "file://$ROOT/empty.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 0
+        },
+        {
+          "name": "invalid.txt",
+          "path": "$ROOT/invalid.txt",
+          "uri": "file://$ROOT/invalid.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 4
+        },
+        {
+          "name": "later-nul.txt",
+          "path": "$ROOT/later-nul.txt",
+          "uri": "file://$ROOT/later-nul.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 8001
+        }
+      ]
+    },
+    {
+      "query": "txt",
+      "limit": 30,
+      "expected": [
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "Alpha.txt",
+          "path": "$ROOT/Alpha.txt",
+          "uri": "file://$ROOT/Alpha.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "bom.txt",
+          "path": "$ROOT/bom.txt",
+          "uri": "file://$ROOT/bom.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 5
+        },
+        {
+          "name": "éclair.txt",
+          "path": "$ROOT/éclair.txt",
+          "uri": "file://$ROOT/%C3%A9clair.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "edge.txt",
+          "path": "$ROOT/edge.txt",
+          "uri": "file://$ROOT/edge.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 2097154
+        },
+        {
+          "name": "empty.txt",
+          "path": "$ROOT/empty.txt",
+          "uri": "file://$ROOT/empty.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 0
+        },
+        {
+          "name": "invalid.txt",
+          "path": "$ROOT/invalid.txt",
+          "uri": "file://$ROOT/invalid.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 4
+        },
+        {
+          "name": "later-nul.txt",
+          "path": "$ROOT/later-nul.txt",
+          "uri": "file://$ROOT/later-nul.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 8001
+        },
+        {
+          "name": "zebra.txt",
+          "path": "$ROOT/zebra.txt",
+          "uri": "file://$ROOT/zebra.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "alpha",
+      "limit": 1,
+      "expected": [
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "alpha",
+      "limit": 8,
+      "expected": [
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "Alpha.txt",
+          "path": "$ROOT/Alpha.txt",
+          "uri": "file://$ROOT/Alpha.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "alpha",
+      "limit": 30,
+      "expected": [
+        {
+          "name": "alpha-2.txt",
+          "path": "$ROOT/alpha-2.txt",
+          "uri": "file://$ROOT/alpha-2.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        },
+        {
+          "name": "Alpha.txt",
+          "path": "$ROOT/Alpha.txt",
+          "uri": "file://$ROOT/Alpha.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "ignore",
+      "limit": 1,
+      "expected": []
+    },
+    {
+      "query": "ignore",
+      "limit": 8,
+      "expected": []
+    },
+    {
+      "query": "ignore",
+      "limit": 30,
+      "expected": []
+    },
+    {
+      "query": "src",
+      "limit": 1,
+      "expected": [
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "query": "src",
+      "limit": 8,
+      "expected": [
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "query": "src",
+      "limit": 30,
+      "expected": [
+        {
+          "name": "main.ts",
+          "path": "$ROOT/src/main.ts",
+          "uri": "file://$ROOT/src/main.ts",
+          "kind": "file",
+          "mimeType": "text/typescript",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "query": "É",
+      "limit": 1,
+      "expected": [
+        {
+          "name": "éclair.txt",
+          "path": "$ROOT/éclair.txt",
+          "uri": "file://$ROOT/%C3%A9clair.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "É",
+      "limit": 8,
+      "expected": [
+        {
+          "name": "éclair.txt",
+          "path": "$ROOT/éclair.txt",
+          "uri": "file://$ROOT/%C3%A9clair.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "É",
+      "limit": 30,
+      "expected": [
+        {
+          "name": "éclair.txt",
+          "path": "$ROOT/éclair.txt",
+          "uri": "file://$ROOT/%C3%A9clair.txt",
+          "kind": "file",
+          "mimeType": "text/plain",
+          "size": 1
+        }
+      ]
+    },
+    {
+      "query": "missing",
+      "limit": 1,
+      "expected": []
+    },
+    {
+      "query": "missing",
+      "limit": 8,
+      "expected": []
+    },
+    {
+      "query": "missing",
+      "limit": 30,
+      "expected": []
+    }
+  ],
+  "listing": [
+    {
+      "name": ".git",
+      "isDir": true
+    },
+    {
+      "name": "docs.md",
+      "isDir": true
+    },
+    {
+      "name": "document-render-2026",
+      "isDir": true
+    },
+    {
+      "name": "docx_render_final",
+      "isDir": true
+    },
+    {
+      "name": "node_modules",
+      "isDir": true
+    },
+    {
+      "name": "src",
+      "isDir": true
+    },
+    {
+      "name": "symlink",
+      "isDir": true
+    },
+    {
+      "name": ".env",
+      "isDir": false
+    },
+    {
+      "name": "alpha-2.txt",
+      "isDir": false
+    },
+    {
+      "name": "Alpha.txt",
+      "isDir": false
+    },
+    {
+      "name": "app.json",
+      "isDir": false
+    },
+    {
+      "name": "bom.txt",
+      "isDir": false
+    },
+    {
+      "name": "broken",
+      "isDir": false,
+      "error": "ENOENT: no such file or directory, stat '$ROOT/broken'"
+    },
+    {
+      "name": "chart.PNG",
+      "isDir": false
+    },
+    {
+      "name": "éclair.txt",
+      "isDir": false
+    },
+    {
+      "name": "edge.txt",
+      "isDir": false
+    },
+    {
+      "name": "empty.txt",
+      "isDir": false
+    },
+    {
+      "name": "invalid.txt",
+      "isDir": false
+    },
+    {
+      "name": "large.png",
+      "isDir": false
+    },
+    {
+      "name": "later-nul.txt",
+      "isDir": false
+    },
+    {
+      "name": "old.doc",
+      "isDir": false
+    },
+    {
+      "name": "README.md",
+      "isDir": false
+    },
+    {
+      "name": "report.docx",
+      "isDir": false
+    },
+    {
+      "name": "zebra.txt",
+      "isDir": false
+    },
+    {
+      "name": "zero.bin",
+      "isDir": false
+    }
+  ]
+}

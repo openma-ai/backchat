@@ -190,7 +190,9 @@ pub struct SettingsStore {
 impl SettingsStore {
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
         let root = root.as_ref();
-        if let Err(error)=crate::custom_agents::migrate_legacy(root){eprintln!("! legacy agent migration failed: {error}");}
+        if let Err(error) = crate::custom_agents::migrate_legacy(root) {
+            eprintln!("! legacy agent migration failed: {error}");
+        }
         let path = root.join("config.toml");
         let raw = if path.exists() {
             read_config(&path)?
@@ -229,7 +231,11 @@ impl SettingsStore {
     /// Receive settings written by another window in this process. External
     /// edits remain subject to original per-agent reconciliation on the next write.
     pub fn refresh(&mut self) -> Result<Option<Value>> {
-        let revision = *revisions().lock().unwrap().entry(self.path.clone()).or_default();
+        let revision = *revisions()
+            .lock()
+            .unwrap()
+            .entry(self.path.clone())
+            .or_default();
         if revision == self.revision {
             return Ok(None);
         }
@@ -286,6 +292,9 @@ impl SettingsStore {
         self.current = next;
         self.remember();
         self.write()?;
+        if let Some(root) = self.path.parent() {
+            crate::telemetry::apply_for_root(root, &self.current["telemetry"]);
+        }
         Ok(self.snapshot())
     }
     fn remember(&mut self) {
@@ -381,8 +390,15 @@ mod tests {
         assert_eq!(update["appearance"]["theme"], "dark");
         assert!(update.get("telemetry").is_none());
         assert_eq!(second.refresh()?, None);
-        fs::write(dir.path().join("config.toml"), "[appearance]\ntheme='light'\n")?;
-        assert_eq!(second.refresh()?, None, "external edits do not trigger original broadcast");
+        fs::write(
+            dir.path().join("config.toml"),
+            "[appearance]\ntheme='light'\n",
+        )?;
+        assert_eq!(
+            second.refresh()?,
+            None,
+            "external edits do not trigger original broadcast"
+        );
         assert_eq!(second.snapshot()["appearance"]["theme"], "dark");
         Ok(())
     }

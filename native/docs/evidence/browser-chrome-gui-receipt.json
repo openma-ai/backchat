@@ -1,0 +1,42 @@
+[
+  {
+    "step": "native-dialog-prompt",
+    "result": "原生中文🦀"
+  },
+  {
+    "step": "native-dialog-confirm",
+    "result": "false"
+  },
+  {
+    "step": "find-keyboard",
+    "data": {
+      "id": "716d9379-571d-4ba7-ac28-06c01510607c",
+      "url": "http://127.0.0.1:49713/",
+      "bounds": {
+        "x": 901.0,
+        "y": 78.0,
+        "width": 379.0,
+        "height": 742.0
+      },
+      "findOpen": false,
+      "findText": "",
+      "zoom": 1.0
+    }
+  },
+  {
+    "step": "zoom-menu",
+    "data": {
+      "id": "716d9379-571d-4ba7-ac28-06c01510607c",
+      "url": "http://127.0.0.1:49713/",
+      "bounds": {
+        "x": 901.0,
+        "y": 78.0,
+        "width": 379.0,
+        "height": 742.0
+      },
+      "findOpen": false,
+      "findText": "",
+      "zoom": 1.0
+    }
+  }
+]

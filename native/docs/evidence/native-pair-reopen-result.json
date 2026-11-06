@@ -1,0 +1,14 @@
+{
+  "pair-native-member-1": {
+    "userTurns": 2,
+    "assistantTextCopies": 1,
+    "running": false,
+    "ready": true
+  },
+  "pair-native-member-2": {
+    "userTurns": 2,
+    "assistantTextCopies": 1,
+    "running": false,
+    "ready": true
+  }
+}

@@ -539,13 +539,50 @@ fn shared_windows_observe_one_actor_and_persist_identical_chunks_once() {
     until(&first, |e| completed("same-two", e));
     until(&second, |e| completed("same-two", e));
     let history = store.load_history("shared").unwrap();
+    let canonical: Vec<Value> = history
+        .iter()
+        .filter(|e| e.r#type == "openma_event")
+        .map(|e| serde_json::from_str(&e.data).unwrap())
+        .collect();
+    let chunks: Vec<_> = canonical
+        .iter()
+        .filter(|e| e["type"] == "agent.message_chunk")
+        .collect();
+    assert_eq!(
+        chunks.len(),
+        2,
+        "broadcast views must not duplicate legitimate identical output"
+    );
+    assert_ne!(
+        chunks[0]["event_id"], chunks[1]["event_id"],
+        "identical content in different turns remains distinct"
+    );
+    assert!(chunks[0]["seq"].as_u64().unwrap() < chunks[1]["seq"].as_u64().unwrap());
+    assert_eq!(
+        chunks[0]["raw"]["payload"]["content"],
+        chunks[1]["raw"]["payload"]["content"]
+    );
+    assert_eq!(
+        canonical
+            .iter()
+            .filter(|e| e["type"] == "turn.completed")
+            .count(),
+        2
+    );
+    assert_eq!(
+        canonical
+            .iter()
+            .filter(|e| e["type"] == "user.message")
+            .count(),
+        2
+    );
     assert_eq!(
         history
             .iter()
             .filter(|e| e.r#type == "agent_message_chunk")
             .count(),
-        2,
-        "broadcast views must not duplicate legitimate identical output"
+        0,
+        "canonical rows carry raw evidence without a duplicate display row"
     );
     first
         .send(Command::Prompt {
@@ -573,4 +610,294 @@ fn shared_windows_observe_one_actor_and_persist_identical_chunks_once() {
         .unwrap();
     until(&reopened, |e| completed("live", e));
     reopened.send(Command::Shutdown).unwrap();
+}
+
+#[test]
+fn original_cursor_read_only_gate_precedes_first_prompt_and_stops_unapproved_edit() {
+    use backchat_core::runtime::{PermissionPolicy, SessionOptions};
+    for (mode, policy, global, allowed) in [
+        ("mode", None, None, true),
+        ("config", None, None, true),
+        ("missing", None, None, false),
+        (
+            "missing",
+            Some(PermissionPolicy::AutoAll),
+            Some("read_only"),
+            false,
+        ),
+        ("missing", None, Some("auto"), true),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let capture = dir.path().join("wire.jsonl");
+        let rt = Runtime::new().unwrap();
+        rt.send(Command::StartConfigured {
+            start: StartSession {
+                local_id: "s".into(),
+                agent: AgentCommand {
+                    program: env!("CARGO_BIN_EXE_backchat-acp-fixture").into(),
+                    args: vec![],
+                    env: BTreeMap::from([
+                        ("FIXTURE_CURSOR_MODES".into(), mode.into()),
+                        ("FIXTURE_CAPTURE".into(), capture.display().to_string()),
+                    ]),
+                },
+                cwd: dir.path().into(),
+                acp_session_id: None,
+                mcp_servers: vec![],
+            },
+            options: SessionOptions {
+                agent_id: Some("cursor".into()),
+                permission_policy: policy,
+                permission_mode: global.map(str::to_string),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+        let events = until(&rt, |e| {
+            matches!(e, Event::SessionReady { .. } | Event::Error { .. })
+        });
+        assert_eq!(
+            events
+                .iter()
+                .any(|e| matches!(e, Event::SessionReady { .. })),
+            allowed,
+            "{mode}/{global:?}"
+        );
+        if !allowed {
+            continue;
+        }
+        prompt(&rt, "cursor", "cursor-direct-edit");
+        if global != Some("auto") {
+            let events = until(&rt, |e| completed("cursor", e));
+            assert!(events.iter().any(|e|matches!(e,Event::Error{error,..}if error["message"].as_str().is_some_and(|s|s.contains("Stopped the turn")))));
+            let calls = std::fs::read_to_string(&capture)
+                .unwrap()
+                .lines()
+                .map(|s| serde_json::from_str::<Value>(s).unwrap())
+                .collect::<Vec<_>>();
+            let gate = calls
+                .iter()
+                .position(|v| {
+                    matches!(
+                        v["method"].as_str(),
+                        Some("session/set_mode" | "session/set_config_option")
+                    )
+                })
+                .unwrap();
+            let prompt = calls
+                .iter()
+                .position(|v| v["method"] == "session/prompt")
+                .unwrap();
+            assert!(gate < prompt);
+        }
+    }
+}
+#[test]
+fn rfd_child_wire_identity_is_preserved_without_mutating_root_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let rt = start(dir.path());
+    prompt(&rt, "native", "native-child-fixture");
+    let events = until(&rt, |e| completed("native", e));
+    let children = events
+        .iter()
+        .filter_map(|e| {
+            if let Event::Update { params, .. } = e {
+                (params["sessionId"] == "fixture-child").then_some(params)
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(children.len(), 2);
+    for child in children {
+        assert_eq!(
+            child["update"]["_openma.acp.notification"]["session_id"],
+            "fixture-child"
+        );
+    }
+    rt.send(Command::Snapshot {
+        local_id: "s".into(),
+    })
+    .unwrap();
+    let events = until(&rt, |e| matches!(e, Event::SnapshotState { .. }));
+    assert!(
+        events.iter().any(
+            |e| matches!(e,Event::SessionReady{session_id,..}if session_id=="fixture-session")
+        )
+    );
+}
+
+#[test]
+fn queued_display_metadata_is_ephemeral_until_the_actual_prompt_starts() {
+    use backchat_core::storage::{SessionInput, SessionStore};
+    let root = tempfile::tempdir().unwrap();
+    let store = SessionStore::open(root.path().join("sessions.db")).unwrap();
+    store
+        .upsert_session(&SessionInput {
+            id: "queue".into(),
+            agent_id: "fixture".into(),
+            cwd: root.path().to_string_lossy().into_owned(),
+            ..Default::default()
+        })
+        .unwrap();
+    let rt = Runtime::shared(root.path()).unwrap();
+    rt.send(Command::Start(StartSession {
+        local_id: "queue".into(),
+        agent: AgentCommand {
+            program: env!("CARGO_BIN_EXE_backchat-acp-fixture").into(),
+            args: vec![],
+            env: BTreeMap::new(),
+        },
+        cwd: root.path().into(),
+        acp_session_id: None,
+        mcp_servers: vec![],
+    }))
+    .unwrap();
+    until(&rt, |e| matches!(e, Event::SessionReady { .. }));
+    rt.remember_prompt(
+        "queue",
+        "live",
+        json!({"text":"Actual displayed prompt","client_id":"live"}),
+    )
+    .unwrap();
+    rt.send(Command::Prompt {
+        local_id: "queue".into(),
+        turn_id: "live".into(),
+        prompt: vec![json!({"type":"text","text":"stall"})],
+    })
+    .unwrap();
+    until(&rt, |e| matches!(e, Event::Update { .. }));
+    for turn in ["removed", "kept"] {
+        rt.remember_prompt("queue",turn,json!({"text":format!("Display {turn} 中文"),"client_id":turn,"attachments":[{"name":"screenshot.png","path":"/synthetic/screenshot.png","mimeType":"image/png"}]})).unwrap();
+        rt.send(Command::Prompt {
+            local_id: "queue".into(),
+            turn_id: turn.into(),
+            prompt: vec![json!({"type":"text","text":format!("context-expanded {turn}")})],
+        })
+        .unwrap();
+        until(
+            &rt,
+            |e| matches!(e,Event::PromptQueued{turn_id,..} if turn_id==turn),
+        );
+    }
+    let before = store.load_history("queue").unwrap();
+    assert!(
+        !before
+            .iter()
+            .any(|e| e.data.contains("Display removed") || e.data.contains("Display kept")),
+        "queued prompt metadata must not enter durable history"
+    );
+    rt.send(Command::RemoveQueued {
+        local_id: "queue".into(),
+        turn_id: "removed".into(),
+    })
+    .unwrap();
+    until(
+        &rt,
+        |e| matches!(e,Event::QueueChanged{turn_ids,..} if turn_ids==&["kept".to_string()]),
+    );
+    rt.send(Command::Cancel {
+        local_id: "queue".into(),
+    })
+    .unwrap();
+    until(&rt, |e| completed("kept", e));
+    let history = store.load_history("queue").unwrap();
+    let messages: Vec<Value> = history
+        .iter()
+        .filter(|e| e.r#type == "openma_event")
+        .map(|e| serde_json::from_str(&e.data).unwrap())
+        .filter(|v: &Value| v["type"] == "user.message")
+        .collect();
+    assert_eq!(messages.len(), 2);
+    assert_eq!(messages[0]["data"]["text"], "Actual displayed prompt");
+    assert_eq!(messages[1]["data"]["text"], "Display kept 中文");
+    assert_eq!(
+        messages[1]["data"]["attachments"][0]["name"],
+        "screenshot.png"
+    );
+    assert!(messages.iter().all(|v| v["turn_id"] != "removed"));
+    assert!(!history.iter().any(|e| e.data.contains("Display removed")));
+    assert!(
+        !history
+            .iter()
+            .any(|e| serde_json::from_str::<Value>(&e.data)
+                .ok()
+                .is_some_and(|v| v["turn_id"] == "removed")),
+        "removing an unstarted queue item must not create a session.error or any durable turn"
+    );
+    rt.send(Command::Shutdown).unwrap();
+}
+
+#[test]
+fn callbacks_preserve_request_response_error_and_permission_evidence_with_turn_owner() {
+    let dir = tempfile::tempdir().unwrap();
+    let rt = start(dir.path());
+    prompt(&rt, "trace-permission", "permission");
+    let request_events = until(&rt, |e| matches!(e, Event::Request { .. }));
+    let request = request_events
+        .iter()
+        .find_map(|e| match e {
+            Event::Update {
+                turn_id, params, ..
+            } if params["update"]["type"] == "acp.client_request" => {
+                assert_eq!(turn_id.as_deref(), Some("trace-permission"));
+                Some(params["update"].clone())
+            }
+            _ => None,
+        })
+        .expect("request trace precedes visible ask");
+    assert_eq!(request["requestId"], "client-request-1");
+    assert_eq!(request["method"], "session/request_permission");
+    assert!(request["params"]["options"].is_array());
+    rt.send(Command::Reply {
+        local_id: "s".into(),
+        request_id: json!("permission-1"),
+        result: json!({"outcome":{"outcome":"selected","optionId":"allow"}}),
+    })
+    .unwrap();
+    let responses = until(&rt, |e| completed("trace-permission", e));
+    assert!(responses.iter().any(|e|matches!(e,Event::PermissionDecision{decision,..}if decision["outcome"]=="selected"&&decision["optionId"]=="allow")));
+    assert!(responses.iter().any(|e|matches!(e,Event::Update{turn_id,params,..}if turn_id.as_deref()==Some("trace-permission")&&params["update"]["type"]=="acp.client_response"&&params["update"]["requestId"]=="client-request-1"&&params["update"]["result"]["outcome"]["optionId"]=="allow")));
+    // A missing file is a real client-side failure, not an agent-authored error.
+    prompt(&rt, "trace-missing", "read");
+    let errors = until(&rt, |e| completed("trace-missing", e));
+    let failure = errors
+        .iter()
+        .find_map(|e| match e {
+            Event::Update {
+                turn_id, params, ..
+            } if params["update"]["type"] == "acp.client_error" => {
+                assert_eq!(turn_id.as_deref(), Some("trace-missing"));
+                Some(&params["update"])
+            }
+            _ => None,
+        })
+        .expect("callback errors retain evidence");
+    assert_eq!(failure["method"], "fs/read_text_file");
+    assert_eq!(failure["requestId"], "client-request-2");
+    assert!(failure["error"]["message"].is_string());
+    prompt(&rt, "trace-terminal", "terminal");
+    let terminal = until(&rt, |e| completed("trace-terminal", e));
+    for method in [
+        "terminal/create",
+        "terminal/wait_for_exit",
+        "terminal/output",
+        "terminal/release",
+    ] {
+        let request = terminal
+            .iter()
+            .find_map(|e| match e {
+                Event::Update {
+                    turn_id, params, ..
+                } if params["update"]["type"] == "acp.client_request"
+                    && params["update"]["method"] == method =>
+                {
+                    assert_eq!(turn_id.as_deref(), Some("trace-terminal"));
+                    Some(&params["update"])
+                }
+                _ => None,
+            })
+            .expect(method);
+        assert!(terminal.iter().any(|e|matches!(e,Event::Update{turn_id,params,..}if turn_id.as_deref()==Some("trace-terminal")&&params["update"]["type"]=="acp.client_response"&&params["update"]["requestId"]==request["requestId"]&&params["update"]["method"]==method)));
+    }
 }

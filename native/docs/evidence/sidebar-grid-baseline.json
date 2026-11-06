@@ -1,0 +1,832 @@
+[
+  {
+    "tag": "ASIDE",
+    "text": "New chat[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overf",
+    "class": "absolute flex flex-col transform-gpu app-rail-surface theme-sidebar-background rounded-2xl [&::before]:rounded-[inherit]",
+    "attributes": {},
+    "bounds": {
+      "x": 6,
+      "y": 6,
+      "width": 240,
+      "height": 808
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "",
+    "class": "app-drag-region h-9 shrink-0",
+    "attributes": {
+      "data-traffic-light-spacer": ""
+    },
+    "bounds": {
+      "x": 7,
+      "y": 7,
+      "width": 238,
+      "height": 36
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "New chat",
+    "class": "sidebar-host-chrome shrink-0 pt-[var(--row-gap-y)]",
+    "attributes": {},
+    "bounds": {
+      "x": 7,
+      "y": 43,
+      "width": 238,
+      "height": 36
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "8px 7px 0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "New chat",
+    "class": "sidebar-grid-row rounded-md text-fg-subtle",
+    "attributes": {
+      "data-sidebar-depth": "0",
+      "data-sidebar-trailing-track": "double",
+      "data-sidebar-leading": "icon",
+      "data-sidebar-row": "new-chat",
+      "data-sidebar-ink": "primary"
+    },
+    "bounds": {
+      "x": 14,
+      "y": 51,
+      "width": 224,
+      "height": 28
+    },
+    "grid": "14px 130px 52px",
+    "gap": "6px",
+    "padding": "0px 8px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-icon",
+    "attributes": {
+      "data-sidebar-grid": "icon"
+    },
+    "bounds": {
+      "x": 22,
+      "y": 58,
+      "width": 14,
+      "height": 14
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "New chat",
+    "class": "sidebar-grid-cell-label min-w-0",
+    "attributes": {
+      "data-sidebar-grid": "label"
+    },
+    "bounds": {
+      "x": 42,
+      "y": 51,
+      "width": 130,
+      "height": 28
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-trailing",
+    "attributes": {
+      "data-sidebar-grid": "trailing"
+    },
+    "bounds": {
+      "x": 178,
+      "y": 51,
+      "width": 52,
+      "height": 28
+    },
+    "grid": "24px 24px",
+    "gap": "4px",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "",
+    "class": "app-no-drag sidebar-row-action",
+    "attributes": {
+      "data-sidebar-grid-action": "last"
+    },
+    "bounds": {
+      "x": 206,
+      "y": 53,
+      "width": 24,
+      "height": 24
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "A",
+    "text": "Scheduled",
+    "class": "app-no-drag sidebar-grid-row mt-0.5 rounded-md text-fg-subtle hover:bg-[var(--control-bg-hover)] hover:text-fg",
+    "attributes": {
+      "data-sidebar-depth": "0",
+      "data-sidebar-ink": "primary",
+      "data-sidebar-trailing-track": "single"
+    },
+    "bounds": {
+      "x": 14,
+      "y": 81,
+      "width": 224,
+      "height": 28
+    },
+    "grid": "14px 166px 16px",
+    "gap": "6px",
+    "padding": "0px 8px",
+    "margin": "2px 0px 0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-icon",
+    "attributes": {
+      "data-sidebar-grid": "icon"
+    },
+    "bounds": {
+      "x": 22,
+      "y": 88,
+      "width": 14,
+      "height": 14
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "Scheduled",
+    "class": "sidebar-grid-cell-label",
+    "attributes": {
+      "data-sidebar-grid": "label"
+    },
+    "bounds": {
+      "x": 42,
+      "y": 81,
+      "width": 166,
+      "height": 28
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-trailing",
+    "attributes": {
+      "data-sidebar-grid": "trailing"
+    },
+    "bounds": {
+      "x": 214,
+      "y": 95,
+      "width": 16,
+      "height": 0
+    },
+    "grid": "16px",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Projects",
+    "class": "sidebar-grid-row sidebar-section-header group/section rounded-md transition-colors",
+    "attributes": {
+      "data-sidebar-depth": "0",
+      "data-sidebar-trailing-track": "double",
+      "data-sidebar-leading": "none",
+      "data-sidebar-row-hover": "true",
+      "data-state": "closed",
+      "data-slot": "context-menu-trigger"
+    },
+    "bounds": {
+      "x": 14,
+      "y": 129,
+      "width": 224,
+      "height": 28
+    },
+    "grid": "14px 146px 36px",
+    "gap": "6px",
+    "padding": "0px 8px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "Projects",
+    "class": "sidebar-grid-cell-label",
+    "attributes": {
+      "data-sidebar-grid": "label"
+    },
+    "bounds": {
+      "x": 22,
+      "y": 129,
+      "width": 166,
+      "height": 28
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-trailing sidebar-row-reveal",
+    "attributes": {
+      "data-sidebar-grid": "trailing",
+      "data-sidebar-section-header-action": "true"
+    },
+    "bounds": {
+      "x": 194,
+      "y": 129,
+      "width": 36,
+      "height": 28
+    },
+    "grid": "16px 16px",
+    "gap": "4px",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "",
+    "class": "sidebar-row-action",
+    "attributes": {
+      "data-sidebar-grid-action": "last"
+    },
+    "bounds": {
+      "x": 214,
+      "y": 135,
+      "width": 16,
+      "height": 16
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Chats",
+    "class": "sidebar-grid-row sidebar-section-header group/section rounded-md transition-colors",
+    "attributes": {
+      "data-sidebar-depth": "0",
+      "data-sidebar-trailing-track": "double",
+      "data-sidebar-leading": "none",
+      "data-sidebar-row-hover": "true",
+      "data-state": "closed",
+      "data-slot": "context-menu-trigger"
+    },
+    "bounds": {
+      "x": 14,
+      "y": 169,
+      "width": 224,
+      "height": 28
+    },
+    "grid": "14px 146px 36px",
+    "gap": "6px",
+    "padding": "0px 8px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "Chats",
+    "class": "sidebar-grid-cell-label",
+    "attributes": {
+      "data-sidebar-grid": "label"
+    },
+    "bounds": {
+      "x": 22,
+      "y": 169,
+      "width": 166,
+      "height": 28
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-trailing sidebar-row-reveal",
+    "attributes": {
+      "data-sidebar-grid": "trailing",
+      "data-sidebar-section-header-action": "true"
+    },
+    "bounds": {
+      "x": 194,
+      "y": 169,
+      "width": 36,
+      "height": 28
+    },
+    "grid": "16px 16px",
+    "gap": "4px",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "",
+    "class": "sidebar-row-action app-no-drag",
+    "attributes": {
+      "data-sidebar-grid-action": "last"
+    },
+    "bounds": {
+      "x": 214,
+      "y": 175,
+      "width": 16,
+      "height": 16
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Settings",
+    "class": "sidebar-footer-chrome shrink-0 pb-1.5 pt-[var(--bottom-bar-gap-y)]",
+    "attributes": {
+      "data-sidebar-footer-actions": "true"
+    },
+    "bounds": {
+      "x": 7,
+      "y": 773,
+      "width": 238,
+      "height": 40
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "6px 7px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Settings",
+    "class": "sidebar-grid-row",
+    "attributes": {
+      "data-sidebar-depth": "0",
+      "data-sidebar-trailing-track": "host",
+      "data-sidebar-leading": "icon",
+      "data-sidebar-row": "settings"
+    },
+    "bounds": {
+      "x": 14,
+      "y": 779,
+      "width": 224,
+      "height": 28
+    },
+    "grid": "14px 186px 0px",
+    "gap": "4px",
+    "padding": "0px 8px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-icon",
+    "attributes": {
+      "data-sidebar-grid": "icon"
+    },
+    "bounds": {
+      "x": 22,
+      "y": 786,
+      "width": 14,
+      "height": 14
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "Settings",
+    "class": "sidebar-grid-cell-label",
+    "attributes": {
+      "data-sidebar-grid": "label"
+    },
+    "bounds": {
+      "x": 40,
+      "y": 779,
+      "width": 186,
+      "height": 28
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "SPAN",
+    "text": "",
+    "class": "sidebar-grid-cell-trailing",
+    "attributes": {
+      "data-sidebar-grid": "trailing"
+    },
+    "bounds": {
+      "x": 230,
+      "y": 793,
+      "width": 0,
+      "height": 0
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "20px"
+  },
+  {
+    "tag": "HEADER",
+    "text": "",
+    "class": "flex shrink-0 items-center gap-2 app-drag-region",
+    "attributes": {
+      "data-window-titlebar": "true"
+    },
+    "bounds": {
+      "x": 246,
+      "y": 0,
+      "width": 1028,
+      "height": 36
+    },
+    "grid": "none",
+    "gap": "8px",
+    "padding": "0px 8px 0px 16px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Pick an agentOpen Settings → Agents to choose one.Make sense of somethingShape an ideaImprove what I",
+    "class": "new-chat-page home-empty-stage flex h-full min-h-0 flex-col",
+    "attributes": {
+      "data-page": "new-chat"
+    },
+    "bounds": {
+      "x": 246,
+      "y": 42,
+      "width": 1028,
+      "height": 772
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Pick an agentOpen Settings → Agents to choose one.Make sense of somethingShape an ideaImprove what I",
+    "class": "home-empty-content flex min-h-0 w-full flex-1 items-center justify-center overflow-y-auto px-4",
+    "attributes": {},
+    "bounds": {
+      "x": 246,
+      "y": 42,
+      "width": 1028,
+      "height": 630
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px 16px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Pick an agentOpen Settings → Agents to choose one.Make sense of somethingShape an ideaImprove what I",
+    "class": "home-empty-stack flex w-full max-w-[1120px] flex-col items-center gap-6",
+    "attributes": {},
+    "bounds": {
+      "x": 262,
+      "y": 196,
+      "width": 996,
+      "height": 298
+    },
+    "grid": "none",
+    "gap": "24px",
+    "padding": "0px",
+    "margin": "-24px 0px 0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Pick an agentOpen Settings → Agents to choose one.Make sense of somethingShape an ideaImprove what I",
+    "class": "home-empty-intro reveal-in flex w-full flex-col items-center text-center",
+    "attributes": {
+      "data-home-hero-width": "content"
+    },
+    "bounds": {
+      "x": 262,
+      "y": 196,
+      "width": 996,
+      "height": 298
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Pick an agentOpen Settings → Agents to choose one.",
+    "class": "home-hero-panel",
+    "attributes": {
+      "data-home-hero-surface": "framed",
+      "data-home-hero-width": "content"
+    },
+    "bounds": {
+      "x": 262,
+      "y": 196,
+      "width": 996,
+      "height": 154
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "H2",
+    "text": "Pick an agent",
+    "class": "home-hero-title text-2xl leading-tight text-fg",
+    "attributes": {},
+    "bounds": {
+      "x": 690.109375,
+      "y": 292,
+      "width": 139.78125,
+      "height": 30
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "30px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Make sense of somethingShape an ideaImprove what I haveHelp me get unstuck",
+    "class": "home-suggestion-container w-full",
+    "attributes": {},
+    "bounds": {
+      "x": 424,
+      "y": 350,
+      "width": 672,
+      "height": 144
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px",
+    "margin": "0px 162px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Make sense of somethingShape an ideaImprove what I haveHelp me get unstuck",
+    "class": "home-suggestion-stage home-suggestions mt-8 grid w-full",
+    "attributes": {
+      "data-slot": "home-suggestions",
+      "data-suggestion-width": "inset"
+    },
+    "bounds": {
+      "x": 424,
+      "y": 382,
+      "width": 672,
+      "height": 112
+    },
+    "grid": "159px 159px 159px 159px",
+    "gap": "12px",
+    "padding": "0px",
+    "margin": "32px 0px 0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Make sense of something",
+    "class": "home-suggestion-card group",
+    "attributes": {
+      "data-suggestion-kind": "understand"
+    },
+    "bounds": {
+      "x": 424,
+      "y": 382,
+      "width": 159,
+      "height": 104
+    },
+    "grid": "none",
+    "gap": "13.44px",
+    "padding": "13.44px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Shape an idea",
+    "class": "home-suggestion-card group",
+    "attributes": {
+      "data-suggestion-kind": "shape"
+    },
+    "bounds": {
+      "x": 595,
+      "y": 382,
+      "width": 159,
+      "height": 104
+    },
+    "grid": "none",
+    "gap": "13.44px",
+    "padding": "13.44px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Improve what I have",
+    "class": "home-suggestion-card group",
+    "attributes": {
+      "data-suggestion-kind": "refine"
+    },
+    "bounds": {
+      "x": 766,
+      "y": 382,
+      "width": 159,
+      "height": 104
+    },
+    "grid": "none",
+    "gap": "13.44px",
+    "padding": "13.44px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Help me get unstuck",
+    "class": "home-suggestion-card group",
+    "attributes": {
+      "data-suggestion-kind": "unblock"
+    },
+    "bounds": {
+      "x": 937,
+      "y": 382,
+      "width": 159,
+      "height": 104
+    },
+    "grid": "none",
+    "gap": "13.44px",
+    "padding": "13.44px",
+    "margin": "0px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  },
+  {
+    "tag": "DIV",
+    "text": "Ask each timeNo harness setupLocalChoose project",
+    "class": "chat-composer-frame mx-auto w-full max-w-3xl min-w-0 home-composer-stack relative space-y-2",
+    "attributes": {
+      "data-chat-column": "composer"
+    },
+    "bounds": {
+      "x": 376,
+      "y": 672,
+      "width": 768,
+      "height": 142
+    },
+    "grid": "none",
+    "gap": "normal",
+    "padding": "0px 14px",
+    "margin": "0px 130px",
+    "font": "",
+    "fontWeight": "430",
+    "lineHeight": "24px"
+  }
+]

@@ -53,10 +53,19 @@ impl ProjectState {
         account: Option<Arc<OpenmaAccount>>,
         cx: &mut Context<Backchat>,
     ) -> Self {
-        let (service, error) = match ProjectWork::shared(root, runtime, account) {
+        let (service, mut error) = match ProjectWork::shared(root, runtime.clone(), account) {
             Ok(s) => (Some(s), None),
             Err(e) => (None, Some(format!("Could not open projects: {e:#}"))),
         };
+        if let (Some(runtime), Some(work)) = (runtime, service.as_ref()) {
+            if let Err(e) = backchat_core::control_server::ControlServer::start(
+                root.to_path_buf(),
+                runtime,
+                work.clone(),
+            ) {
+                error = Some(format!("Could not start local control server: {e:#}"));
+            }
+        }
         let executor = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
@@ -207,6 +216,17 @@ impl Backchat {
         w.focus(&self.input.read(cx).focus);
         cx.notify();
     }
+    pub(in crate::app) fn open_project_settings(
+        &mut self,
+        id: String,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_project(id.clone(), w, cx);
+        self.edit_project("settings", cx);
+        self.page = Page::Settings(format!("project:{id}"));
+        cx.notify();
+    }
     pub(super) fn poll_projects(&mut self, cx: &mut Context<Self>) {
         while let Ok(result) = self.projects_ui.rx.try_recv() {
             match result {
@@ -271,6 +291,9 @@ impl Backchat {
                                 self.selected_agent = agent.into();
                             }
                             self.refresh();
+                            if first && self.projects_ui.settings {
+                                self.edit_project("settings", cx);
+                            }
                         }
                         Err(error) => self.projects_ui.error = Some(error),
                     }
@@ -801,6 +824,109 @@ impl Backchat {
             .on_click(cx.listener(|s, _, _, cx| s.pick_project_folders(cx))),
         )
     }
+    pub(in crate::app) fn project_identity(&self, project: &ProjectInfo, size: f32) -> AnyElement {
+        use gpui::StyledImage;
+        let choice = &self.projects_ui.icons[&project.id];
+        if choice["kind"] == "emoji" {
+            if let Some(emoji) = choice["emoji"]
+                .as_str()
+                .filter(|s| !s.is_empty() && s.encode_utf16().count() <= 16)
+            {
+                return div()
+                    .size(px(size))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(14.))
+                    .child(emoji.to_owned())
+                    .into_any_element();
+            }
+        }
+        if choice["kind"] == "icon" {
+            let asset = match choice["glyph"].as_str().unwrap_or("") {
+                "box" => Some("projects.svg"),
+                "folder" => Some("folder-closed.svg"),
+                "star" => Some("star.svg"),
+                "cloud" => Some("cloud.svg"),
+                "terminal" => Some("terminal.svg"),
+                "database" => Some("database.svg"),
+                "plugin" => Some("plugin.svg"),
+                "book" => Some("book.svg"),
+                "camera" => Some("camera.svg"),
+                "palette" => Some("palette.svg"),
+                "branch" => Some("branch.svg"),
+                "chat" => Some("chat.svg"),
+                _ => None,
+            };
+            if let (Some(asset), Some(color)) = (
+                asset,
+                choice["color"].as_str().and_then(crate::theme::parse_color),
+            ) {
+                return icon(asset, size).text_color(color).into_any_element();
+            }
+        }
+        let name = if !project.name.is_empty() {
+            project.name.clone()
+        } else {
+            PathBuf::from(&project.primary_folder)
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into()
+        };
+        let initial = name
+            .chars()
+            .find(|c| c.is_alphanumeric())
+            .unwrap_or('?')
+            .to_uppercase()
+            .to_string();
+        let mut hash = 2166136261_u32;
+        for c in project.id.chars() {
+            let mut units = [0_u16; 2];
+            hash = (hash ^ c.encode_utf16(&mut units)[0] as u32).wrapping_mul(16777619);
+        }
+        let hue = [30., 70., 145., 195., 250., 290., 340.][hash as usize % 7];
+        let tint = crate::theme::oklch(
+            if self.theme.dark { 0.78 } else { 0.56 },
+            if self.theme.dark { 0.08 } else { 0.1 },
+            hue,
+        );
+        let background = crate::theme::alpha(tint, if self.theme.dark { 0.20 } else { 0.16 });
+        let fallback = move || {
+            div()
+                .size(px(size))
+                .flex_shrink_0()
+                .rounded(px(4.))
+                .bg(background)
+                .text_color(tint)
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(9.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(initial.clone())
+                .into_any_element()
+        };
+        let root = if project.primary_folder.is_empty() {
+            project.source_folders.first().cloned().unwrap_or_default()
+        } else {
+            project.primary_folder.clone()
+        };
+        if !root.is_empty() {
+            if let Some(url) = backchat_core::repository_image::RepositoryImages::shared(&self.root)
+                .peek(std::path::Path::new(&root))
+            {
+                return img(SharedString::from(url))
+                    .size(px(size))
+                    .rounded(px(4.))
+                    .object_fit(ObjectFit::Cover)
+                    .with_fallback(fallback)
+                    .into_any_element();
+            }
+        }
+        fallback()
+    }
     pub(super) fn render_projects(&self, cx: &Context<Self>) -> Div {
         if self.projects_ui.settings {
             return self.render_project_settings(cx);
@@ -834,7 +960,7 @@ impl Backchat {
                     .rounded(px(14.))
                     .cursor_pointer()
                     .hover(|d| d.bg(self.theme.panel))
-                    .child(icon("folder-closed.svg", 20.).text_color(self.theme.muted))
+                    .child(self.project_identity(p, 20.))
                     .child(
                         div()
                             .mt_4()
@@ -1012,6 +1138,10 @@ impl Backchat {
                 )
                 .flex_1()
                 .justify_start()
+                .child(self.project_identity(
+                    &serde_json::from_value(project.clone()).unwrap_or_default(),
+                    16.,
+                ))
                 .on_click(cx.listener(|s, _, _, cx| s.edit_project("settings", cx))),
             )
             .child(
@@ -1180,7 +1310,7 @@ impl Backchat {
         }
         root.child(columns)
     }
-    fn render_project_settings(&self, cx: &Context<Self>) -> Div {
+    pub(in crate::app) fn render_project_settings(&self, cx: &Context<Self>) -> Div {
         let name = self.projects_ui.view["project"]["name"]
             .as_str()
             .unwrap_or("Project")
@@ -1230,7 +1360,7 @@ impl Backchat {
                         .on_click(cx.listener(|s, _, _, cx| s.save_project_form(cx))),
                     ),
             );
-        body=body.child(div().child(self.section(self.tr("General","常规"))).child(div().p_4().rounded_lg().border_1().border_color(self.theme.border).flex().items_end().gap_3().child(self.button("project-icon","◈").on_click(cx.listener(|s,_,_,cx|{s.projects_ui.editor=Some("icon");s.projects_ui.draft["icon"]=s.projects_ui.icons[s.projects_ui.route.as_deref().unwrap_or("")].clone();cx.notify()}))).child(div().flex_1().child(self.project_field(self.tr("Project name","项目名称"),"name",false))))).child(div().child(self.section(self.tr("Folders","文件夹"))).child(self.project_folders(cx))).child(div().child(self.section(self.tr("Execution","执行"))).child(div().p_4().border_1().border_color(self.theme.border).rounded_lg().flex().items_center().gap_3().child(div().flex_1().text_size(px(12.)).text_color(self.theme.muted).child("Configure your coordinator, worker agents, and project knowledge.")).child(self.button("project-configure","Configure").border_1().border_color(self.theme.border).on_click(cx.listener(|s,_,_,cx|s.edit_project("coordinator",cx))))));
+        body=body.child(div().child(self.section(self.tr("General","常规"))).child(div().p_4().rounded_lg().border_1().border_color(self.theme.border).flex().items_end().gap_3().child(self.button("project-icon","").child(self.project_identity(&serde_json::from_value(self.projects_ui.view["project"].clone()).unwrap_or_default(),24.)).on_click(cx.listener(|s,_,_,cx|{s.projects_ui.editor=Some("icon");s.projects_ui.draft["icon"]=s.projects_ui.icons[s.projects_ui.route.as_deref().unwrap_or("")].clone();cx.notify()}))).child(div().flex_1().child(self.project_field(self.tr("Project name","项目名称"),"name",false))))).child(div().child(self.section(self.tr("Folders","文件夹"))).child(self.project_folders(cx))).child(div().child(self.section(self.tr("Execution","执行"))).child(div().p_4().border_1().border_color(self.theme.border).rounded_lg().flex().items_center().gap_3().child(div().flex_1().text_size(px(12.)).text_color(self.theme.muted).child("Configure your coordinator, worker agents, and project knowledge.")).child(self.button("project-configure","Configure").border_1().border_color(self.theme.border).on_click(cx.listener(|s,_,_,cx|s.edit_project("coordinator",cx))))));
         if let Some(e) = &self.projects_ui.error {
             body = body.child(div().text_color(self.theme.danger).child(e.clone()));
         }

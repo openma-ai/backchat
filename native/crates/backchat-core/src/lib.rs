@@ -1,19 +1,19 @@
 //! Native Backchat business logic. Each module cites its original parity source.
-pub mod interaction;
-pub mod tool_outcome;
-pub mod projects;
-pub mod settings;
-pub mod agents;
 pub mod acp;
+pub mod agents;
+pub mod interaction;
+pub mod projects;
 pub mod runtime;
+pub mod settings;
 pub mod storage;
+pub mod tool_outcome;
 
-pub mod turn;
-pub mod schedules;
-pub mod openma_store;
+pub mod cursor_client;
 pub mod openma_account;
 pub mod openma_cloud;
-pub mod cursor_client;
+pub mod openma_store;
+pub mod schedules;
+pub mod turn;
 
 pub mod terminal;
 
@@ -31,8 +31,8 @@ pub mod openma_actions;
 
 pub mod openma_tasks;
 
-pub mod runner_outbox;
 pub mod project_environments;
+pub mod runner_outbox;
 
 pub mod project_service;
 
@@ -71,3 +71,34 @@ pub mod browser_plugin;
 pub mod side_sessions;
 
 pub mod native_agents;
+
+pub mod local_files;
+
+pub mod product_events;
+
+pub mod session_artifacts;
+
+pub mod browser_picker;
+
+pub mod annotations;
+
+pub mod native_provider_events;
+
+#[cfg(unix)]
+pub mod control_server;
+
+pub mod workspace_service;
+
+pub mod inline_visualization;
+
+pub mod background_process;
+
+pub mod pair;
+
+pub mod diagnostics;
+
+pub mod telemetry;
+
+pub mod app_update;
+
+pub mod repository_image;

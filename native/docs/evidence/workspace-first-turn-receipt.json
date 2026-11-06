@@ -1,0 +1,40 @@
+{
+  "sessions": [
+    {
+      "id": "a6a88f60-e2e1-464c-95ec-621a744a7ac4",
+      "workspace_id": "ws-parity-workspace-195d",
+      "project_id": "workspace-fixture-project",
+      "cwd": "/Users/botty/Library/Application Support/CindyGlobal/owners/1132c29a5c302215fdc8/dialogues/2026-11-05/fb1cd581-c6de-4942-92d4-fcc42a30cf98/validation/workspace-home/worktrees/ws-parity-workspace-195d/01-app",
+      "additional_directories_json": "[\"/Users/botty/Library/Application Support/CindyGlobal/owners/1132c29a5c302215fdc8/dialogues/2026-11-05/fb1cd581-c6de-4942-92d4-fcc42a30cf98/validation/workspace-home/worktrees/ws-parity-workspace-195d/02-common\"]"
+    }
+  ],
+  "wire": [
+    {
+      "method": "session/new",
+      "params": {
+        "cwd": "/Users/botty/Library/Application Support/CindyGlobal/owners/1132c29a5c302215fdc8/dialogues/2026-11-05/fb1cd581-c6de-4942-92d4-fcc42a30cf98/validation/workspace-home/workspaces"
+      }
+    },
+    {
+      "method": "session/new",
+      "params": {
+        "cwd": "/Users/botty/Library/Application Support/CindyGlobal/owners/1132c29a5c302215fdc8/dialogues/2026-11-05/fb1cd581-c6de-4942-92d4-fcc42a30cf98/validation/workspace-home/worktrees/ws-parity-workspace-195d/01-app",
+        "additionalDirectories": [
+          "/Users/botty/Library/Application Support/CindyGlobal/owners/1132c29a5c302215fdc8/dialogues/2026-11-05/fb1cd581-c6de-4942-92d4-fcc42a30cf98/validation/workspace-home/worktrees/ws-parity-workspace-195d/02-common"
+        ]
+      }
+    },
+    {
+      "method": "session/prompt",
+      "params": {
+        "sessionId": "fixture-session",
+        "prompt": [
+          {
+            "type": "text",
+            "text": "fork-point"
+          }
+        ]
+      }
+    }
+  ]
+}

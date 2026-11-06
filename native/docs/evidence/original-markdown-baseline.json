@@ -1,0 +1,292 @@
+{
+  "html": "<h2 class=\"mt-6 mb-2 font-semibold text-2xl\" data-streamdown=\"heading-2\">原生排版对照</h2><p>第一段中文与 <span class=\"font-semibold\" data-streamdown=\"strong\">粗体</span>，保留原有文字。</p><p>Second paragraph with <em>emphasis</em> and <code node=\"[object Object]\" class=\"rounded bg-bg-surface/70 px-[0.35em] py-[0.1em] font-mono text-[0.9em] text-fg\">inline_code</code>.</p><ul class=\"list-inside list-disc whitespace-normal [li_&amp;]:pl-6\" data-streamdown=\"unordered-list\">\n<li class=\"py-1 [&amp;&gt;p]:inline\" data-streamdown=\"list-item\">One item</li>\n<li class=\"py-1 [&amp;&gt;p]:inline\" data-streamdown=\"list-item\">第二项</li>\n</ul><pre node=\"[object Object]\" class=\"my-2 overflow-x-auto rounded-lg border border-border/60 bg-bg-surface/60 px-3 py-2 font-mono text-[12px] leading-5\"><code node=\"[object Object]\" class=\"language-rust\">let message = \"中文 🚀\";\nprintln!(\"{message}\");\n</code></pre>\n\n\n\n\n\n\n\n\n\n\n\n\n<table node=\"[object Object]\" class=\"my-2 w-full border-collapse\"><thead class=\"bg-muted/80\" data-streamdown=\"table-header\"><tr class=\"border-border\" data-streamdown=\"table-row\"><th class=\"whitespace-nowrap px-4 py-2 text-left font-semibold text-sm\" data-streamdown=\"table-header-cell\">Name</th><th class=\"whitespace-nowrap px-4 py-2 text-left font-semibold text-sm\" data-streamdown=\"table-header-cell\">Value</th></tr></thead><tbody class=\"divide-y divide-border\" data-streamdown=\"table-body\"><tr class=\"border-border\" data-streamdown=\"table-row\"><td class=\"px-4 py-2 text-sm\" data-streamdown=\"table-cell\">native</td><td class=\"px-4 py-2 text-sm\" data-streamdown=\"table-cell\">GPUI</td></tr></tbody></table>",
+  "selection": "原生排版对照第一段中文与 粗体，保留原有文字。Second paragraph with emphasis and inline_code.\nOne item\n第二项\nlet message = \"中文 🚀\";\nprintln!(\"{message}\");\n\n\n\n\n\n\n\n\n\n\n\n\n\nNameValuenativeGPUI",
+  "styles": [
+    {
+      "tag": "H2",
+      "text": "原生排版对照",
+      "bounds": {
+        "x": 408,
+        "y": 74,
+        "w": 704,
+        "h": 24
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "15px",
+        "fontWeight": "600",
+        "lineHeight": "24px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "6px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "P",
+      "text": "第一段中文与 粗体，保留原有文字。",
+      "bounds": {
+        "x": 408,
+        "y": 104,
+        "w": 704,
+        "h": 21
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "3px",
+        "marginBottom": "3px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "P",
+      "text": "Second paragraph with emphasis and inline_code.",
+      "bounds": {
+        "x": 408,
+        "y": 128,
+        "w": 704,
+        "h": 22
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "3px",
+        "marginBottom": "3px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "CODE",
+      "text": "inline_code",
+      "bounds": {
+        "x": 646.515625,
+        "y": 130.96875,
+        "w": 89.515625,
+        "h": 17.0625
+      },
+      "style": {
+        "fontFamily": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, \"Cascadia Mono\", Consolas, \"Liberation Mono\", \"DejaVu Sans Mono\", \"Noto Sans Mono\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", \"WenQuanYi Micro Hei Mono\", \"PingFang SC\", \"Microsoft YaHei UI\", \"Backchat Sans SC\", monospace",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "1.04px",
+        "paddingBottom": "1.04px",
+        "borderRadius": "3px"
+      }
+    },
+    {
+      "tag": "LI",
+      "text": "One item",
+      "bounds": {
+        "x": 428,
+        "y": 153,
+        "w": 684,
+        "h": 21
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "LI",
+      "text": "第二项",
+      "bounds": {
+        "x": 428,
+        "y": 174,
+        "w": 684,
+        "h": 21
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "PRE",
+      "text": "let message = \"中文 🚀\";\nprintln!(\"{message}\");\n",
+      "bounds": {
+        "x": 408,
+        "y": 203,
+        "w": 704,
+        "h": 62
+      },
+      "style": {
+        "fontFamily": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, \"Cascadia Mono\", Consolas, \"Liberation Mono\", \"DejaVu Sans Mono\", \"Noto Sans Mono\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", \"WenQuanYi Micro Hei Mono\", \"PingFang SC\", \"Microsoft YaHei UI\", \"Backchat Sans SC\", monospace",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "22px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "8px",
+        "marginBottom": "8px",
+        "paddingTop": "8px",
+        "paddingBottom": "8px",
+        "borderRadius": "8px"
+      }
+    },
+    {
+      "tag": "CODE",
+      "text": "let message = \"中文 🚀\";\nprintln!(\"{message}\");\n",
+      "bounds": {
+        "x": 421,
+        "y": 215,
+        "w": 177,
+        "h": 37
+      },
+      "style": {
+        "fontFamily": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, \"Cascadia Mono\", Consolas, \"Liberation Mono\", \"DejaVu Sans Mono\", \"Noto Sans Mono\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", \"WenQuanYi Micro Hei Mono\", \"PingFang SC\", \"Microsoft YaHei UI\", \"Backchat Sans SC\", monospace",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "22px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "4px"
+      }
+    },
+    {
+      "tag": "TABLE",
+      "text": "NameValuenativeGPUI",
+      "bounds": {
+        "x": 408,
+        "y": 273,
+        "w": 704,
+        "h": 59
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "8px",
+        "marginBottom": "0px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "TH",
+      "text": "Name",
+      "bounds": {
+        "x": 408.5,
+        "y": 273.5,
+        "w": 358.421875,
+        "h": 29
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "600",
+        "lineHeight": "20px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "4px",
+        "paddingBottom": "4px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "TH",
+      "text": "Value",
+      "bounds": {
+        "x": 766.921875,
+        "y": 273.5,
+        "w": 344.578125,
+        "h": 29
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "600",
+        "lineHeight": "20px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "4px",
+        "paddingBottom": "4px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "TD",
+      "text": "native",
+      "bounds": {
+        "x": 408.5,
+        "y": 302.5,
+        "w": 358.421875,
+        "h": 29
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "430",
+        "lineHeight": "20px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "4px",
+        "paddingBottom": "4px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "TD",
+      "text": "GPUI",
+      "bounds": {
+        "x": 766.921875,
+        "y": 302.5,
+        "w": 344.578125,
+        "h": 29
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "430",
+        "lineHeight": "20px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "4px",
+        "paddingBottom": "4px",
+        "borderRadius": "0px"
+      }
+    }
+  ]
+}

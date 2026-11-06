@@ -13,14 +13,25 @@ pub fn install(handle: AnyWindowHandle, cx: &mut App) {
     let input = root.join("native-test-input.jsonl");
     let output = root.join("native-test-output.jsonl");
     // A new process must not replay a prior run's input events.
-    let mut consumed = std::fs::metadata(&input).map(|m|m.len() as usize).unwrap_or(0);
+    let mut consumed = std::fs::metadata(&input)
+        .map(|m| m.len() as usize)
+        .unwrap_or(0);
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor()
                 .timer(Duration::from_millis(35))
                 .await;
             // macOS suspends the display link while locked; use the real render pipeline.
-            if handle.update(cx,|_,w,cx|{w.refresh();w.draw(cx).clear();w.present();}).is_err(){break}
+            if handle
+                .update(cx, |_, w, cx| {
+                    w.refresh();
+                    w.draw(cx).clear();
+                    w.present();
+                })
+                .is_err()
+            {
+                break;
+            }
             let Ok(bytes) = std::fs::read(&input) else {
                 continue;
             };
@@ -61,10 +72,111 @@ pub fn install(handle: AnyWindowHandle, cx: &mut App) {
     .detach();
 }
 fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
-    if v["op"]=="browserDescriptor" {return Ok(w.root::<crate::app::Backchat>().flatten().and_then(|view|view.read(cx).browser_test_descriptor()).unwrap_or(Value::Null));}
-    if v["op"]=="browserPluginDescriptor" {return Ok(w.root::<crate::app::Backchat>().flatten().and_then(|view|view.read(cx).browser_plugin_test_descriptor()).unwrap_or(Value::Null));}
-    if v["op"]=="mcpAppsSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).mcp_apps_test_snapshot(cx)).unwrap_or(Value::Null));}
-    if v["op"]=="projectSnapshot" { return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).project_test_snapshot()).unwrap_or(Value::Null)); }
+    if v["op"] == "settingsSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).settings_test_snapshot(w, cx))
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "attachmentSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).attachment_test_snapshot(w, cx))
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "updateSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).update_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "layoutSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).layout_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "workspaceSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).workspace_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "browserAnnotationSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).browser_annotation_test_snapshot(cx))
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "visualizationSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).visualization_test_snapshot(cx))
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "responseSelectionSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).response_selection_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "chatSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).chat_test_snapshot(cx))
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "sideSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).side_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "browserDescriptor" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .and_then(|view| view.read(cx).browser_test_descriptor())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "browserPluginDescriptor" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .and_then(|view| view.read(cx).browser_plugin_test_descriptor())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "filesSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).files_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "mcpAppsSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).mcp_apps_test_snapshot(cx))
+            .unwrap_or(Value::Null));
+    }
+    if v["op"] == "projectSnapshot" {
+        return Ok(w
+            .root::<crate::app::Backchat>()
+            .flatten()
+            .map(|view| view.read(cx).project_test_snapshot())
+            .unwrap_or(Value::Null));
+    }
     let p = point(
         px(v["x"].as_f64().unwrap_or(0.) as f32),
         px(v["y"].as_f64().unwrap_or(0.) as f32),
@@ -111,6 +223,29 @@ fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
                 cx,
             );
         }
+        "mouseDown" => {
+            w.dispatch_event(
+                PlatformInput::MouseDown(MouseDownEvent {
+                    position: p,
+                    button,
+                    modifiers: m,
+                    click_count: v["count"].as_u64().unwrap_or(1) as usize,
+                    ..Default::default()
+                }),
+                cx,
+            );
+        }
+        "mouseUp" => {
+            w.dispatch_event(
+                PlatformInput::MouseUp(MouseUpEvent {
+                    position: p,
+                    button,
+                    modifiers: m,
+                    click_count: v["count"].as_u64().unwrap_or(1) as usize,
+                }),
+                cx,
+            );
+        }
         "move" => {
             w.dispatch_event(
                 PlatformInput::MouseMove(MouseMoveEvent {
@@ -139,6 +274,16 @@ fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
                     cx,
                 );
             }
+        }
+        "pasteImage" => {
+            let bytes = std::fs::read(
+                v["path"]
+                    .as_str()
+                    .ok_or_else(|| anyhow::anyhow!("Missing image path"))?,
+            )?;
+            let image = Image::from_bytes(ImageFormat::Png, bytes);
+            cx.write_to_clipboard(ClipboardItem::new_image(&image));
+            w.dispatch_keystroke(Keystroke::parse("cmd-v")?, cx);
         }
         "paste" => {
             cx.write_to_clipboard(ClipboardItem::new_string(

@@ -1,0 +1,137 @@
+[
+  {
+    "type": "user_prompt",
+    "data": {
+      "text": "[1 annotation]",
+      "client_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+      "turn_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+      "annotations": [
+        {
+          "id": "cc5dffeb-b54c-4cff-b836-191eaf6ce476",
+          "source_session_id": "dd8ec3e7-cf3d-476d-b46e-0b06eec85bfa",
+          "source_turn_id": "0f4a4da9-b881-4ab0-bea9-8404b492856f",
+          "text": "第一段中文与 粗体，保留原有文字"
+        }
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "event_id": "user-message:side-f96bd5ae-c4fb-42d1-8df5-9b6e17034543:b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+      "type": "user.message",
+      "session_id": "side-f96bd5ae-c4fb-42d1-8df5-9b6e17034543",
+      "turn_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+      "source": {
+        "kind": "user"
+      },
+      "occurred_at": "2026-11-06T06:39:50.999Z",
+      "data": {
+        "text": "[1 annotation]",
+        "client_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+        "attachments": [],
+        "annotations": [
+          {
+            "id": "cc5dffeb-b54c-4cff-b836-191eaf6ce476",
+            "source_session_id": "dd8ec3e7-cf3d-476d-b46e-0b06eec85bfa",
+            "source_turn_id": "0f4a4da9-b881-4ab0-bea9-8404b492856f",
+            "text": "第一段中文与 粗体，保留原有文字"
+          }
+        ],
+        "input_kind": "prompt"
+      },
+      "raw": {
+        "kind": "raw",
+        "source": "transport",
+        "event_type": "user_prompt",
+        "payload": {
+          "text": "[1 annotation]",
+          "client_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+          "attachments": [],
+          "annotations": [
+            {
+              "id": "cc5dffeb-b54c-4cff-b836-191eaf6ce476",
+              "source_session_id": "dd8ec3e7-cf3d-476d-b46e-0b06eec85bfa",
+              "source_turn_id": "0f4a4da9-b881-4ab0-bea9-8404b492856f",
+              "text": "第一段中文与 粗体，保留原有文字"
+            }
+          ]
+        },
+        "received_at": "2026-11-06T06:39:50.999Z",
+        "reason": "unknown"
+      }
+    }
+  },
+  {
+    "type": "turn_started",
+    "data": {
+      "turn_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab"
+    }
+  },
+  {
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "source": {
+        "kind": "harness",
+        "harness": "codex-acp",
+        "adapter": "acp"
+      },
+      "session_id": "side-f96bd5ae-c4fb-42d1-8df5-9b6e17034543",
+      "turn_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+      "occurred_at": "2026-11-06T06:39:51.008Z",
+      "event_id": "acp:side-f96bd5ae-c4fb-42d1-8df5-9b6e17034543:b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab:payload:0e58caaa99e5a78e:seq:2",
+      "raw": {
+        "kind": "raw",
+        "source": "acp",
+        "method": "session/update",
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "messageId": "fake-assistant-1",
+          "content": {
+            "type": "text",
+            "text": "Fake response saved for # Response annotations:\nEach item contains text selected from an earlier assistant response and may include a user comment. Use every selection as context and address every comment in your response.\n<response-annotations>\n[{\"text\":\"第一段中文与 粗体，保留原有文字\"}]\n</response-annotations>."
+          }
+        },
+        "reason": "unknown",
+        "received_at": "2026-11-06T06:39:51.008Z",
+        "event_type": "agent_message_chunk"
+      },
+      "type": "agent.message_chunk",
+      "data": {
+        "text": "Fake response saved for # Response annotations:\nEach item contains text selected from an earlier assistant response and may include a user comment. Use every selection as context and address every comment in your response.\n<response-annotations>\n[{\"text\":\"第一段中文与 粗体，保留原有文字\"}]\n</response-annotations>.",
+        "content": {
+          "type": "text",
+          "text": "Fake response saved for # Response annotations:\nEach item contains text selected from an earlier assistant response and may include a user comment. Use every selection as context and address every comment in your response.\n<response-annotations>\n[{\"text\":\"第一段中文与 粗体，保留原有文字\"}]\n</response-annotations>."
+        },
+        "message_id": "fake-assistant-1"
+      },
+      "seq": 2
+    }
+  },
+  {
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "source": {
+        "kind": "harness",
+        "harness": "codex-acp",
+        "adapter": "acp"
+      },
+      "session_id": "side-f96bd5ae-c4fb-42d1-8df5-9b6e17034543",
+      "turn_id": "b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab",
+      "occurred_at": "2026-11-06T06:39:51.019Z",
+      "event_id": "turn-completed:side-f96bd5ae-c4fb-42d1-8df5-9b6e17034543:b4e0f82f-9a53-4f97-a0c5-67eb3b0a7bab:payload:3383e457c579057b:seq:3",
+      "type": "turn.completed",
+      "data": {
+        "stop_reason": "end_turn"
+      },
+      "seq": 3
+    }
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "wire": [
+    {
+      "text": "# Response annotations:\nEach item contains text selected from an earlier assistant response and may include a user comment. Use every selection as context and address every comment in your response.\n<response-annotations>\n[{\"text\":\"Fake response saved for /goal 核对原生目标与历史恢复\",\"annotation\":\"请逐项核对，不改变原意。\"}]\n</response-annotations>",
+      "type": "text"
+    }
+  ],
+  "persisted": {
+    "text": "[1 annotation]",
+    "client_id": "78a32708-f5ac-4d69-89b6-0aac4637491a",
+    "turn_id": "78a32708-f5ac-4d69-89b6-0aac4637491a",
+    "attachments": [],
+    "session_references": [],
+    "annotations": [
+      {
+        "id": "40b388c6-bf64-44a8-8eac-5f5678da90b7",
+        "source_session_id": "c1478a6c-1a16-4286-9dc4-a6d1777b8f24",
+        "source_turn_id": "control-4001c8bc-3031-4233-9239-fe7c679695f0",
+        "text": "Fake response saved for /goal 核对原生目标与历史恢复",
+        "comment": "请逐项核对，不改变原意。"
+      }
+    ]
+  }
+}

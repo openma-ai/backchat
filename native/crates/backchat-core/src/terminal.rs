@@ -41,6 +41,7 @@ pub struct Terminal {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
+    process_group: crate::acp::ProcessGroupGuard,
     parser: vt100::Parser,
     output: Receiver<Vec<u8>>,
     exit: Arc<Mutex<Option<u32>>>,
@@ -105,6 +106,8 @@ impl Terminal {
             .with_context(|| format!("Cannot start terminal shell {program}"))?;
         drop(pair.slave);
         let killer = child.clone_killer();
+        let process_group = crate::acp::ProcessGroupGuard::new(child.process_id());
+        let wait_group = process_group.clone();
         let mut reader = pair.master.try_clone_reader()?;
         let writer = pair.master.take_writer()?;
         let (tx, output) = mpsc::sync_channel(16);
@@ -129,6 +132,7 @@ impl Terminal {
             .name("backchat-pty-wait".into())
             .spawn(move || {
                 if let Ok(status) = child.wait() {
+                    wait_group.kill();
                     *exit_writer.lock().unwrap() = Some(status.exit_code())
                 }
             })?;
@@ -136,6 +140,7 @@ impl Terminal {
             master: pair.master,
             writer,
             killer,
+            process_group,
             parser: vt100::Parser::new(rows, cols, 10000),
             output,
             exit,
@@ -149,7 +154,10 @@ impl Terminal {
         for bytes in self.output.try_iter() {
             self.parser.process(&bytes);
             self.raw.extend(bytes);
-            if self.raw.len()>65_536 { self.raw.drain(..self.raw.len()-65_536); self.truncated=true; }
+            if self.raw.len() > 65_536 {
+                self.raw.drain(..self.raw.len() - 65_536);
+                self.truncated = true;
+            }
             changed = true
         }
         changed
@@ -180,8 +188,8 @@ impl Terminal {
         let offset = (self.parser.screen().scrollback() as i64 + delta as i64).max(0) as usize;
         self.parser.set_scrollback(offset)
     }
-    pub fn output_snapshot(&self)->serde_json::Value {
-        let bytes:Vec<u8>=self.raw.iter().copied().collect();
+    pub fn output_snapshot(&self) -> serde_json::Value {
+        let bytes: Vec<u8> = self.raw.iter().copied().collect();
         serde_json::json!({"output":String::from_utf8_lossy(&bytes),"exitStatus":self.exit_code().map(|code|serde_json::json!({"exitCode":code})),"truncated":self.truncated})
     }
     pub fn text(&self) -> String {
@@ -224,13 +232,21 @@ impl Terminal {
             .collect()
     }
     pub fn kill(&mut self) -> Result<()> {
+        #[cfg(unix)]
+        if let Some(group) = self.master.process_group_leader().filter(|id| *id > 0) {
+            // A foreground shell job can have a different process group.
+            unsafe {
+                libc::kill(-group, libc::SIGKILL);
+            }
+        }
+        self.process_group.kill();
         self.killer.kill()?;
         Ok(())
     }
 }
 impl Drop for Terminal {
     fn drop(&mut self) {
-        let _ = self.killer.kill();
+        let _ = self.kill();
     }
 }
 #[cfg(test)]

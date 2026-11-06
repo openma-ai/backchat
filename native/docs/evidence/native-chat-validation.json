@@ -1,0 +1,324 @@
+{
+  "implementation": "native GPUI real window mouse/key/text dispatch; unmodified original fake ACP executable, not a model response",
+  "checks": {
+    "unicode_prompt": true,
+    "approval_wrote_real_file": true,
+    "cancel_confirmed": true,
+    "unicode_queue_completed": true,
+    "ask_mode_refused_write": true,
+    "agent_mode_real_edit": true,
+    "permission_rejection": true,
+    "draft_saved": true
+  },
+  "events": [
+    {
+      "seq": 1,
+      "type": "user_prompt",
+      "data": {
+        "text": "你好，验证原生输入",
+        "turn_id": "93283195-2e4e-4658-9490-892989d1e64d",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 2,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "93283195-2e4e-4658-9490-892989d1e64d"
+      }
+    },
+    {
+      "seq": 3,
+      "type": "agent_message_chunk",
+      "data": {
+        "sessionUpdate": "agent_message_chunk",
+        "messageId": "fake-assistant-1",
+        "content": {
+          "type": "text",
+          "text": "Fake response saved for 你好，验证原生输入."
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "93283195-2e4e-4658-9490-892989d1e64d",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "type": "user_prompt",
+      "data": {
+        "text": "approve-workspace-artifact-e2e",
+        "turn_id": "a5ef46cd-60b6-414a-9a73-6b79bbe3a06a",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 6,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "a5ef46cd-60b6-414a-9a73-6b79bbe3a06a"
+      }
+    },
+    {
+      "seq": 7,
+      "type": "agent_message_chunk",
+      "data": {
+        "sessionUpdate": "agent_message_chunk",
+        "messageId": "fake-assistant-2",
+        "content": {
+          "type": "text",
+          "text": "Fake response saved for approve-workspace-artifact-e2e."
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "a5ef46cd-60b6-414a-9a73-6b79bbe3a06a",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      }
+    },
+    {
+      "seq": 9,
+      "type": "user_prompt",
+      "data": {
+        "text": "stall-until-cancelled-e2e",
+        "turn_id": "230e5d1d-eb53-4d9e-9153-43d540572326",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 10,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "230e5d1d-eb53-4d9e-9153-43d540572326"
+      }
+    },
+    {
+      "seq": 11,
+      "type": "user_prompt",
+      "data": {
+        "text": "排队输入 🐱",
+        "turn_id": "a23afc57-dc79-4f79-8292-791a03727aee",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 12,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "230e5d1d-eb53-4d9e-9153-43d540572326",
+        "result": {
+          "stopReason": "cancelled"
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "a23afc57-dc79-4f79-8292-791a03727aee"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "agent_message_chunk",
+      "data": {
+        "sessionUpdate": "agent_message_chunk",
+        "messageId": "fake-assistant-3",
+        "content": {
+          "type": "text",
+          "text": "Fake response saved for 排队输入 🐱."
+        }
+      }
+    },
+    {
+      "seq": 15,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "a23afc57-dc79-4f79-8292-791a03727aee",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "type": "user_prompt",
+      "data": {
+        "text": "cursor-direct-edit",
+        "turn_id": "c492c917-16cc-4596-8654-f75413c9a217",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 17,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "c492c917-16cc-4596-8654-f75413c9a217"
+      }
+    },
+    {
+      "seq": 18,
+      "type": "agent_message_chunk",
+      "data": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "ask mode refuses writes"
+        }
+      }
+    },
+    {
+      "seq": 19,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "c492c917-16cc-4596-8654-f75413c9a217",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      }
+    },
+    {
+      "seq": 20,
+      "type": "user_prompt",
+      "data": {
+        "text": "cursor-direct-edit",
+        "turn_id": "842f45bb-8e8e-4369-9719-0170700ff790",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 21,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "842f45bb-8e8e-4369-9719-0170700ff790"
+      }
+    },
+    {
+      "seq": 22,
+      "type": "tool_call",
+      "data": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "edit-1",
+        "title": "Edit file",
+        "kind": "edit",
+        "status": "in_progress",
+        "rawInput": {}
+      }
+    },
+    {
+      "seq": 23,
+      "type": "tool_call_update",
+      "data": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "edit-1",
+        "title": "Edit file",
+        "kind": "edit",
+        "status": "completed",
+        "rawInput": {
+          "path": "CURSOR_DIRECT_EDIT.md"
+        },
+        "rawOutput": {
+          "path": "CURSOR_DIRECT_EDIT.md"
+        }
+      }
+    },
+    {
+      "seq": 24,
+      "type": "agent_message_chunk",
+      "data": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "edited"
+        }
+      }
+    },
+    {
+      "seq": 25,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "842f45bb-8e8e-4369-9719-0170700ff790",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      }
+    },
+    {
+      "seq": 26,
+      "type": "user_prompt",
+      "data": {
+        "text": "cursor-reject-shell",
+        "turn_id": "d08b8805-d4eb-40ba-a772-71724086bbca",
+        "attachments": []
+      }
+    },
+    {
+      "seq": 27,
+      "type": "turn_started",
+      "data": {
+        "turn_id": "d08b8805-d4eb-40ba-a772-71724086bbca"
+      }
+    },
+    {
+      "seq": 28,
+      "type": "tool_call",
+      "data": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "shell-1",
+        "title": "echo",
+        "kind": "execute",
+        "status": "in_progress"
+      }
+    },
+    {
+      "seq": 29,
+      "type": "tool_call_update",
+      "data": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "shell-1",
+        "title": "echo",
+        "kind": "execute",
+        "status": "completed"
+      }
+    },
+    {
+      "seq": 30,
+      "type": "agent_message_chunk",
+      "data": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "shell denied"
+        }
+      }
+    },
+    {
+      "seq": 31,
+      "type": "turn_complete",
+      "data": {
+        "turn_id": "d08b8805-d4eb-40ba-a772-71724086bbca",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      }
+    }
+  ],
+  "screenshots": [
+    "native-chat-input.png",
+    "native-chat-permission.png",
+    "native-chat-search.png",
+    "native-chat-config.png",
+    "native-chat-reject.png"
+  ]
+}

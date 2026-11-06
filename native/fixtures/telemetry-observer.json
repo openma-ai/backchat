@@ -1,0 +1,4235 @@
+[
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancelled",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "cancelled"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t",
+          "code": "fixture_error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "error.type": "fixture_error"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.disposed",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "disposed"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "disposed"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "in_progress"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "in_progress"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancelled",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "cancelled"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "in_progress"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t",
+          "code": "fixture_error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "error.type": "fixture_error"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "in_progress"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.disposed",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "disposed"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "disposed"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "in_progress"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancelled",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "cancelled"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t",
+          "code": "fixture_error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "error.type": "fixture_error"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.disposed",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "disposed"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "failed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "error.type": "tool_failed"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "failed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancelled",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "error.type": "tool_failed"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "cancelled"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "failed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t",
+          "code": "fixture_error"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "error.type": "tool_failed"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "error.type": "fixture_error"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "failed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.disposed",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "error.type": "tool_failed"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25,
+          "openma.end_reason": "disposed"
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 0
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "failed"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "usage_update",
+            "used": 3,
+            "size": 100,
+            "cost": {
+              "amount": 0.25
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "plan",
+            "entries": [
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.steering",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "secret😀",
+          "active_turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancel_requested",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.diagnostic",
+          "session_id": "s",
+          "turn_id": "t",
+          "diagnostic": {
+            "severity": "warn"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "error.type": "tool_failed"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "openma.acp.context_used": 3,
+          "openma.acp.context_size": 100,
+          "openma.acp.cost_amount": 0.25
+        },
+        "events": [
+          {
+            "name": "acp.plan",
+            "attributes": {
+              "entries": 2
+            }
+          },
+          {
+            "name": "acp.steering",
+            "attributes": {
+              "chars": 8
+            }
+          },
+          {
+            "name": "acp.cancel_requested",
+            "attributes": {}
+          },
+          {
+            "name": "acp.diagnostic",
+            "attributes": {
+              "severity": "warn"
+            }
+          }
+        ],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.cancelled",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t",
+          "code": "fixture_error"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.disposed",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "acp.session.error",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "error.type": "fixture_error"
+        },
+        "events": [],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "acp.session.error",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.conversation.id": "s",
+          "error.type": "agent_error"
+        },
+        "events": [],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.error",
+          "session_id": "s",
+          "turn_id": "t"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "error.type": "agent_error"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "acp.session.error",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "error.type": "agent_error"
+        },
+        "events": [],
+        "statusCode": 2
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending"
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "tool",
+            "status": "failed"
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "unknown",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "read",
+          "openma.acp.tool_kind": "read",
+          "error.type": "tool_failed"
+        },
+        "events": [],
+        "statusCode": 2
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "unknown",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [],
+        "statusCode": 1
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "kind": "start",
+        "id": "s",
+        "agent": "Claude",
+        "attributes": {
+          "backchat.acp.resumed": true
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.ready",
+          "session_id": "s",
+          "turn_id": "t",
+          "acp_session_id": "acp"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.prompt_accepted",
+          "session_id": "s",
+          "turn_id": "t",
+          "text": "Private😀你好"
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.event",
+          "session_id": "s",
+          "turn_id": "t",
+          "event": {
+            "update": {
+              "sessionUpdate": "tool_call",
+              "toolCallId": "tool",
+              "kind": "read",
+              "title": "PRIVATE",
+              "status": "pending",
+              "_meta": {
+                "claudeCode": {
+                  "toolName": "Read"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "kind": "observe",
+        "message": {
+          "type": "session.complete",
+          "session_id": "s",
+          "turn_id": "t",
+          "stop_reason": "end_turn"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "name": "create_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "create_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp"
+        },
+        "events": [],
+        "statusCode": 1
+      },
+      {
+        "name": "execute_tool",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "execute_tool",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "gen_ai.tool.call.id": "tool",
+          "gen_ai.tool.name": "Read",
+          "openma.acp.tool_kind": "read",
+          "openma.end_reason": "turn ended"
+        },
+        "events": [],
+        "statusCode": 0
+      },
+      {
+        "name": "invoke_agent",
+        "kind": 0,
+        "attributes": {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.conversation.id": "s",
+          "gen_ai.agent.name": "Claude",
+          "backchat.acp.resumed": true,
+          "openma.acp_session_id": "acp",
+          "openma.turn_id": "t",
+          "openma.prompt_chars": 11,
+          "gen_ai.response.finish_reasons": [
+            "end_turn"
+          ]
+        },
+        "events": [],
+        "statusCode": 1
+      }
+    ]
+  }
+]

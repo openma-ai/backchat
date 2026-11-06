@@ -1,0 +1,2909 @@
+[
+  {
+    "method": "detectCodexNativeAgentRawEvent",
+    "args": [
+      {
+        "type": "collab_tool_call",
+        "tool": "spawn_agent",
+        "sender_thread_id": "parent-thread",
+        "receiver_thread_ids": [
+          "child-thread"
+        ],
+        "prompt": "Reply exactly CHILD_OK",
+        "agents_states": {
+          "child": {
+            "status": "pending_init"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "childId": "child-thread",
+        "task": "Reply exactly CHILD_OK",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentRawEvent",
+    "args": [
+      {
+        "type": "collab_tool_call",
+        "tool": "spawn_agent",
+        "sender_thread_id": "parent-thread",
+        "receiver_thread_ids": [
+          "child-thread"
+        ],
+        "prompt": "Reply exactly CHILD_OK",
+        "agents_states": {
+          "child": {
+            "status": "pending_init"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "childId": "child-thread",
+        "task": "Reply exactly CHILD_OK",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentRawEvent",
+    "args": [
+      {
+        "type": "item.completed",
+        "item": {
+          "id": "item_0",
+          "type": "collab_tool_call",
+          "tool": "spawn_agent",
+          "sender_thread_id": "parent-thread",
+          "receiver_thread_ids": [
+            "child-thread"
+          ],
+          "prompt": "Reply exactly: CHILD_OK",
+          "agents_states": {
+            "child-thread": {
+              "status": "pending_init",
+              "message": null
+            }
+          },
+          "status": "completed"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "childId": "child-thread",
+        "task": "Reply exactly: CHILD_OK",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentRawEvent",
+    "args": [
+      {
+        "type": "item.completed",
+        "item": {
+          "id": "item_0",
+          "type": "collab_tool_call",
+          "tool": "spawn_agent",
+          "sender_thread_id": "parent-thread",
+          "receiver_thread_ids": [
+            "child-thread"
+          ],
+          "prompt": "Reply exactly: CHILD_OK",
+          "agents_states": {
+            "child-thread": {
+              "status": "pending_init",
+              "message": null
+            }
+          },
+          "status": "completed"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "childId": "child-thread",
+        "task": "Reply exactly: CHILD_OK",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "title": "spawnAgent",
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "spawnAgent",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        },
+        "status": "completed",
+        "rawInput": {
+          "prompt": "Reply exactly CHILD_OK.",
+          "senderThreadId": "parent-thread",
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "pendingInit",
+              "message": null
+            }
+          },
+          "status": "completed"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-spawn",
+        "childId": "child-thread",
+        "task": "Reply exactly CHILD_OK.",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "title": "spawnAgent",
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "spawnAgent",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        },
+        "status": "completed",
+        "rawInput": {
+          "prompt": "Reply exactly CHILD_OK.",
+          "senderThreadId": "parent-thread",
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "pendingInit",
+              "message": null
+            }
+          },
+          "status": "completed"
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-spawn",
+        "childId": "child-thread",
+        "task": "Reply exactly CHILD_OK.",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-wait",
+        "title": "wait",
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "wait",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        },
+        "status": "completed",
+        "rawInput": {
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "completed",
+              "message": "CHILD_OK"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "childId": "child-thread",
+        "status": "complete",
+        "result": "CHILD_OK",
+        "toolCallId": "call-wait"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-wait",
+        "title": "wait",
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "wait",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        },
+        "status": "completed",
+        "rawInput": {
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "completed",
+              "message": "CHILD_OK"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "childId": "child-thread",
+        "status": "complete",
+        "result": "CHILD_OK",
+        "toolCallId": "call-wait"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-close",
+        "title": "closeAgent",
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "closeAgent",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        },
+        "status": "completed",
+        "rawInput": {
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "completed",
+              "message": "CHILD_OK"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_close",
+        "toolCallId": "call-close",
+        "childId": "child-thread",
+        "status": "complete",
+        "result": "CHILD_OK",
+        "closed": true
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-close",
+        "title": "closeAgent",
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "closeAgent",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        },
+        "status": "completed",
+        "rawInput": {
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "completed",
+              "message": "CHILD_OK"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_close",
+        "toolCallId": "call-close",
+        "childId": "child-thread",
+        "status": "complete",
+        "result": "CHILD_OK",
+        "closed": true
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-meta-spawn",
+        "title": "Collaborate with agent",
+        "status": "completed",
+        "rawInput": {
+          "prompt": "Inspect lifecycle handling",
+          "senderThreadId": "parent-thread",
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "pendingInit",
+              "message": null
+            }
+          }
+        },
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "spawnAgent",
+              "senderThreadId": "parent-thread",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-meta-spawn",
+        "childId": "child-thread",
+        "task": "Inspect lifecycle handling",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-meta-spawn",
+        "title": "Collaborate with agent",
+        "status": "completed",
+        "rawInput": {
+          "prompt": "Inspect lifecycle handling",
+          "senderThreadId": "parent-thread",
+          "receiverThreadIds": [
+            "child-thread"
+          ],
+          "agentsStates": {
+            "child-thread": {
+              "status": "pendingInit",
+              "message": null
+            }
+          }
+        },
+        "meta": {
+          "codex": {
+            "collaboration": {
+              "tool": "spawnAgent",
+              "senderThreadId": "parent-thread",
+              "receiverThreadIds": [
+                "child-thread"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-meta-spawn",
+        "childId": "child-thread",
+        "task": "Inspect lifecycle handling",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-start-project-map",
+        "title": "Start subagent project_map",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": {
+          "agentThreadId": "019f79b8-cdaa-7e82-809a-c0cf65740cd9",
+          "agentPath": "/root/project_map",
+          "activityKind": "started"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "019f79b8-cdaa-7e82-809a-c0cf65740cd9",
+              "path": "/root/project_map",
+              "activity": "started"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-start-project-map",
+        "childId": "019f79b8-cdaa-7e82-809a-c0cf65740cd9",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-start-project-map",
+        "title": "Start subagent project_map",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": {
+          "agentThreadId": "019f79b8-cdaa-7e82-809a-c0cf65740cd9",
+          "agentPath": "/root/project_map",
+          "activityKind": "started"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "019f79b8-cdaa-7e82-809a-c0cf65740cd9",
+              "path": "/root/project_map",
+              "activity": "started"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-start-project-map",
+        "childId": "019f79b8-cdaa-7e82-809a-c0cf65740cd9",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-interrupt-project-map",
+        "title": "Interrupt subagent project_map",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": {
+          "agentThreadId": "child-thread",
+          "agentPath": "/root/project_map",
+          "activityKind": "interrupted"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "child-thread",
+              "path": "/root/project_map",
+              "activity": "interrupted"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "toolCallId": "call-interrupt-project-map",
+        "childId": "child-thread",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "cancelled"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-interrupt-project-map",
+        "title": "Interrupt subagent project_map",
+        "kind": "other",
+        "status": "completed",
+        "rawInput": {
+          "agentThreadId": "child-thread",
+          "agentPath": "/root/project_map",
+          "activityKind": "interrupted"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "child-thread",
+              "path": "/root/project_map",
+              "activity": "interrupted"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "toolCallId": "call-interrupt-project-map",
+        "childId": "child-thread",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "cancelled"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-interrupt-project-map",
+        "title": "Interrupt subagent project_map",
+        "kind": "other",
+        "rawInput": {
+          "agentThreadId": "child-thread",
+          "agentPath": "/root/project_map",
+          "activityKind": "interrupted"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "child-thread",
+              "path": "/root/project_map",
+              "activity": "interrupted"
+            }
+          }
+        },
+        "status": "in_progress"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "toolCallId": "call-interrupt-project-map",
+        "childId": "child-thread",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-interrupt-project-map",
+        "title": "Interrupt subagent project_map",
+        "kind": "other",
+        "rawInput": {
+          "agentThreadId": "child-thread",
+          "agentPath": "/root/project_map",
+          "activityKind": "interrupted"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "child-thread",
+              "path": "/root/project_map",
+              "activity": "interrupted"
+            }
+          }
+        },
+        "status": "in_progress"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "toolCallId": "call-interrupt-project-map",
+        "childId": "child-thread",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-interrupt-project-map",
+        "title": "Interrupt subagent project_map",
+        "kind": "other",
+        "rawInput": {
+          "agentThreadId": "child-thread",
+          "agentPath": "/root/project_map",
+          "activityKind": "interrupted"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "child-thread",
+              "path": "/root/project_map",
+              "activity": "interrupted"
+            }
+          }
+        },
+        "status": "completed"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "toolCallId": "call-interrupt-project-map",
+        "childId": "child-thread",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "cancelled"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-interrupt-project-map",
+        "title": "Interrupt subagent project_map",
+        "kind": "other",
+        "rawInput": {
+          "agentThreadId": "child-thread",
+          "agentPath": "/root/project_map",
+          "activityKind": "interrupted"
+        },
+        "meta": {
+          "codex": {
+            "subagent": {
+              "threadId": "child-thread",
+              "path": "/root/project_map",
+              "activity": "interrupted"
+            }
+          }
+        },
+        "status": "completed"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "toolCallId": "call-interrupt-project-map",
+        "childId": "child-thread",
+        "task": "/root/project_map",
+        "nickname": "project_map",
+        "status": "cancelled"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentRawEvent",
+    "args": [
+      {
+        "type": "collab_tool_call",
+        "tool": "wait",
+        "receiver_thread_ids": [
+          "child-thread"
+        ],
+        "agents_states": {
+          "child": {
+            "status": "completed",
+            "message": "CHILD_OK"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "childId": "child-thread",
+        "status": "complete",
+        "result": "CHILD_OK"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentRawEvent",
+    "args": [
+      {
+        "type": "collab_tool_call",
+        "tool": "wait",
+        "receiver_thread_ids": [
+          "child-thread"
+        ],
+        "agents_states": {
+          "child": {
+            "status": "completed",
+            "message": "CHILD_OK"
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_wait",
+        "childId": "child-thread",
+        "status": "complete",
+        "result": "CHILD_OK"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "toolName": "spawn_agent",
+        "status": "pending"
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "toolName": "spawn_agent",
+        "status": "pending"
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "toolName": "spawn_agent",
+        "status": "pending"
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "status": "completed",
+        "rawOutput": {
+          "agent_id": "child-thread",
+          "nickname": "Cicero"
+        }
+      },
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-spawn",
+        "childId": "codex:call-spawn"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-spawn",
+        "childId": "child-thread",
+        "nickname": "Cicero",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "call-spawn",
+        "status": "completed",
+        "rawOutput": {
+          "agent_id": "child-thread",
+          "nickname": "Cicero"
+        }
+      },
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-spawn",
+        "childId": "codex:call-spawn"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "codex",
+        "operation": "codex_spawn",
+        "toolCallId": "call-spawn",
+        "childId": "child-thread",
+        "nickname": "Cicero",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-task",
+        "status": "completed",
+        "rawOutput": "Findings ready.\nagentId: claude-child-agent (use SendMessage with to: 'claude-child-agent')"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "childId": "claude:toolu-task"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "childId": "claude:toolu-task",
+        "task": "agent",
+        "status": "complete",
+        "result": "Findings ready.\nagentId: claude-child-agent (use SendMessage with to: 'claude-child-agent')"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-task",
+        "status": "completed",
+        "rawOutput": "Findings ready.\nagentId: claude-child-agent (use SendMessage with to: 'claude-child-agent')"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "childId": "claude:toolu-task"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "childId": "claude:toolu-task",
+        "task": "agent",
+        "status": "complete",
+        "result": "Findings ready.\nagentId: claude-child-agent (use SendMessage with to: 'claude-child-agent')"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-task",
+        "status": "completed",
+        "rawOutput": [
+          {
+            "type": "text",
+            "text": "Async agent launched successfully.\nagentId: text-only"
+          }
+        ],
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "isAsync": true,
+              "status": "async_launched",
+              "agentId": "ae5e31bb86074b018",
+              "description": "Reply CHILD_OK test",
+              "prompt": "Reply exactly: CHILD_OK"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "childId": "claude:toolu-task"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "asyncLaunched": true,
+        "childId": "ae5e31bb86074b018",
+        "task": "Reply CHILD_OK test",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-task",
+        "status": "completed",
+        "rawOutput": [
+          {
+            "type": "text",
+            "text": "Async agent launched successfully.\nagentId: text-only"
+          }
+        ],
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "isAsync": true,
+              "status": "async_launched",
+              "agentId": "ae5e31bb86074b018",
+              "description": "Reply CHILD_OK test",
+              "prompt": "Reply exactly: CHILD_OK"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "childId": "claude:toolu-task"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-task",
+        "asyncLaunched": true,
+        "childId": "ae5e31bb86074b018",
+        "task": "Reply CHILD_OK test",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectCodexNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent",
+        "toolName": "Agent",
+        "status": "completed",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "status": "completed",
+              "agentId": "agent-usage-1",
+              "agentType": "Explore",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Found the lifecycle gap."
+                }
+              ],
+              "totalToolUseCount": 3,
+              "totalDurationMs": 1250,
+              "totalTokens": 110,
+              "usage": {
+                "input_tokens": 50,
+                "output_tokens": 20,
+                "cache_creation_input_tokens": 10,
+                "cache_read_input_tokens": 30
+              },
+              "prompt": "Inspect lifecycle handling"
+            }
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent",
+        "toolName": "Agent",
+        "status": "completed",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "status": "completed",
+              "agentId": "agent-usage-1",
+              "agentType": "Explore",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Found the lifecycle gap."
+                }
+              ],
+              "totalToolUseCount": 3,
+              "totalDurationMs": 1250,
+              "totalTokens": 110,
+              "usage": {
+                "input_tokens": 50,
+                "output_tokens": 20,
+                "cache_creation_input_tokens": 10,
+                "cache_read_input_tokens": 30
+              },
+              "prompt": "Inspect lifecycle handling"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-usage-1",
+        "task": "Inspect lifecycle handling",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Found the lifecycle gap."
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-usage-1",
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 20,
+          "cachedReadTokens": 30,
+          "cachedWriteTokens": 10,
+          "totalTokens": 110
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent",
+        "toolName": "Agent",
+        "status": "completed",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "status": "completed",
+              "agentId": "agent-usage-1",
+              "agentType": "Explore",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Found the lifecycle gap."
+                }
+              ],
+              "totalToolUseCount": 3,
+              "totalDurationMs": 1250,
+              "totalTokens": 110,
+              "usage": {
+                "input_tokens": 50,
+                "output_tokens": 20,
+                "cache_creation_input_tokens": 10,
+                "cache_read_input_tokens": 30
+              },
+              "prompt": "Inspect lifecycle handling"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-usage-1",
+        "task": "Inspect lifecycle handling",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Found the lifecycle gap."
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-usage-1",
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 20,
+          "cachedReadTokens": 30,
+          "cachedWriteTokens": 10,
+          "totalTokens": 110
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent",
+        "toolName": "Agent",
+        "status": "in_progress",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "elapsedTimeSeconds": 12,
+              "subagentType": "Explore",
+              "subagentRetry": {
+                "attempt": 2,
+                "max_retries": 5,
+                "retry_delay_ms": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-retry-1"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-retry-1",
+        "progress": {
+          "kind": "subagent_retry",
+          "elapsedTimeSeconds": 12,
+          "subagentType": "Explore",
+          "retry": {
+            "attempt": 2,
+            "max_retries": 5,
+            "retry_delay_ms": 1000
+          }
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent",
+        "toolName": "Agent",
+        "status": "in_progress",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "elapsedTimeSeconds": 12,
+              "subagentType": "Explore",
+              "subagentRetry": {
+                "attempt": 2,
+                "max_retries": 5,
+                "retry_delay_ms": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-retry-1"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent",
+        "childId": "agent-retry-1",
+        "progress": {
+          "kind": "subagent_retry",
+          "elapsedTimeSeconds": 12,
+          "subagentType": "Explore",
+          "retry": {
+            "attempt": 2,
+            "max_retries": 5,
+            "retry_delay_ms": 1000
+          }
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent-denied",
+        "toolName": "Agent",
+        "status": "failed",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "nonExecutionKind": "user-rejected",
+            "userFeedback": "Do not delegate this task"
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent-denied",
+        "childId": "claude:toolu-agent-denied"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent-denied",
+        "childId": "claude:toolu-agent-denied",
+        "task": "agent",
+        "status": "cancelled",
+        "errorMessage": "Do not delegate this task",
+        "reason": "user-rejected"
+      }
+    ]
+  },
+  {
+    "method": "detectNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "toolu-agent-denied",
+        "toolName": "Agent",
+        "status": "failed",
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "nonExecutionKind": "user-rejected",
+            "userFeedback": "Do not delegate this task"
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent-denied",
+        "childId": "claude:toolu-agent-denied"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "toolu-agent-denied",
+        "childId": "claude:toolu-agent-denied",
+        "task": "agent",
+        "status": "cancelled",
+        "errorMessage": "Do not delegate this task",
+        "reason": "user-rejected"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "async_launched",
+              "isAsync": true,
+              "agentId": "child-1"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "status": "completed",
+        "rawOutput": "Launch acknowledged"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "completed",
+        "rawOutput": "Launch acknowledged"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Task",
+        "status": "completed",
+        "rawOutput": "Launch acknowledged"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "async_launched",
+              "isAsync": true,
+              "agentId": "child-1"
+            }
+          }
+        },
+        "toolName": "Agent",
+        "status": "completed"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "completed",
+        "rawInput": {
+          "description": "Inspect split patches",
+          "subagent_type": "Explore"
+        },
+        "meta": {
+          "claudeCode": {
+            "toolName": "Agent",
+            "toolResponse": {
+              "status": "async_launched",
+              "isAsync": true,
+              "agentId": "child-1"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Inspect split patches",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "completed",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Audit finished"
+                }
+              ],
+              "usage": {
+                "input_tokens": 5,
+                "output_tokens": 3
+              }
+            }
+          }
+        },
+        "status": "completed"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Audit finished"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "usage": {
+          "inputTokens": 5,
+          "outputTokens": 3,
+          "totalTokens": 8
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "completed",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Audit finished"
+                }
+              ],
+              "usage": {
+                "input_tokens": 5,
+                "output_tokens": 3
+              }
+            }
+          }
+        },
+        "toolName": "Agent",
+        "status": "completed"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Audit finished"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "usage": {
+          "inputTokens": 5,
+          "outputTokens": 3,
+          "totalTokens": 8
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "completed",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Audit finished"
+                }
+              ],
+              "usage": {
+                "input_tokens": 5,
+                "output_tokens": 3
+              }
+            }
+          }
+        },
+        "toolName": "Task",
+        "status": "completed"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Audit finished"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "usage": {
+          "inputTokens": 5,
+          "outputTokens": 3,
+          "totalTokens": 8
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "status": "completed",
+        "rawOutput": "Synchronous result"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Synchronous result"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "completed",
+        "rawOutput": "Synchronous result"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Synchronous result"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Task",
+        "status": "completed",
+        "rawOutput": "Synchronous result"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Synchronous result"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "async_launched",
+              "isAsync": true,
+              "agentId": "child-1"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "elapsedTimeSeconds": 4
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "progress": {
+          "kind": "subagent_progress",
+          "elapsedTimeSeconds": 4
+        }
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "meta": {
+          "unrelated": true,
+          "claudeCode": {}
+        },
+        "status": "completed"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "completed",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "completed",
+              "elapsedTimeSeconds": 8,
+              "subagentType": "Explore",
+              "content": "Done"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "complete",
+        "result": "Done"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "meta": {
+          "claudeCode": {
+            "toolResponse": {
+              "status": "async_launched",
+              "isAsync": true,
+              "agentId": "child-1"
+            }
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "completed"
+      },
+      null
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "claude:launch-1",
+        "task": "agent",
+        "status": "complete"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "status": "failed",
+        "rawOutput": "Launcher disconnected"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "failed",
+        "rawOutput": "Launcher disconnected"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "asyncLaunched": true,
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "status": "failed",
+        "meta": {
+          "claudeCode": {
+            "nonExecutionKind": "user-rejected",
+            "userFeedback": "Do not delegate"
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "cancelled",
+        "errorMessage": "Do not delegate",
+        "reason": "user-rejected"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "launch-1",
+        "toolName": "Agent",
+        "status": "failed",
+        "meta": {
+          "claudeCode": {
+            "nonExecutionKind": "user-rejected",
+            "userFeedback": "Do not delegate"
+          }
+        }
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore"
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "status": "cancelled",
+        "errorMessage": "Do not delegate",
+        "reason": "user-rejected"
+      }
+    ]
+  },
+  {
+    "method": "detectClaudeCodeNativeAgentToolEvent",
+    "args": [
+      {
+        "toolCallId": "read-1",
+        "parentToolUseId": "launch-1",
+        "toolName": "Read",
+        "status": "completed"
+      },
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "task": "Audit lifecycle",
+        "agentType": "Explore",
+        "asyncLaunched": true
+      }
+    ],
+    "expected": [
+      {
+        "provider": "claude",
+        "operation": "claude_agent",
+        "toolCallId": "launch-1",
+        "childId": "child-1",
+        "childToolCallId": "read-1",
+        "childToolName": "Read"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "started",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "started",
+              "stopReason": "completed",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "started",
+              "stopReason": "error",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "started",
+              "stopReason": "aborted",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "started",
+              "stopReason": "unknown",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "finished",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "status": "unknown"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "finished",
+              "stopReason": "completed",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "reason": "completed",
+        "status": "complete"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "finished",
+              "stopReason": "error",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "reason": "error",
+        "status": "error"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "finished",
+              "stopReason": "aborted",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "reason": "aborted",
+        "status": "cancelled"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "finished",
+              "stopReason": "unknown",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "operation": "subagent_spawn",
+        "toolCallId": "subagent:run",
+        "childId": "child",
+        "reason": "unknown",
+        "status": "unknown"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "invalid",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "invalid",
+              "stopReason": "completed",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "invalid",
+              "stopReason": "error",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "invalid",
+              "stopReason": "aborted",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "dshNativeAgentUpdates",
+    "args": [
+      {
+        "sessionUpdate": "session_info_update",
+        "_meta": {
+          "dsh": {
+            "event": "subagent/lifecycle",
+            "subagent": {
+              "state": "invalid",
+              "stopReason": "unknown",
+              "childSessionId": "child",
+              "runId": "run",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "method": "dshNativeAgentTranscript",
+    "args": [
+      {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "hello"
+        },
+        "toolCallId": "tool",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 4
+        },
+        "_meta": {
+          "dsh": {
+            "subagent": {
+              "childSessionId": "child",
+              "parentToolCallId": "parent",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "parentToolUseId": "parent",
+        "kind": "text",
+        "text": "hello",
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "hello"
+          },
+          "toolCallId": "tool",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 4
+          },
+          "_meta": {
+            "dsh": {
+              "subagent": {
+                "childSessionId": "child",
+                "parentToolCallId": "parent",
+                "provider": "in-process"
+              }
+            }
+          }
+        },
+        "childId": "child"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentTranscript",
+    "args": [
+      {
+        "sessionUpdate": "agent_thought_chunk",
+        "content": {
+          "type": "text",
+          "text": "hello"
+        },
+        "toolCallId": "tool",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 4
+        },
+        "_meta": {
+          "dsh": {
+            "subagent": {
+              "childSessionId": "child",
+              "parentToolCallId": "parent",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "parentToolUseId": "parent",
+        "kind": "thought",
+        "text": "hello",
+        "payload": {
+          "sessionUpdate": "agent_thought_chunk",
+          "content": {
+            "type": "text",
+            "text": "hello"
+          },
+          "toolCallId": "tool",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 4
+          },
+          "_meta": {
+            "dsh": {
+              "subagent": {
+                "childSessionId": "child",
+                "parentToolCallId": "parent",
+                "provider": "in-process"
+              }
+            }
+          }
+        },
+        "childId": "child"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentTranscript",
+    "args": [
+      {
+        "sessionUpdate": "tool_call",
+        "content": {
+          "type": "text",
+          "text": "hello"
+        },
+        "toolCallId": "tool",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 4
+        },
+        "_meta": {
+          "dsh": {
+            "subagent": {
+              "childSessionId": "child",
+              "parentToolCallId": "parent",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "parentToolUseId": "parent",
+        "kind": "tool",
+        "toolCallId": "tool",
+        "payload": {
+          "sessionUpdate": "tool_call",
+          "content": {
+            "type": "text",
+            "text": "hello"
+          },
+          "toolCallId": "tool",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 4
+          },
+          "_meta": {
+            "dsh": {
+              "subagent": {
+                "childSessionId": "child",
+                "parentToolCallId": "parent",
+                "provider": "in-process"
+              }
+            }
+          }
+        },
+        "childId": "child"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentTranscript",
+    "args": [
+      {
+        "sessionUpdate": "tool_call_update",
+        "content": {
+          "type": "text",
+          "text": "hello"
+        },
+        "toolCallId": "tool",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 4
+        },
+        "_meta": {
+          "dsh": {
+            "subagent": {
+              "childSessionId": "child",
+              "parentToolCallId": "parent",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "parentToolUseId": "parent",
+        "kind": "tool",
+        "toolCallId": "tool",
+        "payload": {
+          "sessionUpdate": "tool_call_update",
+          "content": {
+            "type": "text",
+            "text": "hello"
+          },
+          "toolCallId": "tool",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 4
+          },
+          "_meta": {
+            "dsh": {
+              "subagent": {
+                "childSessionId": "child",
+                "parentToolCallId": "parent",
+                "provider": "in-process"
+              }
+            }
+          }
+        },
+        "childId": "child"
+      }
+    ]
+  },
+  {
+    "method": "dshNativeAgentTranscript",
+    "args": [
+      {
+        "sessionUpdate": "usage_update",
+        "content": {
+          "type": "text",
+          "text": "hello"
+        },
+        "toolCallId": "tool",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 4
+        },
+        "_meta": {
+          "dsh": {
+            "subagent": {
+              "childSessionId": "child",
+              "parentToolCallId": "parent",
+              "provider": "in-process"
+            }
+          }
+        }
+      }
+    ],
+    "expected": [
+      {
+        "provider": "dsh",
+        "parentToolUseId": "parent",
+        "kind": "usage",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 4,
+          "totalTokens": 6
+        },
+        "payload": {
+          "sessionUpdate": "usage_update",
+          "content": {
+            "type": "text",
+            "text": "hello"
+          },
+          "toolCallId": "tool",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 4
+          },
+          "_meta": {
+            "dsh": {
+              "subagent": {
+                "childSessionId": "child",
+                "parentToolCallId": "parent",
+                "provider": "in-process"
+              }
+            }
+          }
+        },
+        "childId": "child"
+      }
+    ]
+  }
+]

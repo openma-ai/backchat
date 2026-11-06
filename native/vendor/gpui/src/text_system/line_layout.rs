@@ -597,6 +597,7 @@ impl LineLayoutCache {
 pub struct FontRun {
     pub(crate) len: usize,
     pub(crate) font_id: FontId,
+    pub(crate) letter_spacing: Pixels,
 }
 
 trait AsCacheKeyRef {

@@ -1,0 +1,7 @@
+{"id": "f9a6e3e1-beeb-4b0c-b8bc-de118701ddd7", "ok": true, "data": null}
+{"id": "5a93d96a-9671-43f8-a775-2e377c6ea7d2", "ok": true, "data": null}
+{"id": "35963203-8517-4772-b15f-69583d7663ae", "ok": true, "data": {"page": "activity", "query": "browser", "tabs": [{"id": "browser", "label": "Browser", "section": 1}], "focused": [], "searchFocused": true}}
+{"id": "28a3795b-5943-402c-bba8-61f39d1b68bc", "ok": true, "data": null}
+{"id": "712080c9-9c52-4a27-9b7f-16d5c2fd93fe", "ok": true, "data": {"page": "activity", "query": "browser", "tabs": [{"id": "browser", "label": "Browser", "section": 1}], "focused": ["browser"], "searchFocused": false}}
+{"id": "ae7c4d3c-20d0-4227-b8c1-9245d63cdfc5", "ok": true, "data": null}
+{"id": "795cb9ed-341d-4d6b-abf1-7acd2ae50bc2", "ok": true, "data": {"page": "browser", "query": "browser", "tabs": [{"id": "browser", "label": "Browser", "section": 1}], "focused": ["browser"], "searchFocused": false}}

@@ -1,0 +1,744 @@
+[
+  {
+    "agent": "claude-acp",
+    "steps": [
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "claude-acp-0",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 1,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool",
+            "title": "Write",
+            "tool_name": "Write",
+            "kind": "edit",
+            "input": {
+              "path": "/tmp/deck.pptx",
+              "filePath": "/tmp/deck.pptx"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "claude-acp-1",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 2,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.completed",
+          "data": {
+            "tool_call_id": "tool",
+            "status": "completed"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "claude-acp-2",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 3,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message",
+          "data": {
+            "content": {
+              "type": "resource_link",
+              "uri": "https://example.com/input",
+              "name": "Source"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "claude-acp-3",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 4,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "::codex-file-citation{path=\"/tmp/final.pdf\"}"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "claude-acp-4",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 5,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "turn.completed",
+          "data": {}
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "agent": "codex-acp",
+    "steps": [
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "codex-acp-0",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 1,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool",
+            "title": "Write",
+            "tool_name": "Write",
+            "kind": "edit",
+            "input": {
+              "path": "/tmp/deck.pptx",
+              "filePath": "/tmp/deck.pptx"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "codex-acp-1",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 2,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.completed",
+          "data": {
+            "tool_call_id": "tool",
+            "status": "completed"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "codex-acp-2",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 3,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message",
+          "data": {
+            "content": {
+              "type": "resource_link",
+              "uri": "https://example.com/input",
+              "name": "Source"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "codex-acp-3",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 4,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "::codex-file-citation{path=\"/tmp/final.pdf\"}"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "codex-acp-4",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 5,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "turn.completed",
+          "data": {}
+        },
+        "expected": {
+          "files": [
+            "/tmp/final.pdf"
+          ],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "agent": "cursor-acp",
+    "steps": [
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "cursor-acp-0",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 1,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool",
+            "title": "Write",
+            "tool_name": "Write",
+            "kind": "edit",
+            "input": {
+              "path": "/tmp/deck.pptx",
+              "filePath": "/tmp/deck.pptx"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "cursor-acp-1",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 2,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.completed",
+          "data": {
+            "tool_call_id": "tool",
+            "status": "completed"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "cursor-acp-2",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 3,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message",
+          "data": {
+            "content": {
+              "type": "resource_link",
+              "uri": "https://example.com/input",
+              "name": "Source"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "cursor-acp-3",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 4,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "::codex-file-citation{path=\"/tmp/final.pdf\"}"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "cursor-acp-4",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 5,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "turn.completed",
+          "data": {}
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "agent": "pi",
+    "steps": [
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "pi-0",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 1,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool",
+            "title": "Write",
+            "tool_name": "Write",
+            "kind": "edit",
+            "input": {
+              "path": "/tmp/deck.pptx",
+              "filePath": "/tmp/deck.pptx"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "pi-1",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 2,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.completed",
+          "data": {
+            "tool_call_id": "tool",
+            "status": "completed"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "pi-2",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 3,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message",
+          "data": {
+            "content": {
+              "type": "resource_link",
+              "uri": "https://example.com/input",
+              "name": "Source"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "pi-3",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 4,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "::codex-file-citation{path=\"/tmp/final.pdf\"}"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "pi-4",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 5,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "turn.completed",
+          "data": {}
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "agent": "opencode",
+    "steps": [
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "opencode-0",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 1,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool",
+            "title": "Write",
+            "tool_name": "Write",
+            "kind": "edit",
+            "input": {
+              "path": "/tmp/deck.pptx",
+              "filePath": "/tmp/deck.pptx"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "opencode-1",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 2,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "tool.completed",
+          "data": {
+            "tool_call_id": "tool",
+            "status": "completed"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": []
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "opencode-2",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 3,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message",
+          "data": {
+            "content": {
+              "type": "resource_link",
+              "uri": "https://example.com/input",
+              "name": "Source"
+            }
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "opencode-3",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 4,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "::codex-file-citation{path=\"/tmp/final.pdf\"}"
+          }
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      },
+      {
+        "event": {
+          "schema": "oma.event.v1",
+          "event_id": "opencode-4",
+          "session_id": "s",
+          "turn_id": "turn",
+          "seq": 5,
+          "source": {
+            "kind": "agent",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-11-06T00:00:00.000Z",
+          "type": "turn.completed",
+          "data": {}
+        },
+        "expected": {
+          "files": [],
+          "services": [],
+          "sources": [
+            {
+              "kind": "web",
+              "uri": "https://example.com/input",
+              "label": "Source"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

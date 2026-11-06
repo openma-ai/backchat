@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https://cdnjs.cloudflare.com https://esm.sh https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com https://fonts.bunny.net; style-src 'unsafe-inline' https://cdnjs.cloudflare.com https://esm.sh https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com https://fonts.bunny.net; font-src data: https://fonts.gstatic.com https://fonts.bunny.net; script-src 'unsafe-inline' oma-mcp-app: https://cdnjs.cloudflare.com https://esm.sh https://cdn.jsdelivr.net https://unpkg.com; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+${visualizeBaseCss}
+:root{${themeCss}}
+</style>
+</head>
+<body>
+${content}
+<script>
+(() => {
+  const post = (type, payload = {}) => parent.postMessage({ type, ...payload }, "*");
+  const followUp = async ({ prompt, title } = {}) => {
+    if (typeof prompt !== "string" || !prompt.trim()) return;
+    post("openma:inline-visualization:follow-up", { prompt: prompt.trim(), title: typeof title === "string" ? title : undefined });
+  };
+  window.openma = { sendFollowUpMessage: followUp };
+  window.openai = { sendFollowUpMessage: followUp };
+  let previousHeight = 0;
+  const reportHeight = () => {
+    const height = Math.ceil(Math.max(document.body.scrollHeight, document.documentElement.scrollHeight));
+    if (height !== previousHeight) {
+      previousHeight = height;
+      post("openma:inline-visualization:resize", { height });
+    }
+  };
+  const observer = new ResizeObserver(reportHeight);
+  observer.observe(document.body);
+  window.addEventListener("load", reportHeight, { once: true });
+  requestAnimationFrame(reportHeight);
+})();
+</script>
+</body>
+</html>

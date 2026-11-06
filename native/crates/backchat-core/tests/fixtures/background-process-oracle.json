@@ -1,0 +1,4098 @@
+[
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "running",
+      "label": "Running"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": false,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelling",
+      "label": "Cancelling"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": null,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 0,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "exited",
+      "label": "Exited · code 0"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 1,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 1"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": null,
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGTERM",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGTERM"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "SIGKILL",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · SIGKILL"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": ""
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": ""
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      false
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "user_kill"
+      },
+      true
+    ],
+    "expected": {
+      "status": "cancelled",
+      "label": "Cancelled · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "released"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      false
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "status",
+    "args": [
+      {
+        "exited": true,
+        "exitCode": 127,
+        "signal": "",
+        "terminationReason": "session_disposed"
+      },
+      true
+    ],
+    "expected": {
+      "status": "failed",
+      "label": "Failed · code 127"
+    }
+  },
+  {
+    "kind": "exit",
+    "args": [
+      {
+        "exited": false,
+        "output": "existing",
+        "terminationReason": "released"
+      },
+      {
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "expected": {
+      "exited": true,
+      "output": "existing",
+      "terminationReason": "released",
+      "exitCode": 0,
+      "signal": null
+    }
+  },
+  {
+    "kind": "exit",
+    "args": [
+      {
+        "exited": false,
+        "output": "existing",
+        "terminationReason": "released"
+      },
+      {
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "terminationReason": "user_kill"
+      }
+    ],
+    "expected": {
+      "exited": true,
+      "output": "existing",
+      "terminationReason": "user_kill",
+      "exitCode": null,
+      "signal": "SIGTERM"
+    }
+  },
+  {
+    "kind": "exit",
+    "args": [
+      {
+        "exited": false,
+        "output": "existing",
+        "terminationReason": "released"
+      },
+      {
+        "exitCode": 1,
+        "signal": null
+      }
+    ],
+    "expected": {
+      "exited": true,
+      "output": "existing",
+      "terminationReason": "released",
+      "exitCode": 1,
+      "signal": null
+    }
+  }
+]

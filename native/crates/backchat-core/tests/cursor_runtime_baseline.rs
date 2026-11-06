@@ -163,7 +163,12 @@ async fn original_cursor_runtime_creation_history_resume_and_expiry() -> Result<
             assert_eq!(json!(e.busy()), f["busy"]);
             assert_eq!(json!(e.definitely_rejected()), f["definitelyRejected"]);
         } else {
-            assert_eq!(result.unwrap_or_else(|e|panic!("step {index} {}: {e:#}",f["method"])), f["result"], "step {index} {}", f["method"]);
+            assert_eq!(
+                result.unwrap_or_else(|e| panic!("step {index} {}: {e:#}", f["method"])),
+                f["result"],
+                "step {index} {}",
+                f["method"]
+            );
         }
         server.await??;
     }

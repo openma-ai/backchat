@@ -1,8 +1,11 @@
-use cef::application_mac::{CefAppProtocol,CrAppControlProtocol,CrAppProtocol};
-use objc2::{define_class,extern_methods,msg_send,DefinedClass,rc::Retained,runtime::Bool};
-use objc2_app_kit::{NSApplication,NSEvent};
+use cef::application_mac::{CefAppProtocol, CrAppControlProtocol, CrAppProtocol};
+use objc2::{DefinedClass, define_class, extern_methods, msg_send, rc::Retained, runtime::Bool};
+use objc2_app_kit::{NSApplication, NSEvent};
 use std::cell::Cell;
-#[derive(Default)]pub struct AppState{sending:Cell<Bool>}
+#[derive(Default)]
+pub struct AppState {
+    sending: Cell<Bool>,
+}
 define_class!(
  #[unsafe(super(NSApplication))]
  #[ivars=AppState]
@@ -21,5 +24,9 @@ define_class!(
  }
  unsafe impl CefAppProtocol for BrowserApplication{}
 );
-impl BrowserApplication{extern_methods!{#[unsafe(method(sharedApplication))]fn shared_application()->Retained<Self>;}}
-pub fn setup(){let _=BrowserApplication::shared_application();}
+impl BrowserApplication {
+    extern_methods! {#[unsafe(method(sharedApplication))]fn shared_application()->Retained<Self>;}
+}
+pub fn setup() {
+    let _ = BrowserApplication::shared_application();
+}

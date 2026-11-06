@@ -2,7 +2,7 @@
 //! The store takes an explicit path and never selects or opens the user's data itself.
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Duration, Utc};
-use rusqlite::{Connection, Params, params, types::ValueRef};
+use rusqlite::{Connection, OptionalExtension, Params, params, types::ValueRef};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 use std::{
@@ -289,9 +289,12 @@ impl SessionStore {
         }
         .to_path_buf();
         let db = Connection::open(path)?;
+        db.busy_timeout(std::time::Duration::from_secs(5))?;
         db.execute_batch(
             "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;",
         )?;
+        let migration =
+            rusqlite::Transaction::new_unchecked(&db, rusqlite::TransactionBehavior::Immediate)?;
         db.execute_batch(include_str!("schema.sql"))?;
         for (table, col, decl) in [
             ("workspaces", "kind", "TEXT NOT NULL DEFAULT 'managed'"),
@@ -317,6 +320,7 @@ impl SessionStore {
         migrate_coordinators(&db)?;
         db.execute_batch("CREATE INDEX IF NOT EXISTS sessions_pinned_idx ON sessions(archived_at,pinned_at DESC); CREATE INDEX IF NOT EXISTS sessions_pair_idx ON sessions(pair_id); CREATE INDEX IF NOT EXISTS sessions_project_idx ON sessions(project_id); CREATE INDEX IF NOT EXISTS sessions_workspace_idx ON sessions(workspace_id);")?;
         let index_status = ensure_event_indexes(&db)?;
+        migration.commit()?;
         let mut store = Self {
             clock,
             db,
@@ -496,6 +500,31 @@ impl SessionStore {
             )?;
         }
         Ok(())
+    }
+    /// Update view-owned fields in the same transaction as reading the latest artifact accumulator.
+    pub fn merge_side_workspace(&self, id: &str, patch: &Value) -> Result<Value> {
+        anyhow::ensure!(patch.is_object(), "Side workspace patch must be an object");
+        let tx = rusqlite::Transaction::new_unchecked(
+            &self.db,
+            rusqlite::TransactionBehavior::Immediate,
+        )?;
+        let raw: Option<String> = tx
+            .query_row(
+                "SELECT state_json FROM side_workspaces WHERE task_id=?",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let mut state=raw.and_then(|s|serde_json::from_str::<Value>(&s).ok()).filter(Value::is_object).unwrap_or_else(||json!({"version":1,"tabs":[],"activeTabId":null,"activeBrowserTabId":null,"sideSessions":[],"subagents":[],"artifacts":{"files":[],"services":[],"sources":[]}}));
+        for (k, v) in patch.as_object().unwrap() {
+            state[k] = v.clone();
+        }
+        tx.execute(
+            sql("SAVE_SIDE_WORKSPACE"),
+            params![id, state.to_string(), self.now()],
+        )?;
+        tx.commit()?;
+        Ok(state)
     }
     pub fn list_side_workspaces(&self) -> Result<Vec<PersistedSideWorkspace>> {
         self.rows(sql("LIST_SIDE_WORKSPACES"), [])
@@ -1367,16 +1396,15 @@ fn migrate_coordinators(db: &Connection) -> Result<()> {
             "SELECT project_id,client,updated_at FROM external_coordinators",
             [],
         )?;
-        let tx = db.unchecked_transaction()?;
-        tx.execute_batch("DROP TABLE external_coordinators")?;
-        tx.execute_batch(sql("EXTERNAL_COORDINATORS_SQL"))?;
+        db.execute_batch("DROP TABLE external_coordinators")?;
+        db.execute_batch(sql("EXTERNAL_COORDINATORS_SQL"))?;
         for row in legacy {
             let name = truncate(string(&row, "client").trim(), 80);
             let project = string(&row, "project_id");
             if project.is_empty() || name.is_empty() {
                 continue;
             }
-            tx.execute(
+            db.execute(
                 "INSERT INTO external_coordinators(id,project_id,name,created_at) VALUES(?,?,?,?)",
                 params![
                     format!("coord-{}", &Uuid::new_v4().simple().to_string()[..12]),
@@ -1386,7 +1414,6 @@ fn migrate_coordinators(db: &Connection) -> Result<()> {
                 ],
             )?;
         }
-        tx.commit()?;
     }
     db.execute_batch(sql("EXTERNAL_TASKS_SQL"))?;
     Ok(())
@@ -1496,4 +1523,66 @@ fn replace_strings(value: &mut Value, replace: &impl Fn(&str) -> String) {
         Value::Object(o) => o.values_mut().for_each(|v| replace_strings(v, replace)),
         _ => {}
     }
+}
+
+impl SessionStore {
+    /// Original workspace artifact shape; other side-tab state remains untouched.
+    pub fn workspace_artifacts(&self, id: &str) -> Result<Value> {
+        let raw: Option<String> = self
+            .db
+            .query_row(
+                "SELECT state_json FROM side_workspaces WHERE task_id=?",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let state = raw
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .unwrap_or(Value::Null);
+        Ok(normalized_artifacts(&state["artifacts"]))
+    }
+    /// Process-owned artifact updates are atomic with respect to independent windows.
+    pub fn merge_workspace_artifacts(&self, id: &str, incoming: &Value) -> Result<Value> {
+        let tx = rusqlite::Transaction::new_unchecked(
+            &self.db,
+            rusqlite::TransactionBehavior::Immediate,
+        )?;
+        let raw: Option<String> = tx
+            .query_row(
+                "SELECT state_json FROM side_workspaces WHERE task_id=?",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let mut state=raw.and_then(|s|serde_json::from_str::<Value>(&s).ok()).filter(Value::is_object).unwrap_or_else(||json!({"version":1,"tabs":[],"activeTabId":null,"activeBrowserTabId":null,"sideSessions":[],"subagents":[]}));
+        let mut artifacts = normalized_artifacts(&state["artifacts"]);
+        for key in ["files", "services", "sources"] {
+            let existing = artifacts[key].as_array().unwrap();
+            let next = incoming[key].as_array().cloned().unwrap_or_default();
+            artifacts[key] = json!(crate::session_artifacts::dedupe(
+                existing,
+                &next,
+                50,
+                key == "sources"
+            ));
+        }
+        if state["artifacts"] != artifacts {
+            state["artifacts"] = artifacts.clone();
+            tx.execute("INSERT INTO side_workspaces(task_id,state_json,updated_at) VALUES(?,?,?) ON CONFLICT(task_id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at",params![id,state.to_string(),self.now()])?;
+        }
+        tx.commit()?;
+        Ok(artifacts)
+    }
+}
+fn normalized_artifacts(value: &Value) -> Value {
+    let strings = |key: &str| {
+        value[key]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|v| v.is_string())
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    json!({"files":strings("files"),"services":strings("services"),"sources":value["sources"].as_array().into_iter().flatten().filter(|v|matches!(v["kind"].as_str(),Some("file"|"web"))&&v["uri"].is_string()).cloned().collect::<Vec<_>>()})
 }

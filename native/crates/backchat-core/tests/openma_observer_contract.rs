@@ -309,14 +309,18 @@ async fn lost_ack_reconciles_from_history_once() -> Result<()> {
             .unwrap()
             .is_empty()
     );
-    f.tasks.send(&f.id,"desktop-turn","once").await?;
+    f.tasks.send(&f.id, "desktop-turn", "once").await?;
     assert_eq!(f.server.sends.load(Ordering::SeqCst), 1);
     assert!(
         f.tasks.snapshot(&f.id)?["events"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|e| e["id"] == format!("{}0",input_identity_prefix("team","remote","desktop-turn")))
+            .any(|e| e["id"]
+                == format!(
+                    "{}0",
+                    input_identity_prefix("team", "remote", "desktop-turn")
+                ))
     );
     Ok(())
 }

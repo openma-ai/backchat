@@ -1,0 +1,16 @@
+{
+  "core": {
+    "test_binaries": 48,
+    "passed": 152,
+    "failed": 0,
+    "ignored": 0,
+    "log": "migration/final-native-core-tests.log"
+  },
+  "desktop": {
+    "test_binaries": 1,
+    "passed": 25,
+    "failed": 0,
+    "ignored": 0,
+    "log": "migration/final-native-desktop-tests.log"
+  }
+}

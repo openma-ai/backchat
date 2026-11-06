@@ -106,6 +106,8 @@ impl Backchat {
                 cx.notify()
             }));
         let header = div()
+            .w_full()
+            .flex_shrink_0()
             .flex()
             .justify_between()
             .items_start()
@@ -113,9 +115,11 @@ impl Backchat {
             .child(
                 div()
                     .min_w_0()
+                    .flex_1()
                     .child(
                         div()
                             .text_size(z(24.))
+                            .letter_spacing(z(-0.48))
                             .font_weight(FontWeight::MEDIUM)
                             .child(self.tr("Activity", "活动统计")),
                     )
@@ -142,7 +146,7 @@ impl Backchat {
                             .child(self.tr("Stored on this device", "数据存储在此设备")),
                     ),
             )
-            .child(refresh);
+            .child(refresh.flex_shrink_0());
         let panel = if let Some(stats) = &self.activity.stats {
             self.activity_panel(stats, cx)
         } else if self.activity.loading || self.activity.updated.is_none() {
@@ -179,26 +183,31 @@ impl Backchat {
                         })),
                 )
         };
-        div().flex_1().min_w_0().h_full().child(
-            div()
-                .id("activity-scroll")
-                .size_full()
-                .overflow_y_scroll()
-                .px(z(32.))
-                .pb(z(64.))
-                .pt(z(4.))
-                .child(
-                    div()
-                        .max_w(z(800.))
-                        .mx_auto()
-                        .flex()
-                        .flex_col()
-                        .gap(z(32.))
-                        .text_color(t.fg)
-                        .child(header)
-                        .child(panel),
-                ),
-        )
+        div()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .pt(px(l.shell.page_top))
+            .child(
+                div()
+                    .id("activity-scroll")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .px(z(32.))
+                    .pb(z(64.))
+                    .pt(z(8.))
+                    .child(
+                        div()
+                            .max_w(z(800.))
+                            .mx_auto()
+                            .flex()
+                            .flex_col()
+                            .gap(z(32.))
+                            .text_color(t.fg)
+                            .child(header)
+                            .child(panel.flex_shrink_0()),
+                    ),
+            )
     }
     fn activity_loading(&self) -> Div {
         let t = self.theme;
@@ -355,7 +364,9 @@ impl Backchat {
             let mut column = div().min_w_0().flex_1().flex().flex_col().gap(z(4.));
             for (day_index, cell) in week.as_array().into_iter().flatten().enumerate() {
                 let mut item = div()
-                    .id(SharedString::from(format!("activity-cell-{week_index}-{day_index}")))
+                    .id(SharedString::from(format!(
+                        "activity-cell-{week_index}-{day_index}"
+                    )))
                     .w_full()
                     .min_h(z(8.))
                     .rounded(z(3.));

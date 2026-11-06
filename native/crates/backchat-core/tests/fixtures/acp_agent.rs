@@ -29,6 +29,15 @@ fn main() {
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
         let value: Value = serde_json::from_str(&line).unwrap();
+        if let Ok(path) = std::env::var("FIXTURE_CAPTURE") {
+            use std::fs::OpenOptions;
+            let mut f = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap();
+            writeln!(f, "{}", line).unwrap();
+        }
         let id = &value["id"];
         let params = &value["params"];
         match value["method"].as_str() {
@@ -62,10 +71,9 @@ fn main() {
                         json!({"jsonrpc":"2.0","id":id,"error":{"code":-32000,"message":"Authentication required"}}),
                     );
                 } else {
-                    reply(
-                        id,
-                        json!({"sessionId":sid,"configOptions":[{"id":"model","name":"Model","type":"select","currentValue":"one","options":[{"value":"one","name":"One"},{"value":"two","name":"Two"}]}]}),
-                    );
+                    let mut response = json!({"sessionId":sid,"configOptions":[{"id":"model","name":"Model","type":"select","currentValue":"one","options":[{"value":"one","name":"One"},{"value":"two","name":"Two"}]}]});
+                    match std::env::var("FIXTURE_CURSOR_MODES").as_deref(){Ok("mode")=>response["modes"]=json!({"currentModeId":"agent","availableModes":[{"id":"agent","name":"Agent"},{"id":"ask","name":"Ask"},{"id":"plan","name":"Plan"}]}),Ok("config")=>response["configOptions"].as_array_mut().unwrap().push(json!({"id":"mode","type":"select","name":"Mode","currentValue":"agent","options":[{"value":"agent","name":"Agent"},{"value":"plan","name":"Plan"}]})),_=>{}}
+                    reply(id, response);
                     if !auth_mode.is_empty() {
                         emit(
                             json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":sid,"update":{"sessionUpdate":"available_commands_update","availableCommands":[{"name":"help","description":"Help"}]}}}),
@@ -138,6 +146,60 @@ fn main() {
                     continue;
                 }
                 match text {
+                    "fork-point" => {
+                        emit(
+                            json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":sid,"update":{"sessionUpdate":"agent_message_chunk","messageId":format!("message-{}",id),"content":{"type":"text","text":"A completed answer."}}}}),
+                        );
+                        reply(id, json!({"stopReason":"end_turn"}));
+                    }
+                    "native-child-fixture" | "native-child-final" => {
+                        for (session, update) in [
+                            (
+                                sid.clone(),
+                                json!({"sessionUpdate":"tool_call","toolCallId":"parent-child","title":"Subagent","kind":"other","status":"in_progress","rawInput":{"prompt":"Inspect the native child transcript."}}),
+                            ),
+                            (
+                                sid.clone(),
+                                json!({"sessionUpdate":"subagent_update","sessionId":"fixture-child","title":"Curie","state":{"state":"running"},"capabilities":{"cancel":{}}}),
+                            ),
+                            (
+                                "fixture-child".into(),
+                                json!({"sessionUpdate":"agent_message_chunk","messageId":"child-message","content":{"type":"text","text":"Child result stays in its own conversation."}}),
+                            ),
+                            (
+                                "fixture-child".into(),
+                                json!({"sessionUpdate":"tool_call","toolCallId":"child-read","title":"Read","kind":"read","status":"completed"}),
+                            ),
+                            (
+                                sid.clone(),
+                                json!({"sessionUpdate":"subagent_update","sessionId":"fixture-child","state":{"state":"idle","stopReason":"end_turn"}}),
+                            ),
+                            (
+                                sid.clone(),
+                                json!({"sessionUpdate":"tool_call_update","toolCallId":"parent-child","status":"completed"}),
+                            ),
+                            (
+                                sid.clone(),
+                                json!({"sessionUpdate":"agent_message_chunk","messageId":"parent-message","content":{"type":"text","text":"Parent finished after the child."}}),
+                            ),
+                        ] {
+                            if text == "native-child-final"
+                                && update["sessionUpdate"] == "subagent_update"
+                                && update["state"]["state"] == "idle"
+                            {
+                                emit(
+                                    json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"fixture-child","update":{"sessionUpdate":"agent_message_chunk","messageId":"child-final-message","content":{"type":"text","text":"The child final answer is visible after its tools."}}}}),
+                                );
+                            }
+                            emit(
+                                json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":update}}),
+                            );
+                        }
+                        reply(id, json!({"stopReason":"end_turn"}));
+                    }
+                    "cursor-direct-edit" => emit(
+                        json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":sid,"update":{"sessionUpdate":"tool_call","toolCallId":"edit-without-approval","title":"Edit file","kind":"edit","status":"in_progress"}}}),
+                    ),
                     "tool-owner-start" => {
                         emit(
                             json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":sid,"update":{"sessionUpdate":"tool_call","toolCallId":"late-tool","title":"Earlier tool","kind":"read","status":"in_progress"}}}),
@@ -166,6 +228,16 @@ fn main() {
                         "read-1",
                         "fs/read_text_file",
                         json!({"sessionId":sid,"path":std::env::var("FIXTURE_FILE").unwrap(),"line":2,"limit":1}),
+                    ),
+                    "shutdown-process-tree" => ask(
+                        "terminal-background",
+                        "terminal/create",
+                        json!({"sessionId":sid,"command":"/bin/sh","args":["-c","trap '' TERM HUP; echo $$ > process-parent.pid; /bin/sh -c 'trap : TERM HUP; echo $$ > process-child.pid; while :; do sleep 1; done' & wait"]}),
+                    ),
+                    "background-terminal" => ask(
+                        "terminal-background",
+                        "terminal/create",
+                        json!({"sessionId":sid,"command":"/bin/sh","args":["-c","printf 'Background process ready 世界\n'; while :; do sleep 1; done"]}),
                     ),
                     "terminal" => ask(
                         "terminal-create",
@@ -217,6 +289,16 @@ fn main() {
                     update(
                         &sid,
                         value["result"]["content"].as_str().unwrap_or("read error"),
+                    );
+                    reply(&active, json!({"stopReason":"end_turn"}));
+                }
+                Some("terminal-background") => {
+                    update(
+                        &sid,
+                        &format!(
+                            "Background process started: {}",
+                            value["result"]["terminalId"].as_str().unwrap_or("missing")
+                        ),
                     );
                     reply(&active, json!({"stopReason":"end_turn"}));
                 }

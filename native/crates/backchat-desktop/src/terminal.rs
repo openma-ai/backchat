@@ -49,8 +49,12 @@ impl TerminalView {
             error: None,
         }
     }
-    pub fn output_snapshot(&self)->serde_json::Value{self.terminal.output_snapshot()}
-    pub fn id(&self)->String{self.terminal.id.clone()}
+    pub fn output_snapshot(&self) -> serde_json::Value {
+        self.terminal.output_snapshot()
+    }
+    pub fn id(&self) -> String {
+        self.terminal.id.clone()
+    }
     pub fn is_alive(&self) -> bool {
         self.terminal.exit_code().is_none()
     }
@@ -396,6 +400,7 @@ impl Element for TerminalElement {
                             f.style = FontStyle::Italic
                         }
                         let run = TextRun {
+                            letter_spacing: px(0.),
                             len: cell.text.len(),
                             font: f,
                             color: fg,

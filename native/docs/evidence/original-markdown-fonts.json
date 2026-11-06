@@ -1,0 +1,82 @@
+[
+  {
+    "selector": "[data-session-turn-answer=true] .chat-markdown p",
+    "fonts": [
+      {
+        "familyName": "PingFang SC",
+        "postScriptName": "PingFangSC-Medium",
+        "isCustomFont": false,
+        "glyphCount": 14
+      },
+      {
+        "familyName": ".SF NS",
+        "postScriptName": ".SFNS-Regular",
+        "isCustomFont": false,
+        "glyphCount": 1
+      },
+      {
+        "familyName": "PingFang SC",
+        "postScriptName": "PingFangSC-Semibold",
+        "isCustomFont": false,
+        "glyphCount": 2
+      }
+    ]
+  },
+  {
+    "selector": "[data-session-turn-answer=true] .chat-markdown p",
+    "fonts": [
+      {
+        "familyName": ".SF NS",
+        "postScriptName": ".SFNS-RegularItalic",
+        "isCustomFont": false,
+        "glyphCount": 8
+      },
+      {
+        "familyName": ".SF NS",
+        "postScriptName": ".SFNS-Regular",
+        "isCustomFont": false,
+        "glyphCount": 28
+      },
+      {
+        "familyName": "Menlo",
+        "postScriptName": "Menlo-Regular",
+        "isCustomFont": false,
+        "glyphCount": 11
+      }
+    ]
+  },
+  {
+    "selector": "[data-session-turn-answer=true] .chat-markdown pre code",
+    "fonts": [
+      {
+        "familyName": "PingFang SC",
+        "postScriptName": "PingFangSC-Regular",
+        "isCustomFont": false,
+        "glyphCount": 2
+      },
+      {
+        "familyName": "Menlo",
+        "postScriptName": "Menlo-Regular",
+        "isCustomFont": false,
+        "glyphCount": 40
+      },
+      {
+        "familyName": "Apple Color Emoji",
+        "postScriptName": "AppleColorEmoji",
+        "isCustomFont": false,
+        "glyphCount": 1
+      }
+    ]
+  },
+  {
+    "selector": "[data-session-turn-answer=true] .chat-markdown h2",
+    "fonts": [
+      {
+        "familyName": "PingFang SC",
+        "postScriptName": "PingFangSC-Semibold",
+        "isCustomFont": false,
+        "glyphCount": 6
+      }
+    ]
+  }
+]

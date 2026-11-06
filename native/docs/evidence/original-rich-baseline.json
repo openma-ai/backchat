@@ -1,0 +1,94 @@
+{
+  "html": "<p>数学：$x^2+y^2=z^2$</p><p>$$\\frac{1}{2} + \\sqrt{x}$$</p><pre node=\"[object Object]\" class=\"my-2 overflow-x-auto rounded-lg border border-border/60 bg-bg-surface/60 px-3 py-2 font-mono text-[12px] leading-5\"><code node=\"[object Object]\" class=\"language-mermaid\">flowchart LR\n A[Start] --&gt; B{Ready?}\n B --&gt;|Yes| C[Done]\n B --&gt;|No| A\n</code></pre>",
+  "selection": "数学：$x^2+y^2=z^2$$$\\frac{1}{2} + \\sqrt{x}$$flowchart LR\n A[Start] --> B{Ready?}\n B -->|Yes| C[Done]\n B -->|No| A\n",
+  "styles": [
+    {
+      "tag": "P",
+      "text": "数学：$x^2+y^2=z^2$",
+      "bounds": {
+        "x": 408,
+        "y": 74,
+        "w": 704,
+        "h": 21
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "3px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "P",
+      "text": "$$\\frac{1}{2} + \\sqrt{x}$$",
+      "bounds": {
+        "x": 408,
+        "y": 98,
+        "w": 704,
+        "h": 21
+      },
+      "style": {
+        "fontFamily": "-apple-system-body, -apple-system, \"system-ui\", \"Segoe UI Variable\", \"Segoe UI\", \"Backchat PingFang\", \"PingFang SC\", \"Hiragino Sans GB\", \"Backchat YaHei\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Backchat Sans\", \"Backchat Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"WenQuanYi Micro Hei\", ui-sans-serif, Helvetica, Arial, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", sans-serif",
+        "fontSize": "14px",
+        "fontWeight": "430",
+        "lineHeight": "21px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "3px",
+        "marginBottom": "3px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "0px"
+      }
+    },
+    {
+      "tag": "PRE",
+      "text": "flowchart LR\n A[Start] --> B{Ready?}\n B -->|Yes| C[Done]\n B -->|No| A\n",
+      "bounds": {
+        "x": 408,
+        "y": 127,
+        "w": 704,
+        "h": 106
+      },
+      "style": {
+        "fontFamily": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, \"Cascadia Mono\", Consolas, \"Liberation Mono\", \"DejaVu Sans Mono\", \"Noto Sans Mono\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", \"WenQuanYi Micro Hei Mono\", \"PingFang SC\", \"Microsoft YaHei UI\", \"Backchat Sans SC\", monospace",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "22px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "8px",
+        "marginBottom": "0px",
+        "paddingTop": "8px",
+        "paddingBottom": "8px",
+        "borderRadius": "8px"
+      }
+    },
+    {
+      "tag": "CODE",
+      "text": "flowchart LR\n A[Start] --> B{Ready?}\n B -->|Yes| C[Done]\n B -->|No| A\n",
+      "bounds": {
+        "x": 421,
+        "y": 139,
+        "w": 173.578125,
+        "h": 81
+      },
+      "style": {
+        "fontFamily": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, \"Cascadia Mono\", Consolas, \"Liberation Mono\", \"DejaVu Sans Mono\", \"Noto Sans Mono\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", \"WenQuanYi Micro Hei Mono\", \"PingFang SC\", \"Microsoft YaHei UI\", \"Backchat Sans SC\", monospace",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "22px",
+        "letterSpacing": "-0.28px",
+        "marginTop": "0px",
+        "marginBottom": "0px",
+        "paddingTop": "0px",
+        "paddingBottom": "0px",
+        "borderRadius": "4px"
+      }
+    }
+  ]
+}

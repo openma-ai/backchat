@@ -108,7 +108,11 @@ pub fn compact(value: f64, zh: bool) -> String {
             return format!("{}{label}", number(n));
         }
     }
-    if zh { number(value).replace(',', "") } else { number(value) }
+    if zh {
+        number(value).replace(',', "")
+    } else {
+        number(value)
+    }
 }
 pub fn month_labels(weeks: &[Value], zh: bool) -> Vec<String> {
     let mut previous = String::new();

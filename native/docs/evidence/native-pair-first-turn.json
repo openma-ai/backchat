@@ -1,0 +1,240 @@
+[
+  {
+    "session": "pair-native-member-1",
+    "type": "user_prompt",
+    "data": {
+      "text": "双智能体验证 🐱",
+      "client_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+      "turn_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+      "attachments": [],
+      "session_references": []
+    }
+  },
+  {
+    "session": "pair-native-member-1",
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "event_id": "user-message:pair-native-member-1:77dd7f94-d7d7-460a-b8d9-117bee564873",
+      "type": "user.message",
+      "session_id": "pair-native-member-1",
+      "turn_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+      "source": {
+        "kind": "user"
+      },
+      "occurred_at": "2026-11-06T06:35:59.866Z",
+      "data": {
+        "text": "双智能体验证 🐱",
+        "client_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+        "session_references": [],
+        "attachments": [],
+        "input_kind": "prompt"
+      },
+      "raw": {
+        "kind": "raw",
+        "source": "transport",
+        "event_type": "user_prompt",
+        "payload": {
+          "text": "双智能体验证 🐱",
+          "client_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+          "session_references": [],
+          "attachments": []
+        },
+        "received_at": "2026-11-06T06:35:59.866Z",
+        "reason": "unknown"
+      }
+    }
+  },
+  {
+    "session": "pair-native-member-1",
+    "type": "turn_started",
+    "data": {
+      "turn_id": "77dd7f94-d7d7-460a-b8d9-117bee564873"
+    }
+  },
+  {
+    "session": "pair-native-member-2",
+    "type": "user_prompt",
+    "data": {
+      "text": "双智能体验证 🐱",
+      "client_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+      "turn_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+      "attachments": [],
+      "session_references": []
+    }
+  },
+  {
+    "session": "pair-native-member-2",
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "event_id": "user-message:pair-native-member-2:02f27c55-7a30-40c8-8fd7-38995f0ae431",
+      "type": "user.message",
+      "session_id": "pair-native-member-2",
+      "turn_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+      "source": {
+        "kind": "user"
+      },
+      "occurred_at": "2026-11-06T06:35:59.933Z",
+      "data": {
+        "text": "双智能体验证 🐱",
+        "client_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+        "session_references": [],
+        "attachments": [],
+        "input_kind": "prompt"
+      },
+      "raw": {
+        "kind": "raw",
+        "source": "transport",
+        "event_type": "user_prompt",
+        "payload": {
+          "text": "双智能体验证 🐱",
+          "client_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+          "session_references": [],
+          "attachments": []
+        },
+        "received_at": "2026-11-06T06:35:59.933Z",
+        "reason": "unknown"
+      }
+    }
+  },
+  {
+    "session": "pair-native-member-2",
+    "type": "turn_started",
+    "data": {
+      "turn_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431"
+    }
+  },
+  {
+    "session": "pair-native-member-1",
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "source": {
+        "kind": "harness",
+        "harness": "codex-acp",
+        "adapter": "acp"
+      },
+      "session_id": "pair-native-member-1",
+      "turn_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+      "occurred_at": "2026-11-06T06:35:59.940Z",
+      "event_id": "acp:pair-native-member-1:77dd7f94-d7d7-460a-b8d9-117bee564873:payload:2e94452fd8c8d71b:seq:2",
+      "raw": {
+        "kind": "raw",
+        "source": "acp",
+        "method": "session/update",
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "messageId": "fake-assistant-1",
+          "content": {
+            "type": "text",
+            "text": "Fake response saved for 双智能体验证 🐱."
+          }
+        },
+        "reason": "unknown",
+        "received_at": "2026-11-06T06:35:59.940Z",
+        "event_type": "agent_message_chunk"
+      },
+      "type": "agent.message_chunk",
+      "data": {
+        "text": "Fake response saved for 双智能体验证 🐱.",
+        "content": {
+          "type": "text",
+          "text": "Fake response saved for 双智能体验证 🐱."
+        },
+        "message_id": "fake-assistant-1"
+      },
+      "seq": 2
+    }
+  },
+  {
+    "session": "pair-native-member-2",
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "source": {
+        "kind": "harness",
+        "harness": "codex-acp",
+        "adapter": "acp"
+      },
+      "session_id": "pair-native-member-2",
+      "turn_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+      "occurred_at": "2026-11-06T06:35:59.952Z",
+      "event_id": "acp:pair-native-member-2:02f27c55-7a30-40c8-8fd7-38995f0ae431:payload:2e94452fd8c8d71b:seq:2",
+      "raw": {
+        "kind": "raw",
+        "source": "acp",
+        "method": "session/update",
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "messageId": "fake-assistant-1",
+          "content": {
+            "type": "text",
+            "text": "Fake response saved for 双智能体验证 🐱."
+          }
+        },
+        "reason": "unknown",
+        "received_at": "2026-11-06T06:35:59.952Z",
+        "event_type": "agent_message_chunk"
+      },
+      "type": "agent.message_chunk",
+      "data": {
+        "text": "Fake response saved for 双智能体验证 🐱.",
+        "content": {
+          "type": "text",
+          "text": "Fake response saved for 双智能体验证 🐱."
+        },
+        "message_id": "fake-assistant-1"
+      },
+      "seq": 2
+    }
+  },
+  {
+    "session": "pair-native-member-1",
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "source": {
+        "kind": "harness",
+        "harness": "codex-acp",
+        "adapter": "acp"
+      },
+      "session_id": "pair-native-member-1",
+      "turn_id": "77dd7f94-d7d7-460a-b8d9-117bee564873",
+      "occurred_at": "2026-11-06T06:35:59.960Z",
+      "event_id": "turn-completed:pair-native-member-1:77dd7f94-d7d7-460a-b8d9-117bee564873:payload:f9697ef52a1485d9:seq:3",
+      "type": "turn.completed",
+      "data": {
+        "stop_reason": "end_turn"
+      },
+      "seq": 3
+    }
+  },
+  {
+    "session": "pair-native-member-2",
+    "type": "openma_event",
+    "data": {
+      "schema": "oma.event.v1",
+      "schema_version": "oma.event.v1",
+      "source": {
+        "kind": "harness",
+        "harness": "codex-acp",
+        "adapter": "acp"
+      },
+      "session_id": "pair-native-member-2",
+      "turn_id": "02f27c55-7a30-40c8-8fd7-38995f0ae431",
+      "occurred_at": "2026-11-06T06:35:59.977Z",
+      "event_id": "turn-completed:pair-native-member-2:02f27c55-7a30-40c8-8fd7-38995f0ae431:payload:a564cf9a48beed26:seq:3",
+      "type": "turn.completed",
+      "data": {
+        "stop_reason": "end_turn"
+      },
+      "seq": 3
+    }
+  }
+]

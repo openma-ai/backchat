@@ -351,13 +351,20 @@ impl CursorCloudRuntime {
             wait = (wait + 1000).min(5000);
         }
     }
-    async fn follow<F: FnMut(Value)>(&self, id: &str, mut emit: F, cancelled:Option<&watch::Receiver<bool>>) -> Result<()> {
+    async fn follow<F: FnMut(Value)>(
+        &self,
+        id: &str,
+        mut emit: F,
+        cancelled: Option<&watch::Receiver<bool>>,
+    ) -> Result<()> {
         let mut last_event_id: Option<String> = None;
         let mut run_id = String::new();
         let mut seen = HashSet::new();
         let mut backoff = 250;
         loop {
-            if cancelled.is_some_and(|c|*c.borrow()){return Ok(())}
+            if cancelled.is_some_and(|c| *c.borrow()) {
+                return Ok(());
+            }
             let agent = self.client.get_agent(id).await?;
             let next_run = agent
                 .as_ref()
@@ -379,7 +386,9 @@ impl CursorCloudRuntime {
             if status == 410 {
                 drop(response);
                 self.terminal_run(id, &run_id, &mut seen, &mut emit).await?;
-                if cancelled.is_some_and(|c|*c.borrow()){return Ok(())}
+                if cancelled.is_some_and(|c| *c.borrow()) {
+                    return Ok(());
+                }
                 self.wait_for_next_run(id, &run_id).await?;
                 backoff = 250;
                 continue;
@@ -422,7 +431,9 @@ impl CursorCloudRuntime {
                         last_event_id = Some(id.into());
                     }
                     self.emit(id, &run_id, &sse, &mut seen, &mut emit)?;
-                    if cancelled.is_some_and(|c|*c.borrow()){return Ok(())}
+                    if cancelled.is_some_and(|c| *c.borrow()) {
+                        return Ok(());
+                    }
                     if sse["event"] == "error" && sse["data"]["code"] == "stream_unavailable" {
                         dropped = true;
                         break;
@@ -456,7 +467,7 @@ impl CursorCloudRuntime {
         F: FnMut(Value),
         C: FnOnce(),
     {
-        let observed=cancelled.clone();
+        let observed = cancelled.clone();
         let work = async {
             self.client.get_agent(id).await?;
             connected();

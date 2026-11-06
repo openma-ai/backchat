@@ -47,6 +47,8 @@ pub struct SessionOptions {
     pub fork_from_session_id: Option<String>,
     pub fork_point: Option<ForkPoint>,
     pub permission_policy: Option<PermissionPolicy>,
+    /// Composer fallback policy used by Cursor edit gate; ACP asks are answered by UI.
+    pub permission_mode: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -92,6 +94,10 @@ pub enum Command {
     },
     Cancel {
         local_id: String,
+    },
+    CancelTurn {
+        local_id: String,
+        turn_id: String,
     },
     SetConfig {
         local_id: String,
@@ -141,6 +147,7 @@ impl Command {
             Self::Start(s) | Self::StartConfigured { start: s, .. } => Some(&s.local_id),
             Self::Prompt { local_id, .. }
             | Self::Cancel { local_id }
+            | Self::CancelTurn { local_id, .. }
             | Self::SetConfig { local_id, .. }
             | Self::SetMode { local_id, .. }
             | Self::Authenticate { local_id, .. }
@@ -230,6 +237,11 @@ pub enum Event {
         local_id: String,
         request_id: Value,
     },
+    PermissionDecision {
+        local_id: String,
+        tool_call_id: String,
+        decision: Value,
+    },
     Response {
         local_id: String,
         method: String,
@@ -247,6 +259,12 @@ pub enum Event {
     Stderr {
         local_id: String,
         text: String,
+    },
+    BackgroundProcess {
+        local_id: String,
+        turn_id: Option<String>,
+        message: Value,
+        canonical: Option<Value>,
     },
     TerminalOutput {
         local_id: String,
@@ -274,11 +292,13 @@ impl Event {
             | Self::TurnComplete { local_id, .. }
             | Self::CancelRequested { local_id, .. }
             | Self::Request { local_id, .. }
+            | Self::PermissionDecision { local_id, .. }
             | Self::RequestResolved { local_id, .. }
             | Self::Response { local_id, .. }
             | Self::Error { local_id, .. }
             | Self::Exited { local_id, .. }
             | Self::Stderr { local_id, .. }
+            | Self::BackgroundProcess { local_id, .. }
             | Self::TerminalOutput { local_id, .. }
             | Self::TerminalExited { local_id, .. } => Some(local_id),
         }
@@ -286,8 +306,11 @@ impl Event {
 }
 #[derive(Clone, Default)]
 struct EventSink {
+    finished: Arc<(Mutex<bool>, std::sync::Condvar)>,
+    active_processes: Arc<Mutex<std::collections::HashSet<String>>>,
+    telemetry: Arc<Mutex<Option<Arc<crate::telemetry::Telemetry>>>>,
     listeners: Arc<Mutex<Vec<EventListener>>>,
-    dispatcher: Arc<Mutex<Option<mpsc::Sender<Event>>>>,
+    dispatcher: Arc<Mutex<Option<mpsc::Sender<StoreMessage>>>>,
     browser: Arc<
         Mutex<
             Option<(
@@ -298,16 +321,35 @@ struct EventSink {
         >,
     >,
 }
+enum StoreMessage {
+    Flush(mpsc::Sender<()>),
+    Event(Event),
+    PromptMetadata {
+        session: String,
+        turn: String,
+        data: Value,
+    },
+}
 enum EventListener {
     Window(mpsc::Sender<Event>),
     Service(async_mpsc::UnboundedSender<Event>),
 }
 impl EventSink {
-    fn attach_browser(&self, start: &mut StartSession) {
+    fn attach_browser(&self, start: &mut StartSession, options: &mut SessionOptions) {
         let configured = self.browser.lock().unwrap().clone();
         let Some((root, browser, plugin)) = configured else {
             return;
         };
+        if options.permission_mode.is_none() {
+            options.permission_mode =
+                crate::settings::SettingsStore::open(&root)
+                    .ok()
+                    .and_then(|s| {
+                        s.snapshot()["default"]["permission_mode"]
+                            .as_str()
+                            .map(str::to_string)
+                    });
+        }
         let enabled = crate::settings::SettingsStore::open(&root)
             .map(|s| s.snapshot()["browser"]["enabled"] != false)
             .unwrap_or(true);
@@ -337,15 +379,22 @@ impl EventSink {
         rx
     }
     fn send(&self, event: Event) -> std::result::Result<(), ()> {
+        if let Some(t) = self.telemetry.lock().unwrap().as_ref() {
+            t.runtime_event(&event);
+        }
         if let Some(dispatcher) = self.dispatcher.lock().unwrap().as_ref() {
-            return dispatcher.send(event).map_err(|_| ());
+            return dispatcher.send(StoreMessage::Event(event)).map_err(|_| ());
         }
         publish_event(&self.listeners, event);
         Ok(())
     }
     fn persist(&self, root: &std::path::Path) -> Result<()> {
+        *self.telemetry.lock().unwrap() = Some(crate::telemetry::Telemetry::shared(
+            root,
+            env!("CARGO_PKG_VERSION"),
+        ));
         let path = root.join("sessions.db");
-        let (events, receiver) = mpsc::channel::<Event>();
+        let (events, receiver) = mpsc::channel::<StoreMessage>();
         let (ready, result) = mpsc::sync_channel(1);
         let listeners = self.listeners.clone();
         std::thread::Builder::new()
@@ -361,8 +410,32 @@ impl EventSink {
                         return;
                     }
                 };
-                while let Ok(event) = receiver.recv() {
-                    if let Err(error) = persist_runtime_event(&store, &event) {
+                let mut enricher = crate::product_events::enricher::EventEnricher::default();
+                let mut artifacts = crate::session_artifacts::ArtifactIndex::default();
+                let mut prompts = HashMap::<(String, String), Value>::new();
+                while let Ok(message) = receiver.recv() {
+                    let mut event = match message {
+                        StoreMessage::Flush(done) => {
+                            let _ = done.send(());
+                            continue;
+                        }
+                        StoreMessage::PromptMetadata {
+                            session,
+                            turn,
+                            data,
+                        } => {
+                            prompts.insert((session, turn), data);
+                            continue;
+                        }
+                        StoreMessage::Event(event) => event,
+                    };
+                    if let Err(error) = persist_runtime_event(
+                        &store,
+                        &mut event,
+                        &mut enricher,
+                        &mut artifacts,
+                        &mut prompts,
+                    ) {
                         if let Some(id) = event.local_id() {
                             publish_event(
                                 &listeners,
@@ -394,47 +467,187 @@ fn publish_event(listeners: &Arc<Mutex<Vec<EventListener>>>, event: Event) {
         EventListener::Service(tx) => tx.send(event.clone()).is_ok(),
     });
 }
-fn persist_runtime_event(store: &crate::storage::SessionStore, event: &Event) -> Result<()> {
-    use crate::storage::SessionInput;
-    let Some(id) = event.local_id() else {
+fn persist_runtime_event(
+    store: &crate::storage::SessionStore,
+    event: &mut Event,
+    enricher: &mut crate::product_events::enricher::EventEnricher,
+    artifacts: &mut crate::session_artifacts::ArtifactIndex,
+    prompts: &mut HashMap<(String, String), Value>,
+) -> Result<()> {
+    use crate::{
+        product_events::{auth, enricher::should_persist},
+        storage::SessionInput,
+    };
+    let Some(id) = event.local_id().map(str::to_owned) else {
         return Ok(());
     };
-    if !store.has_persisted_session(id)? {
+    // Permission memory belongs to the process session owner, before any
+    // following completed tool update is canonicalized or broadcast.
+    if let Event::PermissionDecision {
+        tool_call_id,
+        decision,
+        ..
+    } = event
+    {
+        enricher.remember_permission(&id, tool_call_id, decision.clone());
         return Ok(());
     }
-    match event {
-        Event::SessionReady { session_id, .. } => {
-            if let Some(old) = store.get_session(id)? {
-                store.upsert_session(&SessionInput {
-                    id: old.id,
-                    agent_id: old.agent_id,
-                    cwd: old.cwd,
-                    acp_session_id: Some(session_id.clone()),
-                    title: Some(old.title),
-                    project_id: old.project_id,
-                    ..Default::default()
-                })?;
+    if matches!(event, Event::Exited { .. }) {
+        prompts.retain(|(session, _), _| session != &id);
+    }
+    let Some(session) = store.get_session(&id)? else {
+        return Ok(());
+    };
+    let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+    let mut message = match event {
+        Event::SessionReady {
+            session_id,
+            response,
+            ..
+        } => {
+            store.upsert_session(&SessionInput {
+                id: session.id.clone(),
+                agent_id: session.agent_id.clone(),
+                cwd: session.cwd.clone(),
+                acp_session_id: Some(session_id.clone()),
+                title: Some(session.title.clone()),
+                project_id: session.project_id.clone(),
+                ..Default::default()
+            })?;
+            json!({"type":"session.ready","session_id":id,"acp_session_id":session_id,
+                "agent_id":session.agent_id,"cwd":session.cwd,"config_options":response["configOptions"]})
+        }
+        Event::Update {
+            turn_id, params, ..
+        } => {
+            let mut value = json!({"type":"session.event","session_id":id,"event":params.get("update").unwrap_or(params)});
+            if let Some(turn) = turn_id {
+                value["turn_id"] = json!(turn);
             }
+            value
         }
-        Event::Update { params, .. } => {
-            let update = params.get("update").unwrap_or(params);
-            let kind = update["sessionUpdate"].as_str().unwrap_or("session_update");
-            store.append_event(id, kind, update)?;
+        Event::BackgroundProcess {
+            turn_id, message, ..
+        } => {
+            let mut value = message.clone();
+            value["type"] = json!("session.background_process");
+            value["session_id"] = json!(id);
+            if let Some(turn) = turn_id {
+                value["turn_id"] = json!(turn);
+            }
+            value
         }
-        Event::TurnStarted { turn_id, .. } => {
-            store.append_event(id, "turn_started", &json!({"turn_id":turn_id}))?;
+        Event::TurnStarted {
+            turn_id, prompt, ..
+        } => {
+            // The renderer persists display text/attachment metadata before
+            // submitting. Headless callers need the same durable prompt fact.
+            let old = store
+                .load_history(&id)?
+                .into_iter()
+                .rev()
+                .filter(|e| e.r#type == "user_prompt")
+                .filter_map(|e| serde_json::from_str::<Value>(&e.data).ok())
+                .find(|v| v["turn_id"] == *turn_id || v["client_id"] == *turn_id);
+            let remembered = prompts.remove(&(id.clone(), turn_id.clone()));
+            if remembered
+                .as_ref()
+                .is_some_and(|v| v["skip_user_prompt"] == true)
+            {
+                store.append_event(
+                    &id,
+                    "turn_started",
+                    &json!({"turn_id":turn_id,"control":true}),
+                )?;
+                return Ok(());
+            }
+            let has_raw = old.is_some();
+            let mut data=remembered.or(old).unwrap_or_else(||json!({"text":prompt.iter().filter_map(|p|p["text"].as_str()).collect::<Vec<_>>().join("\n"),"client_id":turn_id}));
+            if data["client_id"].is_null() {
+                data["client_id"] = json!(turn_id);
+            }
+            if !has_raw {
+                store.append_event(&id, "user_prompt", &data)?;
+            }
+            data.as_object_mut().unwrap().remove("turn_id");
+            let raw = data.clone();
+            data["input_kind"] = json!("prompt");
+            let canonical = crate::protocol::create_openma_event(&json!({
+                "event_id":format!("user-message:{id}:{turn_id}"),"type":"user.message","session_id":id,
+                "turn_id":turn_id,"source":{"kind":"user"},"occurred_at":now,"data":data,
+                "raw":{"kind":"raw","source":"transport","event_type":"user_prompt","payload":raw,"received_at":now,"reason":"unknown"}
+            }))?;
+            store.append_event(&id, "openma_event", &canonical)?;
+            store.append_event(&id, "turn_started", &json!({"turn_id":turn_id}))?;
+            return Ok(());
         }
         Event::TurnComplete {
             turn_id, result, ..
         } => {
-            store.append_event(
-                id,
-                "turn_complete",
-                &json!({"turn_id":turn_id,"result":result}),
-            )?;
+            let mut value = json!({"type":if result["stopReason"]=="cancelled"{"session.cancelled"}else{"session.complete"},"session_id":id,"turn_id":turn_id});
+            for (from, to) in [
+                ("stopReason", "stop_reason"),
+                ("usage", "usage"),
+                ("_meta", "meta"),
+            ] {
+                if let Some(v) = result.get(from) {
+                    value[to] = v.clone();
+                }
+            }
+            value
         }
-        Event::Error { error, .. } => {
-            store.append_event(id, "session_error", error)?;
+        Event::CancelRequested { turn_id, .. } => {
+            let mut value = json!({"type":"session.cancel_requested","session_id":id});
+            if let Some(turn) = turn_id {
+                value["turn_id"] = json!(turn);
+            }
+            value
+        }
+        Event::Error { turn_id, error, .. } => {
+            // A queued operation has no durable turn until TurnStarted. Its
+            // removal/failure is delivery feedback, not conversation history.
+            // Use accepted-turn facts instead of matching an error's wording.
+            if let Some(turn) = turn_id.as_ref() {
+                let accepted = store.load_history(&id)?.into_iter().rev().any(|event| {
+                    let Ok(value) = serde_json::from_str::<Value>(&event.data) else {
+                        return false;
+                    };
+                    (event.r#type == "turn_started" && value["turn_id"] == *turn)
+                        || (event.r#type == "openma_event"
+                            && value["turn_id"] == *turn
+                            && matches!(
+                                value["type"].as_str(),
+                                Some("user.message" | "turn.started")
+                            ))
+                });
+                if !accepted {
+                    prompts.remove(&(id.clone(), turn.clone()));
+                    return Ok(());
+                }
+            }
+            let required = auth::is_authentication_required(error, Some(&session.agent_id));
+            let details = auth::session_error_details(error);
+            let nested = details
+                .as_ref()
+                .and_then(|v| v["data"]["message"].as_str())
+                .filter(|v| !v.trim().is_empty());
+            let text = if required { nested } else { None }
+                .or_else(|| details.as_ref().and_then(|v| v["message"].as_str()))
+                .or(error.as_str())
+                .unwrap_or("Session error");
+            let mut value = json!({"type":"session.error","session_id":id,"message":auth::sanitize_message(text)});
+            if let Some(turn) = turn_id {
+                value["turn_id"] = json!(turn);
+            }
+            if required {
+                value["code"] = json!("auth_required");
+                value["agent_id"] = json!(session.agent_id);
+            }
+            if let Some(details) = details {
+                value["error_details"] = details.clone();
+                *error = details;
+            }
+            value
         }
         Event::Steering {
             turn_id,
@@ -444,22 +657,79 @@ fn persist_runtime_event(store: &crate::storage::SessionStore, event: &Event) ->
             ..
         } => {
             if outcome == "injected" {
-                if let Some(canonical) = canonical {
-                    store.append_event(id, "openma_event", canonical)?;
+                let Some(canonical) = canonical else {
+                    return Ok(());
+                };
+                if let Some(metadata) = prompts.remove(&(id.clone(), turn_id.clone())) {
+                    for key in [
+                        "text",
+                        "attachments",
+                        "annotations",
+                        "session_references",
+                        "client_id",
+                    ] {
+                        if let Some(value) = metadata.get(key) {
+                            canonical["data"][key] = value.clone();
+                        }
+                    }
+                    canonical["raw"] = json!({"kind":"raw","source":"transport","event_type":"user_prompt","payload":metadata,"received_at":now,"reason":"unknown"});
                 }
+
+                json!({"type":"session.steering","session_id":id,"turn_id":turn_id,"openma_event":canonical})
             } else {
                 let text = prompt
                     .iter()
                     .filter_map(|p| p["text"].as_str())
                     .collect::<Vec<_>>()
                     .join("\n");
-                store.append_event(id, "user_prompt", &json!({"text":text,"turn_id":turn_id}))?;
+                store.append_event(
+                    &id,
+                    "user_prompt",
+                    &json!({"text":text,"turn_id":turn_id,"client_id":turn_id}),
+                )?;
+                return Ok(());
             }
         }
-        _ => {}
+        _ => return Ok(()),
+    };
+    let seed = if enricher.has_sequence(&id) {
+        0
+    } else {
+        store.latest_openma_event_sequence(&id)?.max(0) as u64
+    };
+    message = enricher.enrich(&message, &now, seed)?;
+    if let Some(canonical) = message.get("openma_event") {
+        if should_persist(canonical) {
+            if store.append_event(&id, "openma_event", canonical)? {
+                artifacts.ingest(store, &id, canonical)?;
+            }
+        }
+        match event {
+            Event::Update { params, .. } => {
+                params["openma_event"] = canonical.clone();
+            }
+            Event::SessionReady { response, .. } => {
+                response["openma_event"] = canonical.clone();
+            }
+            Event::TurnComplete { result, .. } => {
+                result["openma_event"] = canonical.clone();
+            }
+            Event::BackgroundProcess {
+                canonical: output, ..
+            } => {
+                *output = Some(canonical.clone());
+            }
+            Event::Steering {
+                canonical: value, ..
+            } => {
+                *value = Some(canonical.clone());
+            }
+            _ => {}
+        }
     }
     Ok(())
 }
+
 fn steering_fact(
     local: &str,
     turn: &str,
@@ -487,10 +757,50 @@ pub struct RuntimeSender {
     event_sink: EventSink,
 }
 impl RuntimeSender {
+    pub fn has_local_processes(&self) -> bool {
+        !self.event_sink.active_processes.lock().unwrap().is_empty()
+    }
+    /// Close every process-owned session, then wait for canonical persistence.
+    pub fn shutdown(&self, timeout: Duration) -> Result<()> {
+        let started = Instant::now();
+        let _ = self.commands.send(Command::Shutdown);
+        let (lock, signal) = &*self.event_sink.finished;
+        let done = lock.lock().unwrap();
+        let (done, _) = signal
+            .wait_timeout_while(done, timeout, |done| !*done)
+            .unwrap();
+        anyhow::ensure!(*done, "Agent shutdown timed out");
+        drop(done);
+        if let Some(dispatcher) = self.event_sink.dispatcher.lock().unwrap().as_ref() {
+            let (tx, rx) = mpsc::channel();
+            dispatcher
+                .send(StoreMessage::Flush(tx))
+                .context("Conversation persistence stopped")?;
+            rx.recv_timeout(timeout.saturating_sub(started.elapsed()))
+                .context("Conversation persistence flush timed out")?;
+        }
+        Ok(())
+    }
+
     pub fn subscribe(&self) -> async_mpsc::UnboundedReceiver<Event> {
         self.event_sink.service()
     }
+    pub fn remember_prompt(&self, local: &str, turn: &str, metadata: Value) -> Result<()> {
+        if let Some(dispatcher) = self.event_sink.dispatcher.lock().unwrap().as_ref() {
+            dispatcher
+                .send(StoreMessage::PromptMetadata {
+                    session: local.into(),
+                    turn: turn.into(),
+                    data: metadata,
+                })
+                .context("Conversation persistence stopped")?;
+        }
+        Ok(())
+    }
     pub fn send(&self, command: Command) -> Result<()> {
+        if let Some(t) = self.event_sink.telemetry.lock().unwrap().as_ref() {
+            t.runtime_command(&command);
+        }
         self.commands
             .send(command)
             .context("Backchat runtime stopped")
@@ -557,6 +867,7 @@ impl Runtime {
         let event_sink = EventSink::default();
         let receiver = event_sink.window();
         let events = event_sink.clone();
+        let finished = event_sink.finished.clone();
         std::thread::Builder::new()
             .name("backchat-agents".into())
             .spawn(move || {
@@ -573,8 +884,11 @@ impl Runtime {
                             other => other,
                         };
                         match command {
-                            Command::StartConfigured { mut start, options } => {
-                                events.attach_browser(&mut start);
+                            Command::StartConfigured {
+                                mut start,
+                                mut options,
+                            } => {
+                                events.attach_browser(&mut start, &mut options);
                                 if let Some(existing) = sessions
                                     .get(&start.local_id)
                                     .filter(|sender| !sender.is_closed())
@@ -586,7 +900,14 @@ impl Runtime {
                                 }
                                 let (sender, receiver) = async_mpsc::unbounded_channel();
                                 sessions.insert(start.local_id.clone(), sender);
-                                tasks.spawn(session_loop(start, options, receiver, events.clone()));
+                                let active = events.active_processes.clone();
+                                let id = start.local_id.clone();
+                                active.lock().unwrap().insert(id.clone());
+                                let events = events.clone();
+                                tasks.spawn(async move {
+                                    session_loop(start, options, receiver, events).await;
+                                    active.lock().unwrap().remove(&id);
+                                });
                             }
                             Command::Shutdown => break,
                             Command::Snapshot { local_id } => {
@@ -637,7 +958,11 @@ impl Runtime {
                         while tasks.join_next().await.is_some() {}
                     })
                     .await;
-                })
+                });
+                runtime.shutdown_timeout(Duration::from_secs(2));
+                let (lock, signal) = &*finished;
+                *lock.lock().unwrap() = true;
+                signal.notify_all();
             })?;
         Ok(Self {
             commands,
@@ -646,7 +971,22 @@ impl Runtime {
             shutdown_on_drop: true,
         })
     }
+    pub fn remember_prompt(&self, local: &str, turn: &str, metadata: Value) -> Result<()> {
+        if let Some(dispatcher) = self.event_sink.dispatcher.lock().unwrap().as_ref() {
+            dispatcher
+                .send(StoreMessage::PromptMetadata {
+                    session: local.into(),
+                    turn: turn.into(),
+                    data: metadata,
+                })
+                .context("Conversation persistence stopped")?;
+        }
+        Ok(())
+    }
     pub fn send(&self, command: Command) -> Result<()> {
+        if let Some(t) = self.event_sink.telemetry.lock().unwrap().as_ref() {
+            t.runtime_command(&command);
+        }
         self.commands
             .send(command)
             .context("Backchat runtime stopped")
@@ -681,6 +1021,8 @@ enum Operation {
     Steer(Prompt, String),
     Authenticate,
     SetMode(String),
+    CursorMode(String, bool),
+    CursorConfig(String, bool),
     Other(String),
 }
 struct Pending {
@@ -702,6 +1044,11 @@ struct Session {
     initialization: Value,
     session_id: Option<String>,
     ready: bool,
+    cursor_restricted: bool,
+    callback_sequence: u64,
+    callback_traces: HashMap<String, (String, String, Option<String>, Option<String>)>,
+    child_sessions: std::collections::HashSet<String>,
+    permission_decisions: std::collections::HashSet<String>,
     pending: HashMap<u64, Pending>,
     asks: HashMap<String, Ask>,
     queue: VecDeque<Prompt>,
@@ -743,6 +1090,11 @@ async fn session_loop(
         capabilities: Value::Null,
         initialization: Value::Null,
         ready: false,
+        cursor_restricted: false,
+        callback_sequence: 1,
+        callback_traces: HashMap::new(),
+        child_sessions: std::collections::HashSet::new(),
+        permission_decisions: std::collections::HashSet::new(),
         pending: HashMap::new(),
         asks: HashMap::new(),
         queue: VecDeque::new(),
@@ -755,10 +1107,17 @@ async fn session_loop(
         unclaimed_updates: vec![],
         callbacks,
     };
-    if let Err(error) = session.request("initialize", json!({
-        "protocolVersion":1,"clientInfo":{"name":"backchat","title":"Backchat","version":env!("CARGO_PKG_VERSION")},
-        "clientCapabilities":{"plan":{},"_meta":{"subagent-transcript":true,"terminal_output":true},"fs":{"readTextFile":true,"writeTextFile":true},"terminal":true,"elicitation":{"form":{},"url":{}},"session":{"configOptions":{"boolean":{}},"compaction":{}}}
-    }), Operation::Initialize) { session.fail(None, rpc_error(-32001, error.to_string())); return; }
+    let mut initialize = json!({"protocolVersion":1,"clientInfo":{"name":"backchat","title":"Backchat","version":env!("CARGO_PKG_VERSION")},"clientCapabilities":{"plan":{},"_meta":{"subagent-transcript":true,"terminal_output":true},"fs":{"readTextFile":true,"writeTextFile":true},"terminal":true,"elicitation":{"form":{},"url":{}},"session":{"configOptions":{"boolean":{}},"compaction":{}}}});
+    if matches!(
+        session.options.agent_id.as_deref(),
+        Some("claude-acp" | "dsh-acp")
+    ) {
+        initialize["clientCapabilities"]["subagents"] = json!({});
+    }
+    if let Err(error) = session.request("initialize", initialize, Operation::Initialize) {
+        session.fail(None, rpc_error(-32001, error.to_string()));
+        return;
+    }
     let mut timer = tokio::time::interval(Duration::from_secs(1));
     loop {
         tokio::select! {
@@ -773,15 +1132,15 @@ async fn session_loop(
                 Some(WireEvent::Exited(code)) => { if let Some(turn) = session.active.take() { session.fail(Some(turn), rpc_error(-32001, "Agent exited before answering the prompt")); } session.cancel_asks(); session.cancel_queue("Agent exited"); session.emit(Event::Exited { local_id: session.id(), code }); break; }
                 None => break,
             },
-            result = results.recv() => if let Some((id,result)) = result { let _ = session.connection.respond(id,result); },
+            result = results.recv() => if let Some((id,result)) = result { let _ = session.respond_callback(id,result); },
             _ = timer.tick() => {
-                let expired: Vec<_> = session.pending.iter().filter(|(_,p)| matches!(p.operation,Operation::Initialize|Operation::Setup(_)) && p.sent.elapsed()>Duration::from_secs(60)).map(|(id,_)| *id).collect();
+                let expired: Vec<_> = session.pending.iter().filter(|(_,p)| matches!(p.operation,Operation::Initialize|Operation::Setup(_)|Operation::CursorMode(..)|Operation::CursorConfig(..)) && p.sent.elapsed()>Duration::from_secs(60)).map(|(id,_)| *id).collect();
                 if !expired.is_empty() { session.fail(None,rpc_error(-32001,"Agent initialization/session setup timed out")); session.cancel_asks(); session.cancel_queue("Session setup timed out"); session.connection.close(); break; }
             }
         }
     }
     for (_, terminal) in session.terminals.drain() {
-        terminal.kill();
+        terminal.lease.stop("session_disposed");
     }
 }
 
@@ -929,6 +1288,16 @@ impl Session {
         self.setup_with(method)
     }
     async fn command(&mut self, command: Command) -> Result<()> {
+        if let Command::CancelTurn { turn_id, .. } = &command {
+            if self.active.as_deref() != Some(turn_id.as_str())
+                && self
+                    .external_turn
+                    .as_ref()
+                    .is_none_or(|(id, _, _)| id != turn_id)
+            {
+                return Ok(());
+            }
+        }
         match command {
             Command::Snapshot { .. } => {
                 if !self.initialization.is_null() {
@@ -1031,7 +1400,7 @@ impl Session {
                 self.queue_changed();
             }
             Command::ClearQueued { .. } => self.cancel_queue("Queued prompt removed"),
-            Command::Cancel { .. } => {
+            Command::Cancel { .. } | Command::CancelTurn { .. } => {
                 self.connection
                     .notify("session/cancel", json!({"sessionId":self.sid()?}))?;
                 if let Some((_, cancelled, _)) = &mut self.external_turn {
@@ -1106,19 +1475,22 @@ impl Session {
                     }
                 }
                 let ask = self.asks.remove(&key).unwrap();
+                if ask.method == "session/request_permission" {
+                    self.permission_decision(&ask.params, &result);
+                }
                 if ask.method == "fs/write_text_file" {
                     let approved = result["approved"] == true
                         || result.pointer("/outcome/optionId") == Some(&json!("allow"));
                     if approved {
                         self.spawn_fs(ask.id.clone(), ask.method.clone(), ask.params);
                     } else {
-                        self.connection.respond(
+                        self.respond_callback(
                             ask.id.clone(),
                             Err(rpc_error(-32800, "File write declined")),
                         )?;
                     }
                 } else {
-                    self.connection.respond(ask.id.clone(), Ok(result))?;
+                    self.respond_callback(ask.id.clone(), Ok(result))?;
                 }
                 self.emit(Event::RequestResolved {
                     local_id: self.id(),
@@ -1221,6 +1593,22 @@ impl Session {
             return Ok(());
         };
         if let Some(error) = message.get("error") {
+            if let Operation::CursorConfig(_, mode_applied) = &pending.operation {
+                if *mode_applied {
+                    self.finish_setup()?;
+                    return Ok(());
+                }
+                bail!(
+                    "Cursor stayed in a mode that writes files directly. Backchat did not start the session: {}",
+                    error
+                );
+            }
+            if matches!(&pending.operation, Operation::CursorMode(..)) {
+                bail!(
+                    "Cursor could not enter a mode that prevents unapproved edits: {}",
+                    error
+                );
+            }
             if let Operation::Steer(prompt, active) = pending.operation {
                 self.finish_steering(prompt, active, "failed", Some(error.clone()))?;
                 return Ok(());
@@ -1292,14 +1680,38 @@ impl Session {
                 if let Some(id) = result["sessionId"].as_str() {
                     self.session_id = Some(id.into());
                 }
-                let id = self.sid()?.to_string();
-                self.ready = true;
-                self.emit(Event::SessionReady {
-                    local_id: self.id(),
-                    session_id: id,
-                    response: result,
-                });
-                self.drain()?;
+                self.cursor_gate()?;
+            }
+            Operation::CursorMode(target, config) => {
+                self.setup_response["modes"]["currentModeId"] = json!(target);
+                if config {
+                    self.request(
+                        "session/set_config_option",
+                        json!({"sessionId":self.sid()?,"configId":"mode","value":target}),
+                        Operation::CursorConfig(target, true),
+                    )?;
+                } else {
+                    self.finish_setup()?;
+                }
+            }
+            Operation::CursorConfig(target, mode_applied) => {
+                if let Some(options) = result.get("configOptions").filter(|v| v.is_array()) {
+                    self.setup_response["configOptions"] = options.clone();
+                }
+                let applied =
+                    self.setup_response["configOptions"]
+                        .as_array()
+                        .is_some_and(|options| {
+                            options
+                                .iter()
+                                .any(|o| o["id"] == "mode" && o["currentValue"] == target)
+                        });
+                if !mode_applied && !applied {
+                    bail!(
+                        "Cursor stayed in a mode that writes files directly. Backchat did not start the session."
+                    );
+                }
+                self.finish_setup()?;
             }
             Operation::Prompt(turn_id) => {
                 self.active = None;
@@ -1364,6 +1776,67 @@ impl Session {
             }
         }
         Ok(())
+    }
+    fn finish_setup(&mut self) -> Result<()> {
+        self.ready = true;
+        self.emit(Event::SessionReady {
+            local_id: self.id(),
+            session_id: self.sid()?.into(),
+            response: self.setup_response.clone(),
+        });
+        self.drain()
+    }
+    fn cursor_gate(&mut self) -> Result<()> {
+        let cursor = self
+            .options
+            .agent_id
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .to_lowercase()
+            .contains("cursor");
+        let allowed = if self.options.permission_mode.as_deref() == Some("read_only") {
+            false
+        } else {
+            match self.options.permission_policy {
+                Some(PermissionPolicy::Ask | PermissionPolicy::AutoRead) => false,
+                Some(PermissionPolicy::AutoEdit | PermissionPolicy::AutoAll) => true,
+                None => self.options.permission_mode.as_deref() == Some("auto"),
+            }
+        };
+        if !cursor || allowed {
+            return self.finish_setup();
+        }
+        let modes = self.setup_response["modes"]["availableModes"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        let options = self.setup_response["configOptions"]
+            .as_array()
+            .and_then(|o| o.iter().find(|o| o["id"] == "mode"))
+            .and_then(|o| o["options"].as_array())
+            .cloned()
+            .unwrap_or_default();
+        let config_ids = options
+            .iter()
+            .flat_map(|v| std::iter::once(v).chain(v["options"].as_array().into_iter().flatten()))
+            .filter_map(|v| v["value"].as_str())
+            .collect::<Vec<_>>();
+        let target=["ask","plan"].into_iter().find(|target|modes.iter().any(|m|m["id"]==*target)||config_ids.contains(target)).context("Cursor writes files directly in agent mode and does not ask before an edit. This session requires approval, and Cursor did not advertise plan or ask mode, so Backchat did not start it. Pass --approve auto-edit or auto-all, or set permission mode to auto, to opt into those direct edits.")?;
+        self.cursor_restricted = true;
+        if modes.iter().any(|m| m["id"] == target) {
+            self.request(
+                "session/set_mode",
+                json!({"sessionId":self.sid()?,"modeId":target}),
+                Operation::CursorMode(target.into(), config_ids.contains(&target)),
+            )
+        } else {
+            self.request(
+                "session/set_config_option",
+                json!({"sessionId":self.sid()?,"configId":"mode","value":target}),
+                Operation::CursorConfig(target.into(), false),
+            )
+        }
     }
     fn supports_steering(&self) -> bool {
         self.initialization.pointer("/_meta/steering/supported") == Some(&json!(true))
@@ -1457,11 +1930,28 @@ impl Session {
         }
         self.drain()
     }
-    fn receive_update(&mut self, params: Value) -> Result<()> {
+    fn receive_update(&mut self, mut params: Value) -> Result<()> {
+        if params["update"]["sessionUpdate"] == "subagent_update" {
+            if let Some(child) = params["update"]["sessionId"]
+                .as_str()
+                .filter(|child| self.session_id.as_deref() != Some(*child))
+            {
+                self.child_sessions.insert(child.into());
+            }
+        }
         if let (Some(received), Some(current)) =
             (params["sessionId"].as_str(), self.session_id.as_deref())
         {
             if received != current {
+                let received = received.to_string();
+                if params["update"].is_object() {
+                    params["update"]["_openma.acp.notification"] = json!({"session_id":received});
+                }
+                self.emit(Event::Update {
+                    local_id: self.id(),
+                    turn_id: self.active.clone(),
+                    params,
+                });
                 return Ok(());
             }
         }
@@ -1507,6 +1997,25 @@ impl Session {
             turn_id,
             params: params.clone(),
         });
+        if self.cursor_restricted
+            && self.active.is_some()
+            && params["update"]["sessionUpdate"] == "tool_call"
+        {
+            let update = &params["update"];
+            if let Some(tool) = update["toolCallId"]
+                .as_str()
+                .or(update["tool_call_id"].as_str())
+                .or(update["id"].as_str())
+            {
+                if !self.permission_decisions.contains(tool)
+                    && !should_auto_approve(Some(PermissionPolicy::AutoRead), update)
+                {
+                    self.connection
+                        .notify("session/cancel", json!({"sessionId":self.sid()?}))?;
+                    self.fail(self.active.clone(),rpc_error(-32800,"Stopped the turn. Cursor started a non-read tool without approval. A completed tool status does not mean the edit was allowed."));
+                }
+            }
+        }
         // This is the verified Codex adapter extension boundary, not an ACP
         // prompt boundary. It applies only to `startedNewTurn` steering turns.
         let adapter = self
@@ -1549,6 +2058,28 @@ impl Session {
         }
         Ok(())
     }
+    fn permission_decision(&mut self, params: &Value, result: &Value) {
+        if let Some(tool) = params["toolCall"]["toolCallId"].as_str() {
+            self.permission_decisions.insert(tool.to_string());
+            let outcome = &result["outcome"];
+            let mut decision = json!({"outcome":outcome["outcome"]});
+            if outcome["outcome"] == "selected" {
+                decision["optionId"] = outcome["optionId"].clone();
+                if let Some(option) = params["options"].as_array().and_then(|options| {
+                    options
+                        .iter()
+                        .find(|o| o["optionId"] == outcome["optionId"])
+                }) {
+                    decision["optionKind"] = option["kind"].clone();
+                }
+            }
+            self.emit(Event::PermissionDecision {
+                local_id: self.id(),
+                tool_call_id: tool.into(),
+                decision,
+            });
+        }
+    }
     fn cancel_asks(&mut self) {
         for (_, ask) in self.asks.drain().collect::<Vec<_>>() {
             let result = match ask.method.as_str() {
@@ -1558,18 +2089,78 @@ impl Session {
                 "elicitation/create" => Ok(json!({"action":"cancel"})),
                 _ => Err(rpc_error(-32800, "Request cancelled")),
             };
-            let _ = self.connection.respond(ask.id.clone(), result);
+            if ask.method == "session/request_permission" {
+                if let Ok(result) = &result {
+                    self.permission_decision(&ask.params, result);
+                }
+            }
+            let _ = self.respond_callback(ask.id.clone(), result);
             self.emit(Event::RequestResolved {
                 local_id: self.id(),
                 request_id: ask.id,
             });
         }
     }
+    fn respond_callback(
+        &mut self,
+        id: Value,
+        result: std::result::Result<Value, Value>,
+    ) -> Result<()> {
+        if let Some((request, method, session, turn_id)) =
+            self.callback_traces.remove(&id.to_string())
+        {
+            let mut update = match &result {
+                Ok(value) => {
+                    json!({"type":"acp.client_response","requestId":request,"method":method,"result":value})
+                }
+                Err(error) => {
+                    let mut detail = json!({"message":if error["code"]==-32601{"Method not found"}else{error["message"].as_str().unwrap_or("Client callback failed")}});
+                    if error["code"].is_number() {
+                        detail["code"] = error["code"].clone();
+                    }
+                    json!({"type":"acp.client_error","requestId":request,"method":method,"error":detail})
+                }
+            };
+            if let Some(session) = session.filter(|s| self.session_id.as_deref() != Some(s)) {
+                update["_openma.acp.notification"] = json!({"session_id":session});
+            }
+            self.emit(Event::Update {
+                local_id: self.id(),
+                turn_id,
+                params: json!({"sessionId":self.session_id,"update":update}),
+            });
+        }
+        self.connection.respond(id, result)
+    }
     async fn callback(&mut self, id: Value, method: &str, params: Value) -> Result<()> {
+        let request = format!("client-request-{}", self.callback_sequence);
+        self.callback_sequence += 1;
+        self.callback_traces.insert(
+            id.to_string(),
+            (
+                request.clone(),
+                method.into(),
+                params["sessionId"].as_str().map(str::to_string),
+                self.active.clone(),
+            ),
+        );
+        let mut update = json!({"type":"acp.client_request","requestId":request,"method":method,"params":params});
+        if let Some(session) = params["sessionId"]
+            .as_str()
+            .filter(|s| self.session_id.as_deref() != Some(*s))
+        {
+            update["_openma.acp.notification"] = json!({"session_id":session});
+        }
+        self.emit(Event::Update {
+            local_id: self.id(),
+            turn_id: self.active.clone(),
+            params: json!({"sessionId":self.session_id,"update":update}),
+        });
         if let Some(sid) = params["sessionId"].as_str() {
-            if self.session_id.as_deref().is_some_and(|known| known != sid) {
-                self.connection
-                    .respond(id, Err(rpc_error(-32602, "Unknown session")))?;
+            if self.session_id.as_deref().is_some_and(|known| known != sid)
+                && !self.child_sessions.contains(sid)
+            {
+                self.respond_callback(id, Err(rpc_error(-32602, "Unknown session")))?;
                 return Ok(());
             }
         }
@@ -1585,7 +2176,7 @@ impl Session {
                 method,
                 "cursor/task" | "cursor/update_todos" | "cursor/generate_image"
             ) {
-                self.connection.respond(id, Ok(json!({})))?;
+                self.respond_callback(id, Ok(json!({})))?;
                 return Ok(());
             }
             if matches!(method, "cursor/ask_question" | "cursor/create_plan") {
@@ -1616,7 +2207,10 @@ impl Session {
                             matches!(o["kind"].as_str(), Some("allow_once" | "allow_always"))
                         })
                     }) {
-                        self.connection.respond(id,Ok(json!({"outcome":{"outcome":"selected","optionId":option["optionId"]}})))?;
+                        let result =
+                            json!({"outcome":{"outcome":"selected","optionId":option["optionId"]}});
+                        self.permission_decision(&params, &result);
+                        self.respond_callback(id, Ok(result))?;
                         return Ok(());
                     }
                 }
@@ -1641,32 +2235,35 @@ impl Session {
             }
             "fs/read_text_file" => self.spawn_fs(id, method.into(), params),
             "terminal/create" => {
-                match Terminal::spawn(&params, &self.start.cwd, self.id(), self.events.clone()) {
+                match Terminal::spawn(
+                    &params,
+                    &self.start.cwd,
+                    self.id(),
+                    self.active.clone(),
+                    self.events.clone(),
+                ) {
                     Ok((terminal_id, terminal)) => {
                         self.terminals.insert(terminal_id.clone(), terminal);
-                        self.connection
-                            .respond(id, Ok(json!({"terminalId":terminal_id})))?;
+                        self.respond_callback(id, Ok(json!({"terminalId":terminal_id})))?;
                     }
-                    Err(error) => self
-                        .connection
-                        .respond(id, Err(rpc_error(-32603, error.to_string())))?,
+                    Err(error) => {
+                        self.respond_callback(id, Err(rpc_error(-32603, error.to_string())))?
+                    }
                 }
             }
             "terminal/output" | "terminal/wait_for_exit" | "terminal/kill" | "terminal/release" => {
                 let terminal_id = params["terminalId"].as_str().unwrap_or("");
                 if let Some(terminal) = self.terminals.get(terminal_id) {
                     match method {
-                        "terminal/output" => {
-                            self.connection.respond(id, Ok(terminal.snapshot()))?
-                        }
+                        "terminal/output" => self.respond_callback(id, Ok(terminal.snapshot()))?,
                         "terminal/kill" => {
                             terminal.kill();
-                            self.connection.respond(id, Ok(json!({})))?;
+                            self.respond_callback(id, Ok(json!({})))?;
                         }
                         "terminal/release" => {
-                            terminal.kill();
+                            terminal.lease.stop("released");
                             self.terminals.remove(terminal_id);
-                            self.connection.respond(id, Ok(json!({})))?;
+                            self.respond_callback(id, Ok(json!({})))?;
                         }
                         _ => {
                             let mut status = terminal.status.clone();
@@ -1686,11 +2283,10 @@ impl Session {
                         }
                     }
                 } else {
-                    self.connection
-                        .respond(id, Err(rpc_error(-32602, "Unknown terminal")))?;
+                    self.respond_callback(id, Err(rpc_error(-32602, "Unknown terminal")))?;
                 }
             }
-            _ => self.connection.respond(
+            _ => self.respond_callback(
                 id,
                 Err(rpc_error(
                     -32601,
@@ -1763,16 +2359,16 @@ impl Session {
 }
 
 struct Terminal {
-    pid: Option<u32>,
+    lease: crate::background_process::Lease,
     output: Arc<Mutex<(String, bool)>>,
     status: watch::Receiver<Option<Value>>,
-    stop: async_mpsc::UnboundedSender<()>,
 }
 impl Terminal {
     fn spawn(
         params: &Value,
         cwd: &std::path::Path,
         local_id: String,
+        turn_id: Option<String>,
         events: EventSink,
     ) -> Result<(String, Self)> {
         let program = params["command"]
@@ -1813,12 +2409,24 @@ impl Terminal {
         let output = Arc::new(Mutex::new((String::new(), false)));
         let (status_tx, status) = watch::channel(None);
         let (stop, mut stopping) = async_mpsc::unbounded_channel();
+        let sequence = Arc::new(std::sync::atomic::AtomicU64::new(1));
+        emit_background(
+            &events,
+            &local_id,
+            &turn_id,
+            &terminal_id,
+            &sequence,
+            "started",
+            json!({"command":program,"args":params.get("args").cloned().unwrap_or(json!([])),"cwd":params["cwd"].as_str().map(str::to_owned).unwrap_or_else(||cwd.to_string_lossy().into())}),
+        );
         let out = read_terminal(
             child.stdout.take().unwrap(),
             output.clone(),
             limit,
             local_id.clone(),
             terminal_id.clone(),
+            turn_id.clone(),
+            sequence.clone(),
             events.clone(),
         );
         let err = read_terminal(
@@ -1827,28 +2435,68 @@ impl Terminal {
             limit,
             local_id.clone(),
             terminal_id.clone(),
+            turn_id.clone(),
+            sequence.clone(),
             events.clone(),
         );
+        let lease = crate::background_process::register(
+            &terminal_id,
+            &local_id,
+            params,
+            cwd,
+            output.clone(),
+            status.clone(),
+            stop.clone(),
+        );
+        let reason = lease.reason.clone();
         let tid = terminal_id.clone();
+        let process_group = crate::acp::ProcessGroupGuard::new(pid);
         tokio::spawn(async move {
-            let result = tokio::select! {status=child.wait()=>status,_=stopping.recv()=>{crate::acp::kill_process_group(pid);let _=child.start_kill();child.wait().await}};
+            let _process_group = process_group;
+            let result = tokio::select! {status=child.wait()=>status,_=stopping.recv()=>crate::background_process::terminate(&mut child,pid).await};
+            _process_group.kill();
             let _ = tokio::time::timeout(Duration::from_millis(100), async {
                 let _ = out.await;
                 let _ = err.await;
             })
             .await;
-            let status = match result {
+            let mut status = match result {
                 Ok(status) => {
                     #[cfg(unix)]
                     use std::os::unix::process::ExitStatusExt;
                     #[cfg(unix)]
-                    let signal = status.signal().map(|v| v.to_string());
+                    let signal = status.signal().map(crate::background_process::signal_name);
                     #[cfg(not(unix))]
                     let signal: Option<String> = None;
                     json!({"exitCode":status.code(),"signal":signal})
                 }
                 Err(error) => json!({"exitCode":null,"signal":null,"error":error.to_string()}),
             };
+            if let Some(reason) = reason.lock().unwrap().as_ref() {
+                status["terminationReason"] = json!(reason);
+            }
+            let reason = reason.lock().unwrap().clone();
+            let phase = if reason.as_deref() == Some("user_kill") {
+                "killed"
+            } else if reason.is_some() {
+                "terminated"
+            } else if status["exitCode"] == 0 && status["signal"].is_null() {
+                "completed"
+            } else if !status["signal"].is_null() {
+                "terminated"
+            } else {
+                "failed"
+            };
+            let mut patch = json!({"exit_code":status["exitCode"],"signal":status["signal"]});
+            if let Some(reason) = reason {
+                patch["reason"] = json!(reason)
+            } else if !status["signal"].is_null() {
+                patch["reason"] = json!("process_signal")
+            }
+            if let Some(error) = status.get("error") {
+                patch["error"] = error.clone();
+            }
+            emit_background(&events, &local_id, &turn_id, &tid, &sequence, phase, patch);
             let _ = status_tx.send(Some(status.clone()));
             let _ = events.send(Event::TerminalExited {
                 local_id,
@@ -1859,16 +2507,14 @@ impl Terminal {
         Ok((
             terminal_id,
             Self {
-                pid,
+                lease,
                 output,
                 status,
-                stop,
             },
         ))
     }
     fn kill(&self) {
-        crate::acp::kill_process_group(self.pid);
-        let _ = self.stop.send(());
+        self.lease.stop("user_kill");
     }
     fn snapshot(&self) -> Value {
         let output = self.output.lock().unwrap();
@@ -1881,8 +2527,30 @@ impl Terminal {
 }
 impl Drop for Terminal {
     fn drop(&mut self) {
-        self.kill();
+        self.lease.stop("session_disposed");
     }
+}
+
+fn emit_background(
+    events: &EventSink,
+    local_id: &str,
+    turn_id: &Option<String>,
+    process: &str,
+    sequence: &std::sync::atomic::AtomicU64,
+    phase: &str,
+    mut message: Value,
+) {
+    message["type"] = json!("session.background_process");
+    message["session_id"] = json!(local_id);
+    message["process_id"] = json!(process);
+    message["seq"] = json!(sequence.fetch_add(1, std::sync::atomic::Ordering::SeqCst));
+    message["phase"] = json!(phase);
+    let _ = events.send(Event::BackgroundProcess {
+        local_id: local_id.into(),
+        turn_id: turn_id.clone(),
+        message,
+        canonical: None,
+    });
 }
 
 fn read_terminal<R: tokio::io::AsyncRead + Unpin + Send + 'static>(
@@ -1891,6 +2559,8 @@ fn read_terminal<R: tokio::io::AsyncRead + Unpin + Send + 'static>(
     limit: usize,
     local_id: String,
     terminal_id: String,
+    turn_id: Option<String>,
+    sequence: Arc<std::sync::atomic::AtomicU64>,
     events: EventSink,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
@@ -1922,6 +2592,15 @@ fn read_terminal<R: tokio::io::AsyncRead + Unpin + Send + 'static>(
                         out.1 = true;
                     }
                 }
+                emit_background(
+                    &events,
+                    &local_id,
+                    &turn_id,
+                    &terminal_id,
+                    &sequence,
+                    "output",
+                    json!({"output":text}),
+                );
                 let _ = events.send(Event::TerminalOutput {
                     local_id: local_id.clone(),
                     terminal_id: terminal_id.clone(),
@@ -1958,24 +2637,14 @@ fn resolved_existing_ancestor(path: &std::path::Path) -> PathBuf {
     path.to_path_buf()
 }
 pub fn is_auth_error(error: &Value, agent_id: Option<&str>, initialized: &Value) -> bool {
-    if error["code"] == -32000 {
-        return true;
-    }
-    let name = agent_id.unwrap_or_else(|| {
+    let name = agent_id.or_else(|| {
         initialized
             .pointer("/agentInfo/name")
             .and_then(Value::as_str)
-            .unwrap_or("")
     });
-    if !matches!(name, "codex-acp" | "@agentclientprotocol/codex-acp") {
-        return false;
-    }
-    let data = &error["data"];
-    data["codexErrorInfo"] == "unauthorized"
-        || data.pointer("/codexErrorInfo/httpConnectionFailed/statusCode") == Some(&json!(401))
-        || data["statusCode"] == 401
-        || data["httpStatus"] == 401
+    crate::product_events::auth::is_authentication_required(error, name)
 }
+
 pub fn should_auto_approve(policy: Option<PermissionPolicy>, tool: &Value) -> bool {
     use PermissionPolicy::*;
     if policy == Some(AutoAll) {

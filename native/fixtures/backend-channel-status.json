@@ -1,0 +1,2074 @@
+[
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectWorkView",
+    "channel": "project-work:view",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectWorkSave",
+    "channel": "project-work:save",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectWorkSubmit",
+    "channel": "project-work:submit",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectWorkGoal",
+    "channel": "project-work:goal",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ExternalCoordinatorsList",
+    "channel": "external-coordinators:list",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ExternalCoordinatorCreate",
+    "channel": "external-coordinators:create",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ExternalCoordinatorRemove",
+    "channel": "external-coordinators:remove",
+    "status": "integrated",
+    "native": "core/project_work/mod.rs; desktop/app/project_ui.rs",
+    "note": "Native coordinator/work service and UI wired by runtime owner; exact OpenMatter parity remains under review."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaAccountState",
+    "channel": "openma:account-state",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TaskEnvironment",
+    "channel": "task:environment",
+    "status": "integrated",
+    "native": "core/task_environment.rs; core/git_environment.rs; desktop/app/files_ui.rs",
+    "note": "Real Git/remote environment; 92 original cases and temporary repo; GUI compare main...feature verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTasksList",
+    "channel": "openma:tasks-list",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTasksRefresh",
+    "channel": "openma:tasks-refresh",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskUpdate",
+    "channel": "openma:task-update",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTasksSearch",
+    "channel": "openma:tasks-search",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskCreate",
+    "channel": "openma:task-create",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskOpen",
+    "channel": "openma:task-open",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskDetach",
+    "channel": "openma:task-detach",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskSend",
+    "channel": "openma:task-send",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskInterrupt",
+    "channel": "openma:task-interrupt",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskRespond",
+    "channel": "openma:task-respond",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskFiles",
+    "channel": "openma:task-files",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskFilePreview",
+    "channel": "openma:task-file-preview",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaTaskFileDownload",
+    "channel": "openma:task-file-download",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaRemoveDirect",
+    "channel": "openma:remove-direct",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaConnectDirect",
+    "channel": "openma:connect-direct",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaLogin",
+    "channel": "openma:login",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaCancelLogin",
+    "channel": "openma:cancel-login",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaLogout",
+    "channel": "openma:logout",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaSelectWorkspace",
+    "channel": "openma:select-workspace",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaRunnerState",
+    "channel": "openma:runner-state",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaRunnerEnable",
+    "channel": "openma:runner-enable",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaRunnerDisable",
+    "channel": "openma:runner-disable",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaCatalog",
+    "channel": "openma:catalog",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaProjectBindings",
+    "channel": "openma:project-bindings",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaLinkProject",
+    "channel": "openma:link-project",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaUnlinkProject",
+    "channel": "openma:unlink-project",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "OpenmaOpenManagement",
+    "channel": "openma:open-management",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "Ping",
+    "channel": "app:ping",
+    "status": "native-direct",
+    "native": "desktop/main.rs",
+    "note": "Native app has no Electron IPC ping transport; process startup/readonly test snapshots replace it."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AppRendererCrashLog",
+    "channel": "app:rendererCrashLog",
+    "status": "integrated",
+    "native": "core/diagnostics.rs; core/telemetry; desktop/main.rs",
+    "note": "Original 216 config +124 decoder/SDK-wire cases,25 ACP span sequences; real JSON/protobuf loopback export, privacy and log rotation pass. Actual Runtime+settings+native prompt/cancel/panic/startup+CEF crash consumers wired. Native GPUI LongAnimationFrame sampling is not implemented."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TelemetryExportSpans",
+    "channel": "telemetry:exportSpans",
+    "status": "integrated",
+    "native": "core/diagnostics.rs; core/telemetry; desktop/main.rs",
+    "note": "Original 216 config +124 decoder/SDK-wire cases,25 ACP span sequences; real JSON/protobuf loopback export, privacy and log rotation pass. Actual Runtime+settings+native prompt/cancel/panic/startup+CEF crash consumers wired. Native GPUI LongAnimationFrame sampling is not implemented."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AgentsList",
+    "channel": "agents:list",
+    "status": "integrated",
+    "native": "core/installer.rs; core/installer.rs; desktop/app/agent_setup.rs",
+    "note": "Real installed ACP initialize/auth/registry paths; no real paid-provider completion yet."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AgentInstall",
+    "channel": "agent:install",
+    "status": "integrated",
+    "native": "core/installer.rs; core/installer.rs; desktop/app/agent_setup.rs",
+    "note": "Real installed ACP initialize/auth/registry paths; no real paid-provider completion yet."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AgentUpgrade",
+    "channel": "agent:upgrade",
+    "status": "integrated",
+    "native": "core/installer.rs; core/installer.rs; desktop/app/agent_setup.rs",
+    "note": "Real installed ACP initialize/auth/registry paths; no real paid-provider completion yet."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AgentUninstall",
+    "channel": "agent:uninstall",
+    "status": "integrated",
+    "native": "core/installer.rs; core/installer.rs; desktop/app/agent_setup.rs",
+    "note": "Real installed ACP initialize/auth/registry paths; no real paid-provider completion yet."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AgentAuthenticate",
+    "channel": "agent:authenticate",
+    "status": "integrated",
+    "native": "core/installer.rs; core/installer.rs; desktop/app/agent_setup.rs",
+    "note": "Real installed ACP initialize/auth/registry paths; no real paid-provider completion yet."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AgentLogout",
+    "channel": "agent:logout",
+    "status": "integrated",
+    "native": "core/installer.rs; core/installer.rs; desktop/app/agent_setup.rs",
+    "note": "Real installed ACP initialize/auth/registry paths; no real paid-provider completion yet."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionStart",
+    "channel": "session:start",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionPrompt",
+    "channel": "session:prompt",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionUpdatePromptQueue",
+    "channel": "session:updatePromptQueue",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionRunCommand",
+    "channel": "session:runCommand",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionSetConfigOption",
+    "channel": "session:setConfigOption",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionRequestExtension",
+    "channel": "session:requestExtension",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionCancel",
+    "channel": "session:cancel",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionClose",
+    "channel": "session:close",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionDispose",
+    "channel": "session:dispose",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionRuntimeStatus",
+    "channel": "session:runtimeStatus",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionRestart",
+    "channel": "session:restart",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionAnnounce",
+    "channel": "session:announce",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairStart",
+    "channel": "pair:start",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairPrompt",
+    "channel": "pair:prompt",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairCancel",
+    "channel": "pair:cancel",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairDispose",
+    "channel": "pair:dispose",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairReleaseMember",
+    "channel": "pair:releaseMember",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairsList",
+    "channel": "pairs:list",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairSave",
+    "channel": "pair:save",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairsPin",
+    "channel": "pairs:pin",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairsUnpin",
+    "channel": "pairs:unpin",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairsArchive",
+    "channel": "pairs:archive",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PairsUnarchive",
+    "channel": "pairs:unarchive",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectsList",
+    "channel": "projects:list",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectSave",
+    "channel": "project:save",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ProjectDelete",
+    "channel": "project:delete",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "WorkspacesList",
+    "channel": "workspaces:list",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "WorkspaceCreate",
+    "channel": "workspace:create",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "WorkspaceDelete",
+    "channel": "workspace:delete",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsList",
+    "channel": "sessions:list",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsRename",
+    "channel": "sessions:rename",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsLoadHistory",
+    "channel": "sessions:loadHistory",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionPersistCanonicalEvent",
+    "channel": "session:persistCanonicalEvent",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SideWorkspacesList",
+    "channel": "sideWorkspaces:list",
+    "status": "integrated",
+    "native": "core/storage.rs; desktop/app/side_chats.rs",
+    "note": "Source version1 snapshots, file/artifact/browser/chat/native/terminal tabs wired; restore path tested on native window."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SideWorkspaceSave",
+    "channel": "sideWorkspace:save",
+    "status": "integrated",
+    "native": "core/storage.rs; desktop/app/side_chats.rs",
+    "note": "Source version1 snapshots, file/artifact/browser/chat/native/terminal tabs wired; restore path tested on native window."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SideWorkspaceDelete",
+    "channel": "sideWorkspace:delete",
+    "status": "integrated",
+    "native": "core/storage.rs; desktop/app/side_chats.rs",
+    "note": "Source version1 snapshots, file/artifact/browser/chat/native/terminal tabs wired; restore path tested on native window."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsSearch",
+    "channel": "sessions:search",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ActivityStats",
+    "channel": "activity:stats",
+    "status": "integrated",
+    "native": "core/activity.rs; desktop/app/activity_ui.rs",
+    "note": "434 original display +20 SQLite cases; native heatmap/ranges wired. Full visual interaction comparison pending."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SchedulesList",
+    "channel": "schedules:list",
+    "status": "integrated",
+    "native": "core/schedules.rs; desktop/app.rs",
+    "note": "Original trigger/store tests +real executor, native CRUD and history wired; all notification policy UI not verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SchedulesCreate",
+    "channel": "schedules:create",
+    "status": "integrated",
+    "native": "core/schedules.rs; desktop/app.rs",
+    "note": "Original trigger/store tests +real executor, native CRUD and history wired; all notification policy UI not verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SchedulesUpdate",
+    "channel": "schedules:update",
+    "status": "integrated",
+    "native": "core/schedules.rs; desktop/app.rs",
+    "note": "Original trigger/store tests +real executor, native CRUD and history wired; all notification policy UI not verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SchedulesDelete",
+    "channel": "schedules:delete",
+    "status": "integrated",
+    "native": "core/schedules.rs; desktop/app.rs",
+    "note": "Original trigger/store tests +real executor, native CRUD and history wired; all notification policy UI not verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ScheduleRunsList",
+    "channel": "schedules:runsList",
+    "status": "integrated",
+    "native": "core/schedules.rs; desktop/app.rs",
+    "note": "Original trigger/store tests +real executor, native CRUD and history wired; all notification policy UI not verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsPin",
+    "channel": "sessions:pin",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsUnpin",
+    "channel": "sessions:unpin",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsArchive",
+    "channel": "sessions:archive",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsUnarchive",
+    "channel": "sessions:unarchive",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsListArchived",
+    "channel": "sessions:listArchived",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SessionsDelete",
+    "channel": "sessions:delete",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SettingsGet",
+    "channel": "settings:get",
+    "status": "integrated",
+    "native": "core/settings.rs; core/custom_agents.rs; desktop/app.rs",
+    "note": "TOML + legacy harness migration, cross-window refresh, native settings. Theme/library grammar equivalence not complete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "SettingsPatch",
+    "channel": "settings:patch",
+    "status": "integrated",
+    "native": "core/settings.rs; core/custom_agents.rs; desktop/app.rs",
+    "note": "TOML + legacy harness migration, cross-window refresh, native settings. Theme/library grammar equivalence not complete."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UpdateGetState",
+    "channel": "update:getState",
+    "status": "partial",
+    "native": "core/app_update.rs; desktop/app/about.rs",
+    "note": "518 original pure cases +real loopback YAML/HTTP classifications and dev no-op pass; native About checks wired. Signed installer and autoDownload are not migrated; native app never installs the old Electron release."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UpdateCheck",
+    "channel": "update:check",
+    "status": "partial",
+    "native": "core/app_update.rs; desktop/app/about.rs",
+    "note": "518 original pure cases +real loopback YAML/HTTP classifications and dev no-op pass; native About checks wired. Signed installer and autoDownload are not migrated; native app never installs the old Electron release."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UpdateInstall",
+    "channel": "update:install",
+    "status": "partial",
+    "native": "core/app_update.rs; desktop/app/about.rs",
+    "note": "518 original pure cases +real loopback YAML/HTTP classifications and dev no-op pass; native About checks wired. Signed installer and autoDownload are not migrated; native app never installs the old Electron release."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "McpAppResolve",
+    "channel": "mcpApp:resolve",
+    "status": "integrated",
+    "native": "core/mcp_apps.rs; core/mcp_app_browser.rs; desktop/app/mcp_apps_ui.rs",
+    "note": "Real SDK App +stdio/HTTP/SSE and native CEF inline/fullscreen/PIP/send/tool proxy validated. Dynamic plugin MCP discovery missing."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "McpAppRequest",
+    "channel": "mcpApp:request",
+    "status": "integrated",
+    "native": "core/mcp_apps.rs; core/mcp_app_browser.rs; desktop/app/mcp_apps_ui.rs",
+    "note": "Real SDK App +stdio/HTTP/SSE and native CEF inline/fullscreen/PIP/send/tool proxy validated. Dynamic plugin MCP discovery missing."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "InlineVisualizationRead",
+    "channel": "inlineVisualization:read",
+    "status": "integrated",
+    "native": "core/inline_visualization.rs; core/inline_visualization/browser.rs; desktop/app/inline_visualizations.rs",
+    "note": "42 source cases, real file watcher, opaque CEF iframe/input/resize/follow-up; actual GPUI file refresh +button to ACP turn verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "InlineVisualizationRegisterDocument",
+    "channel": "inlineVisualization:registerDocument",
+    "status": "integrated",
+    "native": "core/inline_visualization.rs; core/inline_visualization/browser.rs; desktop/app/inline_visualizations.rs",
+    "note": "42 source cases, real file watcher, opaque CEF iframe/input/resize/follow-up; actual GPUI file refresh +button to ACP turn verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "InlineVisualizationWatch",
+    "channel": "inlineVisualization:watch",
+    "status": "integrated",
+    "native": "core/inline_visualization.rs; core/inline_visualization/browser.rs; desktop/app/inline_visualizations.rs",
+    "note": "42 source cases, real file watcher, opaque CEF iframe/input/resize/follow-up; actual GPUI file refresh +button to ACP turn verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "InlineVisualizationUnwatch",
+    "channel": "inlineVisualization:unwatch",
+    "status": "integrated",
+    "native": "core/inline_visualization.rs; core/inline_visualization/browser.rs; desktop/app/inline_visualizations.rs",
+    "note": "42 source cases, real file watcher, opaque CEF iframe/input/resize/follow-up; actual GPUI file refresh +button to ACP turn verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "PermissionRespond",
+    "channel": "permission:respond",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "ElicitationRespond",
+    "channel": "elicitation:respond",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "FsApprovalRespond",
+    "channel": "fs:approvalRespond",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrokerPendingAsks",
+    "channel": "broker:pendingAsks",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AcpTerminalsList",
+    "channel": "acpTerminals:list",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/background_process.rs; desktop/app/files_ui.rs; desktop/app/side_chats.rs",
+    "note": "259 original display cases, real ACP process survives turn, list/output/Stop/release; native Resources click ->detail ->Stop verified with canonical killed evidence. SIGTERM3s/group cleanup, release-retained mounted output; original UTF16 buffer limit differs from protocol-correct native bytes."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AcpTerminalSnapshot",
+    "channel": "acpTerminal:snapshot",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/background_process.rs; desktop/app/files_ui.rs; desktop/app/side_chats.rs",
+    "note": "259 original display cases, real ACP process survives turn, list/output/Stop/release; native Resources click ->detail ->Stop verified with canonical killed evidence. SIGTERM3s/group cleanup, release-retained mounted output; original UTF16 buffer limit differs from protocol-correct native bytes."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "AcpTerminalKill",
+    "channel": "acpTerminal:kill",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/background_process.rs; desktop/app/files_ui.rs; desktop/app/side_chats.rs",
+    "note": "259 original display cases, real ACP process survives turn, list/output/Stop/release; native Resources click ->detail ->Stop verified with canonical killed evidence. SIGTERM3s/group cleanup, release-retained mounted output; original UTF16 buffer limit differs from protocol-correct native bytes."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiTermSpawn",
+    "channel": "uiTerm:spawn",
+    "status": "integrated",
+    "native": "desktop/terminal.rs; desktop/app/side_chats.rs",
+    "note": "Real PTY input/resize/output/kill; side tab integration added by runtime owner, verification in progress."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiTermInput",
+    "channel": "uiTerm:input",
+    "status": "integrated",
+    "native": "desktop/terminal.rs; desktop/app/side_chats.rs",
+    "note": "Real PTY input/resize/output/kill; side tab integration added by runtime owner, verification in progress."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiTermResize",
+    "channel": "uiTerm:resize",
+    "status": "integrated",
+    "native": "desktop/terminal.rs; desktop/app/side_chats.rs",
+    "note": "Real PTY input/resize/output/kill; side tab integration added by runtime owner, verification in progress."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiTermDispose",
+    "channel": "uiTerm:dispose",
+    "status": "integrated",
+    "native": "desktop/terminal.rs; desktop/app/side_chats.rs",
+    "note": "Real PTY input/resize/output/kill; side tab integration added by runtime owner, verification in progress."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserElementPickerBegin",
+    "channel": "browserElementPicker:begin",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserElementPickerHover",
+    "channel": "browserElementPicker:hover",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserElementPickerCommit",
+    "channel": "browserElementPicker:commit",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserElementPickerCaptureRegion",
+    "channel": "browserElementPicker:captureRegion",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserElementPickerCancel",
+    "channel": "browserElementPicker:cancel",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserViewRegister",
+    "channel": "browserView:register",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserViewUnregister",
+    "channel": "browserView:unregister",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserViewSetActive",
+    "channel": "browserView:setActive",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserCaptureScreenshot",
+    "channel": "browserData:captureScreenshot",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserShowDeviceToolbar",
+    "channel": "browserData:showDeviceToolbar",
+    "status": "partial",
+    "native": "core/browser.rs; desktop/browser.rs",
+    "note": "Verified detached DevTools opens; emulation toolbar was not reproduced, including the source 160ms shortcut delay (validation/native-device-toolbar.png). This remains a migration gap."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserClearData",
+    "channel": "browserData:clearData",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserClearProfileData",
+    "channel": "browserData:clearProfileData",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDownloadsList",
+    "channel": "browserData:downloadsList",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDownloadAction",
+    "channel": "browserData:downloadAction",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserCredentialsList",
+    "channel": "browserData:credentialsList",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserCredentialFill",
+    "channel": "browserData:credentialFill",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserCredentialDelete",
+    "channel": "browserData:credentialDelete",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsListDir",
+    "channel": "uiFs:listDir",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsHome",
+    "channel": "uiFs:home",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsPickDir",
+    "channel": "uiFs:pickDir",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsPickDirs",
+    "channel": "uiFs:pickDirs",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsPickFiles",
+    "channel": "uiFs:pickFiles",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsSearchFiles",
+    "channel": "uiFs:searchFiles",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsAttachPaths",
+    "channel": "uiFs:attachPaths",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsSaveCapture",
+    "channel": "uiFs:saveCapture",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsRecent",
+    "channel": "uiFs:recent",
+    "status": "integrated",
+    "native": "core/local_files.rs; core/repository_image.rs; desktop/app/project_ui.rs; desktop/app/side_chats.rs",
+    "note": "Original 105 repository URL/command cases; durable cache/coalescing/offline tests; real recent filesystem/symlink/sort tests pass. Native project artwork and artifact-first side suggestions call the real services."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsOpenPath",
+    "channel": "uiFs:openPath",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsRevealPath",
+    "channel": "uiFs:revealPath",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsResolvePreview",
+    "channel": "uiFs:resolvePreview",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsReadContent",
+    "channel": "uiFs:readContent",
+    "status": "integrated",
+    "native": "core/local_files.rs; desktop/app/files_ui.rs; desktop/app/mentions.rs",
+    "note": "189 source cases, real file tree/Markdown/Rust/SVG/PDF/Git UI; original Material icons. Syntax grammars, text selection and full preview controls still differ."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsRepositoryImage",
+    "channel": "uiFs:repositoryImage",
+    "status": "integrated",
+    "native": "core/local_files.rs; core/repository_image.rs; desktop/app/project_ui.rs; desktop/app/side_chats.rs",
+    "note": "Original 105 repository URL/command cases; durable cache/coalescing/offline tests; real recent filesystem/symlink/sort tests pass. Native project artwork and artifact-first side suggestions call the real services."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsGitBranch",
+    "channel": "uiFs:gitBranch",
+    "status": "integrated",
+    "native": "core/task_environment.rs; core/git_environment.rs; desktop/app/files_ui.rs",
+    "note": "Real Git/remote environment; 92 original cases and temporary repo; GUI compare main...feature verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsGitUpstream",
+    "channel": "uiFs:gitUpstream",
+    "status": "integrated",
+    "native": "core/task_environment.rs; core/git_environment.rs; desktop/app/files_ui.rs",
+    "note": "Real Git/remote environment; 92 original cases and temporary repo; GUI compare main...feature verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "UiFsGitCompare",
+    "channel": "uiFs:gitCompare",
+    "status": "integrated",
+    "native": "core/task_environment.rs; core/git_environment.rs; desktop/app/files_ui.rs",
+    "note": "Real Git/remote environment; 92 original cases and temporary repo; GUI compare main...feature verified."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserList",
+    "channel": "browser:list",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserGet",
+    "channel": "browser:get",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserTabs",
+    "channel": "browser:tabs",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserGetTab",
+    "channel": "browser:getTab",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserSelectedTab",
+    "channel": "browser:selectedTab",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserUserOpenTabs",
+    "channel": "browser:userOpenTabs",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserSelectTab",
+    "channel": "browser:selectTab",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserNameSession",
+    "channel": "browser:nameSession",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserSessionName",
+    "channel": "browser:sessionName",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserNewTab",
+    "channel": "browser:newTab",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserGoto",
+    "channel": "browser:goto",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserSetVisibility",
+    "channel": "browser:setVisibility",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserGetVisibility",
+    "channel": "browser:getVisibility",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserSetViewport",
+    "channel": "browser:setViewport",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserResetViewport",
+    "channel": "browser:resetViewport",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserAttachView",
+    "channel": "browser:attachView",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDetachView",
+    "channel": "browser:detachView",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserReload",
+    "channel": "browser:reload",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserBack",
+    "channel": "browser:back",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserForward",
+    "channel": "browser:forward",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserWaitForURL",
+    "channel": "browser:waitForURL",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserWaitForLoadState",
+    "channel": "browser:waitForLoadState",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserTitle",
+    "channel": "browser:title",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserUrl",
+    "channel": "browser:url",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserCloseTab",
+    "channel": "browser:closeTab",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserScreenshot",
+    "channel": "browser:screenshot",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDevLogs",
+    "channel": "browser:devLogs",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserPageAssets",
+    "channel": "browser:pageAssets",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserBundleAssets",
+    "channel": "browser:bundleAssets",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDomSnapshot",
+    "channel": "browser:domSnapshot",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserEvaluate",
+    "channel": "browser:evaluate",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserClick",
+    "channel": "browser:click",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserType",
+    "channel": "browser:type",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserPress",
+    "channel": "browser:press",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserCuaClick",
+    "channel": "browser:cuaClick",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDomCuaSnapshot",
+    "channel": "browser:domCuaSnapshot",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDomCuaClick",
+    "channel": "browser:domCuaClick",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorCount",
+    "channel": "browser:locatorCount",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorClick",
+    "channel": "browser:locatorClick",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorFill",
+    "channel": "browser:locatorFill",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorPress",
+    "channel": "browser:locatorPress",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorSetChecked",
+    "channel": "browser:locatorSetChecked",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorSelectOption",
+    "channel": "browser:locatorSelectOption",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorInnerText",
+    "channel": "browser:locatorInnerText",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserLocatorAttribute",
+    "channel": "browser:locatorAttribute",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDialog",
+    "channel": "browser:dialog",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserAcceptDialog",
+    "channel": "browser:acceptDialog",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserDismissDialog",
+    "channel": "browser:dismissDialog",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserClipboardReadText",
+    "channel": "browser:clipboardReadText",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "BrowserClipboardWriteText",
+    "channel": "browser:clipboardWriteText",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestInjectSessionRow",
+    "channel": "__test:injectSessionRow",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestInjectSessionEvent",
+    "channel": "__test:injectSessionEvent",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestBeginBrokerRequest",
+    "channel": "__test:beginBrokerRequest",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestPersistSessionFixture",
+    "channel": "__test:persistSessionFixture",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestExportSessionFiles",
+    "channel": "__test:exportSessionFiles",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestReadSessionPrompts",
+    "channel": "__test:readSessionPrompts",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestReadSessionCommands",
+    "channel": "__test:readSessionCommands",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestReadSessionConfigOptions",
+    "channel": "__test:readSessionConfigOptions",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestSetPickedFiles",
+    "channel": "__test:setPickedFiles",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestSetPickedDirs",
+    "channel": "__test:setPickedDirs",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestSetAgentSetupFixture",
+    "channel": "__test:setAgentSetupFixture",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestAgentSetupCalls",
+    "channel": "__test:agentSetupCalls",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "InvokeChannel",
+    "name": "TestBrowserTool",
+    "channel": "__test:browserTool",
+    "status": "native-test-only",
+    "native": "desktop/testing.rs",
+    "note": "Original Electron test-only hooks are not exposed; native real mouse/key + readonly snapshots exist. Original E2E cannot run unchanged."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "OpenmaAccount",
+    "channel": "openma:account",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "OpenmaTask",
+    "channel": "openma:task",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "OpenmaTaskUpdated",
+    "channel": "openma:task-updated",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "OpenmaRunner",
+    "channel": "openma:runner",
+    "status": "integrated",
+    "native": "core/openma_*.rs; core/runner*.rs; desktop/app/openma_ui.rs",
+    "note": "Real HTTP/SSE/WebSocket transports and native settings/chat/files UI wired. Local service contracts pass; no authenticated production-account UI evidence. Queue edit/reorder/clear remains incomplete."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "SessionEvent",
+    "channel": "session:event",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "PairEvent",
+    "channel": "pair:event",
+    "status": "integrated",
+    "native": "core/pairs.rs; desktop/app/pair_ui.rs",
+    "note": "Original 86 event/cap cases and four actual dual ACP child contracts pass; native send, dual cancel and reopen verified by UI/runtime owners. Pair-specific provider production accounts not exercised."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "SettingsChanged",
+    "channel": "settings:changed",
+    "status": "integrated",
+    "native": "core/settings.rs; core/custom_agents.rs; desktop/app.rs",
+    "note": "TOML + legacy harness migration, cross-window refresh, native settings. Theme/library grammar equivalence not complete."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "UpdateState",
+    "channel": "update:state",
+    "status": "partial",
+    "native": "core/app_update.rs; desktop/app/about.rs",
+    "note": "518 original pure cases +real loopback YAML/HTTP classifications and dev no-op pass; native About checks wired. Signed installer and autoDownload are not migrated; native app never installs the old Electron release."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "ProjectsChanged",
+    "channel": "projects:changed",
+    "status": "integrated",
+    "native": "core/workspace_service.rs; core/storage.rs; desktop/app/workspace_ui.rs",
+    "note": "Native project/workspace/worktree operations wired; see runtime owner executable fixtures. Not a blanket full-UI equivalence claim."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "PermissionRequest",
+    "channel": "permission:request",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "ElicitationRequest",
+    "channel": "elicitation:request",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "FsWriteApproval",
+    "channel": "fs:writeApproval",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/acp.rs; core/product_events.rs; desktop/app.rs",
+    "note": "Shared process-owned actor, canonical persistence, actual ACP fixture, queue/config/permission UI. Cold-resume/idle-reclaim and all provider edge states not fully verified."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "TerminalOutput",
+    "channel": "terminal:output",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/background_process.rs; desktop/app/files_ui.rs; desktop/app/side_chats.rs",
+    "note": "259 original display cases, real ACP process survives turn, list/output/Stop/release; native Resources click ->detail ->Stop verified with canonical killed evidence. SIGTERM3s/group cleanup, release-retained mounted output; original UTF16 buffer limit differs from protocol-correct native bytes."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "TerminalExit",
+    "channel": "terminal:exit",
+    "status": "integrated",
+    "native": "core/runtime.rs; core/background_process.rs; desktop/app/files_ui.rs; desktop/app/side_chats.rs",
+    "note": "259 original display cases, real ACP process survives turn, list/output/Stop/release; native Resources click ->detail ->Stop verified with canonical killed evidence. SIGTERM3s/group cleanup, release-retained mounted output; original UTF16 buffer limit differs from protocol-correct native bytes."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "UiTermData",
+    "channel": "uiTerm:data",
+    "status": "integrated",
+    "native": "desktop/terminal.rs; desktop/app/side_chats.rs",
+    "note": "Real PTY input/resize/output/kill; side tab integration added by runtime owner, verification in progress."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "UiTermExit",
+    "channel": "uiTerm:exit",
+    "status": "integrated",
+    "native": "desktop/terminal.rs; desktop/app/side_chats.rs",
+    "note": "Real PTY input/resize/output/kill; side tab integration added by runtime owner, verification in progress."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "BrowserState",
+    "channel": "browser:state",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "MenuNavigate",
+    "channel": "menu:navigate",
+    "status": "integrated",
+    "native": "desktop/main.rs",
+    "note": "Native application menu/action dispatch exists; full shortcut/platform comparison pending."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "MenuAction",
+    "channel": "menu:action",
+    "status": "integrated",
+    "native": "desktop/main.rs",
+    "note": "Native application menu/action dispatch exists; full shortcut/platform comparison pending."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "BrowserToolTabCommand",
+    "channel": "browserTool:tabCommand",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "BrowserDownloadsChanged",
+    "channel": "browserData:downloadsChanged",
+    "status": "integrated",
+    "native": "core/browser.rs; core/browser_harness.rs; core/browser_picker.rs; desktop/app/browser_tabs.rs",
+    "note": "Root owns real CEF/CDP/MCP and UI; actual DOM/input/cookies/storage/download tests pass. External extension bridge/device toolbar/dialogs owned by root; consult latest root receipts. Original credentialsList already returns [], fill throws no saved credential, delete no-ops, and Import is an informational Close dialog; these are baseline limitations, not migration omissions."
+  },
+  {
+    "kind": "PushChannel",
+    "name": "InlineVisualizationChanged",
+    "channel": "inlineVisualization:changed",
+    "status": "integrated",
+    "native": "core/inline_visualization.rs; core/inline_visualization/browser.rs; desktop/app/inline_visualizations.rs",
+    "note": "42 source cases, real file watcher, opaque CEF iframe/input/resize/follow-up; actual GPUI file refresh +button to ACP turn verified."
+  },
+  {
+    "kind": "CLI",
+    "name": "project.create",
+    "channel": "project.create",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "project.list",
+    "channel": "project.list",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "project.remove",
+    "channel": "project.remove",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "project.show",
+    "channel": "project.show",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.cancel",
+    "channel": "session.cancel",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.list",
+    "channel": "session.list",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.pending",
+    "channel": "session.pending",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.respond",
+    "channel": "session.respond",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.send",
+    "channel": "session.send",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.start",
+    "channel": "session.start",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.status",
+    "channel": "session.status",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "session.transcript",
+    "channel": "session.transcript",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.cancel",
+    "channel": "work.cancel",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.goal",
+    "channel": "work.goal",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.list",
+    "channel": "work.list",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.status",
+    "channel": "work.status",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.steer",
+    "channel": "work.steer",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.submit",
+    "channel": "work.submit",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.transcript",
+    "channel": "work.transcript",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "work.view",
+    "channel": "work.view",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "workspace.create",
+    "channel": "workspace.create",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "workspace.list",
+    "channel": "workspace.list",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "workspace.remove",
+    "channel": "workspace.remove",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  },
+  {
+    "kind": "CLI",
+    "name": "workspace.show",
+    "channel": "workspace.show",
+    "status": "integrated",
+    "native": "core/control_server/{mod,api,live,transcript,cli}.rs; core/bin/backchat.rs",
+    "note": "24 methods dispatched over owner-only Unix HTTP/NDJSON; 475 original oracle cases and three real Git/ACP/Node CLI contracts pass. Unchanged original Node CLI also queried a running GPUI process successfully. Production provider authentication not claimed."
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "AUTH_UNAVAILABLE_RE": "\\bauth[_\\s-]?unavailable\\b|\\bno auth(?:entication)? available\\b|\\bauthentication (?:is )?unavailable\\b|\\bnot authenticated\\b|\\bunauthorized\\b|\\bmissing (?:auth(?:entication)?|credentials|api[_\\s-]?key)\\b",
+  "QUOTA_UNAVAILABLE_RE": "\\binsufficient[_\\s-]?quota\\b|\\bquota (?:exceeded|exhausted|exhaustion|unavailable|ran out)\\b|\\bexceeded (?:your|the|this) quota\\b|\\bno quota (?:left|remaining|available)\\b|\\busage[_\\s-]?limit[_\\s-]?exceeded\\b|\\busage limit (?:exceeded|reached)\\b|\\breached your (?:weekly |daily |monthly )?usage limit\\b|\\bsession[_\\s-]?budget[_\\s-]?exceeded\\b|\\bbudget[_\\s-]?exhausted\\b|\\bcredits? exhausted\\b|\\bout of credits\\b|\\bno credits? (?:left|remaining)\\b|\\bcredit balance is too low\\b|\\bbilling (?:issue|error|required|expired|not (?:set|configured|active))\\b|\\bpayment required\\b|\\bsubscription (?:expired|inactive)\\b",
+  "RETRY_EXHAUSTED_RE": "\\btoo many failed attempts\\b|\\bresponseTooManyFailedAttempts\\b|\\bmaximum retries\\b|\\bmax retries\\b|\\bretries? exhausted\\b|\\breconnect(?:ion|ing)? attempts? exhausted\\b|\\bgave up (?:after|retrying|reconnecting)\\b",
+  "AUTH_FAILURE_RE": "authentication required\\b|authentication fails\\b|invalid api key|api key[:\\s=][^\\n]*\\binvalid\\b"
+}

@@ -1,6 +1,13 @@
 //! Native child attribution, ported from native-agent-events.ts and dsh-native-agent-events.ts.
 //! A provider must supply native metadata; names alone never establish a Codex child.
 use serde_json::{Value, json};
+fn json_number(n: f64) -> Value {
+    if n.fract() == 0. && n >= i64::MIN as f64 && n <= i64::MAX as f64 {
+        json!(n as i64)
+    } else {
+        json!(n)
+    }
+}
 fn object(v: &Value) -> Value {
     if v.is_object() {
         v.clone()
@@ -123,12 +130,12 @@ pub fn native_agent_usage(v: &Value) -> Option<Value> {
     let write = number(&["cachedWriteTokens", "cache_creation_input_tokens"]);
     let total = number(&["totalTokens", "total_tokens"])
         .unwrap_or(input + output + read.unwrap_or(0.) + write.unwrap_or(0.));
-    let mut result = json!({"inputTokens":input,"outputTokens":output,"totalTokens":total});
+    let mut result = json!({"inputTokens":json_number(input),"outputTokens":json_number(output),"totalTokens":json_number(total)});
     if let Some(n) = read {
-        result["cachedReadTokens"] = json!(n)
+        result["cachedReadTokens"] = json_number(n)
     }
     if let Some(n) = write {
-        result["cachedWriteTokens"] = json!(n)
+        result["cachedWriteTokens"] = json_number(n)
     }
     Some(result)
 }
@@ -455,7 +462,7 @@ pub fn detect_claude_code_native_agent_tool_event(t: &Value, c: Option<&Value>) 
         v["childId"] = json!(child);
         let mut progress = json!({"kind":if retry.as_object().unwrap().is_empty(){"subagent_progress"}else{"subagent_retry"}});
         if let Some(n) = elapsed {
-            progress["elapsedTimeSeconds"] = json!(n)
+            progress["elapsedTimeSeconds"] = json_number(n)
         }
         set(&mut progress, "subagentType", sub_type);
         if !retry.as_object().unwrap().is_empty() {

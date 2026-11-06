@@ -5,6 +5,7 @@ use crate::{
     point, px, size, swap_rgba_pa_to_bgra,
 };
 use anyhow::anyhow;
+use objc::{class, msg_send, sel, sel_impl};
 use cocoa::appkit::CGFloat;
 use collections::HashMap;
 use core_foundation::{
@@ -26,7 +27,7 @@ use core_text::{
         kCTFontSlantTrait, kCTFontSymbolicTrait, kCTFontWeightTrait, kCTFontWidthTrait,
     },
     line::CTLine,
-    string_attributes::kCTFontAttributeName,
+    string_attributes::{kCTFontAttributeName, kCTKernAttributeName},
 };
 use font_kit::{
     font::Font as FontKitFont,
@@ -122,10 +123,18 @@ impl PlatformTextSystem for MacTextSystem {
             // The system family is variable. Matching a preloaded static face
             // discards intermediate CSS weights such as 430, and CoreText's
             // identical PostScript names do not uniquely identify its variations.
-            if font.family.as_ref() == ".AppleSystemUIFont" {
-                let base = core_text::font::new_ui_font_for_language(
-                    core_text::font::kCTFontSystemFontType, 16.0, None,
-                );
+            if matches!(font.family.as_ref(), ".AppleSystemUIFont" | ".AppleSystemUIFontMonospaced" | "ui-monospace") {
+                let base = if font.family.as_ref() == ".AppleSystemUIFont" {
+                    core_text::font::new_ui_font_for_language(core_text::font::kCTFontSystemFontType, 16.0, None)
+                } else {
+                    // Hidden SF Mono names cannot be requested by PostScript
+                    // name: CoreText deliberately substitutes Helvetica/Times.
+                    // Match Chromium ui-monospace through the public AppKit API.
+                    unsafe {
+                        let native: *mut objc::runtime::Object = msg_send![class!(NSFont), monospacedSystemFontOfSize:16.0f64 weight:0.0f64];
+                        CTFont::wrap_under_get_rule(native as core_text::font::CTFontRef)
+                    }
+                };
                 let variations = CFDictionary::from_CFType_pairs(&[(
                     CFNumber::from(0x77676874i32), CFNumber::from(font.weight.0 as f64),
                 )]);
@@ -141,7 +150,13 @@ impl PlatformTextSystem for MacTextSystem {
                     ) { native = italic; }
                 }
                 let mut native = unsafe { FontKitFont::from_native_font(&native) };
-                apply_features_and_fallbacks(&mut native, &font.features, font.fallbacks.as_ref())?;
+                // Backchat's original local @font-face family explicitly maps
+                // 430/500 to PingFang Medium, and 600+ to Semibold. Default CT
+                // fallback chooses Regular at 430, losing the original CJK face.
+                let product_fallbacks = if font.family.as_ref() == ".AppleSystemUIFont" && font.fallbacks.is_none() {
+                    Some(FontFallbacks::from_fonts(vec![if font.weight.0 <= 400. { "PingFangSC-Regular" } else if font.weight.0 <= 500. { "PingFangSC-Medium" } else { "PingFangSC-Semibold" }.into()]))
+                } else { font.fallbacks.clone() };
+                apply_features_and_fallbacks(&mut native, &font.features, product_fallbacks.as_ref())?;
                 let font_id = lock.id_for_native_font(native.native_font());
                 lock.font_selections.insert(font.clone(), font_id);
                 return Ok(font_id);
@@ -503,6 +518,12 @@ impl MacTextSystemState {
                         kCTFontAttributeName,
                         &font.native_font().clone_with_font_size(font_size.into()),
                     );
+                    // Let CoreText shape tracking together with ligatures, fallback fonts,
+                    // advances, wrapping and caret positions; never move painted glyphs alone.
+                    if run.letter_spacing != Pixels::ZERO {
+                        string.set_attribute(cf_range, kCTKernAttributeName,
+                            &CFNumber::from(f64::from(run.letter_spacing)));
+                    }
                 }
             }
         }
@@ -740,7 +761,7 @@ mod tests {
         let fonts = MacTextSystem::new();
         let font_id = fonts.font_id(&font("Helvetica")).unwrap();
         let line = "\u{feff}";
-        let mut style = FontRun {
+        let mut style = FontRun { letter_spacing: Pixels::ZERO,
             font_id,
             len: line.len(),
         };
@@ -761,11 +782,11 @@ mod tests {
 
         let line = "\u{feff}ab";
         let font_runs = &[
-            FontRun {
+            FontRun { letter_spacing: Pixels::ZERO,
                 len: "\u{feff}".len(),
                 font_id,
             },
-            FontRun {
+            FontRun { letter_spacing: Pixels::ZERO,
                 len: "ab".len(),
                 font_id,
             },
@@ -786,8 +807,8 @@ mod tests {
 
         let text = "hello world";
         let font_runs = &[
-            FontRun { font_id, len: 5 }, // "hello"
-            FontRun { font_id, len: 6 }, // " world"
+            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 5 }, // "hello"
+            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 6 }, // " world"
         ];
 
         let layout = fonts.layout_line(text, px(16.), font_runs);
@@ -807,9 +828,9 @@ mod tests {
         // Test with different font runs - should not insert ZWNJ
         let font_id2 = fonts.font_id(&font("Times")).unwrap_or(font_id);
         let font_runs_different = &[
-            FontRun { font_id, len: 5 }, // "hello"
+            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 5 }, // "hello"
             // " world"
-            FontRun {
+            FontRun { letter_spacing: Pixels::ZERO,
                 font_id: font_id2,
                 len: 6,
             },
@@ -836,15 +857,15 @@ mod tests {
         let font_id = fonts.font_id(&font("Helvetica")).unwrap();
 
         let text = "hello";
-        let font_runs = &[FontRun { font_id, len: 5 }];
+        let font_runs = &[FontRun { letter_spacing: Pixels::ZERO, font_id, len: 5 }];
         let layout = fonts.layout_line(text, px(16.), font_runs);
         assert_eq!(layout.len, text.len());
 
         let text = "abc";
         let font_runs = &[
-            FontRun { font_id, len: 1 }, // "a"
-            FontRun { font_id, len: 1 }, // "b"
-            FontRun { font_id, len: 1 }, // "c"
+            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "a"
+            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "b"
+            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "c"
         ];
         let layout = fonts.layout_line(text, px(16.), font_runs);
         assert_eq!(layout.len, text.len());

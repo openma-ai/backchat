@@ -1,0 +1,2170 @@
+[
+  {
+    "kind": "session.ready",
+    "input": [
+      {
+        "type": "session.ready",
+        "session_id": "a",
+        "acp_session_id": "acp-a",
+        "agent_id": "one",
+        "cwd": "/repo",
+        "config_options": [
+          {
+            "id": "model",
+            "type": "select",
+            "currentValue": "x"
+          }
+        ],
+        "supports_session_close": true,
+        "openma_event": {
+          "event_id": "start-a",
+          "type": "session.started"
+        }
+      },
+      {
+        "type": "session.ready",
+        "session_id": "b",
+        "acp_session_id": "acp-b",
+        "agent_id": "two",
+        "cwd": "/repo",
+        "config_options": [
+          {
+            "id": "model",
+            "type": "select",
+            "currentValue": "x"
+          }
+        ],
+        "supports_session_close": true,
+        "openma_event": {
+          "event_id": "start-b",
+          "type": "session.started"
+        }
+      }
+    ],
+    "consumed": [
+      true,
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.ready",
+        "pair_id": "pair",
+        "members": [
+          {
+            "session_id": "a",
+            "acp_session_id": "acp-a",
+            "agent_id": "one",
+            "cwd": "/repo",
+            "config_options": [
+              {
+                "id": "model",
+                "type": "select",
+                "currentValue": "x"
+              }
+            ],
+            "supports_session_close": true,
+            "openma_event": {
+              "event_id": "start-a",
+              "type": "session.started"
+            }
+          },
+          {
+            "session_id": "b",
+            "acp_session_id": "acp-b",
+            "agent_id": "two",
+            "cwd": "/repo",
+            "config_options": [
+              {
+                "id": "model",
+                "type": "select",
+                "currentValue": "x"
+              }
+            ],
+            "supports_session_close": true,
+            "openma_event": {
+              "event_id": "start-b",
+              "type": "session.started"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "session.event",
+    "input": [
+      {
+        "type": "session.event",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.complete",
+    "input": [
+      {
+        "type": "session.complete",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.complete",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.error",
+    "input": [
+      {
+        "type": "session.error",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.error",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.disposed",
+    "input": [
+      {
+        "type": "session.disposed",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.error",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "message": "session disposed"
+      }
+    ]
+  },
+  {
+    "kind": "session.prompt_accepted",
+    "input": [
+      {
+        "type": "session.prompt_accepted",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": []
+  },
+  {
+    "kind": "session.background_process",
+    "input": [
+      {
+        "type": "session.background_process",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.background_process",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.permission_response",
+    "input": [
+      {
+        "type": "session.permission_response",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.permission_response",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.fs_write_response",
+    "input": [
+      {
+        "type": "session.fs_write_response",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.fs_write_response",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.command_invoked",
+    "input": [
+      {
+        "type": "session.command_invoked",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.command_invoked",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.elicitation_response",
+    "input": [
+      {
+        "type": "session.elicitation_response",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.elicitation_response",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.native_subagent",
+    "input": [
+      {
+        "type": "session.native_subagent",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.native_subagent",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.cancel_requested",
+    "input": [
+      {
+        "type": "session.cancel_requested",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.cancel_requested",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.tool_cancelled",
+    "input": [
+      {
+        "type": "session.tool_cancelled",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.tool_cancelled",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.cancelled",
+    "input": [
+      {
+        "type": "session.cancelled",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.cancelled",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.steering",
+    "input": [
+      {
+        "type": "session.steering",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.steering",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.queue_update",
+    "input": [
+      {
+        "type": "session.queue_update",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.queue_update",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.restart_pending",
+    "input": [
+      {
+        "type": "session.restart_pending",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.restart_pending",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.restarted",
+    "input": [
+      {
+        "type": "session.restarted",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.restarted",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "kind": "session.retitled",
+    "input": [
+      {
+        "type": "session.retitled",
+        "session_id": "a",
+        "turn_id": "t",
+        "event": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "中文🦀"
+          },
+          "_meta": {
+            "provider": {
+              "nested": true
+            }
+          }
+        },
+        "stop_reason": "end_turn",
+        "usage": {
+          "inputTokens": 2,
+          "outputTokens": 3,
+          "totalTokens": 5
+        },
+        "message": "failure",
+        "code": "auth_required",
+        "error_details": {
+          "code": -32000,
+          "data": {
+            "reason": "x"
+          }
+        },
+        "outcome": "selected",
+        "option_id": "once",
+        "request_id": "request",
+        "process_id": "process",
+        "phase": "started",
+        "seq": 1,
+        "command": "printf",
+        "args": [
+          "hi"
+        ],
+        "meta": {
+          "kept": true
+        },
+        "openma_event": {
+          "event_id": "e",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "中文🦀"
+          }
+        }
+      }
+    ],
+    "consumed": [
+      true
+    ],
+    "events": [
+      {
+        "type": "pair.session_event",
+        "pair_id": "pair",
+        "member_session_id": "a",
+        "session_event": {
+          "type": "session.retitled",
+          "session_id": "a",
+          "turn_id": "t",
+          "event": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "中文🦀"
+            },
+            "_meta": {
+              "provider": {
+                "nested": true
+              }
+            }
+          },
+          "stop_reason": "end_turn",
+          "usage": {
+            "inputTokens": 2,
+            "outputTokens": 3,
+            "totalTokens": 5
+          },
+          "message": "failure",
+          "code": "auth_required",
+          "error_details": {
+            "code": -32000,
+            "data": {
+              "reason": "x"
+            }
+          },
+          "outcome": "selected",
+          "option_id": "once",
+          "request_id": "request",
+          "process_id": "process",
+          "phase": "started",
+          "seq": 1,
+          "command": "printf",
+          "args": [
+            "hi"
+          ],
+          "meta": {
+            "kept": true
+          },
+          "openma_event": {
+            "event_id": "e",
+            "type": "agent.message_chunk",
+            "data": {
+              "text": "中文🦀"
+            }
+          }
+        }
+      }
+    ]
+  }
+]
