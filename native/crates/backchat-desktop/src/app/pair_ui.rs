@@ -75,15 +75,8 @@ impl Backchat {
         self.project = None;
         for member in pair.members {
             self.pair_ui.scroll.entry(member.id.clone()).or_default();
-            if !self.chats.contains_key(&member.id) {
-                let mut chat = Chat::default();
-                if let Some(store) = &self.store {
-                    match store.load_history(&member.id) {
-                        Ok(rows) => replay_history(&mut chat, &rows),
-                        Err(error) => chat.error = Some(error.to_string()),
-                    }
-                }
-                self.chats.insert(member.id.clone(), chat);
+            if let Err(error) = self.hydrate_session_history(&member.id) {
+                self.notice = Some(format!("Could not load history: {error:#}"));
             }
             if !member.acp_session_id.is_empty() {
                 self.start_pair_member(&member, cx);

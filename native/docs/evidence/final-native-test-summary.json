@@ -8,7 +8,7 @@
   },
   "desktop": {
     "test_binaries": 1,
-    "passed": 25,
+    "passed": 27,
     "failed": 0,
     "ignored": 0,
     "log": "migration/final-native-desktop-tests.log"

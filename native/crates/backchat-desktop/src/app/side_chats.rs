@@ -474,6 +474,8 @@ impl Backchat {
                 .into();
             }
         }
+        chat.history_loaded = true;
+        chat.before_history.clear();
         self.chats.entry(id.into()).or_insert(chat);
         self.sync_inherited_side(id);
     }

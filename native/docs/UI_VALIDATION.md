@@ -36,6 +36,10 @@ Browser, MCP Apps, remote account/tasks, file/PDF preview, inline visualizations
 
 Actual original chat fonts: `.SFNS-Regular` variable 430 for Latin, PingFangSC-Medium for regular Chinese, PingFangSC-Semibold for strong/headings, Menlo-Regular for fenced and inline code, PingFangSC-Regular for Chinese inside code, AppleColorEmoji for emoji. Computed CSS family strings alone were not considered sufficient evidence.
 
+## Final history race regression
+
+A readonly CLI session-status request can create a runtime `Chat` before the user opens that conversation. Native history loading now uses an explicit `history_loaded` marker instead of map-entry existence. Durable transcript events load first; already delivered canonical events merge by event ID, pending user turns retain order, and runtime readiness, configuration, queued prompts and permission requests survive hydration. Two regression tests exercise both an empty snapshot-created chat and an already-live chat with overlapping events. All 27 desktop tests passed after the repair (`evidence/hydration-full-desktop-tests.log`); the release-package GUI reproduction is verified separately by the final packaging owner.
+
 ## Remaining UI acceptance gaps
 
 These are known gaps or unverified areas, not permission to reduce the requested scope:

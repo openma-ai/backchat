@@ -86,6 +86,8 @@ struct Message {
 }
 #[derive(Default)]
 struct Chat {
+    history_loaded: bool,
+    before_history: Vec<(String, Value)>,
     canonical_ids: HashSet<String>,
     goal: Value,
     turn_meta: HashMap<String, TurnMeta>,
@@ -629,15 +631,8 @@ impl Backchat {
             self.selected_agent = s.agent_id.clone();
             self.project = s.project_id.clone();
         }
-        if !self.chats.contains_key(&id) {
-            let mut chat = Chat::default();
-            if let Some(store) = &self.store {
-                match store.load_history(&id) {
-                    Ok(events) => replay_history(&mut chat, &events),
-                    Err(e) => self.notice = Some(format!("Could not load history: {e:#}")),
-                }
-            }
-            self.chats.insert(id, chat);
+        if let Err(error) = self.hydrate_session_history(&id) {
+            self.notice = Some(format!("Could not load history: {error:#}"));
         }
         self.input.update(cx, |i, cx| {
             i.set_text(
@@ -653,6 +648,17 @@ impl Backchat {
         self.update_composer_keys(cx);
         w.focus(&self.input.read(cx).focus);
         cx.notify();
+    }
+    fn hydrate_session_history(&mut self, id: &str) -> anyhow::Result<()> {
+        if self.chats.get(id).is_some_and(|chat| chat.history_loaded) {
+            return Ok(());
+        }
+        let Some(store) = &self.store else {
+            return Ok(());
+        };
+        let events = store.load_history(id)?;
+        hydrate_history(self.chats.entry(id.into()).or_default(), &events);
+        Ok(())
     }
     fn persist(&mut self, id: &str, kind: &str, data: Value) {
         if let Some(s) = &self.store {
@@ -958,6 +964,11 @@ impl Backchat {
             .is_some_and(|r| r.handle_runtime_event(&e))
         {
             return;
+        }
+        if let Some(id) = e.local_id() {
+            if let Err(error) = self.hydrate_session_history(id) {
+                self.notice = Some(format!("Could not load history: {error:#}"));
+            }
         }
         self.schedule_event(&e);
         match e {
@@ -3611,6 +3622,9 @@ fn project(chat: &mut Chat, id: &str, event: Value) {
             return;
         }
     }
+    if !chat.history_loaded {
+        chat.before_history.push((id.into(), event.clone()));
+    }
     let index = if let Some(index) = chat.projection_indices.get(id) {
         *index
     } else {
@@ -3646,6 +3660,70 @@ fn apply_update(chat: &mut Chat, u: &Value) {
         "usage_update" => chat.usage = u.clone(),
         _ => {}
     }
+}
+/// A runtime status entry is not proof that persisted messages were read.
+/// Build durable history first, then merge only undelivered live events. Runtime
+/// readiness, configuration, pending requests and unsent queue remain untouched.
+fn hydrate_history(chat: &mut Chat, events: &[backchat_core::storage::PersistedEvent]) {
+    if chat.history_loaded {
+        return;
+    }
+    let mut durable = Chat::default();
+    replay_history(&mut durable, events);
+    let mut raw_counts = HashMap::<String, usize>::new();
+    for (_, event) in std::mem::take(&mut durable.before_history) {
+        if event["event_id"].as_str().is_none_or(str::is_empty) {
+            *raw_counts.entry(event.to_string()).or_default() += 1;
+        }
+    }
+    durable.history_loaded = true;
+    for message in &chat.messages {
+        match message.kind.as_str() {
+            "user" => begin_turn(
+                &mut durable,
+                &message.key,
+                &message.text,
+                message.detail.clone(),
+            ),
+            "control" => begin_control_turn(&mut durable, &message.key),
+            _ => {}
+        }
+    }
+    for (turn, event) in std::mem::take(&mut chat.before_history) {
+        if event["event_id"].as_str().is_none_or(str::is_empty) {
+            if let Some(count) = raw_counts.get_mut(&event.to_string()) {
+                if *count > 0 {
+                    *count -= 1;
+                    continue;
+                }
+            }
+        }
+        project(&mut durable, &turn, event);
+    }
+    for (id, meta) in std::mem::take(&mut chat.turn_meta) {
+        durable.turn_meta.entry(id).or_insert(meta);
+    }
+    chat.messages = durable.messages;
+    chat.projectors = durable.projectors;
+    chat.projection_indices = durable.projection_indices;
+    chat.canonical_ids = durable.canonical_ids;
+    chat.turn_meta = durable.turn_meta;
+    if chat.last_turn.is_empty() {
+        chat.last_turn = durable.last_turn;
+    }
+    if chat.goal.is_null() {
+        chat.goal = durable.goal;
+    }
+    if chat.usage.is_null() {
+        chat.usage = durable.usage;
+    }
+    if chat.config.is_empty() {
+        chat.config = durable.config;
+    }
+    if chat.commands.is_empty() {
+        chat.commands = durable.commands;
+    }
+    chat.history_loaded = true;
 }
 fn replay_history(chat: &mut Chat, events: &[backchat_core::storage::PersistedEvent]) {
     let values = events
@@ -3747,6 +3825,108 @@ fn attachment_block(data: &Value, image_capability: bool) -> Value {
 #[cfg(test)]
 mod replay_compat_tests {
     use super::*;
+    fn hydration_rows() -> Vec<backchat_core::storage::PersistedEvent> {
+        let canonical = |event_id: &str, kind: &str, data: Value| json!({"schema":"oma.event.v1","event_id":event_id,"type":kind,"session_id":"session","turn_id":"old","data":data});
+        vec![
+            (
+                "user_prompt",
+                json!({"client_id":"old","text":"saved question"}),
+            ),
+            (
+                "openma_event",
+                canonical("user", "user.message", json!({"text":"saved question"})),
+            ),
+            (
+                "openma_event",
+                canonical(
+                    "first",
+                    "agent.message_chunk",
+                    json!({"text":"saved answer"}),
+                ),
+            ),
+            (
+                "openma_event",
+                canonical("done", "turn.completed", json!({"stop_reason":"end_turn"})),
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (kind, data))| backchat_core::storage::PersistedEvent {
+            seq: i as i64,
+            session_id: "session".into(),
+            r#type: kind.into(),
+            data: data.to_string(),
+            ts: 1000 + i as i64,
+        })
+        .collect()
+    }
+    #[::core::prelude::v1::test]
+    fn snapshot_created_empty_chat_still_hydrates_persisted_conversation_once() {
+        let rows = hydration_rows();
+        let mut chat = Chat {
+            ready: true,
+            ..Default::default()
+        };
+        hydrate_history(&mut chat, &rows);
+        hydrate_history(&mut chat, &rows);
+        assert!(chat.history_loaded && chat.ready);
+        assert_eq!(chat.messages.iter().filter(|m| m.kind == "user").count(), 1);
+        assert_eq!(
+            chat.messages
+                .iter()
+                .find(|m| m.kind == "projection")
+                .unwrap()
+                .detail["assistantText"],
+            "saved answer"
+        );
+        assert_eq!(chat.turn_meta["old"].status, "complete");
+    }
+    #[::core::prelude::v1::test]
+    fn hydration_merges_live_canonical_events_and_queue_without_duplicate_or_reordering() {
+        let rows = hydration_rows();
+        let mut chat = Chat::default();
+        begin_turn(
+            &mut chat,
+            "new",
+            "queued question",
+            json!({"attachments":[]}),
+        );
+        chat.ready = true;
+        chat.running = true;
+        chat.queued_ids = vec!["new".into()];
+        chat.config = vec![json!({"id":"model","currentValue":"live"})];
+        chat.requests
+            .push((json!(7), "session/request_permission".into(), json!({})));
+        let repeated: Value = serde_json::from_str(&rows[2].data).unwrap();
+        project(&mut chat, "old", repeated.clone());
+        let tail = json!({"schema":"oma.event.v1","event_id":"tail","type":"agent.message_chunk","turn_id":"old","data":{"text":" plus live tail"}});
+        project(&mut chat, "old", tail.clone());
+        hydrate_history(&mut chat, &rows);
+        project(&mut chat, "old", repeated);
+        project(&mut chat, "old", tail);
+        hydrate_history(&mut chat, &rows);
+        assert_eq!(
+            chat.messages
+                .iter()
+                .filter(|m| m.kind == "user")
+                .map(|m| m.key.as_str())
+                .collect::<Vec<_>>(),
+            vec!["old", "new"]
+        );
+        assert_eq!(
+            chat.messages
+                .iter()
+                .find(|m| m.kind == "projection" && m.key == "old")
+                .unwrap()
+                .detail["assistantText"],
+            "saved answer plus live tail"
+        );
+        assert!(chat.ready && chat.running);
+        assert_eq!(chat.last_turn, "new");
+        assert_eq!(chat.queued_ids, vec!["new"]);
+        assert_eq!(chat.requests.len(), 1);
+        assert_eq!(chat.config[0]["currentValue"], "live");
+    }
     #[::core::prelude::v1::test]
     fn replay_live_race_deduplicates_identity_not_repeated_text() {
         let mut chat = Chat::default();

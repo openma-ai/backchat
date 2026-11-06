@@ -18,11 +18,13 @@ Normal launch uses the original `~/.oma` root. An isolated test run requires **b
 
 ## Final source validation
 
-The final full core suite passed **152 tests**, **0 failed and 0 ignored**, across 48 test binaries. The desktop suite passed **25 tests**, **0 failed and 0 ignored**. The core run explicitly included the otherwise ignored original-Node-fixture and CEF cases. Many tests execute hundreds of original differential cases; these counts are not counts of completely equivalent UI features.
+The final full core suite passed **152 tests**, **0 failed and 0 ignored**, across 48 test binaries. The desktop suite passed **27 tests**, **0 failed and 0 ignored**. The core run explicitly included the otherwise ignored original-Node-fixture and CEF cases. Many tests execute hundreds of original differential cases; these counts are not counts of completely equivalent UI features.
 
 Tests exercise real SQLite, Git/worktrees, HTTP/SSE/WebSocket and Unix sockets, ACP child processes, PTYs, process groups and Chromium. Shutdown tests check actual TERM-resistant child/descendant PID and process-group disappearance while unrelated sentinel processes survive, then verify durable conversation persistence.
 
 Actual GPUI input-event checks cover Chinese/emoji input, fixture streaming and persistence, permission acceptance/rejection and real file writes, queued prompt removal, cancellation, replay deduplication, goal controls, dual-agent send/cancel/reopen, text selection and side-chat annotations, clipboard images/viewers, sidebar resizing/clamps/peek, traffic-light geometry, settings search/keyboard navigation, browser dialogs/find/zoom/annotations, MCP Apps, inline visualizations, local file/Git/PDF views and managed/linked workspaces. Exact scope is in [UI validation](UI_VALIDATION.md), [runtime validation](../RUNTIME_VALIDATION.md) and [backend evidence](../BACKEND_PARITY.md).
+
+The final release check also exposed a session initialization race: a CLI status query could create an empty UI chat entry before its persisted history was loaded. The fix tracks history hydration separately, merges live canonical events by identity, and preserves queue/runtime state. Two additional regression tests cover status-before-open and live-event/queued-turn merging.
 
 The packaged app is tested separately; its artifact receipt lives alongside the delivery and is not inferred from source tests. Logs and additional execution receipts remain in the task workspace's `migration/` and `validation/`; portable selected evidence is in `docs/evidence/`.
 
