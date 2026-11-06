@@ -195,7 +195,16 @@ fn main() -> anyhow::Result<()> {
         .unwrap()
         .join("../Frameworks/BackchatBrowser Helper.app/Contents/MacOS/BackchatBrowser Helper")
         .canonicalize()?;
+    // This helper is nested inside the desktop .app. CEF's default paths
+    // resolve against the top-level bundle, which does not own our framework.
+    // Explicit canonical paths also work when this helper is packaged alone.
+    let browser_bundle = exe.parent().unwrap().join("../..").canonicalize()?;
+    let framework = browser_bundle
+        .join("Contents/Frameworks/Chromium Embedded Framework.framework")
+        .canonicalize()?;
     let settings = Settings {
+        framework_dir_path: framework.to_string_lossy().as_ref().into(),
+        main_bundle_path: browser_bundle.to_string_lossy().as_ref().into(),
         browser_subprocess_path: child.to_string_lossy().as_ref().into(),
         windowless_rendering_enabled: 1,
         external_message_pump: 1,
