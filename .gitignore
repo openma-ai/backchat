@@ -1,0 +1,19 @@
+node_modules
+dist
+out
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+.vite
+.tsbuildinfo
+release/
+/build/bundled-npm-runtime.asar
+/build/update-metadata.json
+test-results/
+playwright-report/
+*.bak
+
+# Generated tenant sidebar screenshots from Electron tests.
+/artifacts/tenant-sidebar/

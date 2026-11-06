@@ -1,0 +1,477 @@
+diff --git a/dist/acp-fork/index.d.ts b/dist/acp-fork/index.d.ts
+--- a/dist/acp-fork/index.d.ts
++++ b/dist/acp-fork/index.d.ts
+@@ -1,4 +1,4 @@
+-import type * as schema from "@agentclientprotocol/sdk";
++import type * as schema from "@agentclientprotocol/sdk/unstable";
+ /** Inclusive-fork point selected by a client from visible assistant text. */
+ export interface AcpForkPoint {
+     messageId: string;
+diff --git a/dist/acp-runtime/probe.js b/dist/acp-runtime/probe.js
+--- a/dist/acp-runtime/probe.js
++++ b/dist/acp-runtime/probe.js
+@@ -1,4 +1,5 @@
+-import { ClientSideConnection, ndJsonStream, PROTOCOL_VERSION, } from "@agentclientprotocol/sdk";
++import { sdkClient } from "./sdk-client.js";
++import { ndJsonStream, PROTOCOL_VERSION, } from "@agentclientprotocol/sdk";
+ import { readFileSync } from "node:fs";
+ import { mkdir } from "node:fs/promises";
+ import { tmpdir } from "node:os";
+@@ -226,7 +227,7 @@
+         env: mergedEnv,
+     });
+     const stream = ndJsonStream(child.stdin, child.stdout);
+-    const agent = new ClientSideConnection(() => options.client, stream);
++    const agent = sdkClient(options.client, stream);
+     let disposed;
+     const dispose = () => {
+         disposed ??= child.kill().catch(() => undefined).finally(() => {
+@@ -511,7 +512,7 @@
+             onDiagnosticLine?.(line);
+         },
+     });
+-    const agent = new ClientSideConnection(() => options.client ?? {
++    const agent = sdkClient(options.client ?? {
+         sessionUpdate: async () => undefined,
+         requestPermission: async () => ({ outcome: { outcome: "cancelled" } }),
+     }, ndJsonStream(child.stdin, child.stdout));
+diff --git a/dist/acp-runtime/session.js b/dist/acp-runtime/session.js
+--- a/dist/acp-runtime/session.js
++++ b/dist/acp-runtime/session.js
+@@ -1,8 +1,9 @@
+-import { ClientSideConnection, RequestError, ndJsonStream, } from "@agentclientprotocol/sdk";
++import { RequestError, ndJsonStream, } from "@agentclientprotocol/sdk/unstable";
+ import { preserveAcpNotificationContext } from "../session-events/acp.js";
+ import { isAuthenticationRequiredError } from "./errors.js";
+ import { acpForkRequestMeta, forkSupport as forkSupportOf, } from "./fork-support.js";
+ export { acpForkRequestMeta } from "./fork-support.js";
++import { sdkClient } from "./sdk-client.js";
+ const LEGACY_MODEL_META_KEY = "openma.dev/legacy-model-state";
+ export class AcpSessionImpl {
+     id;
+@@ -142,8 +143,7 @@
+                 || requestedElicitationCapabilities.url != null)
+             ? requestedElicitationCapabilities
+             : undefined;
+-        const connection = new ClientSideConnection(() => this.#createClient(callbacks, elicitationCapabilities?.url != null), ndJsonStream(this.#child.stdin, this.#stdout));
+-        this.#agent = connection;
++        this.#agent = sdkClient(this.#createClient(callbacks, elicitationCapabilities?.url != null), ndJsonStream(this.#child.stdin, this.#stdout));
+         if (this.options.forkPoint && !this.options.forkFromAcpSessionId) {
+             throw new Error("forkPoint can only be used together with forkFromAcpSessionId");
+         }
+@@ -363,7 +363,7 @@
+             killTerminal: callbacks.killTerminal
+                 ? async (params) => this.#runClientRequest("terminal/kill", params, () => callbacks.killTerminal(params))
+                 : undefined,
+-            createElicitation: callbacks.createElicitation
++            unstable_createElicitation: callbacks.createElicitation
+                 ? async (params) => {
+                     const response = await this.#runClientRequest("elicitation/create", params, () => callbacks.createElicitation(params));
+                     if (params.mode === "url"
+@@ -374,7 +374,7 @@
+                     return response;
+                 }
+                 : undefined,
+-            completeElicitation: supportsUrlElicitation
++            unstable_completeElicitation: supportsUrlElicitation
+                 ? async (params) => {
+                     if (!this.#outstandingUrlElicitations.delete(params.elicitationId))
+                         return;
+diff --git a/dist/acp-runtime/types.d.ts b/dist/acp-runtime/types.d.ts
+--- a/dist/acp-runtime/types.d.ts
++++ b/dist/acp-runtime/types.d.ts
+@@ -1,5 +1,5 @@
+ import type * as nes from "@agentclientprotocol/sdk/experimental/nes";
+-import type * as schema from "@agentclientprotocol/sdk";
++import type * as schema from "@agentclientprotocol/sdk/unstable";
+ import type { AcpForkPoint, AcpForkSupport } from "../acp-fork/index.js";
+ /** Legacy MCP-over-ACP extension shapes, retained independently of core SDK. */
+ export interface ConnectMcpRequest extends Record<string, unknown> {
+diff --git a/dist/session-events/acp.js b/dist/session-events/acp.js
+--- a/dist/session-events/acp.js
++++ b/dist/session-events/acp.js
+@@ -37,7 +37,7 @@
+     if (!update || typeof update !== "object")
+         return update;
+     const notificationMeta = notification._meta;
+-    if (!notificationMeta || typeof notificationMeta !== "object")
++    if (typeof notification.sessionId !== "string" && (!notificationMeta || typeof notificationMeta !== "object"))
+         return update;
+     return {
+         ...update,
+@@ -45,7 +45,7 @@
+             ...(typeof notification.sessionId === "string"
+                 ? { session_id: notification.sessionId }
+                 : {}),
+-            meta: notificationMeta,
++            ...(notificationMeta && typeof notificationMeta === "object" ? { meta: notificationMeta } : {}),
+         },
+     };
+ }
+diff --git a/dist/acp-runtime/sdk-client.js b/dist/acp-runtime/sdk-client.js
+new file mode 100644
+--- /dev/null
++++ b/dist/acp-runtime/sdk-client.js
+@@ -0,0 +1,67 @@
++import { client as acpClient } from "@agentclientprotocol/sdk/unstable";
++export function sdkClient(handlers, stream) {
++        const app = acpClient();
++        // SDK 2 dispatches notification handlers asynchronously, independently
++        // of response resolution. Preserve the v1 wire boundary: all earlier
++        // session updates must reach the runtime before a prompt/load response.
++        const pendingUpdates = [];
++        const inFlightUpdates = new Set();
++        const orderedStream = {
++            writable: stream.writable,
++            readable: stream.readable.pipeThrough(new TransformStream({
++                async transform(message, controller) {
++                    if (message.method === "session/update" && !("id" in message)) {
++                        let resolve;
++                        const done = new Promise((finish) => { resolve = finish; });
++                        pendingUpdates.push({ done, resolve });
++                        inFlightUpdates.add(done);
++                    } else if ("id" in message && !("method" in message)) {
++                        await Promise.all([...inFlightUpdates]);
++                    }
++                    controller.enqueue(message);
++                },
++            })),
++        };
++        const requestHandlers = {
++            "session/request_permission": "requestPermission",
++            "fs/read_text_file": "readTextFile", "fs/write_text_file": "writeTextFile",
++            "terminal/create": "createTerminal", "terminal/output": "terminalOutput",
++            "terminal/release": "releaseTerminal", "terminal/wait_for_exit": "waitForTerminalExit",
++            "terminal/kill": "killTerminal", "elicitation/create": "unstable_createElicitation",
++        };
++        for (const [method, name] of Object.entries(requestHandlers)) {
++            if (handlers[name]) app.onRequest(method, (ctx) => handlers[name](ctx.params));
++        }
++        app.onNotification("session/update", async (ctx) => {
++            const pending = pendingUpdates.shift();
++            try {
++                await handlers.sessionUpdate(ctx.params);
++            } finally {
++                if (pending) {
++                    inFlightUpdates.delete(pending.done);
++                    pending.resolve();
++                }
++            }
++        });
++        if (handlers.unstable_completeElicitation) {
++            app.onNotification("elicitation/complete", (ctx) => handlers.unstable_completeElicitation(ctx.params));
++        }
++        app.onRequest("*", (ctx) => handlers.extMethod(ctx.method, ctx.params));
++        app.onNotification("*", (ctx) => handlers.extNotification(ctx.method, ctx.params));
++        const connection = app.connect(orderedStream);
++        const requests = {
++            initialize: "initialize", authenticate: "authenticate", newSession: "session/new",
++            loadSession: "session/load", resumeSession: "session/resume", closeSession: "session/close",
++            unstable_forkSession: "session/fork", listSessions: "session/list", deleteSession: "session/delete",
++            setSessionMode: "session/set_mode", setSessionConfigOption: "session/set_config_option",
++            logout: "logout", prompt: "session/prompt", unstable_listProviders: "providers/list",
++            unstable_setProvider: "providers/set", unstable_disableProvider: "providers/disable",
++        };
++        return {
++            ...Object.fromEntries(Object.entries(requests).map(([name, method]) =>
++                [name, (params) => connection.agent.request(method, params)])),
++            cancel: (params) => connection.agent.notify("session/cancel", params),
++            extMethod: (method, params) => connection.agent.request(method, params),
++            extNotification: (method, params) => connection.agent.notify(method, params),
++        };
++}
+diff --git a/dist/chat-ui/components.js b/dist/chat-ui/components.js
+index ecdd857..63b15aa 100644
+--- a/dist/chat-ui/components.js
++++ b/dist/chat-ui/components.js
+@@ -420,17 +420,6 @@ export function AgentUITurnView({ sessionId, turn, thoughts, labels, slots, clas
+         hasSupplementalProcess ||
+         (isStreaming && answerItems.length === 0);
+     const finalItem = items.at(-1);
+-    let finalActivityItem;
+-    for (let index = items.length - 1; index >= 0; index -= 1) {
+-        const item = items[index];
+-        if (item &&
+-            (item.kind === "message" ||
+-                item.kind === "thinking" ||
+-                item.kind === "tool")) {
+-            finalActivityItem = item;
+-            break;
+-        }
+-    }
+     // Prompt completion, not the presence of historical output, owns liveness.
+     // A real tool/thought supplies its own feedback; otherwise the turn has one
+     // tail fallback, including gaps after commentary and injected input.
+@@ -440,11 +429,19 @@ export function AgentUITurnView({ sessionId, turn, thoughts, labels, slots, clas
+     const hasLiveThought = !inputIsTail && tailActivity?.kind === "thinking" && tailActivity.status === "streaming";
+     const hasActiveCompaction = items.some(item => item.kind === "message" && item.role === "system" && item.status === "streaming" && item.content && typeof item.content === "object" && "compaction" in item.content);
+     const showThinkingFallback = isStreaming && !hasRunningTool && !hasLiveThought && !hasActiveCompaction;
++    // Only the final activity group can still be live or waiting. Commentary
++    // after that group does not end the wait; it must not turn the group back
++    // into a settled historical tool run.
++    const lastActivityGroup = [...activityGroups.values()].at(-1);
++    const lastActivityGroupIsLive = lastActivityGroup?.some((child) => "tool" in child
++        ? isAgentUIToolRunning(child.tool.status)
++        : child.item.status === "streaming") ?? false;
+     // A waiting process owns the one live status in its disclosure header.
+     // Historical output never ends the prompt, and historical groups never
+     // become live merely because another group is waiting.
+     const thinkingInProcessHeader = showThinkingFallback && !inputIsTail && answerItems.length === 0
+-        && (tailActivity?.kind === "tool" || tailActivity?.kind === "thinking");
++        && lastActivityGroup !== undefined
++        && !lastActivityGroupIsLive;
+     const processActivitySequences = useMemo(() => {
+         const sequences = [];
+         for (let index = 0; index < processItems.length; index += 1) {
+@@ -477,15 +474,10 @@ export function AgentUITurnView({ sessionId, turn, thoughts, labels, slots, clas
+                 continue;
+             const groupTools = group.flatMap((child) => "tool" in child ? [child.tool] : []);
+             const lastGroupChild = group.at(-1);
+-            const active = isStreaming && lastGroupChild?.item === finalActivityItem
+-                && (lastGroupChild?.item.kind === "thinking"
+-                    ? lastGroupChild.item.status === "streaming"
+-                    : lastGroupChild?.item.kind === "tool" && isAgentUIToolRunning(lastGroupChild.item.status));
+-            const waiting = thinkingInProcessHeader && lastGroupChild?.item === finalActivityItem;
+-            const forceGroup = waiting || (active &&
+-                lastGroupChild !== undefined &&
+-                "tool" in lastGroupChild &&
+-                !isAgentUIToolRunning(lastGroupChild.tool.status));
++            const isLastActivityGroup = group === lastActivityGroup;
++            const active = isStreaming && isLastActivityGroup && lastActivityGroupIsLive;
++            const waiting = thinkingInProcessHeader && isLastActivityGroup;
++            const forceGroup = waiting;
+             const nodes = group.map((child) => {
+                 if (!("tool" in child)) {
+                     const live = active && child === lastGroupChild;
+@@ -546,7 +538,8 @@ export function AgentUITurnView({ sessionId, turn, thoughts, labels, slots, clas
+     }, [
+         activityGroups,
+         thinkingInProcessHeader,
+-        finalActivityItem,
++        lastActivityGroup,
++        lastActivityGroupIsLive,
+         isStreaming,
+         labels,
+         finalItem,
+diff --git a/dist/chat-ui/utils.d.ts b/dist/chat-ui/utils.d.ts
+index 9760f0f..29f89a3 100644
+--- a/dist/chat-ui/utils.d.ts
++++ b/dist/chat-ui/utils.d.ts
+@@ -8,7 +8,10 @@ type ScrollAnchorOptions = {
+     stopScroll: () => void;
+     scheduleFrame?: (callback: () => void) => void;
+ };
+-/** Backchat's scroll-anchor preservation for nested process disclosures. */
++export declare const SCROLL_ANCHOR_ESCAPE_BUFFER_PX: number;
++/** Keep a disclosure trigger at the same viewport Y while its content changes.
++ * Counters bottom-pinned chat scrollers reflowing when a block near the
++ * composer expands or collapses (Backchat issue #103 stick-to-bottom fight). */
+ export declare function preserveChatScrollAnchor({ scrollElement, anchorElement, contentElement, update, stopScroll, scheduleFrame, }: ScrollAnchorOptions): void;
+ export {};
+ //# sourceMappingURL=utils.d.ts.map
+\ No newline at end of file
+diff --git a/dist/chat-ui/utils.js b/dist/chat-ui/utils.js
+index 7b50599..450d7be 100644
+--- a/dist/chat-ui/utils.js
++++ b/dist/chat-ui/utils.js
+@@ -3,68 +3,186 @@ import { twMerge } from "tailwind-merge";
+ export function chatClassNames(...inputs) {
+     return twMerge(clsx(inputs));
+ }
++/** Matches use-stick-to-bottom's STICK_TO_BOTTOM_OFFSET_PX. */
++const STICK_NEAR_BOTTOM_OFFSET_PX = 70;
++export const SCROLL_ANCHOR_ESCAPE_BUFFER_PX = STICK_NEAR_BOTTOM_OFFSET_PX + 1;
+ const activeScrollAnchorSlack = new WeakMap();
+-function setScrollAnchorSlack(state, slack) {
+-    state.slack = Math.max(0, slack);
+-    if (state.slack <= 0.5) {
++const activeAnchorSessions = new WeakMap();
++let scrollAnchorGeneration = 0;
++function totalSlack(state) {
++    return Math.max(0, state.contentNeeded) + Math.max(0, state.escapeBuffer);
++}
++function readBasePadding(contentElement) {
++    try {
++        if (typeof getComputedStyle === "function") {
++            return (Number.parseFloat(getComputedStyle(contentElement).paddingBottom) || 0);
++        }
++    }
++    catch {
++        // jsdom / test doubles may lack getComputedStyle.
++    }
++    return Number.parseFloat(contentElement.style.paddingBottom || "0") || 0;
++}
++function setScrollAnchorSlack(state) {
++    const slack = totalSlack(state);
++    if (slack <= 0.5) {
+         state.contentElement.style.paddingBottom = state.originalInlinePadding;
+         state.scrollElement.removeEventListener("scroll", state.onScroll);
+         activeScrollAnchorSlack.delete(state.contentElement);
+         return;
+     }
+-    state.contentElement.style.paddingBottom = `${state.basePadding + state.slack}px`;
++    state.contentElement.style.paddingBottom = `${state.basePadding + slack}px`;
+ }
+ function reconcileScrollAnchorSlack(state) {
++    const slack = totalSlack(state);
+     const realMaxScrollTop = state.scrollElement.scrollHeight -
+         state.scrollElement.clientHeight -
+-        state.slack;
+-    const stillNeeded = Math.max(0, state.scrollElement.scrollTop - realMaxScrollTop);
+-    if (stillNeeded < state.slack - 0.5) {
+-        setScrollAnchorSlack(state, stillNeeded);
++        slack;
++    const contentNeeded = Math.max(0, state.scrollElement.scrollTop - realMaxScrollTop);
++    const desiredTotal = contentNeeded + state.escapeBuffer;
++    if (Math.abs(desiredTotal - slack) > 0.5) {
++        state.contentNeeded = contentNeeded;
++        setScrollAnchorSlack(state);
+     }
+ }
+-function addScrollAnchorSlack(scrollElement, contentElement, missingScrollRange) {
++function endScrollAnchorSession(contentElement, generation) {
++    const session = activeAnchorSessions.get(contentElement);
++    if (!session || session.generation !== generation)
++        return;
++    session.observer?.disconnect();
++    session.observer = null;
++    if (session.timer != null) {
++        clearTimeout(session.timer);
++        session.timer = null;
++    }
++    activeAnchorSessions.delete(contentElement);
++    const slackState = activeScrollAnchorSlack.get(contentElement);
++    if (slackState && slackState.escapeBuffer > 0) {
++        // scrollHeight still includes the applied (contentNeeded + escapeBuffer)
++        // padding. Derive contentNeeded from that applied total before clearing
++        // the buffer, otherwise reconcile under-counts and drops needed slack.
++        const applied = totalSlack(slackState);
++        const realMaxScrollTop = slackState.scrollElement.scrollHeight -
++            slackState.scrollElement.clientHeight -
++            applied;
++        slackState.contentNeeded = Math.max(0, slackState.scrollElement.scrollTop - realMaxScrollTop);
++        slackState.escapeBuffer = 0;
++        setScrollAnchorSlack(slackState);
++    }
++}
++function ensureSlackState(scrollElement, contentElement) {
++    if (!contentElement.style)
++        return null;
+     let state = activeScrollAnchorSlack.get(contentElement);
+     if (!state) {
+         const originalInlinePadding = contentElement.style.paddingBottom;
+         state = {
+             scrollElement,
+             contentElement,
+-            basePadding: Number.parseFloat(getComputedStyle(contentElement).paddingBottom) || 0,
++            basePadding: readBasePadding(contentElement),
+             originalInlinePadding,
+-            slack: 0,
++            contentNeeded: 0,
++            escapeBuffer: 0,
+             onScroll: () => { },
+         };
+         state.onScroll = () => reconcileScrollAnchorSlack(state);
+         scrollElement.addEventListener("scroll", state.onScroll, { passive: true });
+         activeScrollAnchorSlack.set(contentElement, state);
+     }
+-    setScrollAnchorSlack(state, state.slack + missingScrollRange);
++    return state;
++}
++function addScrollAnchorSlack(scrollElement, contentElement, missingScrollRange, withEscapeBuffer) {
++    const state = ensureSlackState(scrollElement, contentElement);
++    if (!state)
++        return;
++    state.contentNeeded = Math.max(0, state.contentNeeded + missingScrollRange);
++    if (withEscapeBuffer) {
++        state.escapeBuffer = SCROLL_ANCHOR_ESCAPE_BUFFER_PX;
++    }
++    setScrollAnchorSlack(state);
+ }
+-/** Backchat's scroll-anchor preservation for nested process disclosures. */
++function distanceToBottom(scrollElement) {
++    if (typeof scrollElement.scrollHeight !== "number" ||
++        typeof scrollElement.clientHeight !== "number") {
++        return Number.POSITIVE_INFINITY;
++    }
++    return (scrollElement.scrollHeight -
++        scrollElement.clientHeight -
++        scrollElement.scrollTop);
++}
++/** Keep a disclosure trigger at the same viewport Y while its content changes.
++ * Counters bottom-pinned chat scrollers reflowing when a block near the
++ * composer expands or collapses (Backchat issue #103 stick-to-bottom fight). */
+ export function preserveChatScrollAnchor({ scrollElement, anchorElement, contentElement, update, stopScroll, scheduleFrame = (callback) => requestAnimationFrame(callback), }) {
+     if (!scrollElement || !anchorElement) {
+         update();
+         return;
+     }
++    const generation = ++scrollAnchorGeneration;
++    if (contentElement) {
++        const previous = activeAnchorSessions.get(contentElement);
++        if (previous) {
++            previous.observer?.disconnect();
++            if (previous.timer != null)
++                clearTimeout(previous.timer);
++        }
++        activeAnchorSessions.set(contentElement, {
++            generation,
++            observer: null,
++            timer: null,
++        });
++    }
+     stopScroll();
+     const before = anchorElement.getBoundingClientRect().top;
+     const reanchor = () => {
++        if (contentElement) {
++            const session = activeAnchorSessions.get(contentElement);
++            if (!session || session.generation !== generation)
++                return;
++        }
++        stopScroll();
+         const delta = anchorElement.getBoundingClientRect().top - before;
+         if (Math.abs(delta) > 0.5) {
+             scrollElement.scrollTop += delta;
+             const remaining = anchorElement.getBoundingClientRect().top - before;
+             if (remaining > 0.5 && contentElement) {
+-                addScrollAnchorSlack(scrollElement, contentElement, remaining);
++                addScrollAnchorSlack(scrollElement, contentElement, remaining, true);
+                 scrollElement.scrollTop += remaining;
+             }
++            else if (contentElement &&
++                distanceToBottom(scrollElement) <= STICK_NEAR_BOTTOM_OFFSET_PX) {
++                // Scroll range covered the delta, but we are still inside stick-to-
++                // bottom's near-bottom band — hold escape buffer so a negative resize
++                // cannot re-lock isAtBottom during the collapse animation.
++                addScrollAnchorSlack(scrollElement, contentElement, 0, true);
++            }
+         }
++        else if (contentElement &&
++            distanceToBottom(scrollElement) <= STICK_NEAR_BOTTOM_OFFSET_PX) {
++            addScrollAnchorSlack(scrollElement, contentElement, 0, true);
++        }
++        stopScroll();
+         const slackState = contentElement
+             ? activeScrollAnchorSlack.get(contentElement)
+             : undefined;
+         if (slackState)
+             reconcileScrollAnchorSlack(slackState);
+     };
++    if (contentElement && typeof ResizeObserver !== "undefined") {
++        const session = activeAnchorSessions.get(contentElement);
++        const observer = new ResizeObserver(() => scheduleFrame(() => {
++            const current = activeAnchorSessions.get(contentElement);
++            if (!current || current.generation !== generation)
++                return;
++            stopScroll();
++            reanchor();
++        }));
++        observer.observe(contentElement);
++        session.observer = observer;
++        session.timer = setTimeout(() => {
++            endScrollAnchorSession(contentElement, generation);
++        }, 400);
++    }
+     update();
+     scheduleFrame(reanchor);
+ }

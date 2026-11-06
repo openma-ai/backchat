@@ -1,0 +1,4302 @@
+@layer theme, base, components, utilities;
+
+/* ---------- Semantic application surfaces ----------
+   Components name their role, never a shade number. The active theme owns the
+   actual colors; these classes only map product roles onto that palette. */
+.app-canvas-surface {
+  background: var(--surface-canvas);
+}
+
+.app-panel-surface,
+.app-rail-surface,
+.app-composer-surface {
+  background: var(--surface-panel);
+}
+
+.app-panel-surface,
+.app-rail-surface {
+  border: 1px solid var(--surface-panel-border);
+  box-shadow: var(--shadow-sm);
+}
+
+
+/* Docked right rail: flat pane flush to the window edge. Same tone as the
+   chat canvas; a single hairline is the only separation. */
+.app-rail-docked {
+  background: var(--surface-canvas);
+  border-left: 1px solid var(--border);
+}
+
+.app-overlay-surface {
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-composer-surface,
+.composer-box-border {
+  border: var(--composer-card-border-width) solid var(--border);
+}
+
+.app-composer-surface {
+  box-shadow: var(--shadow-input-rest);
+}
+
+/* A card is painted with --surface-panel, which is --bg-surface. Chips,
+   tracks, badges, and hovers that also ask for that material would
+   disappear. Descendants re-read the surface aliases as --surface-inset
+   (the next step on the ladder, --bg-bubble). The card itself is not a
+   descendant, so its fill stays the panel. Rails and the terminal panel
+   are not in this scope: they read --bg-surface as their own material. */
+.app-composer-surface * {
+  --bg-surface: var(--surface-inset);
+  --color-bg-surface: var(--surface-inset);
+  --color-secondary: var(--surface-inset);
+  --color-muted: var(--surface-inset);
+  --color-accent: var(--surface-inset);
+}
+
+/* Text fields inside a settings card are transparent or a border wash,
+   which is the same gray as the card. The chat composer is .composer-card
+   and keeps a transparent body. */
+.app-composer-surface:not(.composer-card) :is(
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="file"],
+    [type="hidden"],
+    [type="range"],
+    [type="color"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"]
+  ),
+  textarea,
+  select
+) {
+  background-color: var(--surface-field);
+}
+
+/* Appearance mode frames reuse the composer border. Brand only when
+   that frame is the selected choice. The composer card never sets
+   data-selected. */
+.app-composer-surface[data-selected="true"],
+.composer-box-border[data-selected="true"] {
+  border-color: var(--brand);
+}
+
+.appearance-mode-card:hover > .composer-box-border:not([data-selected="true"]) {
+  border-color: var(--border-strong);
+}
+
+.app-raised-surface,
+.app-floating-tab {
+  position: relative;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-selected-surface {
+  position: relative;
+  border: 0;
+  background: var(--surface-selected);
+  box-shadow: none;
+  /* Never interpolate from a transparent resting row into this selected
+     material; opaque surfaces must remain opaque on the very first frame. */
+  transition-property: color, border-color, text-decoration-color, fill, stroke;
+}
+
+.composer-card {
+  min-height: var(--composer-resting-height);
+  box-shadow: var(--shadow-input-rest);
+}
+
+/* A file held over the card is about to become an attachment; say so with
+   the same ring focus uses, on top of the resting shadow, and nothing else
+   moves. Cleared on drop or when the drag leaves the card. */
+.composer-stack-card[data-composer-drop-active="true"] .composer-card {
+  box-shadow:
+    0 0 0 1.5px var(--focus-ring),
+    var(--shadow-input-rest);
+}
+
+.composer-control-row-inset {
+  padding-inline: var(--composer-card-padding-inline);
+}
+
+/* A right-panel title row ends its trailing action exactly under the global
+   panel toggle pinned at the window's top-right. Docked, the panel is flush
+   to the window edge; expanded, it floats one stage inset in. */
+/* Start edge mirrors a tab chip (titlebar inset + chip pl-2), so the file
+   icon and name sit on the same column as the chip's icon and label. */
+.side-panel-title-row {
+  padding-inline-start: calc(var(--chrome-gap) / var(--zoom, 1) + 0.5rem);
+  padding-inline-end: calc(var(--chrome-gap) / var(--zoom, 1));
+}
+
+/* File viewer: shiki emits both themes as --shiki-light/--shiki-dark on
+   each token; pick by mode. Line numbers are a CSS counter in a sticky
+   gutter so horizontal scroll keeps them in view and copy skips them. */
+.file-preview-code pre {
+  margin: 0;
+  padding: 10px 0 16px;
+  min-width: max-content;
+  background: transparent !important;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+  tab-size: 4;
+  counter-reset: file-line;
+}
+.file-preview-code code {
+  font: inherit;
+}
+.file-preview-code .line {
+  display: inline-block;
+  min-width: 100%;
+  padding-inline-end: 16px;
+}
+.file-preview-code .line::before {
+  counter-increment: file-line;
+  content: counter(file-line);
+  position: sticky;
+  left: 0;
+  display: inline-block;
+  box-sizing: content-box;
+  width: var(--file-preview-gutter, 2ch);
+  padding-inline: calc(var(--chrome-gap) / var(--zoom, 1) + 0.5rem) 14px;
+  background: var(--bg);
+  color: var(--fg-subtle);
+  text-align: right;
+  user-select: none;
+}
+.file-preview-code span[style] {
+  color: var(--shiki-light);
+}
+.dark .file-preview-code span[style] {
+  color: var(--shiki-dark);
+}
+
+/* Typed text starts on the transcript's text column (the answer's left
+   edge), not on the card's control inset. */
+.composer-body-inset {
+  padding-top: var(--composer-body-offset-top);
+  padding-inline: calc(
+    var(--chat-turn-content-inset) - var(--composer-frame-padding-inline) -
+      var(--composer-action-edge-inset)
+  );
+}
+
+.composer-footer-row-inset {
+  padding-inline: var(--composer-footer-padding-inline);
+}
+
+/* Tailwind's space-y writes its gap onto the preceding child. Keep the card's
+   lower gap on the same token as the footer row's lower breathing room. */
+.composer-stack-card {
+  margin-bottom: var(--composer-card-footer-gap) !important;
+}
+
+/* Product wrapper around the mature Button + Radix trigger primitives. The
+   primitive owns semantics/keyboard behavior; this class owns shared density
+   and state visuals. Plain focus never looks selected. */
+@layer components {
+.app-compact-control {
+  height: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+  gap: var(--control-gap-compact);
+  padding: 0 var(--control-padding-inline) 0 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  color: var(--control-fg-rest);
+  background: transparent;
+  box-shadow: none;
+  user-select: none;
+  font-size: var(--type-caption-size);
+  font-weight: 400;
+  transition:
+    color var(--dur-quick) var(--ease-snap),
+    background-color var(--dur-quick) var(--ease-snap),
+    box-shadow var(--dur-quick) var(--ease-snap);
+}
+
+.app-compact-control:hover {
+  color: var(--control-fg-active);
+  background: var(--control-bg-hover);
+}
+
+.app-compact-control[data-state="open"],
+ .app-compact-control[aria-expanded="true"] {
+  color: var(--control-fg-active);
+  background: var(--control-bg-open);
+}
+
+.app-compact-control:focus {
+  outline: none;
+}
+
+.app-compact-control:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+}
+
+.app-compact-control:focus-visible:not([data-state="open"]):not(
+    [aria-expanded="true"]
+  ) {
+  color: var(--control-fg-active);
+  background: var(--control-bg-hover);
+}
+
+.app-compact-control:disabled {
+  pointer-events: none;
+  color: var(--fg-disabled);
+  opacity: 1;
+}
+
+@layer utilities {
+  :is(button, [data-composer-footer-control="workspace-loading"]).composer-footer-trigger {
+    display: inline-flex;
+    white-space: nowrap;
+    height: var(--control-height-compact);
+    min-width: 0;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--control-gap-compact);
+    padding-inline: 0 var(--control-padding-inline);
+    border: 0;
+    border-radius: var(--control-radius);
+    outline: none;
+    color: var(--fg-muted);
+    background: transparent;
+    box-shadow: none;
+    user-select: none;
+    font-size: var(--type-caption-size);
+    font-weight: var(--font-weight-regular);
+    transition:
+      color var(--dur-quick) var(--ease-snap),
+      background-color var(--dur-quick) var(--ease-snap),
+      box-shadow var(--dur-quick) var(--ease-snap);
+  }
+
+  .composer-footer-trigger > [data-control-icon] {
+    display: grid;
+    width: var(--control-height-compact);
+    height: var(--control-height-compact);
+    flex: 0 0 var(--control-height-compact);
+    place-items: center;
+  }
+
+  .composer-footer-trigger > [data-control-icon] > svg {
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+  }
+
+  button.composer-footer-trigger:hover {
+    color: var(--control-fg-active);
+    background: var(--control-bg-hover);
+  }
+
+  button.composer-footer-trigger[data-state="open"],
+  button.composer-footer-trigger[aria-expanded="true"] {
+    color: var(--fg-muted);
+    background: var(--control-bg-hover);
+    outline: none;
+    box-shadow: none;
+  }
+
+  button.composer-footer-trigger[data-open-surface="none"]:is(
+      :hover,
+      [data-state="open"],
+      [aria-expanded="true"]
+    ) {
+    background: transparent;
+  }
+
+  button.composer-footer-trigger:focus {
+    outline: none;
+  }
+
+  button.composer-footer-trigger:focus-visible:not([data-state="open"]):not(
+      [aria-expanded="true"]
+    ) {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+    color: var(--fg-muted);
+    background: var(--control-bg-open);
+    box-shadow: none;
+  }
+
+  button.composer-footer-trigger:focus-visible:is(
+      [data-state="open"],
+      [aria-expanded="true"]
+    ) {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+/* Every sidebar row uses the same compact overflow affordance. Keeping its
+   visual matrix here prevents project, pair, and session rows from drifting
+   when their surrounding layouts evolve independently. */
+.sidebar-row-action {
+  display: inline-flex;
+  width: var(--sidebar-row-action-size);
+  height: var(--sidebar-row-action-size);
+  flex: 0 0 var(--sidebar-row-action-size);
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  position: relative;
+  isolation: isolate;
+  outline: none;
+  color: var(--control-fg-rest);
+  background: transparent;
+  transition: color var(--dur-quick) var(--ease-snap);
+}
+
+/* The 16px box only sets the track; the wash is a standard row-height
+   rounded rectangle centered on the glyph, so every small action reads as
+   the same control instead of a dot or a stretched pill. */
+.sidebar-row-action::before {
+  content: "";
+  position: absolute;
+  /* A square centered on the glyph, never a pill: width tracks the height. */
+  left: 50%;
+  top: 50%;
+  width: var(--sidebar-row-action-wash-h);
+  height: var(--sidebar-row-action-wash-h);
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  border-radius: var(--sidebar-row-action-radius);
+  background: transparent;
+  pointer-events: none;
+  transition: background-color var(--dur-quick) var(--ease-snap);
+}
+
+.sidebar-row-action:hover,
+.sidebar-row-action:focus-visible,
+.sidebar-row-action[data-state="open"],
+.sidebar-row-action[aria-expanded="true"] {
+  color: var(--control-fg-active);
+}
+
+.sidebar-row-action:is(:hover, :focus-visible)::before {
+  background: var(--control-bg-hover);
+}
+
+.sidebar-row-action:is([data-state="open"], [aria-expanded="true"])::before {
+  background: var(--control-bg-open);
+}
+
+.sidebar-row-action > svg {
+  width: var(--sidebar-row-action-icon-size);
+  height: var(--sidebar-row-action-icon-size);
+}
+
+.sidebar-project-row.sidebar-project-surface:is(:hover, [data-state="open"], [data-menu-open="true"]) {
+  color: var(--control-fg-active);
+}
+.sidebar-row-action:focus-visible::before {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+/* Color, size and the hover/selected ink come from .sidebar-grid-row, so a
+   coordinator row sits on the same tier as every other row. */
+.sidebar-coordinator-row {
+  text-align: left;
+  transition: color var(--dur-quick) var(--ease-snap),
+    background-color var(--dur-quick) var(--ease-snap);
+}
+.sidebar-coordinator-row:hover {
+  background: var(--control-bg-hover);
+}
+.sidebar-coordinator-row[aria-current="page"] {
+  color: var(--fg);
+  background: var(--surface-selected);
+}
+.sidebar-coordinator-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.sidebar-coordinator-icon {
+  display: inline-flex;
+  flex: 0 0 var(--control-icon-size);
+  width: var(--control-icon-size);
+  height: var(--control-icon-size);
+  align-items: center;
+  justify-content: flex-start;
+}
+.sidebar-coordinator-icon > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* One reserved trailing slot: running spinner and schedule clock occupy
+   this same box so their centers stay on one column across rows. */
+.sidebar-row-trailing {
+  position: relative;
+  display: inline-flex;
+  width: var(--sidebar-row-action-size);
+  height: var(--sidebar-row-action-size);
+  flex: 0 0 var(--sidebar-row-action-size);
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+}
+
+/* Match the conversation list. Session rows and settings nav items both
+   use `.sidebar-nav-row` inside `.sidebar-navigation`, so this is the
+   only height they can resolve. The 1px list step and the inset focus
+   ring below are the same rules the conversation list already uses —
+   settings does not keep a separate 2px gap or an outward ring. */
+.sidebar-navigation {
+  --sidebar-row-h: 28px;
+  /* Hover is a lighter step than selection (--surface-selected, 8%). At the
+     same 8% a hovered row next to the current one read as a second
+     selection. Menus held open keep the full step via --control-bg-open. */
+  --control-bg-hover: color-mix(in srgb, var(--fg) 4.5%, transparent);
+}
+
+.sidebar-nav-row {
+  height: var(--sidebar-row-h);
+}
+/* Scroll viewports and collapsed groups clip outward focus rings. Keep
+   keyboard focus entirely inside the row, including after menu dismissal. */
+.sidebar-navigation :is(button, a):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.sidebar-navigation .app-selected-surface {
+  font-weight: 500;
+}
+/* One fixed step between sidebar rows. At 2px two rounded washes (hover
+   next to selection, a section label over its first row) never touch, so
+   no state has to trim another's paint and hover never moves a row.
+   Tailwind v4 space-y also adds margin-block-end; clear it so the step is
+   exactly this top margin. */
+.sidebar-navigation {
+  --sidebar-row-step: 2px;
+}
+.sidebar-navigation .space-y-0\.5 > :not([hidden]) {
+  margin-block-end: 0;
+}
+.sidebar-navigation .space-y-0\.5 > :not([hidden]) ~ :not([hidden]),
+.sidebar-navigation .mt-0\.5 {
+  margin-top: var(--sidebar-row-step);
+}
+/* Composer control rows keep one gap in every state: widening it on hover or
+   open moved every control after the one pointed at. Two washes that would
+   touch are separated the way the sidebar does it — the second is trimmed by
+   paint, not pushed by layout. */
+:is([data-composer-footer-controls="true"], .composer-toolbar-chip-row) {
+  gap: var(--control-gap-compact);
+}
+
+.sidebar-section + .sidebar-section {
+  margin-top: 1px;
+}
+.sidebar-section[data-state="open"] + .sidebar-section {
+  margin-top: 12px;
+}
+/* Environment headings use the smaller label role; groups align with nav icons. */
+.sidebar-scroll-area nav > .sidebar-section + .sidebar-section {
+  margin-top: var(--sidebar-section-gap);
+}
+.sidebar-scroll-area nav > .sidebar-section > .sidebar-section-header > button {
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  font-synthesis: weight style;
+  color: var(--fg-muted);
+}
+.sidebar-section-header > button {
+  color: var(--fg-muted);
+}
+.sidebar-section-heading {
+  font-size: var(--type-ui-size);
+}
+/* Group label above a block of rows (settings sections). Aligns with the
+   row icon rail and sits quieter than row text. */
+.sidebar-group-label {
+  padding-inline: var(--sidebar-content-padding-inline-start);
+  margin-block-end: 2px;
+  font-size: var(--type-meta-size);
+  line-height: 16px;
+  font-weight: var(--font-weight-medium);
+  color: var(--fg-subtle);
+}
+.sidebar-group + .sidebar-group {
+  margin-top: var(--sidebar-section-gap);
+}
+/* Section labels are the smallest text in the tree (see the sidebar type
+   ladder below); settings group labels are the same role. */
+.sidebar-section-heading-compact {
+  font-size: var(--type-meta-size);
+}
+
+/* Header toggles fill the 28px row so collapsed sections keep the 1px step. */
+.sidebar-section-header.sidebar-grid-row {
+  align-items: stretch;
+}
+/* Nested conversation sections indent via sidebar grid depth, not ad-hoc padding. */
+.sidebar-section-header > button > span:last-child {
+  display: inline-flex;
+  width: 12px;
+  justify-content: center;
+}
+.sidebar-section-header [data-sidebar-grid="trailing"] {
+  justify-content: center;
+}
+.sidebar-section-header [data-sidebar-section-header-action="true"] .sidebar-row-action {
+  width: var(--sidebar-row-action-size);
+  height: var(--sidebar-row-action-size);
+}
+.sidebar-section-header .sidebar-row-action > svg {
+  width: var(--sidebar-row-action-icon-size);
+  height: var(--sidebar-row-action-icon-size);
+}
+/* Every sidebar row centers its glyph inside one icon-track box, so icon
+   edges and label starts stay on the same two rails from the nav rows at
+   the top through sessions, pairs, projects, settings, and the footer. */
+.sidebar-row-icon {
+  display: inline-flex;
+  width: var(--sidebar-grid-icon-track);
+  height: var(--sidebar-grid-icon-track);
+  flex: 0 0 var(--sidebar-grid-icon-track);
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-row-icon > svg {
+  width: var(--sidebar-grid-icon-track);
+  height: var(--sidebar-grid-icon-track);
+}
+
+/* A disclosure caret in the icon column keeps its own 8px size; at the
+   14px glyph size a solid triangle outweighs every icon on the rail. */
+.sidebar-row-icon > [data-disclosure-caret] {
+  width: 8px;
+  height: 8px;
+}
+
+/* Automatic project mark: a tinted tile with the name's initial. Every
+   project shares one lightness and chroma per theme; only the hue
+   (--project-hue, from the identity hash) changes, so no project is louder
+   than another. Chosen icons/emoji bypass this. */
+.project-letter {
+  --project-tint: oklch(0.56 0.1 var(--project-hue));
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--project-tint) 16%, transparent);
+  color: var(--project-tint);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+/* Repository artwork (GitHub social image or owner avatar) takes the same
+   rounded tile as the letter mark, so an opaque avatar sits on the rail
+   like every other project instead of as a hard square. */
+.project-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.dark .project-letter {
+  --project-tint: oklch(0.78 0.08 var(--project-hue));
+  background: color-mix(in oklch, var(--project-tint) 20%, transparent);
+}
+
+[data-composer-run-trigger] {
+  padding-inline: var(--control-padding-inline);
+}
+
+.app-compact-control > [data-control-icon] {
+  display: grid;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  flex: 0 0 var(--control-height-compact);
+  place-items: center;
+}
+
+.app-compact-control > [data-control-icon] > svg,
+.app-compact-control > svg:not([data-control-chevron]) {
+  width: var(--control-icon-size);
+  height: var(--control-icon-size);
+}
+
+.app-compact-control > [data-control-chevron] {
+  width: 12px;
+  height: 12px;
+  margin-inline-start: 2px;
+  opacity: 0.65;
+}
+
+/* Select, DropdownMenu, and cmdk share one visual state machine. Their
+   libraries expose different attributes, so this adapter normalizes those
+   signals without allowing one trigger or roving-focus item to style a
+   sibling component. */
+@layer components {
+.app-select-content {
+  color: var(--fg);
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-select-item {
+  min-height: var(--control-height-compact);
+  border-radius: var(--control-radius);
+  color: var(--control-fg-rest);
+  background: transparent;
+}
+
+.app-select-focus:is(:focus, [data-highlighted], [data-selected="true"]):not(
+    [data-checked="true"],
+    [data-state="checked"]
+  ),
+.app-select-focus[data-state="open"]:not([data-checked="true"], [data-state="checked"]) {
+  color: var(--control-fg-active);
+  background: var(--control-bg-hover);
+}
+
+/* Current value: trailing check only — never a selection wash. */
+.app-select-item[data-state="checked"],
+.app-select-item[data-checked="true"],
+.app-select-item[data-state="checked"]:hover,
+.app-select-item[data-checked="true"]:hover,
+.app-select-focus[data-state="checked"]:is(:focus, [data-highlighted], [data-selected="true"]),
+.app-select-focus[data-checked="true"]:is(:focus, [data-highlighted], [data-selected="true"]) {
+  color: var(--control-fg-rest);
+  background: var(--surface-selected);
+}
+
+.app-select-item[data-slot="dropdown-menu-item"][data-checked="true"]:focus,
+.app-select-item[data-slot="dropdown-menu-item"][data-state="checked"]:focus {
+  background: var(--surface-selected);
+}
+
+/* One wash at a time: while the cursor rests on another row, the current
+   value keeps only its check mark, so the list never shows two highlights. */
+:is([cmdk-list], [role="listbox"]):has(
+    .app-select-item:is([data-selected="true"], [data-highlighted]):not([data-checked="true"], [data-state="checked"])
+  )
+  .app-select-item:is([data-checked="true"], [data-state="checked"]):not([data-selected="true"], [data-highlighted]) {
+  background: transparent;
+}
+
+.app-select-selected {
+  color: var(--fg-muted);
+}
+
+.app-select-separator {
+  background: var(--border);
+}
+}
+
+.composer-radius {
+  border-radius: var(--composer-radius);
+}
+
+.composer-progress-cap-viewport {
+  border-radius: var(--composer-radius) var(--composer-radius) 0 0;
+}
+
+/* Suggestion cards fill the composer instead of immediately submitting.
+   The pulse lives on a pseudo-element so it can animate on the compositor
+   without replacing the glass card's carefully layered shadow. */
+.composer-suggestion-fill::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 0;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--brand) 58%, transparent);
+  border-radius: inherit;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--brand) 26%, transparent);
+  animation: composer-suggestion-pulse 640ms var(--ease-soft) both;
+}
+
+@keyframes composer-suggestion-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.985) translateY(2px);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.004) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.012) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-suggestion-fill::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Slash commands are a small capability palette, not an unstructured dump.
+   Native commands stay first; skills form a separate, capped section until
+   the user filters. Its material intentionally reuses the composer glass
+   tokens so this transient surface feels attached to the composer. */
+.composer-action-panel {
+  max-height: min(360px, calc(100vh - 220px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 1rem;
+  color: var(--fg);
+}
+
+.composer-progress-panel {
+  margin-bottom: 0;
+}
+
+.activity-timeline-viewport {
+  --activity-timeline-max-height: min(320px, 36vh);
+  --activity-scroll-fade-size: 20px;
+  position: relative;
+  min-width: 0;
+}
+
+.activity-timeline-viewport[data-fade-scroll-viewport="secondary"] {
+  --activity-timeline-max-height: min(220px, 26vh);
+  --activity-scroll-fade-size: 16px;
+}
+
+.activity-timeline-scroller {
+  max-height: var(--activity-timeline-max-height);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.activity-scroll-fade {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  left: 0;
+  height: var(--activity-scroll-fade-size);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.activity-scroll-fade[data-visible="true"] {
+  opacity: 1;
+}
+
+.activity-scroll-fade-top {
+  top: 0;
+  background: linear-gradient(to bottom, var(--surface-canvas), transparent);
+}
+
+.activity-scroll-fade-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--surface-canvas), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-disclosure-chevron > svg,
+  .activity-scroll-fade {
+    transition: none;
+  }
+}
+
+.slash-command-panel {
+  max-height: min(360px, calc(100vh - 220px));
+  margin-bottom: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 1rem;
+  color: var(--fg);
+}
+
+/* Menus are siblings of the composer card in its full-width shell, so their
+   outer edge is exactly the same edge as the composer card. They share the
+   composer's material but never its resting height — an overlay is exactly
+   as tall as its results. */
+.composer-overlay-panel {
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+}
+
+.slash-command-section + .slash-command-section {
+  margin-top: var(--gap-adjacent);
+  padding-top: var(--gap-adjacent);
+}
+
+.slash-command-section-label {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px;
+  color: var(--fg-subtle);
+  font-size: 12px;
+  font-weight: var(--font-weight-emphasis);
+  font-synthesis: weight style;
+  line-height: 18px;
+}
+
+.slash-command-item {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--command-row-h);
+  grid-template-columns: 28px minmax(0, 1.1fr) minmax(160px, 1.45fr) 18px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--fg-muted);
+  text-align: left;
+  transition:
+    color var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-snap);
+}
+
+.slash-command-item:hover,
+.slash-command-item[aria-selected="true"] {
+  color: var(--fg);
+  background: var(--control-bg-hover);
+}
+
+.slash-command-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.slash-command-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: var(--fg-muted);
+}
+
+.slash-command-main {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  align-items: center;
+  gap: 8px;
+}
+
+.slash-command-token {
+  /* The token is the row's identity, so the hint pill gives up width first:
+     `/goal` must never degrade to `/…` just because its hint is long. A
+     token that outgrows the column on its own still ellipsizes. */
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slash-command-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--fg-subtle);
+  background: var(--surface-raised);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slash-command-description {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-subtle);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slash-command-enter {
+  grid-column: 4;
+  color: var(--fg-subtle);
+  opacity: 0;
+  transform: translateX(-2px);
+  transition:
+    opacity var(--dur-fast) var(--ease-snap),
+    transform var(--dur-fast) var(--ease-quart);
+}
+
+.slash-command-item:hover .slash-command-enter,
+.slash-command-item:focus-visible .slash-command-enter,
+.slash-command-item[aria-selected="true"] .slash-command-enter {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.slash-command-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px 5px 44px;
+  color: var(--fg-subtle);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+@media (max-width: 760px) {
+  .slash-command-item {
+    grid-template-columns: 28px minmax(0, 1fr) 18px;
+  }
+
+  .slash-command-description {
+    display: none;
+  }
+
+  .slash-command-enter {
+    grid-column: 3;
+  }
+}
+
+.session-mention-panel {
+  max-height: min(360px, calc(100vh - 220px));
+  margin-bottom: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 1rem;
+  color: var(--fg);
+}
+
+.session-mention-section-label {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  color: var(--fg-subtle);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.session-mention-item {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  color: var(--fg-muted);
+  text-align: left;
+  transition:
+    color var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-snap);
+}
+
+.session-mention-item:hover,
+.session-mention-item[aria-selected="true"] {
+  color: var(--fg);
+  background: var(--control-bg-hover);
+}
+
+.session-mention-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.session-mention-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--info) 30%, var(--border));
+  border-radius: 8px;
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 8%, var(--bg));
+}
+
+.session-mention-enter {
+  color: var(--fg-subtle);
+  opacity: 0;
+  transform: translateX(-2px);
+  transition:
+    opacity var(--dur-fast) var(--ease-snap),
+    transform var(--dur-fast) var(--ease-quart);
+}
+
+.session-mention-item:hover .session-mention-enter,
+.session-mention-item:focus-visible .session-mention-enter,
+.session-mention-item[aria-selected="true"] .session-mention-enter {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* These menus appear in the composer's working surface. Avoid a transient
+   opacity/scale state that would make their material and measured edge differ
+   from the composer during the first frame after opening. */
+@media (prefers-reduced-motion: reduce) {
+  .slash-command-item,
+  .slash-command-enter,
+  .session-mention-item,
+  .session-mention-enter {
+    transition: none;
+  }
+}
+
+/* Sonner previously referenced --popover, which is only a Tailwind alias
+   here and therefore resolved to transparent at runtime. Keep notifications
+   on an opaque app surface so errors remain readable over the right rail. */
+[data-sonner-toast].cn-toast {
+  color: var(--fg) !important;
+  background: var(--bg) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.28) !important;
+}
+
+[data-sonner-toast].cn-toast[data-type="error"] {
+  border-color: color-mix(
+    in srgb,
+    var(--danger) 55%,
+    var(--border-strong)
+  ) !important;
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    0 4px 8px rgb(0 0 0 / 0.28) !important;
+}
+
+[data-sonner-toast].cn-toast[data-type="warning"] {
+  border-color: color-mix(
+    in srgb,
+    var(--warning) 42%,
+    var(--border-strong)
+  ) !important;
+  box-shadow:
+    inset 2px 0 0 var(--warning),
+    0 4px 8px rgb(0 0 0 / 0.24) !important;
+}
+
+[data-sonner-toast].cn-toast[data-type="success"] {
+  border-color: color-mix(
+    in srgb,
+    var(--success) 38%,
+    var(--border-strong)
+  ) !important;
+  box-shadow:
+    inset 2px 0 0 var(--success),
+    0 4px 8px rgb(0 0 0 / 0.24) !important;
+}
+
+[data-sonner-toast].cn-toast [data-description] {
+  color: var(--fg-muted) !important;
+}
+
+[data-sonner-toast].cn-toast [data-button] {
+  color: var(--bg) !important;
+  background: var(--fg) !important;
+}
+
+/* Theme image contribution points. Plugins provide URLs only; placement,
+   opacity, hit-testing, and responsive behavior remain owned by Backchat. */
+.theme-app-background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--theme-asset-app-background, none);
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-soft);
+}
+html[data-theme-asset-app-background="true"] .theme-app-background {
+  opacity: 0.24;
+}
+
+.theme-sidebar-background {
+  isolation: isolate;
+}
+.theme-sidebar-background::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--theme-asset-sidebar-background, none);
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-soft);
+}
+html[data-theme-asset-sidebar-background="true"]
+  .theme-sidebar-background::before {
+  opacity: 0.82;
+}
+
+.theme-empty-state-art {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 20px;
+  place-items: center;
+  color: var(--fg-subtle);
+  background-image: var(--theme-asset-empty-state, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+html[data-theme-asset-empty-state="true"] .theme-empty-state-art {
+  width: 112px;
+  height: 112px;
+}
+html[data-theme-asset-empty-state="true"]
+  .theme-empty-state-art
+  .openma-home-mark {
+  display: none;
+}
+
+.renderer-crash-mark-slot {
+  width: 100%;
+  min-height: 80px;
+  color: var(--fg-subtle);
+}
+
+.openma-home-mark {
+  display: block;
+  width: 68px;
+  height: 68px;
+  color: inherit;
+  background: currentColor;
+  opacity: 0.78;
+  -webkit-mask-image: var(--openma-home-mark);
+  mask-image: var(--openma-home-mark);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.home-hero-panel {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.home-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-hero-panel {
+  position: relative;
+  display: grid;
+  min-height: clamp(480px, 58vh, 620px);
+  min-height: var(--home-hero-height, clamp(480px, 58vh, 620px));
+  overflow: hidden;
+  padding: 42px 48px 72px;
+  background-image:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--bg) 24%, transparent) 0%,
+      transparent 54%
+    ),
+    var(--theme-asset-home-hero-background, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-panel[data-home-hero-surface="framed"] {
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+}
+
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-panel[data-home-hero-surface="flush"] {
+  border: 0;
+  border-radius: 0;
+}
+
+.home-theme-masthead {
+  position: absolute;
+  top: 18px;
+  left: 36px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--brand);
+  text-align: left;
+}
+
+.home-theme-masthead-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  font-size: 34px;
+}
+
+.home-theme-masthead strong,
+.home-theme-masthead small {
+  display: block;
+}
+
+.home-theme-masthead strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+}
+
+.home-theme-masthead small {
+  margin-top: 3px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-panel
+  .theme-empty-state-art {
+  display: none;
+}
+html[data-theme-asset-home-hero-background="true"] .home-hero-copy {
+  position: relative;
+  z-index: 1;
+  width: max-content;
+  max-width: 46%;
+  align-self: center;
+  justify-self: start;
+  align-items: flex-start;
+  text-align: left;
+}
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-copy[data-slogan-horizontal="center"] {
+  justify-self: center;
+  align-items: center;
+  text-align: center;
+}
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-copy[data-slogan-horizontal="right"] {
+  justify-self: end;
+  align-items: flex-end;
+  text-align: right;
+}
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-copy[data-slogan-vertical="top"] {
+  align-self: start;
+  margin-top: 58px;
+}
+html[data-theme-asset-home-hero-background="true"]
+  .home-hero-copy[data-slogan-vertical="bottom"] {
+  align-self: end;
+}
+html[data-theme-asset-home-hero-background="true"] .home-hero-title {
+  font-family: var(--home-slogan-font-family, var(--font-display));
+  font-size: var(--home-slogan-font-size, 34px);
+  font-weight: var(--home-slogan-font-weight, 400);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.home-slogan-emphasis {
+  color: var(--brand);
+}
+
+.home-hero-subtitle {
+  max-width: 36rem;
+  margin-top: 16px;
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-suggestions {
+  position: relative;
+  z-index: 2;
+  margin-top: var(--home-suggestion-offset-y, clamp(-128px, -12vh, -96px));
+  padding-inline: 0;
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-empty-stage {
+  padding: 0;
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-empty-content {
+  align-items: flex-start;
+  overflow-y: auto;
+  padding-block: 12px 24px;
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-empty-stack {
+  --home-composer-width: 880px;
+  --home-composer-width: var(--home-composer-theme-width, 880px);
+  margin-top: 0;
+  gap: 40px;
+}
+
+html[data-theme-asset-home-hero-background="true"]
+  .home-empty-content:has(.home-empty-intro[data-home-hero-width="bleed"]) {
+  padding-top: 0;
+  padding-inline: 0;
+}
+
+html[data-theme-asset-home-hero-background="true"]
+  .home-empty-stack:has(.home-empty-intro[data-home-hero-width="bleed"]) {
+  max-width: none;
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-suggestion-card {
+  min-height: var(--home-suggestion-card-height, 148px);
+  align-items: var(--home-suggestion-align, center);
+  gap: var(--home-suggestion-gap, 12px);
+  padding: var(--home-suggestion-card-padding, 18px);
+  text-align: var(--home-suggestion-text-align, center);
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-suggestion-icon {
+  width: var(--home-suggestion-icon-size, 52px);
+  height: var(--home-suggestion-icon-size, 52px);
+}
+
+html[data-theme-asset-home-hero-background="true"]
+  .home-suggestion-fallback-icon {
+  width: var(--home-suggestion-icon-size, 26px);
+  height: var(--home-suggestion-icon-size, 26px);
+}
+
+html[data-theme-asset-home-hero-background="true"] .home-suggestion-label {
+  max-width: 18ch;
+  text-align: var(--home-suggestion-text-align, center);
+}
+
+.home-suggestion-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--home-suggestion-align, flex-start);
+  gap: 6px;
+}
+
+.home-suggestion-description {
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: var(--home-suggestion-text-align, left);
+}
+
+.home-corner-decoration {
+  display: none;
+}
+
+html[data-theme-asset-home-corner-decoration="true"] .home-corner-decoration {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  z-index: 3;
+  display: block;
+  width: 164px;
+  height: 218px;
+  padding: 8px 8px 34px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg-surface) 94%, white);
+  box-shadow: var(--shadow-md);
+  transform: rotate(5deg);
+  transform-origin: center;
+  pointer-events: none;
+}
+
+html[data-theme-asset-home-corner-decoration="true"]
+  .home-corner-decoration::before {
+  content: "";
+  position: absolute;
+  inset: 8px 8px 34px;
+  background-image: var(--theme-asset-home-corner-decoration, none);
+  background-position: 73% 38%;
+  background-repeat: no-repeat;
+  background-size: 310%;
+}
+
+html[data-theme-asset-home-corner-decoration="true"]
+  .home-corner-decoration::after {
+  content: "♥";
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  color: var(--brand);
+  font-size: 15px;
+}
+
+@media (max-width: 760px) {
+  html[data-theme-asset-home-hero-background="true"] .home-hero-panel {
+    min-height: 280px;
+    padding: 32px 28px 58px;
+    background-position: 62% center;
+  }
+  html[data-theme-asset-home-hero-background="true"] .home-hero-copy {
+    max-width: 58%;
+  }
+  html[data-theme-asset-home-hero-background="true"] .home-hero-title {
+    font-size: min(var(--home-slogan-font-size, 28px), 34px);
+  }
+  html[data-theme-asset-home-hero-background="true"] .home-suggestions {
+    margin-top: -42px;
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .home-corner-decoration {
+    display: none !important;
+  }
+}
+
+[data-suggestion-kind="understand"] {
+  --home-suggestion-icon: var(--theme-asset-suggestion-understand-icon, none);
+  --home-suggestion-background: var(
+    --theme-asset-suggestion-understand-background,
+    none
+  );
+}
+[data-suggestion-kind="shape"] {
+  --home-suggestion-icon: var(--theme-asset-suggestion-shape-icon, none);
+  --home-suggestion-background: var(
+    --theme-asset-suggestion-shape-background,
+    none
+  );
+}
+[data-suggestion-kind="refine"] {
+  --home-suggestion-icon: var(--theme-asset-suggestion-refine-icon, none);
+  --home-suggestion-background: var(
+    --theme-asset-suggestion-refine-background,
+    none
+  );
+}
+[data-suggestion-kind="unblock"] {
+  --home-suggestion-icon: var(--theme-asset-suggestion-unblock-icon, none);
+  --home-suggestion-background: var(
+    --theme-asset-suggestion-unblock-background,
+    none
+  );
+}
+
+.home-suggestions {
+  max-width: calc(var(--home-composer-width) - 32px);
+  margin-inline: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 12px;
+}
+
+.home-suggestions[data-suggestion-width="composer"] {
+  max-width: var(--home-composer-width);
+}
+
+.home-suggestions[data-suggestion-width="wide"] {
+  max-width: min(100%, 1120px);
+}
+
+.home-suggestion-card {
+  min-height: var(--home-suggestion-card-height, 112px);
+  display: flex;
+  flex-direction: column;
+  align-items: var(--home-suggestion-align, flex-start);
+  justify-content: center;
+  gap: var(--home-suggestion-gap, 24px);
+  padding: var(--home-suggestion-card-padding, 18px);
+  border: 1px solid var(--border);
+  border-radius: var(--home-suggestion-card-radius, 16px);
+  background-color: var(--bg-surface);
+  background-image:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--bg-surface) 78%, transparent),
+      color-mix(in srgb, var(--bg) 88%, transparent)
+    ),
+    var(--home-suggestion-background, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transition:
+    transform var(--dur-base) var(--ease-quart),
+    border-color var(--dur-base) var(--ease-snap),
+    background-color var(--dur-base) var(--ease-snap);
+}
+
+/* The cold-create surface keeps cards at a useful width by reducing their
+   count as the composer gets narrower: four when roomy, then three, then two.
+   Scope the container and sizing rules to NewChatPage so transcript empty
+   states and theme previews retain their existing layout contract. */
+.new-chat-page .home-suggestion-container {
+  width: 100%;
+  max-width: min(100%, var(--home-composer-width));
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.new-chat-page .home-suggestions,
+.new-chat-page .home-suggestions[data-suggestion-width="composer"],
+.new-chat-page .home-suggestions[data-suggestion-width="wide"] {
+  width: 100%;
+  /* Suggestions may reflow, but they remain subordinate to the input they
+     seed. Theme `wide` is therefore capped by the same semantic width token
+     as the composer instead of stretching across the whole empty state. */
+  max-width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+}
+
+.new-chat-page .home-suggestion-card {
+  min-height: max(
+    var(--composer-resting-height),
+    var(--home-suggestion-card-height, 0px)
+  );
+  gap: clamp(10px, 2cqi, 18px);
+  padding: clamp(12px, 2cqi, 18px);
+}
+
+@container (max-width: 640px) {
+  .new-chat-page .home-suggestions,
+  .new-chat-page .home-suggestions[data-suggestion-width="composer"],
+  .new-chat-page .home-suggestions[data-suggestion-width="wide"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .new-chat-page .home-suggestion-card:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .new-chat-page .home-suggestions,
+  .new-chat-page .home-suggestions[data-suggestion-width="composer"],
+  .new-chat-page .home-suggestions[data-suggestion-width="wide"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .new-chat-page .home-suggestion-card:nth-child(n + 3) {
+    display: none;
+  }
+}
+.home-suggestion-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  background-color: var(--bg-bubble);
+}
+.home-suggestion-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.home-suggestion-card:active {
+  transform: translateY(0);
+}
+
+.home-suggestion-icon {
+  display: none;
+  width: var(--home-suggestion-icon-size, 38px);
+  height: var(--home-suggestion-icon-size, 38px);
+  flex: none;
+  background-image: var(--home-suggestion-icon, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.home-suggestion-fallback-icon {
+  width: var(--home-suggestion-icon-size, 22px);
+  height: var(--home-suggestion-icon-size, 22px);
+}
+
+.home-suggestion-label {
+  text-align: var(--home-suggestion-text-align, left);
+}
+
+.home-suggestion-stage {
+  min-height: var(--home-suggestion-card-height, 112px);
+}
+
+.home-suggestion-composer-popover {
+  position: absolute;
+  right: 32px;
+  bottom: calc(100% + 12px);
+  left: 32px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  animation: home-suggestion-select-in 240ms var(--ease-quart);
+}
+
+.home-suggestion-select-header {
+  display: flex;
+  min-height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding-inline: 4px;
+  color: var(--fg-muted);
+}
+
+.home-suggestion-select-back {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--fg-subtle);
+  transition:
+    color var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-snap);
+}
+
+.home-suggestion-select-back:hover {
+  color: var(--fg);
+  background: var(--bg-surface);
+}
+
+.home-suggestion-select-back:focus-visible,
+.home-suggestion-option:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.home-suggestion-select-title {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: var(--font-weight-emphasis);
+  font-synthesis: weight style;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-suggestion-options {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.home-suggestion-option {
+  display: grid;
+  min-height: 42px;
+  min-width: 0;
+  overflow: hidden;
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--fg);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-snap);
+}
+
+.home-suggestion-option:hover,
+.home-suggestion-option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+}
+
+.home-suggestion-option-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.home-suggestion-option-copy {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-suggestion-option-prefix {
+  color: var(--fg-muted);
+}
+
+.home-suggestion-slot-preview {
+  display: inline-block;
+  margin-inline: 4px;
+  padding-inline: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--fg-muted);
+  background: var(--bg-surface);
+  font-size: 12px;
+  line-height: 20px;
+  vertical-align: 1px;
+}
+
+.home-suggestion-slot-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline: 4px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--bg-surface);
+  transition:
+    border-color var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-fast) var(--ease-snap);
+}
+
+.home-suggestion-slot-token:focus-within {
+  border-color: var(--focus-ring);
+  background: var(--bg);
+}
+
+.composer-template-row {
+  animation: composer-template-row-in 200ms var(--ease-quart);
+}
+
+@keyframes composer-template-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-suggestion-option-enter {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-subtle);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity var(--dur-fast) var(--ease-snap),
+    transform var(--dur-fast) var(--ease-quart);
+}
+
+.home-suggestion-option:hover .home-suggestion-option-enter,
+.home-suggestion-option:focus-visible .home-suggestion-option-enter,
+.home-suggestion-option[aria-selected="true"] .home-suggestion-option-enter {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@keyframes home-suggestion-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    clip-path: inset(0 0 12% 0 round 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0 round 10px);
+  }
+}
+
+html[data-theme-asset-suggestion-understand-icon="true"]
+  [data-suggestion-kind="understand"]
+  .home-suggestion-icon,
+html[data-theme-asset-suggestion-shape-icon="true"]
+  [data-suggestion-kind="shape"]
+  .home-suggestion-icon,
+html[data-theme-asset-suggestion-refine-icon="true"]
+  [data-suggestion-kind="refine"]
+  .home-suggestion-icon,
+html[data-theme-asset-suggestion-unblock-icon="true"]
+  [data-suggestion-kind="unblock"]
+  .home-suggestion-icon {
+  display: block;
+}
+html[data-theme-asset-suggestion-understand-icon="true"]
+  [data-suggestion-kind="understand"]
+  .home-suggestion-fallback-icon,
+html[data-theme-asset-suggestion-shape-icon="true"]
+  [data-suggestion-kind="shape"]
+  .home-suggestion-fallback-icon,
+html[data-theme-asset-suggestion-refine-icon="true"]
+  [data-suggestion-kind="refine"]
+  .home-suggestion-fallback-icon,
+html[data-theme-asset-suggestion-unblock-icon="true"]
+  [data-suggestion-kind="unblock"]
+  .home-suggestion-fallback-icon {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-template-row {
+    animation: none;
+  }
+  .home-suggestion-select {
+    animation: none;
+  }
+  .home-suggestion-card {
+    transition: none;
+  }
+  .home-suggestion-option,
+  .home-suggestion-option-enter {
+    transition: none;
+  }
+  .home-suggestion-card:hover,
+  .home-suggestion-card:active {
+    transform: none;
+  }
+}
+
+@import "tailwindcss";
+@source "../../../../node_modules/@openma/common/dist";
+
+/* ---------- Dark mode: class-based ---------- */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Theme plugins own all visual values. This root contains only structural and
+   motion tokens shared by every theme; semantic Tailwind aliases below consume
+   the active plugin's inline custom properties. */
+:root {
+  /* Motion tokens. Default Tailwind transitions feel "computer-y". These
+     give interactions weight without being slow.
+       soft   — iOS-style spring out; modal/toast/menu reveal
+       snap   — tight ease-out; press states, hover state changes
+       quart  — gentle deceleration; layout-affecting changes */
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-snap: cubic-bezier(0.5, 0, 0.1, 1);
+  --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --dur-quick: 100ms;
+  --dur-base: 150ms;
+  --dur-slow: 220ms;
+  --motion-disclosure-duration: var(--dur-slow);
+  --motion-disclosure-easing: var(--ease-soft);
+  --composer-radius: 1rem;
+  /* Desktop typography roles, authored at 100% window zoom. */
+  --type-caption-size: 12px;
+  --type-caption-leading: 18px;
+  --type-meta-size: 11px;
+  --type-small-size: 10px;
+  --type-micro-size: 9px;
+  --type-ui-size: 13px;
+  --type-ui-leading: 20px;
+  --type-body-size: 14px;
+  /* 14/24 (1.71) is the mixed-script reading line. Latin is comfortable
+     a little tighter; Han needs the extra em-box room so the next line
+     does not collide with punctuation. */
+  --type-body-leading: 24px;
+  --type-code-leading: 22px;
+  --type-heading-size: 15px;
+  --type-heading-leading: 24px;
+  /* Tight prose rhythm for chat (14px/21px = 1.5, -0.02em tracking). */
+  --chat-prose-leading: 21px;
+  --chat-prose-letter-spacing: -0.02em;
+  /* Codex desktop uses 430 for resting UI text. SF, Segoe UI Variable,
+     and the bundled Noto Sans axis can draw it. On macOS that same 430
+     is the used font-weight, so SF follows its axis. PingFang has no
+     430, and the PingFang 430 face below uses Medium, which sits closest
+     to SF 430 in stroke weight. 500 and 600 stay on their own faces.
+     Code keeps an explicit 400. */
+  --font-ui-weight: 430;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  /* Selected text is 600. Medium stays 500. Linux Noto Sans SC and macOS
+     PingFang publish a 500 face. Windows YaHei has no 500, so that request
+     stays on Regular; only 600 uses YaHei Bold. */
+  --font-weight-emphasis: 600;
+
+  /* ---------- Theme-derived product semantics ----------
+     Theme plugins provide the primitive palette. Product components consume
+     these roles, so a theme swap never requires component-specific colors. */
+  --surface-canvas: var(--bg);
+  --surface-panel: var(--bg-surface);
+  --surface-raised: var(--bg-bubble);
+  /* Nested material on a panel. Themes already define this step as
+     --bg-bubble; fields and bg-bg-surface descendants share it so a
+     card and the controls inside it cannot collapse into one gray. */
+  --surface-inset: var(--bg-bubble);
+  --surface-field: var(--surface-inset);
+  /* The same 8% interaction wash, pre-composited against the panel it lives
+     on. A selected row must be opaque (see `.app-selected-surface`) yet still
+     land on the exact color a hovered row shows. */
+  --surface-selected: color-mix(in srgb, var(--fg) 8%, var(--surface-panel));
+  --surface-panel-border: color-mix(in srgb, var(--border) 72%, transparent);
+  --surface-raised-border: color-mix(
+    in srgb,
+    var(--border-strong) 72%,
+    transparent
+  );
+  /* Ordinary keyboard focus is structural, not branded. Themes may use
+     `--ring` for explicit emphasis, while generic controls always resolve
+     through this neutral boundary token. */
+  --focus-ring: var(--border-strong);
+
+  /* Compact GUI controls share one geometry and one interaction state model.
+     Hover, an open menu, and a persistent selection are one visual weight:
+     8% of the foreground laid over whatever surface the control sits on. A
+     row and the control inside it therefore never light up as two shades.
+     Keyboard focus uses that same fill instead of drawing a second outline. */
+  --control-height-compact: 28px;
+  --control-icon-size: 14px;
+  --control-gap-compact: 2px;
+  --control-padding-inline: 6px;
+  --control-radius: 8px;
+  --control-fg-rest: var(--fg-muted);
+  --control-fg-active: var(--fg);
+  --interaction-bg-hover: color-mix(in srgb, var(--fg) 8%, transparent);
+  --interaction-bg-active: var(--interaction-bg-hover);
+  --control-bg-hover: var(--interaction-bg-hover);
+  --control-bg-open: var(--interaction-bg-active);
+  --scrollbar-thumb: color-mix(in srgb, var(--fg-subtle) 72%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--fg-muted) 90%, transparent);
+  --sidebar-row-action-size: 16px;
+  --sidebar-row-action-icon-size: var(--control-icon-size);
+  /* Row actions sit inside rows that already wash on hover, so their own
+     wash is one step smaller and nests inside the row's. The header row
+     (no row wash) restores the full row height. */
+  --sidebar-row-action-radius: 5px;
+  --sidebar-row-action-wash-bleed: 3px;
+  --sidebar-row-action-wash-h: calc(var(--sidebar-row-h) - 6px);
+  /* Converged track (transcript nudged down, sidebar nudged up via thumb
+     inset). Transcript colors/reveal stay canonical; sidebar ≤ transcript. */
+  --oma-scrollbar-reference-size: 10px;
+  --oma-scrollbar-track-size: 9px;
+  --oma-scrollbar-thumb-border: 2px;
+  --oma-scrollbar-transcript-track-size: var(--oma-scrollbar-track-size);
+  --oma-scrollbar-transcript-thumb-border: var(--oma-scrollbar-thumb-border);
+  --oma-scrollbar-sidebar-track-size: var(--oma-scrollbar-track-size);
+  --oma-scrollbar-sidebar-thumb-border: var(--oma-scrollbar-thumb-border);
+  --oma-scrollbar-size: var(--oma-scrollbar-track-size);
+  --sidebar-content-padding-inline-start: 8px;
+  --sidebar-content-padding-inline-end: calc(
+    8px +
+      max(
+        0px,
+        min(
+            var(--oma-scrollbar-sidebar-track-size),
+            var(--oma-scrollbar-transcript-track-size)
+          ) - var(--oma-scrollbar-reference-size)
+      )
+  );
+  /* Linear-calibrated rails: 14px glyph, 6px icon-to-label, 18px per level. */
+  --sidebar-grid-icon-track: 14px;
+  --sidebar-grid-column-gap: 6px;
+  /* One indent step puts a child's icon under its parent's label start. */
+  --sidebar-grid-nest-step: calc(var(--sidebar-grid-icon-track) + var(--sidebar-grid-column-gap));
+  --sidebar-grid-outline-width: 1px;
+  --sidebar-grid-no-trailing-end-inset: 4px;
+  --sidebar-section-gap: 20px;
+  --sidebar-grid-trailing-gap: 4px;
+  --sidebar-grid-trailing-track: var(--sidebar-row-action-size);
+  --sidebar-grid-trailing-track-double: calc(
+    2 * var(--sidebar-row-action-size) + var(--sidebar-grid-trailing-gap)
+  );
+  --sidebar-grid-trailing-track-host: max-content;
+  --menu-panel-padding: 4px;
+  --menu-item-padding-inline: 6px;
+  --menu-item-padding-block: 4px;
+  --menu-item-gap: 6px;
+  --menu-comfortable-item-padding-inline: 8px;
+  --menu-comfortable-item-padding-block: 6px;
+  --menu-comfortable-item-gap: 8px;
+  --menu-comfortable-icon-size: 16px;
+  --menu-comfortable-search-height: 2.25rem;
+  --menu-dropdown-panel-padding: 4px;
+  --menu-dropdown-item-padding-block: 6px;
+  --menu-context-min-width: 140px;
+  --menu-project-context-min-width: 180px;
+  --menu-provider-context-min-width: 164px;
+  --menu-submenu-min-width: 96px;
+  --composer-session-menu-width: 260px;
+  --resource-rail-width: 300px;
+  --resource-rail-top-offset: 52px;
+  --crash-mark-width: 86px;
+  --crash-mark-height: 76px;
+  --unread-indicator: oklch(0.62 0.16 240);
+  --oma-scrollbar-thumb: color-mix(
+    in srgb,
+    var(--chat-fg, var(--fg)) 30%,
+    transparent
+  );
+  --oma-scrollbar-thumb-hover: color-mix(
+    in srgb,
+    var(--chat-fg, var(--fg)) 50%,
+    transparent
+  );
+  --scroll-boundary-thickness: 0.5px;
+  --scroll-boundary-color: color-mix(in srgb, var(--border) 72%, transparent);
+
+  /* The transcript owns the icon rail. Composer controls and the runtime
+     footer derive their frame insets from that one centerline, so the lower
+     controls follow the activity column instead of maintaining a second
+     hand-tuned track. */
+  --chat-turn-content-inset: 32px;
+  --chat-activity-icon-size: var(--control-icon-size);
+  /* Activity rows under the process header sit flush with its text (the
+     shared 8px leading inset is zeroed below), so the rail center is simply
+     the content inset plus half an icon. */
+  --chat-icon-rail-center: calc(
+    var(--chat-turn-content-inset) + (var(--chat-activity-icon-size) / 2)
+  );
+  --composer-card-border-width: 1px;
+  --composer-card-padding-block: 10px;
+  /* When adjacent rounded/highlighted surfaces would touch: menus ↔ triggers,
+     sidebar parent/child washes, stacked footer chips, etc. Not list rhythm. */
+  --gap-adjacent: 6px;
+  --composer-section-gap: 6px;
+  --composer-card-padding-inline: var(--composer-card-padding-block);
+  --composer-action-edge-inset: calc(
+    var(--composer-card-border-width) + var(--composer-card-padding-inline)
+  );
+  --composer-frame-padding-inline: calc(
+    var(--chat-icon-rail-center) - var(--composer-action-edge-inset) -
+      (var(--control-height-compact) / 2)
+  );
+  --composer-footer-padding-inline: var(--composer-action-edge-inset);
+  --composer-attachment-icon-size: 16px;
+  /* Bottom chrome is intentionally denser than navigation rows. Sidebar and
+     composer consume this one token so their centers stay locked while the
+     entire lower band becomes slightly shorter. The 1px panel boundary is
+     already part of the main-stage geometry. */
+  --bottom-bar-gap-y: 6px;
+  --composer-footer-gap: calc(var(--bottom-bar-gap-y) - 1px);
+  --composer-menu-side-offset: var(--gap-adjacent);
+  --composer-picker-popover-gap: var(--gap-adjacent);
+  --composer-card-footer-gap: var(--composer-footer-gap);
+  /* The body sits 3px below the card's padding edge so the first line's
+     glyph top lands ~18px from the border, matching the text's left inset
+     and the footer's bottom. The body is 3px shorter to compensate, so the
+     resting card height is unchanged. */
+  --composer-body-offset-top: 3px;
+  --composer-body-min-height: 45px;
+  --composer-resting-height: calc(
+    var(--composer-card-border-width) + var(--composer-card-border-width) +
+      var(--composer-card-padding-block) + var(--composer-card-padding-block) +
+      var(--composer-body-offset-top) +
+      var(--composer-body-min-height) + var(--composer-section-gap) +
+      var(--control-height-compact)
+  );
+  --composer-menu-width: 280px;
+  --agent-update-popover-width: 17rem;
+
+  /* ---------- Spatial tokens (taste-saas) ----------
+     Wireless: every visible alignment lives in tokens, not in per-component
+     px. If you find yourself writing `pl-3` or `h-11` in a component,
+     it's a smell — consume a token instead.
+
+       --traffic-light-w  78px on macOS for the red/yellow/green chrome.
+                          Sidebar's top stage row pads its left side by
+                          this much so trafficLight buttons don't overlap
+                          any sidebar affordance.
+       --top-row-h        38px — the stage chrome row (sidebar top, card
+                          top breadcrumb). Three top rows on one baseline
+                          (see check.mjs invariant).
+       --row-h            28px — every dense control row outside the
+                          sidebar: composer footer rows, side-chat tabs,
+                          runtime summary, toolbar chip, settings tab.
+                          Single height, single source of truth.
+       --sidebar-row-h    24px — sidebar list density: nav rows, session
+                          rows, section headers, and the footer all sit
+                          on this one 24px grid (2px gaps inside a
+                          section, one 16px step between sections).
+       --command-row-h    40px — compact command palette rows; keeps the
+                          24px icon and one-line description readable.
+       --row-gap-y        8px — gap between an outer container's top edge
+                          and its first child row. Used by sidebar's
+                          first nav row AND by the card's first content
+                          row so the y-baselines lock across the seam.
+       --stage-inset      8px — the gray band visible around the floating
+                          card (right of card, below card). Same number on
+                          every side that isn't adjacent to the sidebar.
+       --page-pl/--page-pr 16px — single source of truth for inside-card
+                          horizontal padding. Toolbar AND table cushion
+                          consume them; never write a one-off `pl-4`.  */
+  --traffic-light-w: 78px;
+  --top-row-h: 38px;
+  --row-h: var(--control-height-compact);
+  --sidebar-row-h: 24px;
+  --command-row-h: 40px;
+  --row-gap-y: 8px;
+  /* Stage inset = the gray band between the cards and the viewport
+     edges. Claude Desktop / Cursor run ~6px — tight enough that the
+     stage reads as a frame, not a moat. */
+  --stage-inset: 6px;
+  --page-pl: 16px;
+  --page-pr: 16px;
+
+  /* Chrome geometry — ONE source for every fixed toggle's y position
+     and every horizontal gap between toggles and the panel edges.
+     All three top-right fixed toggles set `top: var(--chrome-top)`,
+     so their centerY is `chrome-top + chrome-size/2`. The in-panel
+     close button reaches the same centerY via
+     `stage-inset + 1 (border) + chrome-top - stage-inset = chrome-top + 1`.
+
+       --chrome-top    fixed-toggle y from viewport top (matches the
+                       trafficLight calibration in src/main/index.ts).
+       --chrome-size   the toggle button's box width/height; pairs with
+                       Tailwind `size-6` (24 px).
+       --chrome-gap    the horizontal gap shared by:
+                       - fixed terminal toggle → side panel left edge
+                       - side panel left edge  → in-panel close button
+                       - trafficLight right    → main column text start
+                       So toggles read as mirrored across the seam.
+   */
+  /* Top of the chrome toggle row. 12 px here (was 13 px, briefly
+     11) so a 28-px `size-6` toggle's vertical center (top + size/2
+     = 12 + 14 = 26) lands on the in-panel close button's y-center
+     (stage-inset 6 + pt-1.5 6 + size/2 14 = 26). macOS trafficLight
+     sits at ~y 25 (1 px above the toggle), but the trafficLight's
+     visual reference is fuzzy enough that 1 px reads as "aligned".
+     The original 13 px was calibrated for the 24-px size-6 and put
+     every chrome button 2 px below the right size-6 baseline. */
+  --chrome-top: 12px;
+  /* Chrome button box. 28 px ≈ 1.17× the previous 24 px — gives every
+     `size-6` chrome control (sidebar toggle, terminal toggle, in-panel
+     close button) one size tier up so the chrome reads at proper
+     weight on HiDPI screens without per-component surgery. The
+     override below aliases Tailwind's `size-6` to this token so the
+     hundreds of existing `className="size-6 ..."` call sites pick
+     up the new value automatically. */
+  --chrome-size: 28px;
+  /* Same idea: a single token for the gap between chrome controls
+     and adjacent boundaries (trafficLight → sidebar toggle, terminal
+     ↔ side-chat on the right rail, terminal → right rail). 14 px
+     after the size-6 grew from 24 → 28 — at 20 px the right side
+     read as airy next to the now-larger 28-px buttons. 14 px is
+     still wider than the 4-px button inner padding (size-6
+     children get px-1 = 2 each side) so hits don't bleed. */
+  --chrome-gap: 6px;
+  /* The sidebar toggle's x coordinate mixes native titlebar geometry with
+     renderer zoom compensation. Both the button and collapsed header content
+     consume this exact anchor so their gap cannot drift at 100% or 115%. */
+  --sidebar-toggle-left: calc(30px + 60px / var(--zoom, 1));
+  --chrome-history-left: calc(
+    var(--sidebar-toggle-left) + var(--chrome-size) + var(--chrome-gap)
+  );
+  --left-chrome-end: calc(
+    var(--chrome-history-left) + var(--chrome-size) + 4px + var(--chrome-size)
+  );
+  --chrome-title-gap: 12px;
+
+  /* Side-chat panel width — Codex-style side conversation rail. Sized
+     wider than a Linear properties rail because it hosts a full chat
+     surface (own composer + scrolling turn list). Read by AppShell to
+     size the rail's <aside> and to compute the main column's right
+     padding. */
+  --right-rail-w: 380px;
+  /* Bottom terminal panel height. 160 px ≈ 10 lines of 12 px mono +
+     panel chrome — small enough to feel like a peek, not a workspace.
+     Future PR adds a drag handle to resize. */
+  --bottom-panel-h: 160px;
+}
+
+/* ---------- Tailwind theme tokens ----------
+   Exposes the OMA palette to Tailwind v4 utilities (`bg-bg`, `text-fg-muted`,
+   `border-border`, etc.) AND aliases the shadcn primitive token names so
+   shadcn copy-paste components (`bg-popover`, `text-muted-foreground`,
+   `bg-secondary`, ...) resolve onto the same palette. Without those aliases
+   shadcn primitives render unstyled (Tailwind v4 silently emits no rule when
+   the looked-up token is undefined). */
+
+/* Override Tailwind's `size-6` so chrome controls track --chrome-size.
+   Backchat's chrome buttons (sidebar / side-chat / terminal toggles,
+   in-panel close, etc.) are all `className="size-6 ..."` — without
+   this override, raising --chrome-size wouldn't change any of them
+   (Tailwind's `1.5rem` wins by source order in its own layer). One
+   rule, hundreds of call sites covered. Same trick Tailwind v4 uses
+   for its own `container` and `prose` utilities. */
+.size-6 {
+  width: var(--chrome-size);
+  height: var(--chrome-size);
+}
+
+/* The side-rail tab strip is the only horizontally scrolling part of its
+   header. Fade only the edge that still has hidden tabs; the fixed action
+   group (+ / promote) sits outside this mask and stays crisp. Hide its native
+   scrollbar so tab overflow never adds height to the header. */
+/* Hairline between side-panel tabs (browser-tab style). It sits in the 4px
+   gap before each tab and steps aside next to the active or hovered tab, so
+   a chip with its own fill never also carries a line. */
+.side-tab-chip + .side-tab-chip::before {
+  content: "";
+  position: absolute;
+  left: -2.5px;
+  top: 50%;
+  width: 1px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: var(--border);
+  pointer-events: none;
+  transition: opacity var(--dur-quick) var(--ease-snap);
+}
+.side-tab-chip[data-active] + .side-tab-chip::before,
+.side-tab-chip + .side-tab-chip[data-active]::before,
+.side-tab-chip:hover + .side-tab-chip::before,
+.side-tab-chip + .side-tab-chip:hover::before {
+  opacity: 0;
+}
+
+.side-tab-scroll {
+  scrollbar-width: none;
+}
+
+.side-tab-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.side-tab-scroll[data-fade-left="true"][data-fade-right="false"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16px);
+  mask-image: linear-gradient(to right, transparent, #000 16px);
+}
+
+.side-tab-scroll[data-fade-left="false"][data-fade-right="true"] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - 16px),
+    transparent
+  );
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+
+.side-tab-scroll[data-fade-left="true"][data-fade-right="true"] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent
+  );
+}
+
+/* Linux UI pair. Only the upright Latin variable files and two Simplified
+   Chinese weights are packaged. macOS and Windows builds omit these files
+   (see package.json build.mac/win.files). Italic is synthesized; there is
+   no italic file. https://fonts.google.com/noto */
+/* PingFang SC ships Regular, Medium and Semibold only. Resting 430 text
+   uses Medium: Regular reads a full step lighter than SF at 430 beside it,
+   and Medium is what a raw PingFang 430 request resolves to anyway (430
+   checks 500 before 400), matching Codex. 500 is also Medium, so emphasis
+   that must stand out from body text uses 600 (Semibold).
+   local() names are the English full name and the PostScript name.
+   This Linux checkout cannot draw PingFang. The Simplified Chinese full
+   name does not resolve in Chromium, so it is not listed. */
+@font-face {
+  font-family: "Backchat PingFang";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("PingFang SC Regular"), local("PingFangSC-Regular");
+}
+@font-face {
+  font-family: "Backchat PingFang";
+  font-style: normal;
+  font-weight: 430;
+  font-display: swap;
+  src: local("PingFang SC Medium"), local("PingFangSC-Medium");
+}
+@font-face {
+  font-family: "Backchat PingFang";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local("PingFang SC Medium"), local("PingFangSC-Medium");
+}
+@font-face {
+  font-family: "Backchat PingFang";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("PingFang SC Semibold"), local("PingFangSC-Semibold");
+}
+/* YaHei has Regular and Bold, and no 500. 400 and 430 use Regular.
+   A 500 request has no face of its own, so CSS Fonts matches the nearest
+   lighter face (the 430 Regular file). That is the same Regular outcome
+   as an unmapped YaHei family, and the usual result when a family has no
+   Medium. Only 600 uses Bold. */
+@font-face {
+  font-family: "Backchat YaHei";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("Microsoft YaHei Regular"), local("Microsoft YaHei"), local("MicrosoftYaHei");
+}
+@font-face {
+  font-family: "Backchat YaHei";
+  font-style: normal;
+  font-weight: 430;
+  font-display: swap;
+  src: local("Microsoft YaHei Regular"), local("Microsoft YaHei"), local("MicrosoftYaHei");
+}
+@font-face {
+  font-family: "Backchat YaHei";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("Microsoft YaHei Bold"), local("Microsoft YaHei UI Bold"), local("MicrosoftYaHei-Bold");
+}
+@font-face {
+  font-family: "Backchat Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../../../node_modules/@fontsource-variable/noto-sans/files/noto-sans-latin-ext-wght-normal.woff2")
+    format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Backchat Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../../../node_modules/@fontsource-variable/noto-sans/files/noto-sans-latin-wght-normal.woff2")
+    format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Backchat Sans SC";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../../../node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-400-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Backchat Sans SC";
+  font-style: normal;
+  font-weight: 430;
+  font-display: swap;
+  src: url("../../../../node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-400-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Backchat Sans SC";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../../../node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Backchat Sans SC";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../../../node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-600-normal.woff2")
+    format("woff2");
+}
+
+@theme {
+  --text-meta: var(--type-meta-size);
+  --text-small: var(--type-small-size);
+  --text-micro: var(--type-micro-size);
+  --text-caption: var(--type-caption-size);
+  --text-caption--line-height: var(--type-caption-leading);
+  --text-ui: var(--type-ui-size);
+  --text-ui--line-height: var(--type-ui-leading);
+  --text-body: var(--type-body-size);
+  --text-body--line-height: var(--type-body-leading);
+  --text-section: var(--type-heading-size);
+  --text-section--line-height: var(--type-heading-leading);
+  /* UI and chat share one sans. macOS and Windows names come first so
+     those platforms keep SF/PingFang and Segoe/YaHei. The fontconfig UI
+     generic is not in front of the bundled faces, or Linux would pick a
+     different family per distro. Backchat Sans / Sans SC
+     are the packaged Linux pair (Noto Sans Latin variable + Noto Sans SC
+     400/500/600) and only win after the OS faces miss. */
+  --font-sans:
+    -apple-system-body, -apple-system, BlinkMacSystemFont, "Segoe UI Variable",
+    "Segoe UI", "Backchat PingFang", "PingFang SC", "Hiragino Sans GB", "Backchat YaHei",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Backchat Sans", "Backchat Sans SC", "Noto Sans CJK SC",
+    "Source Han Sans SC", "WenQuanYi Micro Hei", ui-sans-serif, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "SF Mono", Menlo, "Cascadia Mono", Consolas,
+    "Liberation Mono", "DejaVu Sans Mono", "Noto Sans Mono", "Sarasa Mono SC",
+    "Noto Sans Mono CJK SC", "WenQuanYi Micro Hei Mono", "PingFang SC",
+    "Microsoft YaHei UI", "Backchat Sans SC", monospace;
+  --font-chat: var(--font-sans);
+  /* Slogan face. Distinct from the UI sans so homeSlogan.fontFamily
+     "display" still changes the hero. System serif only; not packaged. */
+  --font-display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC",
+    "STSong", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC",
+    "Noto Serif", serif;
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-fg: var(--brand-fg);
+
+  --color-bg: var(--bg);
+  --color-bg-sidebar: var(--bg-sidebar);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-bubble: var(--bg-bubble);
+  --color-bg-overlay: var(--bg-overlay);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  /* Set by applyThemeToRoot from the active theme. See text-roles.ts.
+     fg-faint is the 3:1 quaternary tier, for non-essential text only. */
+  --color-fg-faint: var(--fg-faint);
+  --color-fg-disabled: var(--fg-disabled);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-accent-violet: var(--accent-violet);
+  --color-accent-violet-subtle: var(--accent-violet-subtle);
+
+  --color-ring: var(--focus-ring);
+
+  /* Card / input shadow tokens — surfaced as Tailwind utilities so
+     `shadow-card-soft` / `shadow-card-press` / `shadow-input-rest` /
+     `shadow-chip-press` all resolve to the values declared above and
+     swap automatically in dark mode. */
+  --shadow-card-soft: var(--shadow-card-soft);
+  --shadow-card-press: var(--shadow-card-press);
+  --shadow-input-rest: var(--shadow-input-rest);
+  --shadow-chip-press: var(--shadow-chip-press);
+  --shadow-pip: var(--shadow-pip);
+
+  /* shadcn primitive aliases — see file-level comment. */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--bg);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--bg);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-fg);
+  --color-secondary: var(--bg-surface);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--bg-surface);
+  --color-muted-foreground: var(--fg-muted);
+  --color-accent: var(--bg-surface);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: #ffffff;
+  --color-input: var(--border);
+
+  --radius: 0.5rem;
+  --radius-md: 0.5rem;
+
+  /* shadcn Sidebar primitive lookups — aliased straight through so the
+     sidebar shares the existing palette. */
+  --color-sidebar: var(--bg-sidebar);
+  --color-sidebar-foreground: var(--fg);
+  --color-sidebar-primary: var(--brand);
+  --color-sidebar-primary-foreground: var(--brand-fg);
+  --color-sidebar-accent: var(--bg-surface);
+  --color-sidebar-accent-foreground: var(--fg);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--focus-ring);
+}
+
+/* ---------- Base typography ---------- */
+body {
+  font-family: var(--font-sans);
+  font-weight: var(--font-ui-weight);
+  /* Weight stays real: 430 must not faux-bold. Style stays on so em,
+     blockquote, and .italic can oblique an upright face (Noto has no
+     italic file). */
+  font-synthesis: style;
+  font-kerning: normal;
+  letter-spacing: 0;
+  /* Design tokens own interface sizing at 100% window zoom. */
+  font-size: 0.875rem;
+  line-height: var(--type-body-leading);
+  /* Insert 1/8 ic between Han and Latin/digits, and trim the extra
+     space built into fullwidth punctuation. This is the mixed
+     Chinese/English rhythm; it is not another font name in the stack. */
+  text-autospace: normal;
+  text-spacing-trim: space-all;
+  /* Keep closing punctuation and small kana from starting a line. */
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Grayscale smoothing thins every stroke, which costs far more on light text
+   over a dark canvas than the reverse: the glyph core reaches the foreground
+   token but the strokes around it wash out to mid-gray, so correctly
+   specified text still reads as dim. Dark mode therefore keeps the
+   platform's stroke dilation. Light mode stays on grayscale smoothing, where
+   dilation instead makes dark-on-light text look overweight. */
+html.dark body {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* Linux must not inherit Chromium's fontconfig UI face. The packaged
+   Noto pair is the whole sans stack. The mono stack prefers one CJK
+   mono so box-drawing and Han share a width. */
+html[data-os="linux"] {
+  --font-sans:
+    "Backchat Sans", "Backchat Sans SC", "Noto Sans CJK SC",
+    "Source Han Sans SC", "WenQuanYi Micro Hei", "Noto Color Emoji", sans-serif;
+  --font-mono:
+    "WenQuanYi Micro Hei Mono", "Noto Sans Mono CJK SC", "Sarasa Mono SC",
+    "DejaVu Sans Mono", "Liberation Mono", ui-monospace, monospace;
+}
+
+html[data-os="windows"] {
+  --font-sans:
+    "Segoe UI Variable", "Segoe UI", "Backchat YaHei", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Backchat Sans", "Backchat Sans SC", "Segoe UI Emoji", "Noto Color Emoji",
+    sans-serif;
+  --font-mono:
+    "Cascadia Mono", Consolas, "Sarasa Mono SC", "Noto Sans Mono CJK SC",
+    "Microsoft YaHei UI", ui-monospace, monospace;
+}
+
+/* Same resting weight as Linux and Windows. SF follows this number.
+   The PingFang 430 face is the Regular file, so Chinese resolves to
+   Regular wherever those local() names exist. */
+html[data-os="mac"] {
+  --font-ui-weight: 430;
+}
+
+/* Chat prose uses the same family as the chrome, with tighter tracking and
+   line-height and without auto-inserted CJK/Latin gaps. */
+[data-session-turn-prompt],
+[data-session-turn-answer] {
+  font-family: var(--font-chat);
+  font-kerning: normal;
+  letter-spacing: var(--chat-prose-letter-spacing);
+  line-height: var(--chat-prose-leading);
+  text-autospace: no-autospace;
+}
+
+/* Resting text stays on a real 400/430 face. Emphasis opts back into
+   weight synthesis so a family that only has regular still paints a
+   heavier stroke. Style stays on so italics inside those elements
+   do not snap upright. */
+:is(
+  .font-semibold,
+  .font-bold,
+  b,
+  strong,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6
+) {
+  font-synthesis: weight style;
+}
+
+/* Upright-only families (packaged Noto, many Linux faces) need synthesis
+   or em / blockquote / an italic tab label paint upright. */
+:is(em, i, cite, dfn, blockquote, .italic) {
+  font-style: italic;
+  font-synthesis: style;
+}
+
+/* Code shows the characters the user wrote. Autospace would open a gap
+   inside identifiers and comments; ligatures would join them. */
+:where(pre, code, kbd, samp) {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  text-autospace: no-autospace;
+  text-spacing-trim: none;
+}
+
+/* Tracking is a Latin display tool. On a Chinese UI it spaces Han apart
+   and negative tracking makes strokes collide. */
+html[lang|="zh"] :is(
+  [class*="tracking-"],
+  .projects-list-header h1,
+  .project-outcome-label,
+  .session-mention-section-label,
+  .home-theme-masthead strong,
+  .home-theme-masthead small
+) {
+  letter-spacing: 0;
+}
+
+/* Viewport lock — the AppShell sidebar + breadcrumb header are global frame
+   elements that MUST NEVER scroll out of view. Pinning html/body/#root at
+   exactly the viewport height forces every scroll to happen inside <main>
+   (the only `overflow-y: auto` container in the shell).
+   `clip`, not `hidden`: a hidden box is still a scroll container, so a focus
+   or caret reveal could scroll #root sideways toward the off-screen
+   collapsed right rail and slide the whole shell left. Clip never scrolls. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: clip;
+}
+
+/* Focus ring — neutral by default. @layer base lets per-element
+   focus-visible:outline-none variants override. Unlayered rules win over
+   layered ones regardless of specificity, so the layer matters. */
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Selection policy ----------
+   Backchat is an application shell, not a document. Chrome text (labels,
+   cards, menus, placeholders) never takes a browser selection, so a stray
+   drag cannot paint disconnected blue fragments across the UI. Content the
+   user owns opts back in: editors, the transcript, code, and anything a
+   surface explicitly marks data-selectable. */
+@layer base {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Placeholders default to the tertiary tier. A browser default opacity
+     would wash them out, so the color is the token and fully opaque.
+     This must stay in a layer: unlayered, it outranked every
+     `placeholder:text-*` utility, so a field could not opt into
+     `fg-faint` (search) or anything else. */
+  ::placeholder {
+    color: var(--fg-subtle);
+    opacity: 1;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .chat-turn-frame,
+  pre,
+  code,
+  [data-selectable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared overlay scrollbar — transcript owns reveal timing (scroll + idle
+   fade). Geometry and colors are tokenized once for every scroll surface. */
+.oma-scrollbar,
+.app-scrollbar,
+.chat-scrollbar,
+[data-slot="scroll-area-viewport"] {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 160ms var(--ease-soft);
+}
+.oma-scrollbar[data-chat-scrolling="true"],
+.app-scrollbar[data-chat-scrolling="true"],
+.chat-scrollbar[data-chat-scrolling="true"],
+[data-slot="scroll-area-viewport"][data-chat-scrolling="true"] {
+  scrollbar-color: var(--oma-scrollbar-thumb) transparent;
+}
+.oma-scrollbar::-webkit-scrollbar,
+.app-scrollbar::-webkit-scrollbar,
+.chat-scrollbar::-webkit-scrollbar,
+[data-slot="scroll-area-viewport"]::-webkit-scrollbar {
+  width: var(--oma-scrollbar-transcript-track-size);
+  height: var(--oma-scrollbar-transcript-track-size);
+}
+.oma-scrollbar::-webkit-scrollbar-track,
+.app-scrollbar::-webkit-scrollbar-track,
+.chat-scrollbar::-webkit-scrollbar-track,
+[data-slot="scroll-area-viewport"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+.oma-scrollbar::-webkit-scrollbar-thumb,
+.app-scrollbar::-webkit-scrollbar-thumb,
+.chat-scrollbar::-webkit-scrollbar-thumb,
+[data-slot="scroll-area-viewport"]::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  max-height: 50%;
+  border: var(--oma-scrollbar-transcript-thumb-border) solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  background-clip: padding-box;
+  transition: background 160ms var(--ease-soft);
+}
+.oma-scrollbar[data-chat-scrolling="true"]::-webkit-scrollbar-thumb,
+.app-scrollbar[data-chat-scrolling="true"]::-webkit-scrollbar-thumb,
+.chat-scrollbar[data-chat-scrolling="true"]::-webkit-scrollbar-thumb,
+[data-slot="scroll-area-viewport"][data-chat-scrolling="true"]::-webkit-scrollbar-thumb {
+  background: var(--oma-scrollbar-thumb);
+  background-clip: padding-box;
+}
+.oma-scrollbar[data-chat-scrolling="true"]::-webkit-scrollbar-thumb:hover,
+.app-scrollbar[data-chat-scrolling="true"]::-webkit-scrollbar-thumb:hover,
+.chat-scrollbar[data-chat-scrolling="true"]::-webkit-scrollbar-thumb:hover,
+[data-slot="scroll-area-viewport"][data-chat-scrolling="true"]::-webkit-scrollbar-thumb:hover {
+  background: var(--oma-scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+/* Product-owned sidebar scrollbar. Radix preserves native scrolling in the
+   viewport but hides the platform scrollbar; this overlay thumb therefore
+   has the same geometry on every OS and never contributes a layout gutter. */
+.sidebar-scroll-area [data-slot="scroll-area-viewport"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar-scroll-area [data-slot="scroll-area-viewport"]::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.sidebar-scroll-area
+  [data-slot="scroll-area-scrollbar"][data-orientation="vertical"] {
+  position: absolute;
+  z-index: 40;
+  inset-block: 0;
+  inset-inline-end: 0 !important;
+  width: 8px;
+  padding-block: 0;
+  padding-inline: 2px;
+  border: 0;
+  opacity: 0;
+  transition:
+    opacity var(--dur-base) var(--ease-soft),
+    padding-inline var(--dur-quick) var(--ease-snap);
+}
+.sidebar-scroll-area:hover [data-slot="scroll-area-scrollbar"],
+.sidebar-scroll-area:has(:focus-visible) [data-slot="scroll-area-scrollbar"] {
+  opacity: 1;
+}
+.sidebar-scroll-area [data-slot="scroll-area-thumb"] {
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  transition: background-color var(--dur-quick) var(--ease-snap);
+}
+.sidebar-scroll-area [data-slot="scroll-area-scrollbar"]:hover,
+.sidebar-scroll-area
+  [data-slot="scroll-area-scrollbar"][data-state="visible"]:active {
+  padding-inline: 1px;
+}
+.sidebar-scroll-area [data-slot="scroll-area-thumb"]:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* One mesh for every sidebar row: icon | label | trailing action. */
+@layer components {
+.sidebar-grid-row {
+  --sidebar-grid-trailing-effective: var(--sidebar-grid-trailing-track);
+  display: grid;
+  width: auto;
+  margin-inline-start: calc(var(--sidebar-depth) * var(--sidebar-grid-nest-step));
+  min-width: 0;
+  height: var(--sidebar-row-h);
+  align-items: center;
+  column-gap: var(--sidebar-grid-column-gap);
+  /* One color per row: icon and label inherit it. Idle rows sit on the
+     tertiary tier, as Linear's do (#59595b, 6.1:1 measured); hover, open
+     menus and selection (utility classes) lift to --fg. */
+  color: var(--fg-subtle);
+  font-size: var(--type-ui-size);
+  line-height: var(--type-ui-leading);
+  padding-inline-start: var(--sidebar-content-padding-inline-start);
+  padding-inline-end: var(--sidebar-content-padding-inline-end);
+  grid-template-columns:
+    var(--sidebar-grid-icon-track)
+    minmax(0, 1fr)
+    var(--sidebar-grid-trailing-effective);
+}
+/* Lift only for pointer hover, open menus and keyboard focus. A clicked
+   button keeps DOM focus (Radix also hands it back to a closed menu's
+   trigger), so :focus-within would leave the row lifted after the pointer
+   has gone. Rows that want a softer lift set --sidebar-row-lift-ink. */
+.sidebar-grid-row:is(:hover, :has(:focus-visible), [data-state="open"], [data-menu-open="true"]):not([role="status"]) {
+  color: var(--sidebar-row-lift-ink, var(--fg));
+}
+/* One hover system for every sidebar row that has actions (project,
+   worktree, chat, pair, section heading). A row is "engaged" while the
+   pointer is on it, keyboard focus is inside it, or its menu is held open —
+   from ⋯ (data-menu-open) or right-click (Radix data-state="open"). Engaged
+   rows take the hover wash, reveal their actions and hide resting
+   indicators; all three switch together, so no row type drifts. */
+.sidebar-grid-row[data-sidebar-row-hover]:is(:hover, :has(:focus-visible)):not(.app-selected-surface) {
+  background: var(--control-bg-hover);
+}
+.sidebar-grid-row[data-sidebar-row-hover]:is([data-state="open"], [data-menu-open="true"]):not(.app-selected-surface) {
+  background: var(--control-bg-open, var(--control-bg-hover));
+}
+.sidebar-row-reveal {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-quick) var(--ease-snap);
+}
+.sidebar-row-rest {
+  transition: opacity var(--dur-quick) var(--ease-snap);
+}
+.sidebar-grid-row:is(:hover, :has(:focus-visible), [data-state="open"], [data-menu-open="true"]) .sidebar-row-reveal {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sidebar-grid-row:is(:hover, :has(:focus-visible), [data-state="open"], [data-menu-open="true"]) .sidebar-row-rest {
+  opacity: 0;
+}
+.sidebar-row-card {
+  /* Read-only: the card never takes the pointer, so leaving the row is
+     leaving the card and nothing under it is blocked. */
+  user-select: none;
+}
+/* No tree guides: nesting reads from the indent step and the tier of the
+   text (Linear-style), with at most two levels under a section label. */
+.sidebar-grid-row[data-sidebar-trailing-track="double"] {
+  --sidebar-grid-trailing-effective: var(--sidebar-grid-trailing-track-double);
+}
+.sidebar-grid-row[data-sidebar-trailing-track="host"] {
+  --sidebar-grid-trailing-effective: var(--sidebar-grid-trailing-track-host);
+}
+/* Rows with no trailing content release the reserved action column so labels
+   keep main's full clip width. */
+.sidebar-grid-row[data-sidebar-trailing-track="none"] {
+  padding-inline-end: calc(
+    var(--sidebar-content-padding-inline-end) +
+      var(--sidebar-grid-no-trailing-end-inset)
+  );
+  grid-template-columns:
+    var(--sidebar-grid-icon-track)
+    minmax(0, 1fr);
+}
+.sidebar-grid-row[data-sidebar-leading="none"] [data-sidebar-grid="label"] {
+  grid-column: 1 / span 2;
+}
+.sidebar-grid-row[data-sidebar-trailing-track="double"] [data-sidebar-grid="trailing"] {
+  display: grid;
+  grid-template-columns: var(--sidebar-row-action-size) var(--sidebar-row-action-size);
+  gap: var(--sidebar-grid-trailing-gap);
+  justify-content: end;
+  align-items: center;
+}
+/* Explicit columns let resting status and hover actions share one slot.
+   Opacity-hidden menus must never reserve a second flex position. */
+.sidebar-grid-row:is([data-sidebar-trailing-track="single"], [data-sidebar-trailing-track="double"]) [data-sidebar-grid="trailing"] {
+  display: grid;
+  grid-template-columns: var(--sidebar-row-action-size);
+}
+.sidebar-grid-row[data-sidebar-trailing-track="double"] [data-sidebar-grid="trailing"] {
+  grid-template-columns: var(--sidebar-row-action-size) var(--sidebar-row-action-size);
+}
+.sidebar-grid-row [data-sidebar-grid="trailing"] > [data-sidebar-grid-action] {
+  grid-row: 1;
+  grid-column: -2 / -1;
+  justify-self: center;
+}
+.sidebar-grid-row [data-sidebar-grid="trailing"] > [data-sidebar-grid-action="penultimate"] {
+  grid-column: 1;
+}
+.sidebar-activity-indicator[data-sidebar-activity="unread"] { color: var(--unread-indicator); }
+.sidebar-activity-indicator[data-sidebar-activity="error"] { color: var(--danger); }
+.sidebar-activity-indicator[data-sidebar-activity="approval"] { color: var(--warning); }
+.sidebar-grid-cell-icon,
+[data-sidebar-grid="icon"] {
+  grid-column: 1;
+  display: flex;
+  width: var(--sidebar-grid-icon-track);
+  align-items: center;
+  justify-content: flex-start;
+}
+.sidebar-grid-cell-label,
+[data-sidebar-grid="label"] {
+  grid-column: 2;
+  display: flex;
+  min-width: 0;
+  align-self: stretch;
+  align-items: center;
+}
+/* Sidebar type ladder (Linear): section labels are the smallest text in the
+   tree, project names the largest, chats and worktree labels in between.
+   Size, weight and ink carry the hierarchy so the tree needs no guides. */
+.sidebar-project-label {
+  font-size: 14px;
+}
+/* Worktree group row shares the chat row's 13px / --fg-subtle -> --fg tier
+   from .sidebar-grid-row; the caret and branch glyph mark its role. */
+/* Workspace identity glyph: caption-sized, inline before the name. */
+.sidebar-row-icon > .sidebar-workspace-glyph {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+/* Repository hover card: one 14px icon column so links, branch and review
+   rows share a text edge (status lines indent to it with pl-[28px]). */
+.repository-card-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.repository-card-icon > svg {
+  width: 14px;
+  height: 14px;
+}
+.sidebar-grid-cell-trailing,
+[data-sidebar-grid="trailing"] {
+  grid-column: 3;
+  display: flex;
+  width: 100%;
+  max-width: var(--sidebar-grid-trailing-effective);
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+}
+/* Trailing cells reuse the label's truncate class for the collapsed rail,
+   but must not clip the row-height action wash that bleeds past the 16px
+   glyph box. */
+.sidebar-grid-cell-trailing,
+[data-sidebar-grid="trailing"] {
+  overflow: visible;
+}
+
+.menu-panel {
+  padding: var(--menu-panel-padding);
+}
+
+.menu-panel[data-slot="dropdown-menu-content"] {
+  padding: var(--menu-dropdown-panel-padding);
+}
+
+.menu-item {
+  gap: var(--menu-item-gap);
+  padding-inline: var(--menu-item-padding-inline);
+  padding-block: var(--menu-item-padding-block);
+}
+
+.menu-separator {
+  margin-block: var(--menu-item-padding-block);
+}
+
+[data-slot="command-separator"].menu-separator {
+  margin-inline: calc(-1 * var(--menu-panel-padding));
+}
+
+[data-slot="dropdown-menu-separator"].menu-separator {
+  margin-inline: calc(-1 * var(--menu-dropdown-panel-padding));
+}
+
+[data-slot="dropdown-menu-item"].menu-item {
+  padding-block: var(--menu-dropdown-item-padding-block);
+}
+
+.task-resource-rail {
+  right: var(--stage-inset);
+  max-height: calc(100vh - var(--resource-rail-top-offset) - var(--stage-inset));
+}
+
+/* Settings / form selects sharing GroupedCommandMenu (coordinator settings, etc.). */
+.grouped-command-field-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: var(--control-height-compact);
+  align-items: center;
+  gap: var(--sidebar-grid-column-gap);
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--composer-radius);
+  background: var(--surface-panel);
+  color: var(--control-fg-rest);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
+  outline: none;
+  transition:
+    border-color var(--dur-quick) var(--ease-snap),
+    background-color var(--dur-quick) var(--ease-snap);
+}
+
+.grouped-command-field-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--border) 70%, var(--fg));
+}
+
+.grouped-command-field-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.grouped-command-field[data-open="true"] .grouped-command-field-trigger {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: var(--border-strong);
+  outline: 2px solid var(--fg);
+  outline-offset: 0;
+}
+
+.grouped-command-field-trigger-leading {
+  display: flex;
+  width: var(--sidebar-grid-icon-track);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-subtle);
+}
+
+.grouped-command-field-popover {
+  overflow: visible;
+  border: none;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+.grouped-command-field-popover .grouped-command-menu {
+  border-radius: 0 0 var(--composer-radius) var(--composer-radius);
+}
+
+/* Grouped command menus (project / workspace / host / model): icon | label | check mesh. */
+.grouped-command-menu {
+  --grouped-command-padding-inline: var(--menu-item-padding-inline);
+  --grouped-command-icon-track: var(--sidebar-grid-icon-track);
+  --grouped-command-icon-size: 14px;
+  --grouped-command-column-gap: var(--menu-item-gap);
+  --grouped-command-trailing-track: var(--sidebar-grid-icon-track);
+  --grouped-command-list-height: 288px;
+  --grouped-command-search-height: var(--control-height-compact);
+}
+
+.grouped-command-menu [data-slot="command-input-wrapper"] {
+  align-items: center;
+  border-block-end: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.grouped-command-menu [data-slot="command-input-wrapper"] > svg {
+  grid-column: 1;
+  box-sizing: border-box;
+  justify-self: start;
+  align-self: center;
+  width: var(--grouped-command-icon-track);
+  height: var(--grouped-command-icon-track);
+  max-width: var(--grouped-command-icon-track);
+  max-height: var(--grouped-command-icon-track);
+  padding: 1px;
+}
+
+.grouped-command-menu [data-slot="command-input"] {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.grouped-command-menu-scroll {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  max-height: var(--grouped-command-list-height);
+}
+
+.grouped-command-menu-scroll [data-slot="scroll-area-viewport"] {
+  height: auto;
+  max-height: var(--grouped-command-list-height);
+  scrollbar-gutter: auto;
+}
+
+.grouped-command-menu-scroll [data-slot="command-list"] {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  transition: none;
+}
+
+.grouped-command-menu [cmdk-list-sizer] {
+  min-height: 0;
+}
+
+/* Current value: checkmark only — never the gray hover/keyboard wash. */
+.grouped-command-menu [data-slot="command-item"][data-checked="true"],
+.grouped-command-menu [data-slot="command-item"][data-checked="true"]:hover,
+.grouped-command-menu [data-slot="command-item"][data-checked="true"][data-selected="true"],
+.grouped-command-menu .app-select-item[data-checked="true"],
+.grouped-command-menu .app-select-item[data-checked="true"]:hover,
+.grouped-command-menu .app-select-focus[data-checked="true"],
+.grouped-command-menu .app-select-focus[data-checked="true"]:hover {
+  background: var(--surface-selected);
+  color: var(--control-fg-rest);
+}
+
+/* cmdk seeds data-selected on open; wash only for hover or keyboard roving on other rows. */
+.grouped-command-menu:not([data-roving-active="true"]):not([data-has-query="true"])
+  [data-slot="command-item"][data-selected="true"]:not(:hover):not([data-checked="true"]),
+.grouped-command-menu:not([data-roving-active="true"]):not([data-has-query="true"])
+  .app-select-focus[data-selected="true"]:not(:hover):not([data-checked="true"]) {
+  background: transparent;
+  color: var(--control-fg-rest);
+}
+
+.grouped-command-menu
+  [data-slot="command-item"]:hover:not([data-checked="true"]),
+.grouped-command-menu[data-roving-active="true"]
+  [data-slot="command-item"][data-selected="true"]:not([data-checked="true"]),
+.grouped-command-menu[data-has-query="true"]
+  [data-slot="command-item"][data-selected="true"]:not([data-checked="true"]) {
+  background: var(--control-bg-hover);
+  color: var(--control-fg-active);
+}
+
+.grouped-command-menu [data-slot="command-group"] {
+  padding-inline: 0;
+}
+
+.grouped-command-menu [cmdk-group-heading] {
+  padding-inline-start: calc(
+    var(--grouped-command-padding-inline) + var(--grouped-command-icon-track) +
+      var(--grouped-command-column-gap)
+  );
+  padding-inline-end: var(--grouped-command-padding-inline);
+  padding-block: 6px 4px;
+}
+
+.grouped-command-menu [data-slot="command-item"] {
+  align-items: center;
+  column-gap: var(--grouped-command-column-gap);
+}
+
+.grouped-command-menu [data-grouped-command-grid="icon"] svg,
+.grouped-command-menu
+  [data-slot="command-item"]
+  [data-grouped-command-grid="icon"]
+  svg {
+  width: var(--grouped-command-icon-size);
+  height: var(--grouped-command-icon-size);
+  max-width: var(--grouped-command-icon-size);
+  max-height: var(--grouped-command-icon-size);
+  flex-shrink: 0;
+}
+
+
+.grouped-command-menu [data-grouped-command-grid="icon"] {
+  grid-column: 1;
+  display: inline-flex;
+  width: var(--grouped-command-icon-track);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+}
+
+.grouped-command-menu [data-grouped-command-grid="icon"] > * {
+  width: var(--grouped-command-icon-size);
+  height: var(--grouped-command-icon-size);
+  max-width: var(--grouped-command-icon-size);
+  max-height: var(--grouped-command-icon-size);
+}
+
+.grouped-command-menu [data-grouped-command-grid="label"] {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.grouped-command-menu [data-slot="command-item"] > .app-select-selected {
+  grid-column: 3;
+  margin-inline-start: 0;
+  justify-self: center;
+}
+
+/* Plain rows (host-picker account/manage) match main's DropdownMenuItem:
+   label sits at the row inset, no icon-track grid. */
+.grouped-command-menu [data-slot="command-item"].grouped-command-plain-item {
+  align-items: center;
+  column-gap: 0;
+}
+
+.grouped-command-menu [data-slot="command-empty"] {
+  display: flex;
+  min-height: calc(var(--grouped-command-list-height) - 16px);
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hide provider headings when cmdk filtered every item in the group (ranking stays cmdk-owned). */
+.grouped-command-menu
+  [data-grouped-command-group-heading]:not(
+    :has(+ [data-slot="command-group"] [cmdk-item]:not([aria-disabled="true"]))
+  ) {
+  display: none;
+}
+
+.grouped-command-menu[data-composer-select-menu-mode="host-picker"] {
+  width: 100%;
+}
+
+/* Host picker: scroll the dropdown shell like main (`max-h-[60vh] overflow-y-auto`), not inner ~288px cap. */
+.grouped-command-menu[data-composer-select-menu-mode="host-picker"]
+  .grouped-command-menu-scroll,
+.grouped-command-menu[data-composer-select-menu-mode="host-picker"]
+  .grouped-command-menu-scroll
+  [data-slot="scroll-area-viewport"] {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+}
+
+/* Project and workspace pickers share the comfortable menu density. */
+[data-menu-density="comfortable"] {
+  --menu-item-padding-inline: var(--menu-comfortable-item-padding-inline);
+  --menu-item-padding-block: var(--menu-comfortable-item-padding-block);
+  --menu-item-gap: var(--menu-comfortable-item-gap);
+}
+
+[data-menu-density="comfortable"] .grouped-command-menu {
+  /* Comfortable pickers own their icon track. Inheriting the sidebar rail
+     (now 14px) shrank the 16px glyph and pulled every label 2px left. */
+  --grouped-command-icon-track: var(--menu-comfortable-icon-size);
+  --grouped-command-icon-size: var(--menu-comfortable-icon-size);
+  --grouped-command-search-height: var(--menu-comfortable-search-height);
+}
+
+[data-menu-density="comfortable"] .grouped-command-menu [data-slot="command-input-wrapper"] {
+  border-block-end: none;
+}
+}
+
+/* Every sidebar block (host chrome, scroll content, footer, settings) uses
+   the same inset, so all rows share one left edge and one icon rail. */
+.sidebar-host-chrome,
+.sidebar-footer-chrome,
+.sidebar-content-inset {
+  padding-inline: var(--sidebar-row-surface-inset);
+}
+
+/* Row hover/selected washes align with main (inset inside the rail). */
+.sidebar-navigation {
+  --sidebar-row-surface-inset: calc(
+    var(--sidebar-content-padding-inline-start) - var(--sidebar-grid-outline-width)
+  );
+}
+
+/* Status rows ("No chats yet", loading) are text, not targets: no wash. */
+.sidebar-navigation
+  .sidebar-grid-row:not([data-sidebar-row="new-chat"]):not(
+    [data-sidebar-row="settings"]
+  ):not([role="status"]):not(.app-selected-surface):is(:hover, [data-state="open"]) {
+  background: var(--control-bg-hover);
+}
+
+/* The wash follows the shared row surface inset while the cells stay pinned
+   to the parent tracks. */
+.sidebar-grid-row[data-sidebar-row="new-chat"] > .sidebar-new-chat-primary {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: subgrid;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+  border-radius: var(--control-radius);
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  position: relative;
+  isolation: isolate;
+  transition: color 0.15s ease;
+}
+
+.sidebar-grid-row[data-sidebar-row="new-chat"]
+  > .sidebar-new-chat-primary::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  /* Start where every other row's wash starts: the row edge, i.e. one row
+     padding before the icon track. */
+  inset-inline-start: calc(-1 * var(--sidebar-content-padding-inline-start));
+  /* Reach toward the trailing actions, leaving one compact gap before the
+     search wash so the two never touch. */
+  inset-inline-end: calc(
+    -1 * (var(--sidebar-grid-column-gap) - var(--sidebar-row-action-wash-bleed, 4px) - var(--control-gap-compact))
+  );
+  z-index: -1;
+  border-radius: var(--control-radius);
+}
+
+.sidebar-grid-row[data-sidebar-row="new-chat"]
+  > .sidebar-new-chat-primary:is(:hover, :focus-visible)::before {
+  background: var(--control-bg-hover);
+}
+
+/* The focus ring wraps the wash, not the narrower grid box. */
+.sidebar-grid-row[data-sidebar-row="new-chat"]
+  > .sidebar-new-chat-primary:focus-visible {
+  outline: none;
+}
+
+.sidebar-grid-row[data-sidebar-row="new-chat"]
+  > .sidebar-new-chat-primary:focus-visible::before {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* Reserve the entire highlight in the layout, not just the glyph. Two
+   simultaneously highlighted controls must still have a real 4px gap. */
+.sidebar-grid-row[data-sidebar-row="new-chat"] {
+  --sidebar-row-action-size: calc(var(--sidebar-row-h) - 4px);
+  --sidebar-grid-trailing-effective: calc(2 * var(--sidebar-row-action-size) + var(--sidebar-grid-trailing-gap));
+}
+
+.sidebar-grid-row[data-sidebar-row="new-chat"] [data-sidebar-grid="trailing"] {
+  align-self: stretch;
+  height: 100%;
+  /* Keep the two header actions in their own local rail. In the collapsed
+     sidebar the hidden label must never let one hover wash overlap the other. */
+  display: grid;
+  grid-template-columns: var(--sidebar-row-action-size) var(--sidebar-row-action-size);
+  gap: var(--sidebar-grid-trailing-gap);
+  justify-content: end;
+  align-items: center;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.sidebar-grid-row[data-sidebar-row="new-chat"] .sidebar-row-action {
+  /* Hit box and wash are both 24px. Neither paints outside its own track. */
+  --sidebar-row-action-radius: 6px;
+  --sidebar-row-action-wash-bleed: 0px;
+  --sidebar-row-action-wash-h: calc(var(--sidebar-row-h) - 4px);
+  height: var(--sidebar-row-action-size);
+}
+
+/* Settings has two real adjacent surfaces: a primary matrix spanning the
+   icon + label tracks, and an independent update matrix. The host row is only
+   layout and never paints a background. */
+.sidebar-grid-row[data-sidebar-row="settings"],
+.sidebar-grid-row[data-sidebar-row="settings"]:is(:hover, [data-state="open"], [data-menu-open="true"]),
+.sidebar-grid-row[data-sidebar-row="settings"].app-selected-surface,
+.sidebar-navigation .sidebar-grid-row[data-sidebar-row="settings"]:is(:hover, [data-state="open"], [data-menu-open="true"]),
+.sidebar-navigation .sidebar-grid-row[data-sidebar-row="settings"].app-selected-surface {
+  background: transparent;
+}
+.sidebar-grid-row[data-sidebar-row="settings"] {
+  column-gap: var(--sidebar-grid-trailing-gap);
+}
+.sidebar-settings-primary {
+  grid-column: 1 / span 2;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: subgrid;
+  align-items: center;
+  height: 100%;
+  /* Bleed over the row padding so the wash's left edge matches every other
+     row; the matching padding keeps the icon on the shared rail. */
+  margin-inline-start: calc(-1 * var(--sidebar-content-padding-inline-start));
+  padding-inline-start: var(--sidebar-content-padding-inline-start);
+  border-radius: var(--control-radius);
+  background: transparent;
+  transition: background-color var(--dur-quick) var(--ease-snap);
+}
+.sidebar-settings-primary:is(:hover, :has(:focus-visible)),
+.sidebar-settings-primary.app-selected-surface {
+  background: var(--control-bg-hover);
+}
+.sidebar-grid-row[data-sidebar-row="settings"] > [data-sidebar-grid="trailing"] {
+  position: relative;
+  z-index: 1;
+}
+.sidebar-update-action {
+  height: calc(var(--sidebar-row-h) - 4px);
+  min-width: calc(var(--sidebar-row-h) - 4px);
+  gap: var(--control-gap-compact);
+  padding-inline: var(--sidebar-grid-trailing-gap);
+  border-radius: var(--control-radius);
+  color: var(--fg-subtle);
+  transition: color var(--dur-quick) var(--ease-snap), background-color var(--dur-quick) var(--ease-snap);
+}
+.sidebar-update-action:is(:hover, :focus-visible),
+.sidebar-update-action[data-state="open"] {
+  background: var(--control-bg-hover);
+  color: var(--control-fg-active);
+}
+.sidebar-update-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+@keyframes shimmer-text-sweep {
+  0% {
+    background-position: 120% center;
+  }
+  100% {
+    background-position: -20% center;
+  }
+}
+
+.shimmer-text {
+  display: inline-block;
+  background-image: linear-gradient(
+    90deg,
+    var(--fg-subtle) 35%,
+    var(--fg) 50%,
+    var(--fg-subtle) 65%
+  );
+  background-size: 240% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer-text-sweep 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-text {
+    animation: none;
+    color: var(--fg-muted);
+    background: none;
+  }
+}
+
+.sidebar-scroll-boundary {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  left: 0;
+  height: var(--scroll-boundary-thickness);
+  pointer-events: none;
+  background: var(--scroll-boundary-color);
+  opacity: 0;
+  transition: opacity var(--dur-quick) var(--ease-snap);
+}
+
+.sidebar-scroll-boundary[data-visible="true"] {
+  opacity: 1;
+}
+
+.sidebar-scroll-boundary-top {
+  top: 0;
+}
+
+.sidebar-scroll-boundary-bottom {
+  bottom: 0;
+}
+
+/* BrandLoader dot pulse — wave from left to right via staggered animation-delay
+   on each child. Smoother than animate-pulse (Tailwind defaults are opacity
+   0.5↔1) because the dots dim further (0.25) and back, giving a clear "moving"
+   feel. Used by the brand-mark loader inside Button and inline empty states. */
+@keyframes brand-loader-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+.brand-loader-dot {
+  display: inline-block;
+  animation: brand-loader-dot 1200ms var(--ease-soft) infinite;
+}
+.openma-startup-loader-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-loader-dot 1200ms var(--ease-soft) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-dot,
+  .openma-startup-loader-dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* Empty-turn wait state. Keep "Thinking" typographically stable while the
+   three periods breathe in sequence; this shows activity without moving
+   surrounding content or impersonating a real reasoning block. */
+@keyframes thinking-placeholder-dot {
+  0%,
+  20%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.thinking-placeholder-dot {
+  display: inline-block;
+  animation: thinking-placeholder-dot 1350ms var(--ease-soft) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking-placeholder-dot {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* Skeleton placeholder pulse — quieter than animate-pulse (Tailwind's default
+   goes opacity 0.5↔1, which reads as "flashing" in long lists). This stays
+   subtle: 0.4↔0.65 with the same soft easing as the rest. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+.skeleton-pulse {
+  animation: skeleton-pulse 1500ms var(--ease-soft) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-pulse {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+/* Agent icon breathing halo — only renders while a session is running. A
+   soft brand-tinted glow behind the agent's mark in the sidebar that
+   gently expands and dims. Replaces the colored status-dot ladder
+   (green/yellow/red) with one tasteful signal: the icon is alive, and
+   you can see it breathing. */
+@keyframes agent-breath {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+    box-shadow: 0 0 0 0 var(--brand);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.1);
+    box-shadow: 0 0 6px 1px color-mix(in srgb, var(--brand) 35%, transparent);
+  }
+}
+.agent-breath {
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  animation: agent-breath 2400ms var(--ease-soft) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-breath {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+/* Message reveal — when a turn renders a new bubble or block, fade + tiny
+   slide-up. Lives on .reveal-in (one-shot via React mount). */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.reveal-in {
+  animation: reveal-in var(--dur-slow) var(--ease-soft) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in {
+    animation: none;
+    opacity: 1;
+  }
+}
+/* Transcript turns (from @openma/common) carry .reveal-in, but they remount
+   on send and again on the first streamed token; replaying the fade makes
+   the whole turn, prompt bubble included, blink. Turns appear in place. */
+article.reveal-in[data-turn-id] {
+  animation: none;
+}
+
+/* ---------- Reduced motion ----------
+   WCAG 2.3.3 (AAA). Zeroing out the motion tokens lets every component that
+   reads --dur-* / --ease-* (Tailwind arbitrary values or inline styles) honor
+   the OS signal automatically. Tailwind's own animate-* keyframes bypass our
+   tokens so the explicit overrides catch them. animate-spin slows but doesn't
+   freeze — a stuck spinner reads as "broken".
+
+   Tailwind's plain `transition-colors` defaults to 150ms linear and doesn't
+   read our --dur-* tokens; we zero out `transition-duration` site-wide here
+   so every component (sidebar rows, command items, settings tabs) honors
+   reduced-motion without each having to opt in. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .dark {
+    --dur-quick: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
+  .animate-spin {
+    animation-duration: 5s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Empty traffic-light spacer: only needed under macOS hiddenInset
+   (titleBarStyle in src/main/index.ts). Linux/Windows keep the native
+   title bar + menu, so an always-on h-9 / 36px band is dead chrome under
+   File/Edit/View. html[data-os] is set by applyRendererOs in main.tsx. */
+html[data-os="linux"] [data-traffic-light-spacer],
+html[data-os="windows"] [data-traffic-light-spacer] {
+  display: none;
+}
+
+/* Drag region for the macOS hidden-titlebar window. Electron 42 reads
+   `-webkit-app-region`; the unprefixed `app-region` is the same property in
+   current Electron docs. The AppShell header carries `.app-drag-region`, so
+   a click-drag in that top band moves the window.
+
+   A no-drag ancestor excludes its whole subtree, so a title marked drag
+   inside an `.app-no-drag` wrapper never becomes draggable. Wrappers in the
+   header are only grouping; put them back in the drag region. Activatable
+   controls opt out again. `!important` wins when the control itself also
+   has `.app-no-drag` (that class matches the wrapper rule). */
+.app-drag-region {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.app-no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+header.app-drag-region .app-no-drag {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+header.app-drag-region :is(
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  summary,
+  label,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="combobox"],
+  [contenteditable="true"]
+) {
+  -webkit-app-region: no-drag !important;
+  app-region: no-drag !important;
+}
+/* The expanded right panel owns the top band, so AppShell drops
+   `.app-drag-region` from the header. A title span that still carries the
+   class would union its own drag rect back on top of the panel's first tab:
+   Electron applies regions in order, and a later drag rect covers an earlier
+   no-drag rect. Neutralize those leftover drag classes. */
+header:not(.app-drag-region) .app-drag-region {
+  -webkit-app-region: no-drag !important;
+  app-region: no-drag !important;
+}
+/* The open side panel's top strip is the drag surface for the blank space
+   beside its tabs. Controls inside punch no-drag holes. The strip is not
+   inside the shell header, so the header rule above does not cover it. */
+[data-panel-titlebar] {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+[data-panel-titlebar] :is(
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  summary,
+  label,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="combobox"],
+  [contenteditable="true"]
+) {
+  -webkit-app-region: no-drag !important;
+  app-region: no-drag !important;
+}
+
+/* A disclosure that cannot toggle right now (the process strip while the
+   turn is running) does not advertise a chevron it would ignore. */
+button[data-chat-turn-disclosure-trigger]:disabled .activity-disclosure-chevron {
+  display: none;
+}
+
+/* ---------- The one disclosure motion ----------
+   Every expand/collapse in the app is the same animation: intrinsic height
+   auto <-> 0 plus opacity, on --motion-disclosure-duration/-easing, played
+   identically in both directions. Three mechanisms feed into it:
+     - .animated-collapse (backchat rows, sidebar groups): data-state.
+     - .reasoning-collapse-inner (chat-ui process/thought collapsibles):
+       chat-ui already animates height/opacity from the same tokens.
+     - chat-ui panels toggled with the `hidden` attribute (tool groups,
+       thought bodies, the process activity list): `display` transitions
+       discretely so closing plays out before display:none lands, and
+       @starting-style gives opening a 0-height first frame. */
+.animated-collapse,
+[data-collapsible-event-count] > [id],
+[data-thought-block] > [data-thought-stream-body],
+[data-session-process-activity] {
+  interpolate-size: allow-keywords;
+  /* clip, not hidden: nested focus rings may draw slightly outside. */
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}
+
+.animated-collapse {
+  display: block;
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    height var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    opacity var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    visibility 0s linear var(--motion-disclosure-duration);
+}
+.animated-collapse[data-state="open"] {
+  height: auto;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    height var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    opacity var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    visibility 0s linear 0s;
+}
+.animated-collapse-inner {
+  display: flow-root;
+  min-height: 0;
+}
+
+[data-collapsible-event-count] > [id],
+[data-thought-block] > [data-thought-stream-body],
+[data-session-process-activity] {
+  height: auto;
+  opacity: 1;
+  transition:
+    height var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    opacity var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    margin-block-start var(--motion-disclosure-duration)
+      var(--motion-disclosure-easing),
+    display var(--motion-disclosure-duration) allow-discrete;
+}
+[data-collapsible-event-count] > [id][hidden],
+[data-thought-block] > [data-thought-stream-body][hidden],
+[data-session-process-activity][hidden] {
+  display: none;
+  height: 0;
+  opacity: 0;
+  margin-block-start: 0;
+}
+@starting-style {
+  [data-collapsible-event-count] > [id]:not([hidden]),
+  [data-thought-block] > [data-thought-stream-body]:not([hidden]),
+  [data-session-process-activity]:not([hidden]) {
+    height: 0;
+    opacity: 0;
+    margin-block-start: 0;
+  }
+}
+
+/* Dense lists skip per-frame grid sizing; the heading stays responsive while
+   the large subtree enters as one paint rather than repeated layout passes. */
+.animated-collapse[data-motion="lightweight"] {
+  display: block;
+  grid-template-rows: none;
+  transition: opacity var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    visibility 0s linear var(--motion-disclosure-duration);
+}
+.animated-collapse[data-motion="lightweight"][data-state="open"] {
+  transition: opacity var(--motion-disclosure-duration) var(--motion-disclosure-easing),
+    visibility 0s linear 0s;
+}
+.animated-collapse[data-motion="lightweight"][data-state="closed"] {
+  height: 0;
+  overflow: hidden;
+}
+.animated-collapse[data-motion="lightweight"] > .animated-collapse-inner {
+  transform: none;
+  transition: none;
+}
+
+/* The side conversation lives on a glass surface, where the default
+   near-white user bubble disappears into the panel. Keep this after the
+   Tailwind utility layer so it can override the shared bg token without
+   changing the message geometry used by main and side conversations. */
+[data-chat-surface="side"] .is-user > [data-slot="message-content"] {
+  background: var(--bg-bubble);
+}
+
+/* Turn process rail. The "Worked for" header is the parent level; thought
+   and tool rows beneath it are children. Hierarchy comes from type size
+   (14px header, 12px rows), not from chrome: rows start flush with the header
+   text and signal hover through color instead of a rounded pill. */
+[data-session-turn-response] .activity-disclosure-row {
+  --chat-activity-row-leading-space: 0px;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 20px;
+  transition: color 120ms ease-out;
+}
+
+[data-session-turn-response] .activity-disclosure-row:hover {
+  background: transparent;
+  color: var(--fg);
+}
+
+/* e79568f put margin-left: auto on the status label, and 800cf88 put the
+   same auto margin on .activity-disclosure-chevron. Both are on main, not
+   from #27/#28. Two auto margins split the free space, so the label hangs
+   between the command and the chevron. The label and chevron now share one
+   trailing cluster; the command truncates in the space before it. */
+[data-session-turn-response] .activity-disclosure-chevron {
+  margin-left: 0;
+}
+
+/* Expanded thought text lines up with the row label, not the icon. */
+[data-session-turn-response] [data-thought-stream-body] {
+  margin-left: calc(var(--chat-activity-icon-size) + 6px);
+}
+
+
+/* Replayed history mounts dozens of turns at once; a staggered fade-up on
+   every one of them reads as the whole transcript drifting. Only the live
+   (running) turn keeps the reveal. */
+[data-chat-column="turns"] [data-turn-id]:not([data-session-turn-status="running"]) {
+  animation: none;
+}
+
+/* Older-history fetch: a hairline sweeping along the top edge of the
+   transcript. Reads as activity without claiming space or attention. */
+@keyframes history-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.history-progress {
+  animation: history-progress 1.1s var(--ease-soft, ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .history-progress { animation: none; width: 100%; }
+}
+
+/* ---------- Transcript density ----------
+   Common ships 14px/28px prose and a 32px + 24px gap under the last turn.
+   Backchat reads at 14px/24px: dense enough for a tool, open enough that
+   Han punctuation clears the next line. The transcript ends where the
+   composer begins. */
+[data-chat-surface] :is(.chat-markdown, .streaming-md) {
+  font-size: var(--type-body-size);
+  letter-spacing: var(--chat-prose-letter-spacing);
+  line-height: var(--chat-prose-leading);
+  text-autospace: no-autospace;
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--type-heading-size);
+  font-weight: 600;
+  line-height: var(--type-heading-leading);
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :is(h3, h4, h5, h6) {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :is(p, li, blockquote) {
+  font-size: inherit;
+  line-height: inherit;
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :is(pre, pre code) {
+  font-family: var(--font-mono);
+  font-size: var(--type-ui-size);
+  font-weight: 400;
+  line-height: var(--type-code-leading);
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :is(th, td) {
+  font-size: var(--type-ui-size);
+  line-height: var(--type-ui-leading);
+}
+/* Inline code uses the compact reading tier without compounding em scales. */
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :not(pre) > code {
+  font-size: var(--type-ui-size);
+  font-weight: 400;
+  padding: 0.08em 0.25em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) :is(p, ul, ol) {
+  margin-block: 3px;
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) li {
+  margin-block: 0;
+}
+/* The rhythm above out-ranks the renderers' own edge trim, so restate it: a
+   document starts and ends flush with its container in both renderers. The
+   streaming one sits under extra wrappers, so the trim cannot be expressed
+   from the outside by depth. */
+[data-chat-surface] :is(.chat-markdown, .streaming-md) > :first-child {
+  margin-top: 0;
+}
+[data-chat-surface] :is(.chat-markdown, .streaming-md) > :last-child {
+  margin-bottom: 0;
+}
+[data-chat-surface] .chat-markdown--thought {
+  font-size: var(--type-ui-size);
+  line-height: var(--type-ui-leading);
+}
+/* Prompt bubble follows the same rhythm. */
+[data-session-turn-prompt] p {
+  line-height: var(--chat-prose-leading);
+}
+[data-session-turn-prompt] p.whitespace-pre-wrap {
+  font-size: var(--type-body-size);
+}
+/* Last turn: no trailing margin; content padding shrinks to a hairline gap.
+   The frame sets `!mb-8` from Tailwind's utilities layer, and important
+   declarations resolve layer-first, so the override must live in that same
+   layer and win on source order. */
+@layer utilities {
+  /* Spacing scale beside the 24px body line:
+       paragraph gap      4px   (~0.2 line)  — inside one answer
+       bubble → response 12px   (~0.5 line)  — inside one turn
+       turn → turn       24px   (~1.1 line)  — between exchanges
+     Each level is roughly double the one below, so the eye reads three
+     distinct groupings without any rules or backgrounds. The time row adds
+     ~8px of glyph slack, so the perceived turn gap is ~32px against a
+     perceived paragraph gap of ~12px. */
+  /* The user's prompt sits in one band of air: the same gap above it (from
+     the previous turn's footer) and below it (to the answer), so the bubble
+     reads as a centered divider between two answers. */
+  [data-chat-column="turns"] {
+    --chat-prompt-gap: 40px;
+  }
+  [data-chat-column="turns"] [data-turn-id] {
+    margin-bottom: var(--chat-prompt-gap) !important;
+  }
+  [data-chat-column="turns"] [data-turn-id] > :not(:last-child) {
+    margin-bottom: 12px !important;
+  }
+  /* Component-level rhythm: the answer's footer row and the prompt's action
+     row are the same 28px component (always laid out, revealed on hover), so
+     the gap is measured between components — footer → bubble equals
+     prompt actions → answer. */
+  [data-chat-column="turns"] [data-turn-id] > [data-session-turn-prompt]:not(:last-child) {
+    margin-bottom: var(--chat-prompt-gap) !important;
+  }
+  [data-chat-column="turns"] > :last-child [data-turn-id],
+  [data-chat-column="turns"] > [data-turn-id]:last-child {
+    margin-bottom: 0 !important;
+  }
+}
+/* Keep the final response controls 27px above the composer. */
+[data-chat-surface] .chat-scrollbar > div {
+  padding-bottom: 27px;
+}
+
+/* A field that is disabled mid-flow (e.g. the server URL while a browser
+   sign-in is pending) must not keep painting its stale text selection. */
+input:disabled::selection,
+textarea:disabled::selection {
+  background: transparent;
+}
+
+/* Local paths read as compact file references, distinct from web links. */
+.markdown-local-file-link {
+  border-radius: 5px;
+  background: var(--surface-panel);
+  box-decoration-break: clone;
+  padding: 1px 5px;
+  color: var(--fg);
+  text-decoration: none !important;
+  font-size: 0.94em;
+}
+.markdown-local-file-link:hover {
+  background: var(--surface-selected);
+}
+
+/* Composer copy shares the response's reading tier. The slash-hint ghost
+   sits behind the textarea's own text, so it lays out on the same baseline:
+   same family, size, weight, tracking and leading as the textarea. */
+[data-chat-surface] .composer-card textarea,
+.composer-card textarea,
+.composer-input-ghost {
+  font-family: var(--font-chat);
+  font-size: var(--type-body-size);
+  font-weight: var(--font-ui-weight);
+  letter-spacing: var(--chat-prose-letter-spacing);
+  line-height: var(--chat-prose-leading);
+  text-autospace: no-autospace;
+}
+
+/* The ghost mirrors the textarea's own box, so it wraps where the textarea
+   wraps and the hint starts exactly at the caret. */
+.composer-input-ghost {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Disabled controls keep their fill. Inactive ink is a 2:1 glyph floor,
+   not 3:1 or 4.5:1 — those sat on `fg-subtle`, so disabled icons looked
+   enabled. Opacity would wash the glyph out. Switches and checkboxes draw
+   their own disabled chrome. `[data-disabled]` can't be a bare presence
+   match: cmdk emits the attribute as "false" on enabled items, so the
+   exclusion below keeps every truthy spelling ("", "true") matching while
+   `data-disabled="false"` stays enabled ink. */
+:is(
+  button,
+  input,
+  textarea,
+  select,
+  [role="menuitem"],
+  [role="option"],
+  [role="tab"]
+):is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])):not(
+  [role="switch"],
+  [role="checkbox"],
+  [data-disabled-hidden]
+) {
+  color: var(--fg-disabled);
+  opacity: 1;
+}
+
+/* Turn rhythm. One block gap separates everything a reader scans in a turn:
+   the "Worked for" header, each process block (thought row, narration, tool
+   row), the answer, and the footer. Margins from markdown, wrappers and
+   utilities (py-0.5, mb-2, space-y-*, -mt-1) are neutralised here so the gap
+   is the only source of vertical space — unlayered, so utilities lose. */
+[data-session-turn-response] {
+  --turn-block-gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--turn-block-gap);
+}
+[data-session-turn-response] > *,
+[data-session-process-activity] > * {
+  margin-block: 0;
+  padding-block: 0;
+}
+[data-session-process-activity]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--turn-block-gap);
+  padding-top: var(--turn-block-gap);
+}
+/* An expanded tool group (Running / Ran … with dozens of rows) is capped
+   and scrolls inside, so the answer under it stays on screen. The group
+   markup comes from @openma/common; its panel is the element the trigger's
+   aria-controls points at. */
+:root {
+  --tool-group-max-h: min(320px, 40vh);
+}
+[data-tool-group-size] > [aria-controls] + [id] {
+  max-height: var(--tool-group-max-h);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 160ms var(--ease-soft);
+}
+[data-tool-group-size] > [aria-controls] + [id]:hover {
+  scrollbar-color: var(--oma-scrollbar-thumb) transparent;
+}
+/* Soft bottom edge only while more rows sit below; it clears once the
+   panel is scrolled to its end. Scroll-driven, so no JS listener. */
+@supports (animation-timeline: scroll()) {
+  [data-tool-group-size] > [aria-controls] + [id] {
+    --tool-group-fade: 0px;
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--tool-group-fade)),
+      transparent
+    );
+    animation: tool-group-fade-out linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@property --tool-group-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes tool-group-fade-out {
+  0%,
+  92% {
+    --tool-group-fade: 28px;
+  }
+  100% {
+    --tool-group-fade: 0px;
+  }
+}
+/* An empty process (nothing streamed yet) adds no band of its own; the
+   "Thinking…" fallback then sits one gap under the header like any block. */
+[data-session-process-activity]:empty {
+  padding-top: 0;
+}
+/* The process extras slot is usually empty; its padding must not leave a
+   blank band under the last tool row. */
+[data-session-turn-response] .reasoning-collapse-inner > div {
+  padding-top: 0;
+}
+/* Pad only when the wrapper holds something visible. A just-started turn
+   mounts an empty activity list here; counting that as content put a blank
+   band between "Working for" and "Thinking…" that a settled turn never has. */
+[data-session-turn-response]
+  .reasoning-collapse-inner
+  > div
+  > div:has(> :not(:empty):not([hidden])) {
+  padding-top: var(--turn-block-gap);
+}
+/* That wrapper already supplies the one gap under the header; the activity
+   list inside it must not add a second band. */
+[data-session-turn-response]
+  .reasoning-collapse-inner
+  > div
+  > div
+  > [data-session-process-activity]:first-child {
+  padding-top: 0;
+}
+
+/* "Worked for" header: body-size text with the chevron right after it, over a
+   full-width hairline that closes the process off from the answer. */
+[data-session-turn-response]
+  button.chat-reasoning-trigger.activity-disclosure-row.activity-disclosure-row {
+  min-height: 0;
+  /* The hairline hugs its label; the process below keeps the full gap. */
+  padding-bottom: 4px;
+  /* Structural, not a state: chat-ui's open / mouse-focus rules clear
+     border-color on interactive surfaces (0,6,1), which hid the hairline
+     whenever the process was expanded or had just been clicked. */
+  border-bottom: 1px solid var(--border) !important;
+}
+[data-session-turn-response]
+  button.chat-reasoning-trigger.activity-disclosure-row
+  .chat-transcript-disclosure-summary {
+  flex: 0 1 auto;
+}
+
+/* Process rows sit one step under the narration: smaller, Regular (not the
+   resting 430 / PingFang Medium) and subtle, on the 24px line so the block
+   rhythm holds. Values only — chat-ui's row rules read these variables. The
+   chevron shows when the row is pointed at, focused, or open. */
+[data-session-turn-response] {
+  --chat-transcript-row-font-size: 13px;
+  --chat-transcript-row-line-height: 24px;
+  --chat-transcript-row-font-weight: var(--font-weight-regular);
+  --chat-transcript-row-fg: var(--fg-subtle);
+  /* TurnFooter's row (h-7); chat-ui reserves it while the turn streams. */
+  --chat-turn-footer-height: 28px;
+}
+/* Backchat's own tool rows (ToolPresentation) use the same values. */
+[data-session-turn-response] button.activity-disclosure-row {
+  font-size: var(--chat-transcript-row-font-size);
+  line-height: var(--chat-transcript-row-line-height);
+  font-weight: var(--chat-transcript-row-font-weight);
+}
+[data-session-process-activity]
+  .activity-disclosure-row[aria-expanded="false"]:not(:hover, :focus-visible)
+  .activity-disclosure-chevron {
+  opacity: 0;
+}
+/* Rows and the header keep their chevron right after the label, and answer
+   a pointer by darkening — no wash. */
+[data-session-process-activity]
+  button.activity-disclosure-row
+  .chat-transcript-disclosure-summary {
+  flex: 0 1 auto;
+}
+
+[data-turn-id][data-search-highlight="true"] {
+  border-radius: 10px;
+  background-color: color-mix(in oklch, var(--brand) 8%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--brand) 28%, transparent);
+  transition:
+    background-color 320ms ease-out,
+    box-shadow 320ms ease-out;
+}
+
+/* Actionable navigation and conversations carry stronger ink than structure.
+   Selected/error states retain their own semantic color. */
+.sidebar-grid-row[data-sidebar-ink="primary"]:not(.app-selected-surface):not(.text-danger),
+.sidebar-grid-row[data-sidebar-ink="primary"] .sidebar-new-chat-primary {
+  color: var(--fg-muted);
+}
+.sidebar-grid-row[data-sidebar-ink="primary"]:is(:hover, :has(:focus-visible), [data-menu-open="true"]),
+.sidebar-grid-row[data-sidebar-ink="primary"] .sidebar-new-chat-primary:hover {
+  color: var(--fg);
+}
+
+/* Project name opens the coordinator; the icon is an independent disclosure. */
+.sidebar-project-caret { opacity: 0; }
+.sidebar-project-row:hover .sidebar-project-identity,
+.sidebar-project-row:has(:focus-visible) .sidebar-project-identity { opacity: 0; }
+.sidebar-project-row:hover .sidebar-project-caret,
+.sidebar-project-row:has(:focus-visible) .sidebar-project-caret { opacity: 1; }
