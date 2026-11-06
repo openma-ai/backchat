@@ -1,0 +1,1 @@
+import { launchApp } from '../../e2e/helpers';import{writeFile}from'node:fs/promises';const a=await launchApp();try{await writeFile('../migration/original-engine.json',JSON.stringify(await a.app.evaluate(()=>process.versions),null,2))}finally{await a.cleanup()}

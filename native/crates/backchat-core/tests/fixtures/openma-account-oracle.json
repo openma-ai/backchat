@@ -1,0 +1,638 @@
+{
+  "source": "src/main/openma-account.ts (original)",
+  "urls": [
+    {
+      "input": "",
+      "result": "https://app.openma.ai"
+    },
+    {
+      "input": "https://openma.ai/",
+      "result": "https://app.openma.ai"
+    },
+    {
+      "input": "https://openma.dev/path/",
+      "result": "https://app.openma.ai/path"
+    },
+    {
+      "input": "https://app.openma.dev",
+      "result": "https://app.openma.ai"
+    },
+    {
+      "input": "http://openma.ai",
+      "result": "http://openma.ai"
+    },
+    {
+      "input": "https://example.com//",
+      "result": "https://example.com/"
+    },
+    {
+      "input": "https://user:pass@example.com",
+      "error": "Enter an OpenMA HTTP(S) server address without credentials or query parameters"
+    },
+    {
+      "input": "https://example.com?q=x",
+      "error": "Enter an OpenMA HTTP(S) server address without credentials or query parameters"
+    },
+    {
+      "input": "ftp://example.com",
+      "error": "Enter an OpenMA HTTP(S) server address without credentials or query parameters"
+    },
+    {
+      "input": "https://example.com/#x",
+      "error": "Enter an OpenMA HTTP(S) server address without credentials or query parameters"
+    }
+  ],
+  "steps": [
+    {
+      "method": "state",
+      "args": [],
+      "result": {
+        "status": "signed_out",
+        "baseUrl": "https://app.openma.ai",
+        "user": null,
+        "workspaces": [],
+        "activeWorkspaceId": null
+      }
+    },
+    {
+      "method": "connection",
+      "args": [],
+      "error": "OpenMA login required"
+    },
+    {
+      "method": "selectWorkspace",
+      "args": [
+        "missing"
+      ],
+      "error": "Unknown workspace"
+    },
+    {
+      "method": "connectDirect",
+      "args": [
+        {
+          "provider": "invalid",
+          "baseUrl": "https://api.example.com",
+          "apiKey": "key"
+        }
+      ],
+      "error": "Enter a provider, server address and API key"
+    },
+    {
+      "method": "connectDirect",
+      "args": [
+        {
+          "provider": "claude-managed",
+          "baseUrl": " https://api.example.com/v1/ ",
+          "apiKey": " key-alpha ",
+          "name": " A "
+        }
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "claude-managed",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": false,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          }
+        ],
+        "activeWorkspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      }
+    },
+    {
+      "method": "connection",
+      "args": [],
+      "result": {
+        "provider": "claude-managed",
+        "baseUrl": "https://api.example.com/v1",
+        "workspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+        "apiKey": "key-alpha",
+        "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      }
+    },
+    {
+      "method": "connectDirect",
+      "args": [
+        {
+          "provider": "openai-agents",
+          "baseUrl": "http://localhost:4321",
+          "apiKey": "key-beta"
+        }
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "openai-agents",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": false,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          }
+        ],
+        "activeWorkspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      }
+    },
+    {
+      "method": "connections",
+      "args": [],
+      "result": [
+        {
+          "provider": "claude-managed",
+          "baseUrl": "https://api.example.com/v1",
+          "workspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "apiKey": "key-alpha",
+          "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+        },
+        {
+          "provider": "openai-agents",
+          "baseUrl": "http://localhost:4321",
+          "workspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+          "apiKey": "key-beta",
+          "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+        }
+      ]
+    },
+    {
+      "method": "invalidate",
+      "args": [
+        0
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "openai-agents",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": true,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          }
+        ],
+        "activeWorkspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      }
+    },
+    {
+      "method": "connections",
+      "args": [],
+      "result": [
+        {
+          "provider": "openai-agents",
+          "baseUrl": "http://localhost:4321",
+          "workspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+          "apiKey": "key-beta",
+          "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+        }
+      ]
+    },
+    {
+      "method": "selectWorkspace",
+      "args": [
+        "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      ],
+      "result": {
+        "status": "expired",
+        "provider": "claude-managed",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": true,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          }
+        ],
+        "activeWorkspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      }
+    },
+    {
+      "method": "connection",
+      "args": [],
+      "error": "OpenMA login required for this workspace"
+    },
+    {
+      "method": "selectWorkspace",
+      "args": [
+        "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "openai-agents",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": true,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          }
+        ],
+        "activeWorkspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      }
+    },
+    {
+      "method": "connection",
+      "args": [
+        {
+          "baseUrl": "http://other",
+          "workspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+          "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+        }
+      ],
+      "error": "OpenMA account changed"
+    },
+    {
+      "method": "restore",
+      "args": [],
+      "result": {
+        "status": "signed_in",
+        "provider": "openai-agents",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": false,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          }
+        ],
+        "activeWorkspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      }
+    },
+    {
+      "method": "connections",
+      "args": [],
+      "result": [
+        {
+          "provider": "claude-managed",
+          "baseUrl": "https://api.example.com/v1",
+          "workspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "apiKey": "key-alpha",
+          "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+        },
+        {
+          "provider": "openai-agents",
+          "baseUrl": "http://localhost:4321",
+          "workspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+          "apiKey": "key-beta",
+          "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+        }
+      ]
+    },
+    {
+      "method": "connectDirect",
+      "args": [
+        {
+          "provider": "cursor-cloud",
+          "baseUrl": "https://api.cursor.example",
+          "apiKey": "key-cursor",
+          "name": "Cursor"
+        }
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "cursor-cloud",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": false,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          },
+          {
+            "id": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012",
+            "name": "Cursor",
+            "role": "api",
+            "expired": false,
+            "provider": "cursor-cloud",
+            "baseUrl": "https://api.cursor.example",
+            "userId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+          }
+        ],
+        "activeWorkspaceId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+      }
+    },
+    {
+      "method": "logout",
+      "args": [],
+      "result": {
+        "status": "signed_in",
+        "provider": "claude-managed",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": false,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          },
+          {
+            "id": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012",
+            "name": "Cursor",
+            "role": "api",
+            "expired": false,
+            "provider": "cursor-cloud",
+            "baseUrl": "https://api.cursor.example",
+            "userId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+          }
+        ],
+        "activeWorkspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      }
+    },
+    {
+      "method": "state",
+      "args": [],
+      "result": {
+        "status": "signed_in",
+        "provider": "claude-managed",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+            "name": "A",
+            "role": "api",
+            "expired": false,
+            "provider": "claude-managed",
+            "baseUrl": "https://api.example.com/v1",
+            "userId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+          },
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          },
+          {
+            "id": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012",
+            "name": "Cursor",
+            "role": "api",
+            "expired": false,
+            "provider": "cursor-cloud",
+            "baseUrl": "https://api.cursor.example",
+            "userId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+          }
+        ],
+        "activeWorkspaceId": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      }
+    },
+    {
+      "method": "removeDirect",
+      "args": [
+        "direct:claude-managed:b6ca4f41e5b3031269ab8f6f"
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "openai-agents",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:openai-agents:bc07a91e1c3c881eda729eae",
+            "name": "localhost",
+            "role": "api",
+            "expired": false,
+            "provider": "openai-agents",
+            "baseUrl": "http://localhost:4321",
+            "userId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+          },
+          {
+            "id": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012",
+            "name": "Cursor",
+            "role": "api",
+            "expired": false,
+            "provider": "cursor-cloud",
+            "baseUrl": "https://api.cursor.example",
+            "userId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+          }
+        ],
+        "activeWorkspaceId": "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      }
+    },
+    {
+      "method": "removeDirect",
+      "args": [
+        "direct:openai-agents:bc07a91e1c3c881eda729eae"
+      ],
+      "result": {
+        "status": "signed_in",
+        "provider": "cursor-cloud",
+        "baseUrl": "https://app.openma.ai",
+        "user": {
+          "id": "direct:claude-managed:b6ca4f41e5b3031269ab8f6f",
+          "email": "",
+          "name": "A"
+        },
+        "workspaces": [
+          {
+            "id": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012",
+            "name": "Cursor",
+            "role": "api",
+            "expired": false,
+            "provider": "cursor-cloud",
+            "baseUrl": "https://api.cursor.example",
+            "userId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+          }
+        ],
+        "activeWorkspaceId": "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+      }
+    },
+    {
+      "method": "removeDirect",
+      "args": [
+        "direct:cursor-cloud:bf0a5a3dd98077ea16d6a012"
+      ],
+      "result": {
+        "status": "signed_out",
+        "baseUrl": "https://app.openma.ai",
+        "user": null,
+        "workspaces": [],
+        "activeWorkspaceId": null
+      }
+    },
+    {
+      "method": "state",
+      "args": [],
+      "result": {
+        "status": "signed_out",
+        "baseUrl": "https://app.openma.ai",
+        "user": null,
+        "workspaces": [],
+        "activeWorkspaceId": null
+      }
+    },
+    {
+      "method": "restore",
+      "args": [],
+      "result": {
+        "status": "signed_out",
+        "baseUrl": "https://app.openma.ai",
+        "user": null,
+        "workspaces": [],
+        "activeWorkspaceId": null
+      }
+    },
+    {
+      "method": "state",
+      "args": [],
+      "result": {
+        "status": "signed_out",
+        "baseUrl": "https://app.openma.ai",
+        "user": null,
+        "workspaces": [],
+        "activeWorkspaceId": null
+      }
+    },
+    {
+      "method": "removeDirect",
+      "args": [
+        "missing"
+      ],
+      "error": "Unknown direct connection"
+    }
+  ]
+}

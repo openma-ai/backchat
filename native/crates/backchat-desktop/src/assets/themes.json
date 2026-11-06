@@ -1,0 +1,505 @@
+[
+  {
+    "specVersion": 1,
+    "id": "backchat-dark",
+    "name": "Backchat Dark",
+    "author": "Backchat",
+    "description": "Neutral dark work surfaces with a warm vermilion accent.",
+    "preview": {
+      "background": "#171717",
+      "surface": "#1c1c1c",
+      "foreground": "#ebe9e1",
+      "accent": "#f47958"
+    },
+    "appearance": "dark",
+    "tokens": {
+      "brand": "oklch(0.72 0.20 36)",
+      "brand-hover": "oklch(0.78 0.20 36)",
+      "brand-subtle": "oklch(0.30 0.08 36)",
+      "brand-fg": "#1a0e09",
+      "bg": "#171717",
+      "bg-sidebar": "#1c1c1c",
+      "bg-surface": "#1c1c1c",
+      "bg-bubble": "#404040",
+      "bg-overlay": "oklch(0 0 0 / 0.6)",
+      "fg": "#ebe9e1",
+      "fg-muted": "#adab9f",
+      "fg-subtle": "#949288",
+      "border": "#333331",
+      "border-strong": "#4a4a47",
+      "success": "oklch(0.76 0.16 145)",
+      "success-subtle": "oklch(0.22 0.05 145)",
+      "warning": "oklch(0.8 0.14 75)",
+      "warning-subtle": "oklch(0.22 0.05 75)",
+      "danger": "oklch(0.72 0.18 25)",
+      "danger-subtle": "oklch(0.22 0.05 25)",
+      "info": "oklch(0.72 0.14 260)",
+      "info-subtle": "oklch(0.22 0.04 260)",
+      "accent-violet": "oklch(0.72 0.16 300)",
+      "accent-violet-subtle": "oklch(0.22 0.05 300)",
+      "shadow-md": "0 4px 12px -2px rgb(0 0 0 / 0.5)",
+      "shadow-sm": "0 1px 2px -1px rgb(0 0 0 / 0.4)",
+      "shadow-card-soft": "0 8px 24px -12px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.25)",
+      "shadow-card-press": "0 2px 4px -2px rgb(0 0 0 / 0.4), 0 6px 12px -6px rgb(0 0 0 / 0.35)",
+      "shadow-input-rest": "0 1px 2px -1px rgb(0 0 0 / 0.3), 0 4px 8px -6px rgb(0 0 0 / 0.25)",
+      "shadow-chip-press": "0 1px 2px -1px rgb(0 0 0 / 0.35)",
+      "shadow-pip": "0 20px 52px -18px rgb(0 0 0 / 0.78), 0 5px 16px -7px rgb(0 0 0 / 0.7), inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 72%, transparent)",
+      "ring": "var(--brand)"
+    }
+  },
+  {
+    "specVersion": 1,
+    "id": "backchat-light",
+    "name": "Backchat Light",
+    "author": "Backchat",
+    "description": "Neutral white-gray work surfaces with a focused coral accent.",
+    "preview": {
+      "background": "#fcfcfc",
+      "surface": "#f3f3f3",
+      "foreground": "#141414",
+      "accent": "#f84f32"
+    },
+    "appearance": "light",
+    "tokens": {
+      "brand": "#f84f32",
+      "brand-hover": "#e0442a",
+      "brand-subtle": "#fdeae5",
+      "brand-fg": "#141414",
+      "bg": "#fcfcfc",
+      "bg-sidebar": "#f3f3f3",
+      "bg-surface": "#f3f3f3",
+      "bg-bubble": "#e9e9e9",
+      "bg-overlay": "oklch(0 0 0 / 0.3)",
+      "fg": "#141414",
+      "fg-muted": "#454545",
+      "fg-subtle": "#5c5c5c",
+      "border": "#14141414",
+      "border-strong": "#14141433",
+      "success": "oklch(0.6 0.18 145)",
+      "success-subtle": "oklch(0.96 0.04 145)",
+      "warning": "oklch(0.7 0.16 75)",
+      "warning-subtle": "oklch(0.96 0.04 75)",
+      "danger": "oklch(0.58 0.22 25)",
+      "danger-subtle": "oklch(0.96 0.04 25)",
+      "info": "oklch(0.58 0.16 260)",
+      "info-subtle": "oklch(0.96 0.03 260)",
+      "accent-violet": "oklch(0.55 0.2 300)",
+      "accent-violet-subtle": "oklch(0.96 0.03 300)",
+      "shadow-md": "0 4px 10px -5px rgb(20 20 20 / 0.16)",
+      "shadow-sm": "0 1px 3px -2px rgb(20 20 20 / 0.12)",
+      "shadow-card-soft": "0 3px 8px -5px rgb(20 20 20 / 0.14)",
+      "shadow-card-press": "0 2px 5px -3px rgb(20 20 20 / 0.16)",
+      "shadow-input-rest": "0 1px 3px -2px rgb(20 20 20 / 0.14)",
+      "shadow-chip-press": "0 1px 2px -1px rgb(20 20 20 / 0.14)",
+      "shadow-pip": "0 18px 48px -18px rgb(0 0 0 / 0.28), 0 4px 14px -6px rgb(0 0 0 / 0.16), inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 65%, transparent)",
+      "ring": "var(--brand)"
+    }
+  },
+  {
+    "specVersion": 1,
+    "id": "red-horizon-light",
+    "name": "Red Horizon Light",
+    "author": "Backchat",
+    "description": "A luminous cream-and-crimson workspace looking toward a shared horizon.",
+    "appearance": "light",
+    "preview": {
+      "background": "#fff9f5",
+      "surface": "#fff0eb",
+      "foreground": "#342421",
+      "accent": "#d92f26"
+    },
+    "tokens": {
+      "brand": "oklch(0.56 0.22 28)",
+      "brand-hover": "oklch(0.49 0.23 28)",
+      "brand-subtle": "oklch(0.96 0.035 28)",
+      "brand-fg": "#ffffff",
+      "bg": "oklch(0.992 0.008 45)",
+      "bg-sidebar": "oklch(0.974 0.018 34)",
+      "bg-surface": "oklch(0.985 0.012 38)",
+      "bg-bubble": "oklch(0.95 0.028 31)",
+      "bg-overlay": "oklch(0.25 0.03 28 / 0.30)",
+      "fg": "oklch(0.22 0.025 27)",
+      "fg-muted": "oklch(0.43 0.03 28)",
+      "fg-subtle": "oklch(0.50 0.025 28)",
+      "border": "oklch(0.89 0.022 31)",
+      "border-strong": "oklch(0.79 0.045 29)",
+      "success": "oklch(0.54 0.15 145)",
+      "success-subtle": "oklch(0.95 0.04 145)",
+      "warning": "oklch(0.64 0.16 70)",
+      "warning-subtle": "oklch(0.96 0.04 70)",
+      "danger": "oklch(0.53 0.22 27)",
+      "danger-subtle": "oklch(0.95 0.045 27)",
+      "info": "oklch(0.54 0.16 250)",
+      "info-subtle": "oklch(0.95 0.03 250)",
+      "accent-violet": "oklch(0.55 0.18 305)",
+      "accent-violet-subtle": "oklch(0.95 0.035 305)",
+      "shadow-md": "0 12px 28px -14px rgb(134 38 28 / 0.22)",
+      "shadow-sm": "0 2px 6px -3px rgb(134 38 28 / 0.14)",
+      "shadow-card-soft": "0 16px 34px -22px rgb(134 38 28 / 0.25), 0 3px 8px -5px rgb(134 38 28 / 0.12)",
+      "shadow-card-press": "0 4px 8px -6px rgb(134 38 28 / 0.20), 0 9px 17px -13px rgb(134 38 28 / 0.18)",
+      "shadow-input-rest": "0 2px 7px -5px rgb(134 38 28 / 0.16), 0 9px 20px -16px rgb(134 38 28 / 0.18)",
+      "shadow-chip-press": "0 2px 5px -4px rgb(134 38 28 / 0.18)",
+      "shadow-pip": "0 24px 56px -24px rgb(78 28 22 / 0.34), 0 6px 16px -9px rgb(78 28 22 / 0.22)",
+      "ring": "var(--brand)"
+    },
+    "layout": {
+      "sidebarWidth": 240
+    },
+    "presentation": {
+      "homeHero": {
+        "surface": "flush",
+        "width": "bleed",
+        "height": 384
+      },
+      "homeSlogan": {
+        "text": {
+          "en": "OpenAI is the people's AI.",
+          "zh-CN": "OpenAI 是人民的 AI。"
+        },
+        "subtitle": {
+          "en": "Using advanced tools to create more possibilities for everyone.",
+          "zh-CN": "用先进的工具，为每一个人创造更多可能。"
+        },
+        "emphasis": {
+          "en": "people's",
+          "zh-CN": "人民"
+        },
+        "horizontal": "left",
+        "vertical": "top",
+        "fontFamily": "ui",
+        "fontSize": 48,
+        "fontWeight": 700
+      },
+      "homeSuggestions": {
+        "width": "inset",
+        "offsetY": 0,
+        "items": [
+          {
+            "kind": "shape",
+            "label": {
+              "en": "Build",
+              "zh-CN": "构建"
+            },
+            "description": {
+              "en": "Write code and applications",
+              "zh-CN": "编写代码与应用"
+            },
+            "prompt": {
+              "en": "Help me build this into something real",
+              "zh-CN": "帮我把这个想法构建成真正可用的东西"
+            }
+          },
+          {
+            "kind": "understand",
+            "label": {
+              "en": "Analyze",
+              "zh-CN": "分析"
+            },
+            "description": {
+              "en": "Data analysis and insights",
+              "zh-CN": "数据分析与洞察"
+            },
+            "prompt": {
+              "en": "Analyze this and surface the key insight",
+              "zh-CN": "分析这些内容，帮我找到关键洞察"
+            }
+          },
+          {
+            "kind": "refine",
+            "label": {
+              "en": "Automate",
+              "zh-CN": "自动化"
+            },
+            "description": {
+              "en": "Agents and workflows",
+              "zh-CN": "智能体与工作流"
+            },
+            "prompt": {
+              "en": "Turn this repeated work into an automation",
+              "zh-CN": "帮我把这项重复工作变成自动化流程"
+            }
+          },
+          {
+            "kind": "unblock",
+            "label": {
+              "en": "Debug",
+              "zh-CN": "调试"
+            },
+            "description": {
+              "en": "Fix issues and optimize",
+              "zh-CN": "修复问题与优化"
+            },
+            "prompt": {
+              "en": "Debug this problem and propose the next fix",
+              "zh-CN": "调试这个问题，并给出下一步修复方案"
+            }
+          }
+        ],
+        "card": {
+          "minHeight": 140,
+          "borderRadius": 14,
+          "padding": 20,
+          "iconSize": 44,
+          "gap": 12,
+          "align": "center"
+        }
+      },
+      "homeComposer": {
+        "placeholder": {
+          "en": "Type freely. Codex will build the future with you.",
+          "zh-CN": "随心输入，Codex 为你构建未来"
+        },
+        "width": 840
+      }
+    },
+    "assets": {
+      "sidebar-background": "theme-red-horizon-sidebar.svg",
+      "home-hero-background": "theme-red-horizon-hero.png",
+      "suggestion-understand-icon": "theme-red-horizon-suggestion-understand.svg",
+      "suggestion-understand-background": "theme-red-horizon-suggestion-background.svg",
+      "suggestion-shape-icon": "theme-red-horizon-suggestion-shape.svg",
+      "suggestion-shape-background": "theme-red-horizon-suggestion-background.svg",
+      "suggestion-refine-icon": "theme-red-horizon-suggestion-refine.svg",
+      "suggestion-refine-background": "theme-red-horizon-suggestion-background.svg",
+      "suggestion-unblock-icon": "theme-red-horizon-suggestion-unblock.svg",
+      "suggestion-unblock-background": "theme-red-horizon-suggestion-background.svg"
+    }
+  },
+  {
+    "specVersion": 1,
+    "id": "rose-garden-light",
+    "name": "Rose Garden Light",
+    "author": "Backchat",
+    "description": "A soft cream-and-rose workspace with an original botanical backdrop.",
+    "appearance": "light",
+    "preview": {
+      "background": "#fff7f5",
+      "surface": "#f8e8e8",
+      "foreground": "#4c3033",
+      "accent": "#c85d79"
+    },
+    "tokens": {
+      "brand": "oklch(0.60 0.16 8)",
+      "brand-hover": "oklch(0.53 0.17 8)",
+      "brand-subtle": "oklch(0.96 0.035 8)",
+      "brand-fg": "#ffffff",
+      "bg": "oklch(0.985 0.012 30)",
+      "bg-sidebar": "oklch(0.965 0.025 16)",
+      "bg-surface": "oklch(0.975 0.018 22)",
+      "bg-bubble": "oklch(0.945 0.035 10)",
+      "bg-overlay": "oklch(0.28 0.03 8 / 0.28)",
+      "fg": "oklch(0.25 0.035 18)",
+      "fg-muted": "oklch(0.43 0.045 12)",
+      "fg-subtle": "oklch(0.49 0.052 10)",
+      "border": "oklch(0.86 0.045 9)",
+      "border-strong": "oklch(0.74 0.075 8)",
+      "success": "oklch(0.54 0.14 145)",
+      "success-subtle": "oklch(0.95 0.04 145)",
+      "warning": "oklch(0.62 0.14 75)",
+      "warning-subtle": "oklch(0.96 0.04 75)",
+      "danger": "oklch(0.54 0.19 24)",
+      "danger-subtle": "oklch(0.95 0.045 24)",
+      "info": "oklch(0.52 0.13 258)",
+      "info-subtle": "oklch(0.95 0.03 258)",
+      "accent-violet": "oklch(0.53 0.16 316)",
+      "accent-violet-subtle": "oklch(0.95 0.035 316)",
+      "shadow-md": "0 8px 22px -8px rgb(120 55 70 / 0.20)",
+      "shadow-sm": "0 2px 6px -3px rgb(120 55 70 / 0.15)",
+      "shadow-card-soft": "0 14px 34px -18px rgb(120 55 70 / 0.24), 0 3px 8px -4px rgb(120 55 70 / 0.12)",
+      "shadow-card-press": "0 3px 7px -4px rgb(120 55 70 / 0.18), 0 8px 16px -10px rgb(120 55 70 / 0.16)",
+      "shadow-input-rest": "0 2px 6px -4px rgb(120 55 70 / 0.16), 0 8px 18px -14px rgb(120 55 70 / 0.20)",
+      "shadow-chip-press": "0 2px 5px -3px rgb(120 55 70 / 0.18)",
+      "shadow-pip": "0 22px 52px -22px rgb(85 35 48 / 0.36), 0 6px 16px -8px rgb(85 35 48 / 0.22)",
+      "ring": "var(--brand)"
+    },
+    "layout": {
+      "sidebarWidth": 276
+    },
+    "presentation": {
+      "homeHero": {
+        "surface": "framed"
+      },
+      "homeMasthead": {
+        "icon": "🍓",
+        "title": "雨姐专属定制皮肤",
+        "subtitle": "OpenMA Desktop · Rose Garden"
+      },
+      "homeSlogan": {
+        "text": {
+          "en": "What can I help with?",
+          "zh-CN": "有什么可以帮你？"
+        },
+        "horizontal": "left",
+        "vertical": "center"
+      },
+      "homeSuggestions": {
+        "width": "inset",
+        "items": [
+          {
+            "kind": "understand",
+            "label": {
+              "en": "Clarify one thing",
+              "zh-CN": "理清一件事"
+            },
+            "prompt": {
+              "en": "Help me understand this clearly",
+              "zh-CN": "帮我把这件事理清楚"
+            }
+          },
+          {
+            "kind": "shape",
+            "label": {
+              "en": "Polish an idea",
+              "zh-CN": "打磨一个想法"
+            },
+            "prompt": {
+              "en": "Help me turn this idea into a plan",
+              "zh-CN": "帮我把这个想法打磨成可行方案"
+            }
+          },
+          {
+            "kind": "refine",
+            "label": {
+              "en": "Improve my work",
+              "zh-CN": "完善手头内容"
+            },
+            "prompt": {
+              "en": "Help me improve what I am working on",
+              "zh-CN": "帮我完善手头正在做的内容"
+            }
+          },
+          {
+            "kind": "unblock",
+            "label": {
+              "en": "Find a way forward",
+              "zh-CN": "帮我打开局面"
+            },
+            "prompt": {
+              "en": "Help me find a practical next step",
+              "zh-CN": "帮我找到一个能推进下去的办法"
+            }
+          }
+        ],
+        "card": {
+          "minHeight": 148,
+          "borderRadius": 18,
+          "padding": 18,
+          "iconSize": 52,
+          "gap": 12,
+          "align": "center"
+        }
+      }
+    },
+    "assets": {
+      "app-background": "theme-rose-garden-background.svg",
+      "sidebar-background": "theme-rose-garden-sidebar.svg",
+      "empty-state": "theme-rose-garden-suggestion-understand.svg",
+      "home-hero-background": "theme-rose-garden-portrait-hero.png",
+      "home-corner-decoration": "theme-rose-garden-portrait-hero.png",
+      "suggestion-understand-icon": "theme-rose-garden-suggestion-understand.svg",
+      "suggestion-understand-background": "theme-rose-garden-suggestion-background.svg",
+      "suggestion-shape-icon": "theme-rose-garden-suggestion-shape.svg",
+      "suggestion-shape-background": "theme-rose-garden-suggestion-background.svg",
+      "suggestion-refine-icon": "theme-rose-garden-suggestion-refine.svg",
+      "suggestion-refine-background": "theme-rose-garden-suggestion-background.svg",
+      "suggestion-unblock-icon": "theme-rose-garden-suggestion-unblock.svg",
+      "suggestion-unblock-background": "theme-rose-garden-suggestion-background.svg"
+    }
+  },
+  {
+    "specVersion": 1,
+    "id": "workbench-dark",
+    "name": "Workbench Dark",
+    "author": "Backchat",
+    "description": "A cool, focused palette for long editor sessions.",
+    "preview": {
+      "background": "#1f2530",
+      "surface": "#2b3442",
+      "foreground": "#edf1f7",
+      "accent": "#6aa8ee"
+    },
+    "appearance": "dark",
+    "tokens": {
+      "brand": "oklch(0.72 0.14 248)",
+      "brand-hover": "oklch(0.78 0.13 248)",
+      "brand-subtle": "oklch(0.30 0.07 248)",
+      "brand-fg": "oklch(0.16 0.03 250)",
+      "bg": "oklch(0.22 0.018 255)",
+      "bg-sidebar": "oklch(0.17 0.02 255)",
+      "bg-surface": "oklch(0.27 0.022 255)",
+      "bg-bubble": "oklch(0.32 0.025 255)",
+      "bg-overlay": "oklch(0 0 0 / 0.6)",
+      "fg": "oklch(0.94 0.008 250)",
+      "fg-muted": "oklch(0.74 0.018 250)",
+      "fg-subtle": "oklch(0.68 0.018 250)",
+      "border": "oklch(0.35 0.025 255)",
+      "border-strong": "oklch(0.44 0.03 255)",
+      "success": "oklch(0.76 0.16 145)",
+      "success-subtle": "oklch(0.22 0.05 145)",
+      "warning": "oklch(0.8 0.14 75)",
+      "warning-subtle": "oklch(0.22 0.05 75)",
+      "danger": "oklch(0.72 0.18 25)",
+      "danger-subtle": "oklch(0.22 0.05 25)",
+      "info": "oklch(0.72 0.14 248)",
+      "info-subtle": "oklch(0.25 0.06 248)",
+      "accent-violet": "oklch(0.72 0.16 300)",
+      "accent-violet-subtle": "oklch(0.22 0.05 300)",
+      "shadow-md": "0 4px 12px -2px rgb(0 0 0 / 0.5)",
+      "shadow-sm": "0 1px 2px -1px rgb(0 0 0 / 0.4)",
+      "shadow-card-soft": "0 8px 24px -12px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.25)",
+      "shadow-card-press": "0 2px 4px -2px rgb(0 0 0 / 0.4), 0 6px 12px -6px rgb(0 0 0 / 0.35)",
+      "shadow-input-rest": "0 1px 2px -1px rgb(0 0 0 / 0.3), 0 4px 8px -6px rgb(0 0 0 / 0.25)",
+      "shadow-chip-press": "0 1px 2px -1px rgb(0 0 0 / 0.35)",
+      "shadow-pip": "0 20px 52px -18px rgb(0 0 0 / 0.78), 0 5px 16px -7px rgb(0 0 0 / 0.7), inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 72%, transparent)",
+      "ring": "var(--brand)"
+    }
+  },
+  {
+    "specVersion": 1,
+    "id": "workbench-light",
+    "name": "Workbench Light",
+    "author": "Backchat",
+    "description": "A cool, focused light palette for long editor sessions.",
+    "preview": {
+      "background": "#f7f8fa",
+      "surface": "#e9edf2",
+      "foreground": "#252b35",
+      "accent": "#3377c9"
+    },
+    "appearance": "light",
+    "tokens": {
+      "brand": "oklch(0.54 0.17 252)",
+      "brand-hover": "oklch(0.48 0.17 252)",
+      "brand-subtle": "oklch(0.95 0.035 252)",
+      "brand-fg": "#ffffff",
+      "bg": "oklch(0.985 0.004 250)",
+      "bg-sidebar": "oklch(0.94 0.008 250)",
+      "bg-surface": "oklch(0.965 0.006 250)",
+      "bg-bubble": "oklch(0.925 0.01 250)",
+      "bg-overlay": "oklch(0 0 0 / 0.3)",
+      "fg": "oklch(0.20 0.018 255)",
+      "fg-muted": "oklch(0.43 0.02 255)",
+      "fg-subtle": "oklch(0.47 0.018 255)",
+      "border": "oklch(0.86 0.015 250)",
+      "border-strong": "oklch(0.76 0.022 250)",
+      "success": "oklch(0.6 0.18 145)",
+      "success-subtle": "oklch(0.96 0.04 145)",
+      "warning": "oklch(0.7 0.16 75)",
+      "warning-subtle": "oklch(0.96 0.04 75)",
+      "danger": "oklch(0.58 0.22 25)",
+      "danger-subtle": "oklch(0.96 0.04 25)",
+      "info": "oklch(0.54 0.17 252)",
+      "info-subtle": "oklch(0.95 0.035 252)",
+      "accent-violet": "oklch(0.55 0.2 300)",
+      "accent-violet-subtle": "oklch(0.96 0.03 300)",
+      "shadow-md": "0 4px 10px -5px rgb(20 20 20 / 0.16)",
+      "shadow-sm": "0 1px 3px -2px rgb(20 20 20 / 0.12)",
+      "shadow-card-soft": "0 3px 8px -5px rgb(20 20 20 / 0.14)",
+      "shadow-card-press": "0 2px 5px -3px rgb(20 20 20 / 0.16)",
+      "shadow-input-rest": "0 1px 3px -2px rgb(20 20 20 / 0.14)",
+      "shadow-chip-press": "0 1px 2px -1px rgb(20 20 20 / 0.14)",
+      "shadow-pip": "0 18px 48px -18px rgb(0 0 0 / 0.28), 0 4px 14px -6px rgb(0 0 0 / 0.16), inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 65%, transparent)",
+      "ring": "var(--brand)"
+    }
+  }
+]

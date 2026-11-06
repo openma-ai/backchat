@@ -1,0 +1,1217 @@
+{
+  "source": "Actual AST-extracted initialFromServer + ServerForm.save from original McpServers.tsx",
+  "suffix": "4fzz",
+  "fixtures": [
+    {
+      "method": "initial",
+      "server": null,
+      "result": {
+        "type": "http",
+        "name": "",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": null,
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": " My  Agent ",
+        "url": " https://example.com ",
+        "command": " npx ",
+        "argsText": " -y\n \n some argument \n/tmp",
+        "pairs": [
+          {
+            "name": "  Key ",
+            "value": "  raw value  "
+          },
+          {
+            "name": "   ",
+            "value": "drop"
+          }
+        ]
+      },
+      "server": null,
+      "result": {
+        "id": "mcp--my-agent--4fzz",
+        "type": "http",
+        "name": "My  Agent",
+        "url": "https://example.com",
+        "headers": [
+          {
+            "name": "Key",
+            "value": "  raw value  "
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": null,
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "  ",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": null,
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": null,
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": null,
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "﻿Unicode 中\t文﻿",
+        "url": "﻿https://example.com﻿",
+        "command": "﻿run﻿",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": null,
+      "result": {
+        "id": "mcp--unicode-中-文--4fzz",
+        "type": "http",
+        "name": "Unicode 中\t文",
+        "url": "https://example.com",
+        "headers": []
+      }
+    },
+    {
+      "method": "initial",
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": {
+        "type": "stdio",
+        "name": "Process",
+        "url": "",
+        "command": "npx",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "Process",
+        "url": "",
+        "command": "npx",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": " My  Agent ",
+        "url": " https://example.com ",
+        "command": " npx ",
+        "argsText": " -y\n \n some argument \n/tmp",
+        "pairs": [
+          {
+            "name": "  Key ",
+            "value": "  raw value  "
+          },
+          {
+            "name": "   ",
+            "value": "drop"
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": {
+        "id": "s",
+        "type": "stdio",
+        "name": "My  Agent",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some argument",
+          "/tmp"
+        ],
+        "env": [
+          {
+            "name": "Key",
+            "value": "  raw value  "
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "",
+        "url": "",
+        "command": "npx",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "  ",
+        "url": "",
+        "command": "npx",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": {
+        "id": "s",
+        "type": "stdio",
+        "name": "",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "Process",
+        "url": "",
+        "command": "",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "Process",
+        "url": "",
+        "command": "npx",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "﻿Unicode 中\t文﻿",
+        "url": "﻿https://example.com﻿",
+        "command": "﻿run﻿",
+        "argsText": "-y\nsome server",
+        "pairs": [
+          {
+            "id": "e-0",
+            "name": "API_KEY",
+            "value": "secret",
+            "secret": true
+          },
+          {
+            "id": "e-1",
+            "name": "PASSWORD",
+            "value": "pass",
+            "secret": true
+          },
+          {
+            "id": "e-2",
+            "name": "NORMAL",
+            "value": " value ",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Process",
+        "command": "npx",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      },
+      "result": {
+        "id": "s",
+        "type": "stdio",
+        "name": "Unicode 中\t文",
+        "command": "run",
+        "args": [
+          "-y",
+          "some server"
+        ],
+        "env": [
+          {
+            "name": "API_KEY",
+            "value": "secret"
+          },
+          {
+            "name": "PASSWORD",
+            "value": "pass"
+          },
+          {
+            "name": "NORMAL",
+            "value": " value "
+          }
+        ]
+      }
+    },
+    {
+      "method": "initial",
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": {
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": " My  Agent ",
+        "url": " https://example.com ",
+        "command": " npx ",
+        "argsText": " -y\n \n some argument \n/tmp",
+        "pairs": [
+          {
+            "name": "  Key ",
+            "value": "  raw value  "
+          },
+          {
+            "name": "   ",
+            "value": "drop"
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": {
+        "id": "h",
+        "type": "http",
+        "name": "My  Agent",
+        "url": "https://example.com",
+        "headers": [
+          {
+            "name": "Key",
+            "value": "  raw value  "
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "  ",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": {
+        "id": "h",
+        "type": "http",
+        "name": "",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "HTTP",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "http",
+        "name": "﻿Unicode 中\t文﻿",
+        "url": "﻿https://example.com﻿",
+        "command": "﻿run﻿",
+        "argsText": "",
+        "pairs": [
+          {
+            "id": "h-0",
+            "name": "Authorization",
+            "value": "Bearer secret",
+            "secret": true
+          },
+          {
+            "id": "h-1",
+            "name": "Password",
+            "value": "shown",
+            "secret": false
+          }
+        ]
+      },
+      "server": {
+        "id": "h",
+        "type": "http",
+        "name": "HTTP",
+        "url": "https://example.com/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      },
+      "result": {
+        "id": "h",
+        "type": "http",
+        "name": "Unicode 中\t文",
+        "url": "https://example.com",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer secret"
+          },
+          {
+            "name": "Password",
+            "value": "shown"
+          }
+        ]
+      }
+    },
+    {
+      "method": "initial",
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": {
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": " My  Agent ",
+        "url": " https://example.com ",
+        "command": " npx ",
+        "argsText": " -y\n \n some argument \n/tmp",
+        "pairs": [
+          {
+            "name": "  Key ",
+            "value": "  raw value  "
+          },
+          {
+            "name": "   ",
+            "value": "drop"
+          }
+        ]
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": {
+        "id": "e",
+        "type": "sse",
+        "name": "My  Agent",
+        "url": "https://example.com",
+        "headers": [
+          {
+            "name": "Key",
+            "value": "  raw value  "
+          }
+        ]
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "",
+        "url": "https://example.com/sse",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "  ",
+        "url": "https://example.com/sse",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": {
+        "id": "e",
+        "type": "sse",
+        "name": "",
+        "url": "https://example.com/sse",
+        "headers": []
+      }
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "stdio",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "SSE",
+        "url": "",
+        "command": "",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": null
+    },
+    {
+      "method": "build",
+      "form": {
+        "type": "sse",
+        "name": "﻿Unicode 中\t文﻿",
+        "url": "﻿https://example.com﻿",
+        "command": "﻿run﻿",
+        "argsText": "",
+        "pairs": []
+      },
+      "server": {
+        "id": "e",
+        "type": "sse",
+        "name": "SSE",
+        "url": "https://example.com/sse",
+        "headers": []
+      },
+      "result": {
+        "id": "e",
+        "type": "sse",
+        "name": "Unicode 中\t文",
+        "url": "https://example.com",
+        "headers": []
+      }
+    }
+  ]
+}

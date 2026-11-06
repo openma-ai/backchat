@@ -1,0 +1,1634 @@
+[
+  {
+    "name": "browser.list",
+    "description": "List available browser backends and their capabilities.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.documentation",
+    "description": "Read Backchat Browser tool contract, safety rules, and parity notes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.get",
+    "description": "Read one browser backend descriptor by id, type, or alias.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.tabs",
+    "description": "List tabs for a browser backend.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.selected_tab",
+    "description": "Read the currently selected automation tab for a browser backend.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.user_open_tabs",
+    "description": "List read-only top-level tabs already open in the user browser.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.get_tab",
+    "description": "Read one browser tab by id without changing the selected automation tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.name_session",
+    "description": "Name the current browser automation session for display and state snapshots.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable session name."
+        }
+      },
+      "required": [
+        "browser",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.session_name",
+    "description": "Read the current browser automation session name, if one was set.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.select_tab",
+    "description": "Mark an existing browser tab as the selected automation tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.new_tab",
+    "description": "Create a new tab in a browser backend.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.goto",
+    "description": "Navigate an existing browser tab to an allowed URL.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "url": {
+          "type": "string",
+          "description": "Allowed destination URL."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.visibility_get",
+    "description": "Read whether a browser backend is visible to the user.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.visibility_set",
+    "description": "Show or hide a browser backend when it supports visibility.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Whether the browser surface should be visible."
+        }
+      },
+      "required": [
+        "browser",
+        "visible"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.viewport_set",
+    "description": "Resize a browser backend viewport when it supports viewport control.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "width": {
+          "type": "number",
+          "description": "Viewport width in CSS pixels."
+        },
+        "height": {
+          "type": "number",
+          "description": "Viewport height in CSS pixels."
+        }
+      },
+      "required": [
+        "browser",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.viewport_reset",
+    "description": "Reset a browser backend viewport to its default size.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.reload",
+    "description": "Reload a browser tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.back",
+    "description": "Move a browser tab backward in history.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.forward",
+    "description": "Move a browser tab forward in history.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.wait_for_url",
+    "description": "Wait until a browser tab reaches an exact URL.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "url": {
+          "type": "string",
+          "description": "Exact URL to wait for."
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "domcontentloaded",
+            "load",
+            "networkidle"
+          ],
+          "description": "Optional load state to wait for after URL match."
+        },
+        "timeoutMs": {
+          "type": "number",
+          "description": "Optional timeout in milliseconds."
+        },
+        "pollMs": {
+          "type": "number",
+          "description": "Optional polling interval in milliseconds."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.wait_for_load_state",
+    "description": "Wait until document.readyState reaches the requested load state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "domcontentloaded",
+            "load",
+            "networkidle"
+          ],
+          "description": "Load state to wait for. networkidle is approximated by document.readyState complete."
+        },
+        "timeoutMs": {
+          "type": "number",
+          "description": "Optional timeout in milliseconds."
+        },
+        "pollMs": {
+          "type": "number",
+          "description": "Optional polling interval in milliseconds."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.close_tab",
+    "description": "Close a browser tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.title",
+    "description": "Read the current title of a browser tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.url",
+    "description": "Read the current URL of a browser tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.screenshot",
+    "description": "Capture a screenshot of a browser tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "clip": {
+          "type": "object",
+          "description": "Optional viewport clip rectangle.",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Clip x coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Clip y coordinate."
+            },
+            "width": {
+              "type": "number",
+              "description": "Clip width."
+            },
+            "height": {
+              "type": "number",
+              "description": "Clip height."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "additionalProperties": false
+        },
+        "fullPage": {
+          "type": "boolean",
+          "description": "Request a full-page screenshot when supported by the selected browser."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.console_logs",
+    "description": "Read console log entries observed for a browser tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "pageUrl": {
+          "type": "string",
+          "description": "Optional page URL used to filter noisy extension logs."
+        },
+        "levels": {
+          "type": "array",
+          "description": "Optional allowed log levels.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "debug",
+              "info",
+              "log",
+              "warn",
+              "error"
+            ]
+          }
+        },
+        "filter": {
+          "type": "string",
+          "description": "Optional case-insensitive text filter over log message or URL."
+        },
+        "limit": {
+          "type": "number",
+          "description": "Optional maximum number of latest entries to return after filtering."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.dom_snapshot",
+    "description": "Read visible text from the page DOM.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.evaluate",
+    "description": "Evaluate JavaScript in the page context.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "expression": {
+          "type": "string",
+          "description": "JavaScript expression to evaluate."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "expression"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.click",
+    "description": "Click an element matched by a CSS selector.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "selector": {
+          "type": "string",
+          "description": "CSS selector for the element to click."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "selector"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.type",
+    "description": "Set text on an input or editable element matched by a CSS selector.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "selector": {
+          "type": "string",
+          "description": "CSS selector for the input or editable element."
+        },
+        "text": {
+          "type": "string",
+          "description": "Text to type."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "selector",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.keypress",
+    "description": "Send one keypress to the active page.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "key": {
+          "type": "string",
+          "description": "Key name, for example Enter or Escape."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.cua_click",
+    "description": "Click page coordinates using the browser CUA surface.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "x": {
+          "type": "number",
+          "description": "X coordinate in viewport CSS pixels."
+        },
+        "y": {
+          "type": "number",
+          "description": "Y coordinate in viewport CSS pixels."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.dom_cua_snapshot",
+    "description": "Read compact visible interactable DOM for DOM CUA.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.dom_cua_click",
+    "description": "Click a DOM CUA node by node_id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "nodeId": {
+          "type": "string",
+          "description": "DOM CUA node_id from browser.dom_cua_snapshot."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "nodeId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_count",
+    "description": "Count elements matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_click",
+    "description": "Click the first element matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_fill",
+    "description": "Set text on the first input or editable element matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "string",
+          "description": "Text to fill."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_press",
+    "description": "Dispatch a keypress on the first element matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "key": {
+          "type": "string",
+          "description": "Key name, for example Enter or Escape."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator",
+        "key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_set_checked",
+    "description": "Set checked state on the first checkbox or radio matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Desired checked state."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator",
+        "checked"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_select_option",
+    "description": "Select an option on the first select element matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "value": {
+          "description": "Option value, or option values for multi-select.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_inner_text",
+    "description": "Read inner text from the first element matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.locator_attribute",
+    "description": "Read an attribute from the first element matched by a locator descriptor.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "locator": {
+          "type": "object",
+          "description": "Locator descriptor: css, testId, text, label, role, or same-origin frame.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "css",
+                "testId",
+                "text",
+                "label",
+                "role",
+                "frame"
+              ]
+            },
+            "selector": {
+              "type": "string",
+              "description": "CSS selector for css locators."
+            },
+            "value": {
+              "type": "string",
+              "description": "Text, label, or test id value."
+            },
+            "role": {
+              "type": "string",
+              "description": "ARIA or implicit role."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name for role locators, or attribute name where applicable."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Require exact normalized text match."
+            },
+            "index": {
+              "type": "number",
+              "description": "Zero-based element index after count proves the target position."
+            },
+            "frame": {
+              "type": "object",
+              "description": "Frame element locator for frame locators.",
+              "additionalProperties": true
+            },
+            "locator": {
+              "type": "object",
+              "description": "Nested locator resolved inside the frame document.",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "name": {
+          "type": "string",
+          "description": "Attribute name."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId",
+        "locator",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.dialog",
+    "description": "Read the currently active JavaScript dialog, if any.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.dialog_accept",
+    "description": "Accept the currently active JavaScript dialog.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        },
+        "promptText": {
+          "type": "string",
+          "description": "Optional text for prompt dialogs."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.dialog_dismiss",
+    "description": "Dismiss the currently active JavaScript dialog.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.page_assets",
+    "description": "Inventory page resource URLs discovered in a tab.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.bundle_assets",
+    "description": "Download page assets into a Backchat-managed local bundle.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "string",
+          "description": "Browser id, type, or alias such as iab or chrome."
+        },
+        "tabId": {
+          "type": "string",
+          "description": "Browser tab id."
+        }
+      },
+      "required": [
+        "browser",
+        "tabId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.clipboard_read_text",
+    "description": "Read text from the host clipboard.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "browser.clipboard_write_text",
+    "description": "Write text to the host clipboard.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Text to write to the host clipboard."
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

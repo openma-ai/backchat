@@ -1,0 +1,1473 @@
+{
+  "source": "src/main/direct-agent-runtime.ts original and original vendor SDKs",
+  "stamp": "2026-11-06T00:00:00.000Z",
+  "steps": [
+    {
+      "provider": "claude-managed",
+      "method": "catalog",
+      "args": [],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "agent",
+                "name": "Agent"
+              },
+              {
+                "id": "minimal",
+                "name": ""
+              }
+            ],
+            "next_page": null,
+            "has_more": false
+          }
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "id": "env",
+                "name": "Environment",
+                "config": {
+                  "type": "cloud"
+                }
+              },
+              {
+                "id": "ignored",
+                "config": {
+                  "type": "self_hosted"
+                }
+              }
+            ],
+            "next_page": null
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/environments",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "runners": [],
+        "cloudAgents": [
+          {
+            "id": "agent",
+            "name": "Agent"
+          },
+          {
+            "id": "minimal",
+            "name": "minimal"
+          }
+        ],
+        "environments": [
+          {
+            "id": "env",
+            "name": "Environment",
+            "type": "cloud",
+            "runtimeId": null
+          }
+        ]
+      },
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "createRemoteSession",
+      "args": [
+        {
+          "agentId": "agent",
+          "environmentId": "none",
+          "title": "Task",
+          "metadata": {
+            "custom": "x"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "title": "A",
+            "agent": {
+              "id": "agent"
+            },
+            "environment_id": "env",
+            "status": "idle"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "agent": "agent",
+            "environment_id": "none",
+            "title": "Task",
+            "metadata": {
+              "custom": "x"
+            }
+          }
+        }
+      ],
+      "result": {
+        "id": "session",
+        "title": "A",
+        "agent": {
+          "id": "agent"
+        },
+        "environment_id": "env",
+        "status": "idle"
+      },
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "retrieveSession",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "title": "A",
+            "agent": {
+              "id": "agent"
+            },
+            "environment_id": "env",
+            "status": "idle"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "session",
+        "title": "A",
+        "agent": {
+          "id": "agent"
+        },
+        "environment_id": "env",
+        "status": "idle"
+      },
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "updateSession",
+      "args": [
+        "session",
+        "Renamed"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "title": "A",
+            "agent": {
+              "id": "agent"
+            },
+            "environment_id": "env",
+            "status": "idle"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "title": "Renamed"
+          }
+        }
+      ],
+      "result": {
+        "id": "session",
+        "title": "A",
+        "agent": {
+          "id": "agent"
+        },
+        "environment_id": "env",
+        "status": "idle"
+      },
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            },
+            {
+              "type": "text",
+              "text": " world"
+            }
+          ],
+          "metadata": {
+            "backchat.operation_id": "op"
+          }
+        },
+        "explicit-op"
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello"
+                  },
+                  {
+                    "type": "text",
+                    "text": " world"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.interrupt"
+        }
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.interrupt"
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.custom_tool_result",
+          "custom_tool_use_id": "call",
+          "is_error": true,
+          "content": "Failed"
+        }
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.custom_tool_result",
+                "custom_tool_use_id": "call",
+                "is_error": true,
+                "content": "Failed"
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "provider": "claude-managed",
+      "method": "retrieveSession",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "status": 401,
+          "body": {
+            "error": {
+              "message": "DO NOT EXPOSE"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "error": "Agent service request failed (401). Check the connection settings.",
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "catalog",
+      "args": [],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "agent",
+                "name": "Agent"
+              },
+              {
+                "id": "minimal",
+                "name": ""
+              }
+            ],
+            "next_page": null,
+            "has_more": false
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "runners": [],
+        "cloudAgents": [
+          {
+            "id": "agent",
+            "name": "Agent"
+          },
+          {
+            "id": "minimal",
+            "name": "minimal"
+          }
+        ],
+        "environments": [
+          {
+            "id": "none",
+            "name": "No sandbox",
+            "type": "cloud",
+            "runtimeId": null
+          },
+          {
+            "id": "openai_hosted",
+            "name": "Hosted sandbox",
+            "type": "cloud",
+            "runtimeId": null
+          }
+        ]
+      },
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "createRemoteSession",
+      "args": [
+        {
+          "agentId": "agent",
+          "environmentId": "none",
+          "title": "Task",
+          "metadata": {
+            "custom": "x"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "agent": {
+              "id": "agent"
+            },
+            "environment": {
+              "type": "none"
+            },
+            "status": "requires_action",
+            "created_at": 1,
+            "last_active_at": 2,
+            "metadata": {
+              "backchat.title": "Original",
+              "backchat.environment": "none"
+            },
+            "required_actions": [
+              {
+                "type": "function_call",
+                "call_id": "call",
+                "turn_id": "turn",
+                "name": "Choose",
+                "arguments": {
+                  "branch": "main"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/agents/sessions",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": {
+            "agent_id": "agent",
+            "environment": {
+              "type": "none"
+            },
+            "metadata": {
+              "custom": "x",
+              "backchat.title": "Task",
+              "backchat.environment": "none"
+            }
+          }
+        }
+      ],
+      "result": {
+        "id": "session",
+        "agent": {
+          "id": "agent",
+          "name": "agent"
+        },
+        "environment_id": "none",
+        "title": "Original",
+        "status": "running",
+        "created_at": "1970-01-01T00:00:01.000Z",
+        "updated_at": "1970-01-01T00:00:02.000Z",
+        "metadata": {
+          "backchat.title": "Original",
+          "backchat.environment": "none"
+        }
+      },
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "retrieveSession",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "agent": {
+              "id": "agent"
+            },
+            "environment": {
+              "type": "none"
+            },
+            "status": "requires_action",
+            "created_at": 1,
+            "last_active_at": 2,
+            "metadata": {
+              "backchat.title": "Original",
+              "backchat.environment": "none"
+            },
+            "required_actions": [
+              {
+                "type": "function_call",
+                "call_id": "call",
+                "turn_id": "turn",
+                "name": "Choose",
+                "arguments": {
+                  "branch": "main"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "session",
+        "agent": {
+          "id": "agent",
+          "name": "agent"
+        },
+        "environment_id": "none",
+        "title": "Original",
+        "status": "running",
+        "created_at": "1970-01-01T00:00:01.000Z",
+        "updated_at": "1970-01-01T00:00:02.000Z",
+        "metadata": {
+          "backchat.title": "Original",
+          "backchat.environment": "none"
+        }
+      },
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "updateSession",
+      "args": [
+        "session",
+        "Renamed"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "agent": {
+              "id": "agent"
+            },
+            "environment": {
+              "type": "none"
+            },
+            "status": "requires_action",
+            "created_at": 1,
+            "last_active_at": 2,
+            "metadata": {
+              "backchat.title": "Original",
+              "backchat.environment": "none"
+            },
+            "required_actions": [
+              {
+                "type": "function_call",
+                "call_id": "call",
+                "turn_id": "turn",
+                "name": "Choose",
+                "arguments": {
+                  "branch": "main"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "body": {
+            "id": "session",
+            "agent": {
+              "id": "agent"
+            },
+            "environment": {
+              "type": "none"
+            },
+            "status": "requires_action",
+            "created_at": 1,
+            "last_active_at": 2,
+            "metadata": {
+              "backchat.title": "Original",
+              "backchat.environment": "none"
+            },
+            "required_actions": [
+              {
+                "type": "function_call",
+                "call_id": "call",
+                "turn_id": "turn",
+                "name": "Choose",
+                "arguments": {
+                  "branch": "main"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        },
+        {
+          "method": "POST",
+          "path": "/agents/sessions/session",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": {
+            "metadata": {
+              "backchat.title": "Renamed",
+              "backchat.environment": "none"
+            }
+          }
+        }
+      ],
+      "result": {
+        "id": "session",
+        "agent": {
+          "id": "agent",
+          "name": "agent"
+        },
+        "environment_id": "none",
+        "title": "Original",
+        "status": "running",
+        "created_at": "1970-01-01T00:00:01.000Z",
+        "updated_at": "1970-01-01T00:00:02.000Z",
+        "metadata": {
+          "backchat.title": "Original",
+          "backchat.environment": "none"
+        }
+      },
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            },
+            {
+              "type": "text",
+              "text": " world"
+            }
+          ],
+          "metadata": {
+            "backchat.operation_id": "op"
+          }
+        },
+        "explicit-op"
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/agents/sessions/session/events",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1",
+            "idempotency-key": "explicit-op"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "agent.session.input.message",
+                "input": [
+                  {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "input_text",
+                        "text": "Hello world"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.interrupt"
+        }
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/agents/sessions/session/events",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "agent.session.input.cancel"
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.custom_tool_result",
+          "custom_tool_use_id": "call",
+          "is_error": true,
+          "content": "Failed"
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "agent": {
+              "id": "agent"
+            },
+            "environment": {
+              "type": "none"
+            },
+            "status": "requires_action",
+            "created_at": 1,
+            "last_active_at": 2,
+            "metadata": {
+              "backchat.title": "Original",
+              "backchat.environment": "none"
+            },
+            "required_actions": [
+              {
+                "type": "function_call",
+                "call_id": "call",
+                "turn_id": "turn",
+                "name": "Choose",
+                "arguments": {
+                  "branch": "main"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        },
+        {
+          "method": "POST",
+          "path": "/agents/sessions/session/events",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "agent.session.input.tool_result",
+                "call_id": "call",
+                "turn_id": "turn",
+                "success": false,
+                "error": "Failed"
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 1
+    },
+    {
+      "provider": "openai-agents",
+      "method": "retrieveSession",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "status": 401,
+          "body": {
+            "error": {
+              "message": "DO NOT EXPOSE"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "error": "Agent service request failed (401). Check the connection settings.",
+      "unauthorized": 2
+    },
+    {
+      "provider": "claude-managed",
+      "method": "history",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "u",
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello"
+                  }
+                ],
+                "created_at": "2026-09-17T00:00:00Z"
+              },
+              {
+                "id": "m",
+                "type": "agent.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hi"
+                  }
+                ],
+                "created_at": "2026-09-17T00:00:01Z"
+              },
+              {
+                "id": "done",
+                "type": "session.status_idle",
+                "stop_reason": {
+                  "type": "end_turn"
+                },
+                "created_at": "2026-09-17T00:00:02Z"
+              }
+            ],
+            "next_page": null
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ],
+            [
+              "order",
+              "asc"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "user.message",
+          "id": "u",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "u",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-09-17T00:00:00Z",
+            "ingested_at": "2026-09-17T00:00:00Z",
+            "type": "user.message",
+            "data": {
+              "message_id": "u",
+              "text": "Hello",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hello"
+                }
+              ]
+            }
+          },
+          "content": "Hello",
+          "wire": {
+            "id": "u",
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hello"
+              }
+            ],
+            "created_at": "2026-09-17T00:00:00Z"
+          }
+        },
+        {
+          "type": "agent.message",
+          "id": "m",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "m",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-09-17T00:00:01Z",
+            "ingested_at": "2026-09-17T00:00:01Z",
+            "type": "agent.message",
+            "data": {
+              "message_id": "m",
+              "text": "Hi",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hi"
+                }
+              ]
+            }
+          },
+          "content": "Hi",
+          "wire": {
+            "id": "m",
+            "type": "agent.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hi"
+              }
+            ],
+            "created_at": "2026-09-17T00:00:01Z"
+          }
+        },
+        {
+          "type": "session.idle",
+          "id": "done",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "done",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-09-17T00:00:02Z",
+            "ingested_at": "2026-09-17T00:00:02Z",
+            "type": "session.idle",
+            "data": {
+              "stop_reason": {
+                "type": "end_turn"
+              },
+              "adapter_meta": {
+                "managed_event_type": "session.status_idle"
+              }
+            }
+          },
+          "wire": {
+            "id": "done",
+            "type": "session.status_idle",
+            "stop_reason": {
+              "type": "end_turn"
+            },
+            "created_at": "2026-09-17T00:00:02Z"
+          }
+        },
+        {
+          "type": "turn.completed",
+          "id": "done:turn",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "done:turn",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "claude-managed"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "type": "turn.completed",
+            "data": {
+              "stop_reason": "end_turn"
+            }
+          }
+        }
+      ],
+      "unauthorized": 2
+    },
+    {
+      "provider": "claude-managed",
+      "method": "stream",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "sse": true,
+          "body": "event: user.message\ndata: {\"type\":\"user.message\",\"id\":\"u\",\"content\":[{\"type\":\"text\",\"text\":\"Hello\"}]}\n\nevent: event_delta\ndata: {\"type\":\"event_delta\",\"event_id\":\"m\",\"delta\":{\"type\":\"content_delta\",\"index\":0,\"content\":{\"type\":\"text\",\"text\":\"Hi\"}}}\n\nevent: event_delta\ndata: {\"type\":\"event_delta\",\"event_id\":\"m\",\"delta\":{\"type\":\"content_delta\",\"index\":0,\"content\":{\"type\":\"text\",\"text\":\" there\"}}}\n\nevent: agent.message\ndata: {\"type\":\"agent.message\",\"id\":\"m\",\"content\":[{\"type\":\"text\",\"text\":\"Hi there\"}]}\n\nevent: unknown\ndata: {\"type\":\"unknown\"}\n\n"
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session/events/stream",
+          "query": [
+            [
+              "beta",
+              "true"
+            ],
+            [
+              "event_deltas[]",
+              "agent.message"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "user.message",
+          "id": "u",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "u",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "ingested_at": "2026-11-06T00:00:00.000Z",
+            "type": "user.message",
+            "data": {
+              "message_id": "u",
+              "text": "Hello",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hello"
+                }
+              ]
+            }
+          },
+          "content": "Hello",
+          "wire": {
+            "type": "user.message",
+            "id": "u",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hello"
+              }
+            ]
+          }
+        },
+        {
+          "type": "agent.message_chunk",
+          "id": "m:delta:1",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "m:delta:1",
+            "type": "agent.message_chunk",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "ingested_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "message_id": "m",
+              "text": "Hi",
+              "content": {
+                "type": "text",
+                "text": "Hi"
+              },
+              "adapter_meta": {
+                "managed_event_type": "event_delta",
+                "delta_type": "content_delta",
+                "index": 0
+              }
+            }
+          },
+          "content": "Hi",
+          "wire": {
+            "type": "event_delta",
+            "event_id": "m",
+            "delta": {
+              "type": "content_delta",
+              "index": 0,
+              "content": {
+                "type": "text",
+                "text": "Hi"
+              }
+            }
+          }
+        },
+        {
+          "type": "agent.message_chunk",
+          "id": "m:delta:2",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "m:delta:2",
+            "type": "agent.message_chunk",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "ingested_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "message_id": "m",
+              "text": " there",
+              "content": {
+                "type": "text",
+                "text": " there"
+              },
+              "adapter_meta": {
+                "managed_event_type": "event_delta",
+                "delta_type": "content_delta",
+                "index": 0
+              }
+            }
+          },
+          "content": " there",
+          "wire": {
+            "type": "event_delta",
+            "event_id": "m",
+            "delta": {
+              "type": "content_delta",
+              "index": 0,
+              "content": {
+                "type": "text",
+                "text": " there"
+              }
+            }
+          }
+        },
+        {
+          "type": "agent.message",
+          "id": "m",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "m",
+            "session_id": "session",
+            "turn_id": "u",
+            "source": {
+              "kind": "harness",
+              "harness": "managed-agents",
+              "adapter": "managed-events"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "ingested_at": "2026-11-06T00:00:00.000Z",
+            "type": "agent.message",
+            "data": {
+              "message_id": "m",
+              "text": "Hi there",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hi there"
+                }
+              ]
+            }
+          },
+          "content": "Hi there",
+          "wire": {
+            "type": "agent.message",
+            "id": "m",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hi there"
+              }
+            ]
+          }
+        }
+      ],
+      "unauthorized": 2
+    },
+    {
+      "provider": "openai-agents",
+      "method": "stream",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "sse": true,
+          "body": "data: {\"type\":\"agent.session.item.created\",\"event_id\":\"e\",\"item\":{\"id\":\"u\",\"type\":\"message\",\"role\":\"user\",\"turn_id\":\"t\",\"status\":\"completed\",\"content\":[{\"type\":\"input_text\",\"text\":\"Hi\"}]}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session/events",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer test-fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "vendor.event",
+          "id": "e",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "e",
+            "session_id": "session",
+            "source": {
+              "kind": "harness",
+              "harness": "openai-agents"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "type": "vendor.event",
+            "data": {
+              "kind": "vendor",
+              "harness": "openai-agents",
+              "namespace": "agents",
+              "name": "agent.session.item.created",
+              "data": {
+                "type": "agent.session.item.created",
+                "event_id": "e",
+                "item": {
+                  "id": "u",
+                  "type": "message",
+                  "role": "user",
+                  "turn_id": "t",
+                  "status": "completed",
+                  "content": [
+                    {
+                      "type": "input_text",
+                      "text": "Hi"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "unauthorized": 2
+    }
+  ]
+}

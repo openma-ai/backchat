@@ -1,0 +1,5 @@
+// Executes the original text-role implementation; native tests consume this oracle.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'../../..'),source=path.join(root,'source');
+const esbuild=require(path.join(source,'node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild'));
+(async()=>{const result=await esbuild.build({entryPoints:[path.join(source,'src/renderer/src/lib/text-roles.ts')],bundle:true,platform:'node',format:'cjs',write:false});const module={exports:{}};vm.runInNewContext(result.outputFiles[0].text,{module,exports:module.exports});const themes=JSON.parse(fs.readFileSync(path.join(source,'native/crates/backchat-desktop/src/assets/themes.json')));const cases=themes.map(t=>{const x=t.tokens,surfaces=['bg','bg-surface','bg-sidebar'].map(k=>x[k]);return{id:t.id,faint:module.exports.faintForeground(x.fg,x.bg,surfaces),disabled:module.exports.disabledForeground(x.fg,x.bg,surfaces)}});fs.writeFileSync(path.join(source,'native/crates/backchat-desktop/src/assets/theme-text-role-oracle.json'),JSON.stringify(cases,null,2)+'\n');console.log(cases)})();

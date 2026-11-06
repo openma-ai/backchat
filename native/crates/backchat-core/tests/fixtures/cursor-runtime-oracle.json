@@ -1,0 +1,1195 @@
+{
+  "source": "Original cursor-cloud-runtime.ts and direct-agent-runtime.ts, source test scenario inputs",
+  "stamp": "2026-11-06T00:00:00.000Z",
+  "id": "bc-00000000-0000-0000-0000-000000000001",
+  "steps": [
+    {
+      "method": "createRemoteSession",
+      "args": [
+        {
+          "agentId": "composer-2",
+          "environmentId": "cloud",
+          "title": "Read me",
+          "cursor": {
+            "repoUrl": "git@github.com:demo/app.git",
+            "startingRef": "main"
+          }
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "id": "GENERATED",
+        "agent": {
+          "id": "cursor-cloud",
+          "name": "Cursor Cloud"
+        },
+        "environment_id": "cloud",
+        "title": "Read me",
+        "status": "idle",
+        "created_at": "2026-11-06T00:00:00.000Z",
+        "updated_at": "2026-11-06T00:00:00.000Z",
+        "metadata": {
+          "backchat.cursor.pending": "1",
+          "backchat.cursor.repo": "git@github.com:demo/app.git",
+          "backchat.cursor.branch": "main"
+        }
+      }
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.message",
+          "content": [
+            {
+              "type": "text",
+              "text": "Read the README"
+            }
+          ],
+          "metadata": {
+            "backchat.cursor.model": "composer-2",
+            "backchat.cursor.repo": "git@github.com:demo/app.git",
+            "backchat.cursor.branch": "main",
+            "backchat.cursor.title": "Read me"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "status": 404,
+          "body": {}
+        },
+        {
+          "status": 409,
+          "body": {
+            "error": {
+              "code": "agent_id_conflict",
+              "message": "exists"
+            }
+          }
+        },
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "POST",
+          "path": "/v1/agents",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": {
+            "agentId": "bc-00000000-0000-0000-0000-000000000001",
+            "prompt": {
+              "text": "Read the README"
+            },
+            "name": "Read me",
+            "model": {
+              "id": "composer-2"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "runId": "run-1"
+      }
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.message",
+          "content": "First"
+        }
+      ],
+      "responses": [
+        {
+          "status": 404,
+          "body": {}
+        },
+        {
+          "body": {
+            "agent": {
+              "id": "bc-00000000-0000-0000-0000-000000000001",
+              "status": "IDLE",
+              "name": "Read me",
+              "latestRunId": "run-1",
+              "createdAt": "2026-10-03T00:00:00.000Z",
+              "updatedAt": "2026-10-03T00:00:01.000Z",
+              "env": {
+                "type": "cloud"
+              },
+              "repos": [
+                {
+                  "url": "https://github.com/demo/app",
+                  "startingRef": "main"
+                }
+              ]
+            },
+            "run": {
+              "id": "run-1",
+              "status": "RUNNING"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "POST",
+          "path": "/v1/agents",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": {
+            "agentId": "bc-00000000-0000-0000-0000-000000000001",
+            "prompt": {
+              "text": "First"
+            }
+          }
+        }
+      ],
+      "result": {
+        "runId": "run-1"
+      }
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.message",
+          "content": "next"
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "status": 409,
+          "body": {
+            "error": {
+              "code": "agent_busy",
+              "message": "running"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "POST",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": {
+            "prompt": {
+              "text": "next"
+            }
+          }
+        }
+      ],
+      "error": "Cursor Cloud Agent is still running",
+      "status": 409,
+      "code": "agent_busy",
+      "busy": true,
+      "definitelyRejected": false
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.custom_tool_result",
+          "content": "no"
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Cursor Cloud Agents do not accept client tool results",
+      "status": 400,
+      "code": "validation_error",
+      "busy": false,
+      "definitelyRejected": true
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "other"
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Unsupported input event",
+      "status": 400,
+      "code": "validation_error",
+      "busy": false,
+      "definitelyRejected": true
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.message",
+          "content": "  "
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Enter a message",
+      "status": 400,
+      "code": "validation_error",
+      "busy": false,
+      "definitelyRejected": true
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.message",
+          "content": "hello",
+          "metadata": {
+            "backchat.cursor.repo": "not a repository"
+          }
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Enter a repository URL such as https://github.com/org/repo",
+      "status": 400,
+      "code": "validation_error",
+      "busy": false,
+      "definitelyRejected": true
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.interrupt"
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "body": {
+            "id": "run-1"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "POST",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs/run-1/cancel",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "runId": "run-1"
+      }
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "type": "user.message",
+          "content": "archived"
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "ARCHIVED",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "error": "Cursor Cloud request failed (409 agent_archived)",
+      "status": 409,
+      "code": "agent_archived",
+      "busy": false,
+      "definitelyRejected": false
+    },
+    {
+      "method": "retrieveSession",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "ACTIVE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "body": {
+            "id": "run-1",
+            "status": "FINISHED"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs/run-1",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "bc-00000000-0000-0000-0000-000000000001",
+        "agent": {
+          "id": "cursor-cloud",
+          "name": "Read me"
+        },
+        "environment_id": "cloud",
+        "title": "Read me",
+        "status": "idle",
+        "created_at": "2026-10-03T00:00:00.000Z",
+        "updated_at": "2026-10-03T00:00:01.000Z",
+        "metadata": {
+          "backchat.cursor.repo": "https://github.com/demo/app",
+          "backchat.cursor.branch": "main",
+          "backchat.cursor.run": "run-1"
+        }
+      }
+    },
+    {
+      "method": "updateSession",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        "Renamed"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "bc-00000000-0000-0000-0000-000000000001",
+        "agent": {
+          "id": "cursor-cloud",
+          "name": "Read me"
+        },
+        "environment_id": "cloud",
+        "title": "Renamed",
+        "status": "idle",
+        "created_at": "2026-10-03T00:00:00.000Z",
+        "updated_at": "2026-10-03T00:00:01.000Z",
+        "metadata": {
+          "backchat.cursor.repo": "https://github.com/demo/app",
+          "backchat.cursor.branch": "main",
+          "backchat.cursor.run": "run-1"
+        }
+      }
+    },
+    {
+      "method": "retrieveSession",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001"
+      ],
+      "responses": [
+        {
+          "status": 404,
+          "body": {}
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "bc-00000000-0000-0000-0000-000000000001",
+        "agent": {
+          "id": "cursor-cloud",
+          "name": "Cursor Cloud"
+        },
+        "environment_id": "cloud",
+        "title": "bc-00000000-0000-0000-0000-000000000001",
+        "status": "idle",
+        "created_at": "2026-11-06T00:00:00.000Z",
+        "updated_at": "2026-11-06T00:00:00.000Z",
+        "metadata": {
+          "backchat.cursor.pending": "1"
+        }
+      }
+    },
+    {
+      "method": "history",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001",
+        {
+          "preferLocal": true
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "result": []
+    },
+    {
+      "method": "history",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "messages": [
+              {
+                "id": "unstable-1",
+                "type": "user_message",
+                "text": "Hello"
+              },
+              {
+                "id": "unstable-2",
+                "type": "assistant_message",
+                "text": "Hi there"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v0/agents/bc-00000000-0000-0000-0000-000000000001/conversation",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "user.message",
+          "id": "user:v0:0:user_message",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "user:v0:0:user_message",
+            "type": "user.message",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "v0:0",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "message_id": "v0:0:user:v0:0:user_message",
+              "text": "Hello",
+              "adapter_meta": {
+                "cursor_event": "interaction_update",
+                "sse_id": "v0:0:user_message",
+                "interaction_type": "user-message-appended",
+                "user_message": {
+                  "type": "user_message",
+                  "text": "Hello"
+                }
+              }
+            }
+          },
+          "content": "Hello"
+        },
+        {
+          "type": "agent.message_chunk",
+          "id": "assistant:v0:1:assistant_message",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "assistant:v0:1:assistant_message",
+            "type": "agent.message_chunk",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "v0:0",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "message_id": "v0:0:assistant",
+              "text": "Hi there",
+              "adapter_meta": {
+                "cursor_event": "assistant",
+                "sse_id": "v0:1:assistant_message"
+              }
+            }
+          },
+          "content": "Hi there"
+        }
+      ]
+    },
+    {
+      "method": "stream",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "sse": true,
+          "body": "event: status\ndata: {\"runId\":\"run-1\",\"status\":\"RUNNING\"}\n\nid: 10-0\nevent: assistant\ndata: {\"text\":\"Hi\"}\n\n"
+        },
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "sse": true,
+          "body": "event: status\ndata: {\"runId\":\"run-1\",\"status\":\"RUNNING\"}\n\nid: 10-0\nevent: assistant\ndata: {\"text\":\"Hi\"}\n\nid: 11-0\nevent: thinking\ndata: {\"text\":\"Looking\"}\n\nid: 12-0\nevent: tool_call\ndata: {\"callId\":\"call-1\",\"name\":\"read_file\",\"status\":\"completed\",\"args\":{\"path\":\"README.md\"},\"result\":{\"success\":true}}\n\nid: 13-0\nevent: result\ndata: {\"runId\":\"run-1\",\"status\":\"FINISHED\",\"text\":\"Hi\",\"git\":{\"branches\":[{\"repoUrl\":\"github.com/demo/app\",\"branch\":\"cursor/readme\",\"prUrl\":\"https://github.com/demo/app/pull/7\"}]}}\n\nid: 14-0\nevent: done\ndata: {}\n\n"
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs/run-1/stream",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs/run-1/stream",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo=",
+            "last-event-id": "10-0"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "turn.started",
+          "id": "status:run-1:RUNNING",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "status:run-1:RUNNING",
+            "type": "turn.started",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "adapter_meta": {
+                "cursor_event": "status",
+                "run_status": "RUNNING",
+                "run_id": "run-1"
+              }
+            }
+          }
+        },
+        {
+          "type": "agent.message_chunk",
+          "id": "assistant:10-0",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "assistant:10-0",
+            "type": "agent.message_chunk",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "message_id": "run-1:assistant",
+              "text": "Hi",
+              "adapter_meta": {
+                "cursor_event": "assistant",
+                "sse_id": "10-0"
+              }
+            }
+          },
+          "content": "Hi"
+        },
+        {
+          "type": "agent.thinking",
+          "id": "thinking:11-0",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "thinking:11-0",
+            "type": "agent.thinking",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "message_id": "run-1:thinking",
+              "text": "Looking",
+              "adapter_meta": {
+                "cursor_event": "thinking",
+                "sse_id": "11-0",
+                "text_role": "delta"
+              }
+            }
+          },
+          "content": "Looking"
+        },
+        {
+          "type": "tool.completed",
+          "id": "tool_call:12-0",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "tool_call:12-0",
+            "type": "tool.completed",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "tool_call_id": "call-1",
+              "tool_name": "read_file",
+              "title": "read_file",
+              "status": "completed",
+              "raw_input": {
+                "path": "README.md"
+              },
+              "raw_output": {
+                "success": true
+              },
+              "adapter_meta": {
+                "cursor_event": "tool_call",
+                "sse_id": "12-0"
+              }
+            }
+          }
+        },
+        {
+          "type": "turn.completed",
+          "id": "result:13-0",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "result:13-0",
+            "type": "turn.completed",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "stop_reason": "FINISHED",
+              "adapter_meta": {
+                "cursor_event": "result",
+                "sse_id": "13-0",
+                "text": "Hi",
+                "run_id": "run-1"
+              }
+            }
+          }
+        },
+        {
+          "type": "vendor.event",
+          "id": "result:13-0:git",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "result:13-0:git",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "type": "vendor.event",
+            "data": {
+              "kind": "vendor",
+              "harness": "cursor-cloud",
+              "namespace": "runs",
+              "name": "git",
+              "correlation": {
+                "session_id": "bc-00000000-0000-0000-0000-000000000001",
+                "turn_id": "run-1"
+              },
+              "data": {
+                "sse_id": "13-0",
+                "payload": {
+                  "branches": [
+                    {
+                      "repoUrl": "github.com/demo/app",
+                      "branch": "cursor/readme",
+                      "prUrl": "https://github.com/demo/app/pull/7"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "method": "stream",
+      "args": [
+        "bc-00000000-0000-0000-0000-000000000001"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "body": {
+            "id": "bc-00000000-0000-0000-0000-000000000001",
+            "status": "IDLE",
+            "name": "Read me",
+            "latestRunId": "run-1",
+            "createdAt": "2026-10-03T00:00:00.000Z",
+            "updatedAt": "2026-10-03T00:00:01.000Z",
+            "env": {
+              "type": "cloud"
+            },
+            "repos": [
+              {
+                "url": "https://github.com/demo/app",
+                "startingRef": "main"
+              }
+            ]
+          }
+        },
+        {
+          "status": 410,
+          "body": "gone"
+        },
+        {
+          "body": {
+            "id": "run-1",
+            "status": "FINISHED",
+            "result": "Done",
+            "durationMs": 12,
+            "git": {
+              "branches": [
+                {
+                  "branch": "cursor/readme",
+                  "prUrl": "https://github.com/demo/app/pull/7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs/run-1/stream",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/bc-00000000-0000-0000-0000-000000000001/runs/run-1",
+          "query": [],
+          "headers": {
+            "authorization": "Basic Y3Vyc29yLWtleTo="
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "turn.completed",
+          "id": "result:run:run-1",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "result:run:run-1",
+            "type": "turn.completed",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "data": {
+              "stop_reason": "FINISHED",
+              "adapter_meta": {
+                "cursor_event": "result",
+                "sse_id": "run:run-1",
+                "text": "Done",
+                "durationMs": 12,
+                "run_id": "run-1"
+              }
+            }
+          }
+        },
+        {
+          "type": "vendor.event",
+          "id": "result:run:run-1:git",
+          "canonical": {
+            "schema": "oma.event.v1",
+            "schema_version": "oma.event.v1",
+            "event_id": "result:run:run-1:git",
+            "session_id": "bc-00000000-0000-0000-0000-000000000001",
+            "turn_id": "run-1",
+            "source": {
+              "kind": "harness",
+              "harness": "cursor-cloud"
+            },
+            "occurred_at": "2026-11-06T00:00:00.000Z",
+            "type": "vendor.event",
+            "data": {
+              "kind": "vendor",
+              "harness": "cursor-cloud",
+              "namespace": "runs",
+              "name": "git",
+              "correlation": {
+                "session_id": "bc-00000000-0000-0000-0000-000000000001",
+                "turn_id": "run-1"
+              },
+              "data": {
+                "sse_id": "run:run-1",
+                "payload": {
+                  "branches": [
+                    {
+                      "branch": "cursor/readme",
+                      "prUrl": "https://github.com/demo/app/pull/7"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

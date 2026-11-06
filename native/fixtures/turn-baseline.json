@@ -1,0 +1,2597 @@
+[
+  {
+    "name": "projects canonical OpenMA transcript and tool envelopes for the pinned reducer",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.message_chunk:{\"text\":\"LIVE\",\"message_id\":\"m1\"}",
+          "session_id": "sess-canonical",
+          "turn_id": "turn-canonical",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.message_chunk",
+          "data": {
+            "text": "LIVE",
+            "message_id": "m1"
+          }
+        },
+        "receivedAt": 0
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"shell-1\",\"title\":\"test\",\"kind\":\"execute\",\"status\":\"in_progress\"}",
+          "session_id": "sess-canonical",
+          "turn_id": "turn-canonical",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "shell-1",
+            "title": "test",
+            "kind": "execute",
+            "status": "in_progress"
+          }
+        },
+        "receivedAt": 1
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"shell-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"ok\",\"append\":true}}",
+          "session_id": "sess-canonical",
+          "turn_id": "turn-canonical",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "shell-1",
+            "output": {
+              "kind": "terminal",
+              "data": "ok",
+              "append": true
+            }
+          }
+        },
+        "receivedAt": 2
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.completed:{\"tool_call_id\":\"shell-1\",\"status\":\"completed\"}",
+          "session_id": "sess-canonical",
+          "turn_id": "turn-canonical",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.completed",
+          "data": {
+            "tool_call_id": "shell-1",
+            "status": "completed"
+          }
+        },
+        "receivedAt": 3
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "LIVE",
+      "tools": [
+        {
+          "toolCallId": "shell-1",
+          "title": "test",
+          "kind": "execute",
+          "status": "completed",
+          "rawOutput": "ok"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "assistant_text",
+          "segmentId": 0,
+          "text": "LIVE"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "shell-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "Thinking",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "Thinking",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "one"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "one"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "user.message:{\"text\":\"Change direction\",\"input_kind\":\"steering\",\"outcome\":\"injected\",\"active_turn_id\":\"turn-running\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-steering",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "user.message",
+          "data": {
+            "text": "Change direction",
+            "input_kind": "steering",
+            "outcome": "injected",
+            "active_turn_id": "turn-running"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "user_input",
+          "text": "Change direction",
+          "clientId": "turn-steering",
+          "startedAt": "2026-08-06T00:00:00.000Z"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "user.message:{\"text\":\"Change direction\",\"input_kind\":\"steering\",\"outcome\":\"injected\",\"active_turn_id\":\"turn-running\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-steering",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "user.message",
+          "data": {
+            "text": "Change direction",
+            "input_kind": "steering",
+            "outcome": "injected",
+            "active_turn_id": "turn-running"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "user_input",
+          "text": "Change direction",
+          "clientId": "turn-steering",
+          "startedAt": "2026-08-06T00:00:00.000Z"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "user.message:{\"text\":\"Change direction\",\"input_kind\":\"steering\",\"outcome\":\"injected\",\"active_turn_id\":\"turn-running\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-steering",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "user.message",
+          "data": {
+            "text": "Change direction",
+            "input_kind": "steering",
+            "outcome": "injected",
+            "active_turn_id": "turn-running"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "plan.updated:{\"plan_id\":\"plan-1\",\"representation\":\"markdown\",\"document\":{\"id\":\"plan-1\",\"title\":\"Next\",\"markdown\":\"# Next\\n\\nRun the tests.\"},\"entries\":[{\"id\":\"step-1\",\"content\":\"Run the tests\",\"status\":\"pending\"}]}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "plan.updated",
+          "data": {
+            "plan_id": "plan-1",
+            "representation": "markdown",
+            "document": {
+              "id": "plan-1",
+              "title": "Next",
+              "markdown": "# Next\n\nRun the tests."
+            },
+            "entries": [
+              {
+                "id": "step-1",
+                "content": "Run the tests",
+                "status": "pending"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [
+        {
+          "id": "step-1",
+          "content": "Run the tests",
+          "status": "pending"
+        }
+      ],
+      "planDocument": {
+        "id": "plan-1",
+        "title": "Next",
+        "markdown": "# Next\n\nRun the tests."
+      },
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "user_input",
+          "text": "Change direction",
+          "clientId": "turn-steering",
+          "startedAt": "2026-08-06T00:00:00.000Z"
+        }
+      ],
+      "hasPlanLifecycle": true
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "user.message:{\"text\":\"Change direction\",\"input_kind\":\"steering\",\"outcome\":\"injected\",\"active_turn_id\":\"turn-running\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-steering",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "user.message",
+          "data": {
+            "text": "Change direction",
+            "input_kind": "steering",
+            "outcome": "injected",
+            "active_turn_id": "turn-running"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "plan.updated:{\"plan_id\":\"plan-1\",\"representation\":\"markdown\",\"document\":{\"id\":\"plan-1\",\"title\":\"Next\",\"markdown\":\"# Next\\n\\nRun the tests.\"},\"entries\":[{\"id\":\"step-1\",\"content\":\"Run the tests\",\"status\":\"pending\"}]}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "plan.updated",
+          "data": {
+            "plan_id": "plan-1",
+            "representation": "markdown",
+            "document": {
+              "id": "plan-1",
+              "title": "Next",
+              "markdown": "# Next\n\nRun the tests."
+            },
+            "entries": [
+              {
+                "id": "step-1",
+                "content": "Run the tests",
+                "status": "pending"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [
+        {
+          "id": "step-1",
+          "content": "Run the tests",
+          "status": "pending"
+        }
+      ],
+      "planDocument": {
+        "id": "plan-1",
+        "title": "Next",
+        "markdown": "# Next\n\nRun the tests."
+      },
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "user_input",
+          "text": "Change direction",
+          "clientId": "turn-steering",
+          "startedAt": "2026-08-06T00:00:00.000Z"
+        }
+      ],
+      "hasPlanLifecycle": true
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "user.message:{\"text\":\"Change direction\",\"input_kind\":\"steering\",\"outcome\":\"injected\",\"active_turn_id\":\"turn-running\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-steering",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "user.message",
+          "data": {
+            "text": "Change direction",
+            "input_kind": "steering",
+            "outcome": "injected",
+            "active_turn_id": "turn-running"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "plan.updated:{\"plan_id\":\"plan-1\",\"representation\":\"markdown\",\"document\":{\"id\":\"plan-1\",\"title\":\"Next\",\"markdown\":\"# Next\\n\\nRun the tests.\"},\"entries\":[{\"id\":\"step-1\",\"content\":\"Run the tests\",\"status\":\"pending\"}]}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "plan.updated",
+          "data": {
+            "plan_id": "plan-1",
+            "representation": "markdown",
+            "document": {
+              "id": "plan-1",
+              "title": "Next",
+              "markdown": "# Next\n\nRun the tests."
+            },
+            "entries": [
+              {
+                "id": "step-1",
+                "content": "Run the tests",
+                "status": "pending"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [
+        {
+          "id": "step-1",
+          "content": "Run the tests",
+          "status": "pending"
+        }
+      ],
+      "planDocument": {
+        "id": "plan-1",
+        "title": "Next",
+        "markdown": "# Next\n\nRun the tests."
+      },
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "user_input",
+          "text": "Change direction",
+          "clientId": "turn-steering",
+          "startedAt": "2026-08-06T00:00:00.000Z"
+        }
+      ],
+      "hasPlanLifecycle": true
+    }
+  },
+  {
+    "name": "projects incremental canonical plans, tool output, and injected input",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "agent.thinking:{\"text\":\"Thinking\",\"message_id\":\"thought-1\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "Thinking",
+            "message_id": "thought-1"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.started:{\"tool_call_id\":\"tool-1\",\"title\":\"Read\",\"kind\":\"read\",\"status\":\"in_progress\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.started",
+          "data": {
+            "tool_call_id": "tool-1",
+            "title": "Read",
+            "kind": "read",
+            "status": "in_progress"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"one\",\"append\":false}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "one",
+              "append": false
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool.progress:{\"tool_call_id\":\"tool-1\",\"output\":{\"kind\":\"terminal\",\"data\":\"two\",\"append\":true}}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "tool.progress",
+          "data": {
+            "tool_call_id": "tool-1",
+            "output": {
+              "kind": "terminal",
+              "data": "two",
+              "append": true
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "user.message:{\"text\":\"Change direction\",\"input_kind\":\"steering\",\"outcome\":\"injected\",\"active_turn_id\":\"turn-running\"}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-steering",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "user.message",
+          "data": {
+            "text": "Change direction",
+            "input_kind": "steering",
+            "outcome": "injected",
+            "active_turn_id": "turn-running"
+          }
+        }
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "plan.updated:{\"plan_id\":\"plan-1\",\"representation\":\"markdown\",\"document\":{\"id\":\"plan-1\",\"title\":\"Next\",\"markdown\":\"# Next\\n\\nRun the tests.\"},\"entries\":[{\"id\":\"step-1\",\"content\":\"Run the tests\",\"status\":\"pending\"}]}",
+          "session_id": "sess-incremental",
+          "turn_id": "turn-running",
+          "source": {
+            "kind": "harness",
+            "harness": "codex-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "plan.updated",
+          "data": {
+            "plan_id": "plan-1",
+            "representation": "markdown",
+            "document": {
+              "id": "plan-1",
+              "title": "Next",
+              "markdown": "# Next\n\nRun the tests."
+            },
+            "entries": [
+              {
+                "id": "step-1",
+                "content": "Run the tests",
+                "status": "pending"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Thinking",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "rawOutput": "onetwo"
+        }
+      ],
+      "plan": [
+        {
+          "id": "step-1",
+          "content": "Run the tests",
+          "status": "pending"
+        }
+      ],
+      "planDocument": {
+        "id": "plan-1",
+        "title": "Next",
+        "markdown": "# Next\n\nRun the tests."
+      },
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Thinking",
+          "messageId": "thought-1"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "user_input",
+          "text": "Change direction",
+          "clientId": "turn-steering",
+          "startedAt": "2026-08-06T00:00:00.000Z"
+        }
+      ],
+      "hasPlanLifecycle": true
+    }
+  },
+  {
+    "name": "preserves numeric chunks in a canonical thought stream",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-0",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "The user is asking me to calculate 37 + 58.\n\n"
+          }
+        },
+        "receivedAt": 0
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-1",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "37"
+          }
+        },
+        "receivedAt": 1
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-2",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": " +"
+          }
+        },
+        "receivedAt": 2
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-3",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": " "
+          }
+        },
+        "receivedAt": 3
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-4",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "58"
+          }
+        },
+        "receivedAt": 4
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-5",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": " ="
+          }
+        },
+        "receivedAt": 5
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-6",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": " "
+          }
+        },
+        "receivedAt": 6
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-7",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "95"
+          }
+        },
+        "receivedAt": 7
+      },
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "thought-8",
+          "session_id": "sess-arithmetic",
+          "turn_id": "turn-arithmetic",
+          "source": {
+            "kind": "harness",
+            "harness": "claude-acp",
+            "adapter": "acp"
+          },
+          "occurred_at": "2026-08-06T00:00:00.000Z",
+          "type": "agent.thinking",
+          "data": {
+            "text": "."
+          }
+        },
+        "receivedAt": 8
+      }
+    ],
+    "expected": {
+      "thoughtText": "The user is asking me to calculate 37 + 58.\n\n37 + 58 = 95.",
+      "currentThoughtText": "37 + 58 = 95.",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "The user is asking me to calculate 37 + 58.\n\n37 + 58 = 95."
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "projects a rejected shell as denied instead of a failed run",
+    "events": [
+      {
+        "payload": {
+          "schema": "oma.event.v1",
+          "event_id": "tool-denied",
+          "type": "tool.failed",
+          "session_id": "sess-deny",
+          "turn_id": "turn-deny",
+          "data": {
+            "tool_call_id": "shell-deny",
+            "title": "echo PR28R2-REJECT-ME > pr28r2-shell-reject.txt",
+            "kind": "execute",
+            "status": "failed",
+            "outcome": "denied",
+            "reason": "denied"
+          }
+        },
+        "receivedAt": 1
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "shell-deny",
+          "title": "echo PR28R2-REJECT-ME > pr28r2-shell-reject.txt",
+          "kind": "execute",
+          "status": "denied",
+          "meta": {
+            "permissionOutcome": "denied"
+          }
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "tool",
+          "toolCallId": "shell-deny"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "routes the Codex skill-context warning away from assistant text",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "Warning: Skill descriptions were shortened to fit the 2% skills context budget. Codex can still see every skill, but some descriptions are shorter.\n\n"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "drops HTML-comment placeholders from thought progress",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "agent_thought_chunk",
+          "content": {
+            "type": "text",
+            "text": "<!-- -->"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "unwraps ACP session notifications and preserves text/tool chronology",
+    "events": [
+      {
+        "payload": {
+          "sessionId": "acp-1",
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "Before "
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "sessionUpdate": "tool_call",
+          "toolCallId": "tool-1",
+          "title": "Read notes.md",
+          "kind": "read",
+          "status": "pending"
+        }
+      },
+      {
+        "payload": {
+          "sessionId": "acp-1",
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "content": {
+              "type": "text",
+              "text": "after."
+            }
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "Before after.",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "Read notes.md",
+          "kind": "read",
+          "status": "pending"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "assistant_text",
+          "segmentId": 0,
+          "text": "Before "
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "assistant_text",
+          "segmentId": 2,
+          "text": "after."
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "preserves Codex commentary and final-answer phases in the timeline",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "_meta": {
+            "codex": {
+              "phase": "commentary"
+            }
+          },
+          "content": {
+            "type": "text",
+            "text": "I am checking the files."
+          }
+        }
+      },
+      {
+        "payload": {
+          "sessionUpdate": "agent_message_chunk",
+          "_meta": {
+            "codex": {
+              "phase": "final_answer"
+            }
+          },
+          "content": {
+            "type": "text",
+            "text": "Done."
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "I am checking the files.Done.",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "assistant_text",
+          "segmentId": 0,
+          "text": "I am checking the files.",
+          "phase": "commentary"
+        },
+        {
+          "kind": "assistant_text",
+          "segmentId": 1,
+          "text": "Done.",
+          "phase": "final_answer"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "parses snake_case tool call aliases from ACP implementations",
+    "events": [
+      {
+        "payload": {
+          "type": "tool_call_update",
+          "tool_call_id": "tool-2",
+          "tool_name": "Bash",
+          "raw_input": {
+            "command": "ls"
+          },
+          "raw_output": "ok",
+          "status": "completed"
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-2",
+          "title": "Bash",
+          "status": "completed",
+          "rawInput": {
+            "command": "ls"
+          },
+          "rawOutput": "ok",
+          "toolName": "Bash"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "tool",
+          "toolCallId": "tool-2"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "stops rendering an unfinished tool as running after canonical cancellation",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "tool_call",
+          "toolCallId": "tool-cancelled",
+          "title": "Long-running command",
+          "status": "in_progress"
+        }
+      },
+      {
+        "payload": {
+          "schema_version": "oma.event.v1",
+          "event_id": "tool-cancelled-by-client",
+          "type": "tool.cancelled",
+          "session_id": "sess-tool-cancelled",
+          "turn_id": "turn-tool-cancelled",
+          "source": {
+            "kind": "openma",
+            "adapter": "acp-client"
+          },
+          "occurred_at": "2026-08-05T00:00:00.000Z",
+          "data": {
+            "tool_call_id": "tool-cancelled",
+            "status": "cancelled",
+            "reason": "user_stop"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-cancelled",
+          "title": "Long-running command",
+          "status": "cancelled",
+          "rawOutput": "user_stop"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "tool",
+          "toolCallId": "tool-cancelled"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "preserves ACP _meta extension fields from tool calls",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "tool_call",
+          "toolCallId": "tool-child-read",
+          "rawInput": {
+            "file_path": "/repo/src/main.ts"
+          },
+          "_meta": {
+            "claudeCode": {
+              "toolName": "Read",
+              "parentToolUseId": "toolu-parent-task"
+            },
+            "vendorNote": "keep me"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [
+        {
+          "toolCallId": "tool-child-read",
+          "rawInput": {
+            "file_path": "/repo/src/main.ts"
+          },
+          "toolName": "Read",
+          "meta": {
+            "claudeCode": {
+              "toolName": "Read",
+              "parentToolUseId": "toolu-parent-task"
+            },
+            "vendorNote": "keep me"
+          },
+          "parentToolUseId": "toolu-parent-task"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "tool",
+          "toolCallId": "tool-child-read"
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "renders OpenMA thinking and tool use/result events through the existing turn shape",
+    "events": [
+      {
+        "payload": {
+          "type": "agent.thinking",
+          "thinking_id": "think-1",
+          "text": "Checking project files"
+        }
+      },
+      {
+        "payload": {
+          "type": "agent.tool_use",
+          "id": "tool-1",
+          "name": "pwd",
+          "input": {
+            "cmd": "pwd"
+          }
+        }
+      },
+      {
+        "payload": {
+          "type": "agent.tool_result",
+          "tool_use_id": "tool-1",
+          "content": "/tmp/project\n"
+        }
+      },
+      {
+        "payload": {
+          "type": "agent.message",
+          "message_id": "msg-1",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "Checking project files",
+      "currentThoughtText": "",
+      "assistantText": "Done.",
+      "tools": [
+        {
+          "toolCallId": "tool-1",
+          "title": "pwd",
+          "status": "completed",
+          "rawInput": {
+            "cmd": "pwd"
+          },
+          "rawOutput": "/tmp/project\n",
+          "toolName": "pwd"
+        }
+      ],
+      "plan": [],
+      "notes": [],
+      "timeline": [
+        {
+          "kind": "thought",
+          "segmentId": 0,
+          "text": "Checking project files"
+        },
+        {
+          "kind": "tool",
+          "toolCallId": "tool-1"
+        },
+        {
+          "kind": "assistant_text",
+          "segmentId": 2,
+          "text": "Done."
+        }
+      ],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "drops user echoes and transport diagnostics instead of rendering them as assistant prose",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "user_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "hello"
+          }
+        }
+      },
+      {
+        "payload": {
+          "type": "agent_message_chunk",
+          "content": "Falling back from WebSockets to HTTPS transport. request timed out"
+        }
+      },
+      {
+        "payload": {
+          "type": "session.status_running"
+        }
+      },
+      {
+        "payload": {
+          "type": "session.status_idle"
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "keeps broker permission requests out of transcript activity",
+    "events": [
+      {
+        "payload": {
+          "type": "requestPermission",
+          "params": {
+            "id": "perm-1",
+            "title": "Run shell command",
+            "options": [
+              {
+                "optionId": "allow",
+                "kind": "allow_once"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [],
+      "plan": [],
+      "notes": [],
+      "timeline": [],
+      "hasPlanLifecycle": false
+    }
+  },
+  {
+    "name": "keeps an anonymous plan when a removal targets a different identified plan",
+    "events": [
+      {
+        "payload": {
+          "sessionUpdate": "plan_update",
+          "plan": {
+            "content": {
+              "type": "plan",
+              "entries": [
+                {
+                  "content": "Inspect files",
+                  "status": "completed",
+                  "priority": "high"
+                },
+                {
+                  "content": "Patch reducer",
+                  "status": "in_progress",
+                  "priority": "medium"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "payload": {
+          "sessionUpdate": "plan_removed",
+          "id": "plan-1"
+        }
+      }
+    ],
+    "expected": {
+      "thoughtText": "",
+      "currentThoughtText": "",
+      "assistantText": "",
+      "tools": [],
+      "plan": [
+        {
+          "content": "Inspect files",
+          "status": "completed",
+          "priority": "high"
+        },
+        {
+          "content": "Patch reducer",
+          "status": "in_progress",
+          "priority": "medium"
+        }
+      ],
+      "notes": [],
+      "timeline": [],
+      "hasPlanLifecycle": true
+    }
+  }
+]

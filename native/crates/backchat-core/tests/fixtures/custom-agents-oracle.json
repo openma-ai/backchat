@@ -1,0 +1,2431 @@
+{
+  "source": "Actual installed patched @openma/common0.11.1 custom-agents module",
+  "fixtures": [
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        null
+      ],
+      "error": "custom ACP agent must be an object"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        null
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          null,
+          null,
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            null,
+            null
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        []
+      ],
+      "error": "custom ACP agent must be an object"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        []
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          [],
+          [],
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            [],
+            []
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {}
+      ],
+      "error": "custom ACP agent id must be a non-empty string"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {}
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {},
+          {},
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {},
+            {}
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        ""
+      ],
+      "error": "custom ACP agent must be an object"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        ""
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          "",
+          "",
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            "",
+            ""
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": ""
+        }
+      ],
+      "error": "custom ACP agent id must be a non-empty string"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": ""
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": ""
+          },
+          {
+            "id": ""
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": ""
+            },
+            {
+              "id": ""
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "test"
+        }
+      ],
+      "error": "custom ACP agent test: command must be a non-empty string"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "test"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "test"
+          },
+          {
+            "id": "test"
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "test"
+            },
+            {
+              "id": "test"
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": " test ",
+          "command": " run ",
+          "label": " Label ",
+          "args": [
+            " a ",
+            "pkg@beta"
+          ],
+          "env": {
+            "KEY": " value "
+          },
+          "enabled": false
+        }
+      ],
+      "result": {
+        "id": "test",
+        "label": "Label",
+        "command": "run",
+        "args": [
+          " a ",
+          "pkg@beta"
+        ],
+        "env": {
+          "KEY": " value "
+        },
+        "enabled": false
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": " test ",
+          "command": " run ",
+          "label": " Label ",
+          "args": [
+            " a ",
+            "pkg@beta"
+          ],
+          "env": {
+            "KEY": " value "
+          },
+          "enabled": false
+        }
+      ],
+      "result": {
+        "id": "test",
+        "label": "Label",
+        "command": "run",
+        "args": [
+          " a ",
+          "pkg@beta"
+        ],
+        "env": {
+          "KEY": " value "
+        },
+        "enabled": false
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": " test ",
+            "command": " run ",
+            "label": " Label ",
+            "args": [
+              " a ",
+              "pkg@beta"
+            ],
+            "env": {
+              "KEY": " value "
+            },
+            "enabled": false
+          },
+          {
+            "id": " test ",
+            "command": " run ",
+            "label": " Label ",
+            "args": [
+              " a ",
+              "pkg@beta"
+            ],
+            "env": {
+              "KEY": " value "
+            },
+            "enabled": false
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "test",
+          "label": "Label",
+          "command": "run",
+          "args": [
+            " a ",
+            "pkg@beta"
+          ],
+          "env": {
+            "KEY": " value "
+          },
+          "enabled": false
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": " test ",
+              "command": " run ",
+              "label": " Label ",
+              "args": [
+                " a ",
+                "pkg@beta"
+              ],
+              "env": {
+                "KEY": " value "
+              },
+              "enabled": false
+            },
+            {
+              "id": " test ",
+              "command": " run ",
+              "label": " Label ",
+              "args": [
+                " a ",
+                "pkg@beta"
+              ],
+              "env": {
+                "KEY": " value "
+              },
+              "enabled": false
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "test",
+          "label": "Label",
+          "command": "run",
+          "args": [
+            " a ",
+            "pkg@beta"
+          ],
+          "env": {
+            "KEY": " value "
+          },
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "args": null
+        }
+      ],
+      "error": "custom ACP agent x: args must be an array of strings"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "args": null
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "args": null
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "args": null
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "args": null
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "args": null
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "args": [
+            "a",
+            1
+          ]
+        }
+      ],
+      "error": "custom ACP agent x: args must be an array of strings"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "args": [
+            "a",
+            1
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "args": [
+              "a",
+              1
+            ]
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "args": [
+              "a",
+              1
+            ]
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "args": [
+                "a",
+                1
+              ]
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "args": [
+                "a",
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "env": []
+        }
+      ],
+      "error": "custom ACP agent x: env must be an object of strings"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "env": []
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "env": []
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "env": []
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "env": []
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "env": []
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "env": {
+            "A": 1
+          }
+        }
+      ],
+      "error": "custom ACP agent x: env must be an object of strings"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "env": {
+            "A": 1
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "env": {
+              "A": 1
+            }
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "env": {
+              "A": 1
+            }
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "env": {
+                "A": 1
+              }
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "env": {
+                "A": 1
+              }
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "enabled": 0
+        }
+      ],
+      "error": "custom ACP agent x: enabled must be a boolean"
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "enabled": 0
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "enabled": 0
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "enabled": 0
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "enabled": 0
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "enabled": 0
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "label": 12
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": []
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "label": 12
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": []
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "label": 12
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "label": 12
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": []
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "label": 12
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "label": 12
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "C:\\bin\\NPX.CMD",
+          "args": [
+            "--yes",
+            "-y",
+            "--prefer-offline",
+            "@openma/pi-acp@beta",
+            "--yes"
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "C:\\bin\\NPX.CMD",
+        "args": [
+          "--yes",
+          "-y",
+          "--prefer-offline",
+          "@openma/pi-acp@beta",
+          "--yes"
+        ]
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "C:\\bin\\NPX.CMD",
+          "args": [
+            "--yes",
+            "-y",
+            "--prefer-offline",
+            "@openma/pi-acp@beta",
+            "--yes"
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "C:\\bin\\NPX.CMD",
+        "args": [
+          "--yes",
+          "-y",
+          "--prefer-offline",
+          "@openma/pi-acp@beta",
+          "--yes"
+        ]
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "C:\\bin\\NPX.CMD",
+            "args": [
+              "--yes",
+              "-y",
+              "--prefer-offline",
+              "@openma/pi-acp@beta",
+              "--yes"
+            ]
+          },
+          {
+            "id": "x",
+            "command": "C:\\bin\\NPX.CMD",
+            "args": [
+              "--yes",
+              "-y",
+              "--prefer-offline",
+              "@openma/pi-acp@beta",
+              "--yes"
+            ]
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "C:\\bin\\NPX.CMD",
+          "args": [
+            "--yes",
+            "-y",
+            "--prefer-offline",
+            "@openma/pi-acp@beta",
+            "--yes"
+          ]
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "C:\\bin\\NPX.CMD",
+              "args": [
+                "--yes",
+                "-y",
+                "--prefer-offline",
+                "@openma/pi-acp@beta",
+                "--yes"
+              ]
+            },
+            {
+              "id": "x",
+              "command": "C:\\bin\\NPX.CMD",
+              "args": [
+                "--yes",
+                "-y",
+                "--prefer-offline",
+                "@openma/pi-acp@beta",
+                "--yes"
+              ]
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "C:\\bin\\NPX.CMD",
+          "args": [
+            "-y",
+            "@openma/pi-acp@beta"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "/bin/npx",
+          "args": [
+            "--yes",
+            "pkg@0.0.1"
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "/bin/npx",
+        "args": [
+          "--yes",
+          "pkg@0.0.1"
+        ]
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "/bin/npx",
+          "args": [
+            "--yes",
+            "pkg@0.0.1"
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "/bin/npx",
+        "args": [
+          "--yes",
+          "pkg@0.0.1"
+        ]
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "/bin/npx",
+            "args": [
+              "--yes",
+              "pkg@0.0.1"
+            ]
+          },
+          {
+            "id": "x",
+            "command": "/bin/npx",
+            "args": [
+              "--yes",
+              "pkg@0.0.1"
+            ]
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "/bin/npx",
+          "args": [
+            "--yes",
+            "pkg@0.0.1"
+          ]
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "/bin/npx",
+              "args": [
+                "--yes",
+                "pkg@0.0.1"
+              ]
+            },
+            {
+              "id": "x",
+              "command": "/bin/npx",
+              "args": [
+                "--yes",
+                "pkg@0.0.1"
+              ]
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "/bin/npx",
+          "args": [
+            "pkg@0.0.1"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "args": [
+            "--yes",
+            "--prefer-offline"
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": [
+          "--yes",
+          "--prefer-offline"
+        ]
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "command": "run",
+          "args": [
+            "--yes",
+            "--prefer-offline"
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": [
+          "--yes",
+          "--prefer-offline"
+        ]
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "x",
+            "command": "run",
+            "args": [
+              "--yes",
+              "--prefer-offline"
+            ]
+          },
+          {
+            "id": "x",
+            "command": "run",
+            "args": [
+              "--yes",
+              "--prefer-offline"
+            ]
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [
+            "--yes",
+            "--prefer-offline"
+          ]
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "x",
+              "command": "run",
+              "args": [
+                "--yes",
+                "--prefer-offline"
+              ]
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "args": [
+                "--yes",
+                "--prefer-offline"
+              ]
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [
+            "--yes",
+            "--prefer-offline"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "validateCustomAcpAgent",
+      "args": [
+        {
+          "id": "﻿name﻿",
+          "command": "﻿npx﻿",
+          "env": {}
+        }
+      ],
+      "result": {
+        "id": "name",
+        "label": "name",
+        "command": "npx",
+        "args": [],
+        "env": {}
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgent",
+      "args": [
+        {
+          "id": "﻿name﻿",
+          "command": "﻿npx﻿",
+          "env": {}
+        }
+      ],
+      "result": {
+        "id": "name",
+        "label": "name",
+        "command": "npx",
+        "args": [],
+        "env": {}
+      }
+    },
+    {
+      "method": "normalizeCustomAcpAgents",
+      "args": [
+        [
+          {
+            "id": "﻿name﻿",
+            "command": "﻿npx﻿",
+            "env": {}
+          },
+          {
+            "id": "﻿name﻿",
+            "command": "﻿npx﻿",
+            "env": {}
+          },
+          {
+            "id": "second",
+            "command": "next"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "id": "name",
+          "label": "name",
+          "command": "npx",
+          "args": [],
+          "env": {}
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "next",
+          "args": []
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentsFromSettingsJson",
+      "args": [
+        {
+          "harnesses": [
+            {
+              "id": "﻿name﻿",
+              "command": "﻿npx﻿",
+              "env": {}
+            },
+            {
+              "id": "﻿name﻿",
+              "command": "﻿npx﻿",
+              "env": {}
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "name",
+          "label": "name",
+          "command": "npx",
+          "args": [],
+          "env": {}
+        }
+      ]
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {}
+      ],
+      "result": null
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {},
+            {}
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        null
+      ],
+      "result": null
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            null,
+            null
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {
+          "id": "builtin",
+          "enabled": false,
+          "env": []
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {
+              "id": "builtin",
+              "enabled": false,
+              "env": []
+            },
+            {
+              "id": "builtin",
+              "enabled": false,
+              "env": []
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {
+          "id": "x",
+          "command_override": " run ",
+          "label_override": " x ",
+          "args_override": [
+            "one",
+            "two"
+          ],
+          "env": []
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": [
+          "one",
+          "two"
+        ],
+        "env": {}
+      }
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {
+              "id": "x",
+              "command_override": " run ",
+              "label_override": " x ",
+              "args_override": [
+                "one",
+                "two"
+              ],
+              "env": []
+            },
+            {
+              "id": "x",
+              "command_override": " run ",
+              "label_override": " x ",
+              "args_override": [
+                "one",
+                "two"
+              ],
+              "env": []
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [
+            "one",
+            "two"
+          ],
+          "env": {}
+        }
+      ]
+    },
+    {
+      "method": "configTomlRowFromCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [
+            "one",
+            "two"
+          ],
+          "env": {}
+        }
+      ],
+      "result": {
+        "id": "x",
+        "command_override": "run",
+        "args_override": [
+          "one",
+          "two"
+        ],
+        "env": []
+      }
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {
+          "id": "x",
+          "command_override": "run",
+          "args_override": [
+            1
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {
+              "id": "x",
+              "command_override": "run",
+              "args_override": [
+                1
+              ]
+            },
+            {
+              "id": "x",
+              "command_override": "run",
+              "args_override": [
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "result": []
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {
+          "id": "x",
+          "command_override": "run",
+          "env": [
+            {
+              "name": " B ",
+              "value": "b"
+            },
+            {
+              "name": "A",
+              "value": "a"
+            },
+            {
+              "name": "B",
+              "value": "new"
+            },
+            {
+              "name": "",
+              "value": "skip"
+            },
+            {
+              "name": "bad",
+              "value": 4
+            }
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": [],
+        "env": {
+          "B": "new",
+          "A": "a"
+        }
+      }
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {
+              "id": "x",
+              "command_override": "run",
+              "env": [
+                {
+                  "name": " B ",
+                  "value": "b"
+                },
+                {
+                  "name": "A",
+                  "value": "a"
+                },
+                {
+                  "name": "B",
+                  "value": "new"
+                },
+                {
+                  "name": "",
+                  "value": "skip"
+                },
+                {
+                  "name": "bad",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "id": "x",
+              "command_override": "run",
+              "env": [
+                {
+                  "name": " B ",
+                  "value": "b"
+                },
+                {
+                  "name": "A",
+                  "value": "a"
+                },
+                {
+                  "name": "B",
+                  "value": "new"
+                },
+                {
+                  "name": "",
+                  "value": "skip"
+                },
+                {
+                  "name": "bad",
+                  "value": 4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [],
+          "env": {
+            "B": "new",
+            "A": "a"
+          }
+        }
+      ]
+    },
+    {
+      "method": "configTomlRowFromCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [],
+          "env": {
+            "B": "new",
+            "A": "a"
+          }
+        }
+      ],
+      "result": {
+        "id": "x",
+        "command_override": "run",
+        "env": [
+          {
+            "name": "B",
+            "value": "new"
+          },
+          {
+            "name": "A",
+            "value": "a"
+          }
+        ]
+      }
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {
+          "id": "x",
+          "command_override": "run",
+          "env": [
+            {
+              "name": "2",
+              "value": "two"
+            },
+            {
+              "name": "1",
+              "value": "one"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": [],
+        "env": {
+          "1": "one",
+          "2": "two"
+        }
+      }
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {
+              "id": "x",
+              "command_override": "run",
+              "env": [
+                {
+                  "name": "2",
+                  "value": "two"
+                },
+                {
+                  "name": "1",
+                  "value": "one"
+                }
+              ]
+            },
+            {
+              "id": "x",
+              "command_override": "run",
+              "env": [
+                {
+                  "name": "2",
+                  "value": "two"
+                },
+                {
+                  "name": "1",
+                  "value": "one"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [],
+          "env": {
+            "1": "one",
+            "2": "two"
+          }
+        }
+      ]
+    },
+    {
+      "method": "configTomlRowFromCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [],
+          "env": {
+            "1": "one",
+            "2": "two"
+          }
+        }
+      ],
+      "result": {
+        "id": "x",
+        "command_override": "run",
+        "env": [
+          {
+            "name": "1",
+            "value": "one"
+          },
+          {
+            "name": "2",
+            "value": "two"
+          }
+        ]
+      }
+    },
+    {
+      "method": "customAcpAgentFromConfigTomlRow",
+      "args": [
+        {
+          "id": "x",
+          "command_override": "run",
+          "env": {
+            "KEY": "secret"
+          },
+          "enabled": false
+        }
+      ],
+      "result": {
+        "id": "x",
+        "label": "x",
+        "command": "run",
+        "args": [],
+        "env": {
+          "KEY": "secret"
+        },
+        "enabled": false
+      }
+    },
+    {
+      "method": "customAcpAgentsFromConfigToml",
+      "args": [
+        {
+          "agents": [
+            {
+              "id": "x",
+              "command_override": "run",
+              "env": {
+                "KEY": "secret"
+              },
+              "enabled": false
+            },
+            {
+              "id": "x",
+              "command_override": "run",
+              "env": {
+                "KEY": "secret"
+              },
+              "enabled": false
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [],
+          "env": {
+            "KEY": "secret"
+          },
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "method": "configTomlRowFromCustomAcpAgent",
+      "args": [
+        {
+          "id": "x",
+          "label": "x",
+          "command": "run",
+          "args": [],
+          "env": {
+            "KEY": "secret"
+          },
+          "enabled": false
+        }
+      ],
+      "result": {
+        "id": "x",
+        "enabled": false,
+        "command_override": "run",
+        "env": [
+          {
+            "name": "KEY",
+            "value": "secret"
+          }
+        ]
+      }
+    }
+  ],
+  "files": [
+    {
+      "input": {
+        "legacy": {
+          "theme": "dark",
+          "harnesses": [
+            {
+              "id": " test ",
+              "command": " run ",
+              "label": " Label ",
+              "args": [
+                " a ",
+                "pkg@beta"
+              ],
+              "env": {
+                "KEY": " value "
+              },
+              "enabled": false
+            },
+            {
+              "id": "x",
+              "command": "C:\\bin\\NPX.CMD",
+              "args": [
+                "--yes",
+                "-y",
+                "--prefer-offline",
+                "@openma/pi-acp@beta",
+                "--yes"
+              ]
+            },
+            {
+              "id": "x",
+              "command": "run",
+              "args": [
+                "--yes",
+                "--prefer-offline"
+              ]
+            },
+            null
+          ]
+        },
+        "config": null,
+        "action": "migrate"
+      },
+      "result": true,
+      "error": null,
+      "second": false,
+      "config": {
+        "agents": [
+          {
+            "id": "test",
+            "enabled": false,
+            "label_override": "Label",
+            "command_override": "run",
+            "args_override": [
+              " a ",
+              "pkg@beta"
+            ],
+            "env": [
+              {
+                "name": "KEY",
+                "value": " value "
+              }
+            ]
+          },
+          {
+            "id": "x",
+            "command_override": "C:\\bin\\NPX.CMD",
+            "args_override": [
+              "-y",
+              "@openma/pi-acp@beta"
+            ]
+          }
+        ]
+      },
+      "raw": "\n[[agents]]\nid = \"test\"\nenabled = false\nlabel_override = \"Label\"\ncommand_override = \"run\"\nargs_override = [ \" a \", \"pkg@beta\" ]\n\n[[agents.env]]\nname = \"KEY\"\nvalue = \" value \"\n\n[[agents]]\nid = \"x\"\ncommand_override = \"C:\\\\bin\\\\NPX.CMD\"\nargs_override = [ \"-y\", \"@openma/pi-acp@beta\" ]\n\n",
+      "settings": "{\n  \"theme\": \"dark\"\n}\n",
+      "read": [
+        {
+          "id": "test",
+          "label": "Label",
+          "command": "run",
+          "args": [
+            " a ",
+            "pkg@beta"
+          ],
+          "env": {
+            "KEY": " value "
+          },
+          "enabled": false
+        },
+        {
+          "id": "x",
+          "label": "x",
+          "command": "C:\\bin\\NPX.CMD",
+          "args": [
+            "-y",
+            "@openma/pi-acp@beta"
+          ]
+        }
+      ]
+    },
+    {
+      "input": {
+        "legacy": {
+          "other": {
+            "keep": true
+          },
+          "harnesses": [
+            {
+              "id": "same",
+              "command": "legacy"
+            },
+            {
+              "id": "new",
+              "command": "npx",
+              "args": [
+                "--yes",
+                "pkg@beta",
+                "--prefer-offline"
+              ],
+              "enabled": false
+            }
+          ]
+        },
+        "config": "# User header\n# Keep this\n\ntitle = \"unrelated\"\n\n[appearance]\ntheme = \"dark\"\n\n[[agents]]\nid = \"same\"\ncommand_override = \"new-command\"\ncustom = \"removed by original\"\n\n[[agents.env]]\nname = \"SECRET\"\nvalue = \"kept\"\n\n[[agents]]\nid = \"same\"\ncommand_override = \"duplicate\"\nenabled = false\n\n[[agents]]\nid = \"builtin\"\nenabled = false\nenv = []\n",
+        "action": "migrate"
+      },
+      "result": true,
+      "error": null,
+      "second": false,
+      "config": {
+        "title": "unrelated",
+        "appearance": {
+          "theme": "dark"
+        },
+        "agents": [
+          {
+            "id": "same",
+            "command_override": "new-command",
+            "env": [
+              {
+                "name": "SECRET",
+                "value": "kept"
+              }
+            ]
+          },
+          {
+            "id": "same",
+            "enabled": false
+          },
+          {
+            "id": "builtin",
+            "enabled": false,
+            "env": []
+          },
+          {
+            "id": "new",
+            "enabled": false,
+            "command_override": "npx",
+            "args_override": [
+              "pkg@beta"
+            ]
+          }
+        ]
+      },
+      "raw": "# User header\n# Keep this\n\ntitle = \"unrelated\"\n\n[appearance]\ntheme = \"dark\"\n\n[[agents]]\nid = \"same\"\ncommand_override = \"new-command\"\n\n[[agents.env]]\nname = \"SECRET\"\nvalue = \"kept\"\n\n[[agents]]\nid = \"same\"\nenabled = false\n\n[[agents]]\nid = \"builtin\"\nenabled = false\nenv = []\n\n[[agents]]\nid = \"new\"\nenabled = false\ncommand_override = \"npx\"\nargs_override = [ \"pkg@beta\" ]\n\n",
+      "settings": "{\n  \"other\": {\n    \"keep\": true\n  }\n}\n",
+      "read": [
+        {
+          "id": "same",
+          "label": "same",
+          "command": "new-command",
+          "args": [],
+          "env": {
+            "SECRET": "kept"
+          }
+        },
+        {
+          "id": "new",
+          "label": "new",
+          "command": "npx",
+          "args": [
+            "pkg@beta"
+          ],
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "input": {
+        "legacy": {
+          "harnesses": [],
+          "other": "keep"
+        },
+        "config": null,
+        "action": "migrate"
+      },
+      "result": true,
+      "error": null,
+      "second": false,
+      "config": {
+        "agents": []
+      },
+      "raw": "\nagents = []\n\n",
+      "settings": "{\n  \"other\": \"keep\"\n}\n",
+      "read": []
+    },
+    {
+      "input": {
+        "legacy": "{invalid",
+        "config": "not = [valid",
+        "action": "migrate"
+      },
+      "result": false,
+      "error": null,
+      "second": false,
+      "config": "INVALID",
+      "raw": "not = [valid",
+      "settings": "{invalid",
+      "read": null
+    },
+    {
+      "input": {
+        "legacy": {
+          "harnesses": [
+            {
+              "id": "a",
+              "command": "run"
+            }
+          ]
+        },
+        "config": "not = [valid",
+        "action": "migrate"
+      },
+      "result": null,
+      "error": "Invalid TOML document: invalid value\n\n1:  not = [valid\n           ^\n",
+      "second": null,
+      "config": "INVALID",
+      "raw": "not = [valid",
+      "settings": "{\"harnesses\":[{\"id\":\"a\",\"command\":\"run\"}]}",
+      "read": null
+    },
+    {
+      "input": {
+        "legacy": {
+          "harnesses": [
+            {
+              "id": "same",
+              "command": "legacy"
+            },
+            {
+              "id": "second",
+              "command": "run"
+            }
+          ]
+        },
+        "config": "keep = [ 1, 2 ]\n\n[[agents]]\nid = \"same\"\ncommand_override = \"before\"\nenabled = false\n\n[[agents.env]]\nname = \"A\"\nvalue = \"a\"\n\n[[agents]]\nid = \"same\"\ncommand_override = \"duplicate\"\n\n[[agents]]\nid = \"registry\"\nenabled = false\n",
+        "action": "upsert",
+        "agent": {
+          "id": "same",
+          "command": "replacement",
+          "label": "New"
+        }
+      },
+      "result": [
+        {
+          "id": "same",
+          "label": "New",
+          "command": "replacement",
+          "args": []
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "run",
+          "args": []
+        }
+      ],
+      "error": null,
+      "second": false,
+      "config": {
+        "keep": [
+          1,
+          2
+        ],
+        "agents": [
+          {
+            "id": "same",
+            "enabled": false,
+            "label_override": "New",
+            "command_override": "replacement",
+            "env": [
+              {
+                "name": "A",
+                "value": "a"
+              }
+            ]
+          },
+          {
+            "id": "registry",
+            "enabled": false
+          },
+          {
+            "id": "second",
+            "command_override": "run"
+          }
+        ]
+      },
+      "raw": "keep = [ 1, 2 ]\n\n[[agents]]\nid = \"same\"\nenabled = false\nlabel_override = \"New\"\ncommand_override = \"replacement\"\n\n[[agents.env]]\nname = \"A\"\nvalue = \"a\"\n\n[[agents]]\nid = \"registry\"\nenabled = false\n\n[[agents]]\nid = \"second\"\ncommand_override = \"run\"\n\n",
+      "settings": "{}\n",
+      "read": [
+        {
+          "id": "same",
+          "label": "New",
+          "command": "replacement",
+          "args": [],
+          "env": {
+            "A": "a"
+          },
+          "enabled": false
+        },
+        {
+          "id": "second",
+          "label": "second",
+          "command": "run",
+          "args": []
+        }
+      ]
+    },
+    {
+      "input": {
+        "legacy": {
+          "harnesses": [
+            {
+              "id": "same",
+              "command": "legacy"
+            }
+          ],
+          "foo": 1
+        },
+        "config": "[[agents]]\nid = \"same\"\ncommand_override = \"run\"\nlabel_override = \"Same\"\nargs_override = [ \"x\" ]\nenabled = false\nenv = []\n\n[[agents]]\nid = \"same\"\ncommand_override = \"duplicate\"\n",
+        "action": "remove",
+        "id": "same"
+      },
+      "result": [],
+      "error": null,
+      "second": false,
+      "config": {
+        "agents": [
+          {
+            "id": "same",
+            "enabled": false,
+            "env": []
+          }
+        ]
+      },
+      "raw": "[[agents]]\nid = \"same\"\nenabled = false\nenv = []\n\n",
+      "settings": "{\n  \"foo\": 1\n}\n",
+      "read": []
+    },
+    {
+      "input": {
+        "legacy": {
+          "harnesses": "not-array",
+          "foo": 1
+        },
+        "config": "# comments\n",
+        "action": "migrate"
+      },
+      "result": false,
+      "error": null,
+      "second": false,
+      "config": {},
+      "raw": "# comments\n",
+      "settings": "{\"harnesses\":\"not-array\",\"foo\":1}",
+      "read": []
+    },
+    {
+      "input": {
+        "legacy": {
+          "harnesses": []
+        },
+        "config": "[[agents]]\nid = \"numeric-env\"\ncommand_override = \"run\"\n\n[[agents.env]]\nname = \"B\"\nvalue = \"b\"\n\n[[agents.env]]\nname = \"2\"\nvalue = \"two\"\n\n[[agents.env]]\nname = \"01\"\nvalue = \"leading\"\n\n[[agents.env]]\nname = \"1\"\nvalue = \"one\"\n\n[[agents.env]]\nname = \"4294967295\"\nvalue = \"not-index\"\n\n[[agents.env]]\nname = \"0\"\nvalue = \"zero\"\n",
+        "action": "migrate"
+      },
+      "result": true,
+      "error": null,
+      "second": false,
+      "config": {
+        "agents": [
+          {
+            "id": "numeric-env",
+            "command_override": "run",
+            "env": [
+              {
+                "name": "0",
+                "value": "zero"
+              },
+              {
+                "name": "1",
+                "value": "one"
+              },
+              {
+                "name": "2",
+                "value": "two"
+              },
+              {
+                "name": "B",
+                "value": "b"
+              },
+              {
+                "name": "01",
+                "value": "leading"
+              },
+              {
+                "name": "4294967295",
+                "value": "not-index"
+              }
+            ]
+          }
+        ]
+      },
+      "raw": "[[agents]]\nid = \"numeric-env\"\ncommand_override = \"run\"\n\n[[agents.env]]\nname = \"0\"\nvalue = \"zero\"\n\n[[agents.env]]\nname = \"1\"\nvalue = \"one\"\n\n[[agents.env]]\nname = \"2\"\nvalue = \"two\"\n\n[[agents.env]]\nname = \"B\"\nvalue = \"b\"\n\n[[agents.env]]\nname = \"01\"\nvalue = \"leading\"\n\n[[agents.env]]\nname = \"4294967295\"\nvalue = \"not-index\"\n\n",
+      "settings": "{}\n",
+      "read": [
+        {
+          "id": "numeric-env",
+          "label": "numeric-env",
+          "command": "run",
+          "args": [],
+          "env": {
+            "0": "zero",
+            "1": "one",
+            "2": "two",
+            "B": "b",
+            "01": "leading",
+            "4294967295": "not-index"
+          }
+        }
+      ]
+    }
+  ]
+}

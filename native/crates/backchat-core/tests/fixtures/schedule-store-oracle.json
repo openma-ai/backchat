@@ -1,0 +1,654 @@
+{
+  "source": "src/main/schedule-store.ts (original)",
+  "steps": [
+    {
+      "method": "create",
+      "args": [
+        {
+          "name": " Daily check ",
+          "prompt": " Check build ",
+          "trigger": {
+            "type": "cron",
+            "expression": "0 10 * * *",
+            "timezone": "Asia/Shanghai"
+          },
+          "target": "new_task",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project"
+        }
+      ],
+      "at": 1784422800000,
+      "result": {
+        "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+        "name": "Daily check",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "cron",
+          "expression": "0 10 * * *",
+          "timezone": "Asia/Shanghai"
+        },
+        "target": "new_task",
+        "status": "active",
+        "notificationPolicy": "always",
+        "sourceSessionId": "task",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784422800000,
+        "nextRunAt": 1784426400000,
+        "lastRunAt": null
+      }
+    },
+    {
+      "method": "list",
+      "args": [],
+      "at": 1784422800000,
+      "result": [
+        {
+          "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+          "name": "Daily check",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "cron",
+            "expression": "0 10 * * *",
+            "timezone": "Asia/Shanghai"
+          },
+          "target": "new_task",
+          "status": "active",
+          "notificationPolicy": "always",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784422800000,
+          "nextRunAt": 1784426400000,
+          "lastRunAt": null
+        }
+      ]
+    },
+    {
+      "method": "get",
+      "args": [
+        "missing"
+      ],
+      "at": 1784422800000,
+      "result": null
+    },
+    {
+      "method": "due",
+      "args": [
+        1784422800000
+      ],
+      "at": 1784422800000,
+      "result": []
+    },
+    {
+      "method": "update",
+      "args": [
+        {
+          "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+          "status": "paused"
+        }
+      ],
+      "at": 1784422800000,
+      "result": {
+        "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+        "name": "Daily check",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "cron",
+          "expression": "0 10 * * *",
+          "timezone": "Asia/Shanghai"
+        },
+        "target": "new_task",
+        "status": "paused",
+        "notificationPolicy": "always",
+        "sourceSessionId": "task",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784422800000,
+        "nextRunAt": null,
+        "lastRunAt": null
+      }
+    },
+    {
+      "method": "due",
+      "args": [
+        1784509200000
+      ],
+      "at": 1784422800000,
+      "result": []
+    },
+    {
+      "method": "update",
+      "args": [
+        {
+          "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+          "status": "active",
+          "name": "",
+          "prompt": "  ",
+          "notificationPolicy": "failures"
+        }
+      ],
+      "at": 1784422800000,
+      "result": {
+        "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+        "name": "Daily check",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "cron",
+          "expression": "0 10 * * *",
+          "timezone": "Asia/Shanghai"
+        },
+        "target": "new_task",
+        "status": "active",
+        "notificationPolicy": "failures",
+        "sourceSessionId": "task",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784422800000,
+        "nextRunAt": 1784426400000,
+        "lastRunAt": null
+      }
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "name": "Once",
+          "prompt": " Check build ",
+          "trigger": {
+            "type": "at",
+            "at": "2026-07-20T10:00:00+08:00"
+          },
+          "target": "current_task",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project"
+        }
+      ],
+      "at": 1784422800000,
+      "result": {
+        "id": "659805cf-bf60-4141-81b5-80d3496ce964",
+        "name": "Once",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "at",
+          "at": "2026-07-20T10:00:00+08:00"
+        },
+        "target": "current_task",
+        "status": "active",
+        "notificationPolicy": "always",
+        "sourceSessionId": "task",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784422800000,
+        "nextRunAt": 1784512800000,
+        "lastRunAt": null
+      }
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "name": "Interval",
+          "prompt": " Check build ",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "new_task",
+          "sourceSessionId": "other",
+          "agentId": "claude-acp",
+          "cwd": "/project"
+        }
+      ],
+      "at": 1784422800000,
+      "result": {
+        "id": "289f60c2-59b7-45da-a965-4299a0216c80",
+        "name": "Interval",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "interval",
+          "everyMs": 60000
+        },
+        "target": "new_task",
+        "status": "active",
+        "notificationPolicy": "always",
+        "sourceSessionId": "other",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784422800000,
+        "nextRunAt": 1784422860000,
+        "lastRunAt": null
+      }
+    },
+    {
+      "method": "beginRun",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80",
+        1784422859999
+      ],
+      "at": 1784422800000,
+      "result": null
+    },
+    {
+      "method": "beginRun",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80",
+        1784422860000
+      ],
+      "at": 1784422800000,
+      "result": {
+        "schedule": {
+          "id": "289f60c2-59b7-45da-a965-4299a0216c80",
+          "name": "Interval",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "new_task",
+          "status": "active",
+          "notificationPolicy": "always",
+          "sourceSessionId": "other",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784422860000,
+          "nextRunAt": 1784422920000,
+          "lastRunAt": 1784422860000
+        },
+        "run": {
+          "id": "4482ae8b-fe40-43ed-826e-15075b1f2905",
+          "scheduleId": "289f60c2-59b7-45da-a965-4299a0216c80",
+          "scheduledFor": 1784422860000,
+          "startedAt": 1784422860000,
+          "finishedAt": null,
+          "status": "running",
+          "sessionId": null,
+          "error": null
+        }
+      }
+    },
+    {
+      "method": "beginRun",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80",
+        1784422860000
+      ],
+      "at": 1784422800000,
+      "result": null
+    },
+    {
+      "method": "finishRun",
+      "args": [
+        "4482ae8b-fe40-43ed-826e-15075b1f2905",
+        {
+          "status": "failed",
+          "error": "actual error"
+        }
+      ],
+      "at": 1784422865000,
+      "result": null
+    },
+    {
+      "method": "finishRun",
+      "args": [
+        "4482ae8b-fe40-43ed-826e-15075b1f2905",
+        {
+          "status": "succeeded",
+          "sessionId": "late"
+        }
+      ],
+      "at": 1784422865000,
+      "result": null
+    },
+    {
+      "method": "listRuns",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80"
+      ],
+      "at": 1784422865000,
+      "result": [
+        {
+          "id": "4482ae8b-fe40-43ed-826e-15075b1f2905",
+          "scheduleId": "289f60c2-59b7-45da-a965-4299a0216c80",
+          "scheduledFor": 1784422860000,
+          "startedAt": 1784422860000,
+          "finishedAt": 1784422865000,
+          "status": "failed",
+          "sessionId": null,
+          "error": "actual error"
+        }
+      ]
+    },
+    {
+      "method": "get",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80"
+      ],
+      "at": 1784422865000,
+      "result": {
+        "id": "289f60c2-59b7-45da-a965-4299a0216c80",
+        "name": "Interval",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "interval",
+          "everyMs": 60000
+        },
+        "target": "new_task",
+        "status": "active",
+        "notificationPolicy": "always",
+        "sourceSessionId": "other",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784422860000,
+        "nextRunAt": 1784422920000,
+        "lastRunAt": 1784422860000
+      }
+    },
+    {
+      "method": "due",
+      "args": [
+        1784512800000
+      ],
+      "at": 1784512800000,
+      "result": [
+        {
+          "id": "289f60c2-59b7-45da-a965-4299a0216c80",
+          "name": "Interval",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "new_task",
+          "status": "active",
+          "notificationPolicy": "always",
+          "sourceSessionId": "other",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784422860000,
+          "nextRunAt": 1784422920000,
+          "lastRunAt": 1784422860000
+        },
+        {
+          "id": "c75ec4b7-773c-41a8-b263-94ccef96996c",
+          "name": "Daily check",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "cron",
+            "expression": "0 10 * * *",
+            "timezone": "Asia/Shanghai"
+          },
+          "target": "new_task",
+          "status": "active",
+          "notificationPolicy": "failures",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784422800000,
+          "nextRunAt": 1784426400000,
+          "lastRunAt": null
+        },
+        {
+          "id": "659805cf-bf60-4141-81b5-80d3496ce964",
+          "name": "Once",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "at",
+            "at": "2026-07-20T10:00:00+08:00"
+          },
+          "target": "current_task",
+          "status": "active",
+          "notificationPolicy": "always",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784422800000,
+          "nextRunAt": 1784512800000,
+          "lastRunAt": null
+        }
+      ]
+    },
+    {
+      "method": "beginRun",
+      "args": [
+        "659805cf-bf60-4141-81b5-80d3496ce964",
+        1784512800000
+      ],
+      "at": 1784512800000,
+      "result": {
+        "schedule": {
+          "id": "659805cf-bf60-4141-81b5-80d3496ce964",
+          "name": "Once",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "at",
+            "at": "2026-07-20T10:00:00+08:00"
+          },
+          "target": "current_task",
+          "status": "completed",
+          "notificationPolicy": "always",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784512800000,
+          "nextRunAt": null,
+          "lastRunAt": 1784512800000
+        },
+        "run": {
+          "id": "7008d60e-e9dc-46f7-9377-e6c2cb203df9",
+          "scheduleId": "659805cf-bf60-4141-81b5-80d3496ce964",
+          "scheduledFor": 1784512800000,
+          "startedAt": 1784512800000,
+          "finishedAt": null,
+          "status": "running",
+          "sessionId": null,
+          "error": null
+        }
+      }
+    },
+    {
+      "method": "beginRun",
+      "args": [
+        "659805cf-bf60-4141-81b5-80d3496ce964",
+        1784512800000
+      ],
+      "at": 1784512800000,
+      "result": null
+    },
+    {
+      "method": "finishRun",
+      "args": [
+        "7008d60e-e9dc-46f7-9377-e6c2cb203df9",
+        {
+          "status": "succeeded",
+          "sessionId": "child"
+        }
+      ],
+      "at": 1784512800000,
+      "result": null
+    },
+    {
+      "method": "listRuns",
+      "args": [
+        "659805cf-bf60-4141-81b5-80d3496ce964"
+      ],
+      "at": 1784512800000,
+      "result": [
+        {
+          "id": "7008d60e-e9dc-46f7-9377-e6c2cb203df9",
+          "scheduleId": "659805cf-bf60-4141-81b5-80d3496ce964",
+          "scheduledFor": 1784512800000,
+          "startedAt": 1784512800000,
+          "finishedAt": 1784512800000,
+          "status": "succeeded",
+          "sessionId": "child",
+          "error": null
+        }
+      ]
+    },
+    {
+      "method": "get",
+      "args": [
+        "659805cf-bf60-4141-81b5-80d3496ce964"
+      ],
+      "at": 1784512800000,
+      "result": {
+        "id": "659805cf-bf60-4141-81b5-80d3496ce964",
+        "name": "Once",
+        "prompt": "Check build",
+        "trigger": {
+          "type": "at",
+          "at": "2026-07-20T10:00:00+08:00"
+        },
+        "target": "current_task",
+        "status": "completed",
+        "notificationPolicy": "always",
+        "sourceSessionId": "task",
+        "agentId": "claude-acp",
+        "cwd": "/project",
+        "createdAt": 1784422800000,
+        "updatedAt": 1784512800000,
+        "nextRunAt": null,
+        "lastRunAt": 1784512800000
+      }
+    },
+    {
+      "method": "update",
+      "args": [
+        {
+          "id": "659805cf-bf60-4141-81b5-80d3496ce964",
+          "status": "active"
+        }
+      ],
+      "at": 1784512800000,
+      "error": "Schedule has no future run"
+    },
+    {
+      "method": "deleteBySourceSession",
+      "args": [
+        "task"
+      ],
+      "at": 1784512800000,
+      "result": null
+    },
+    {
+      "method": "list",
+      "args": [],
+      "at": 1784512800000,
+      "result": [
+        {
+          "id": "289f60c2-59b7-45da-a965-4299a0216c80",
+          "name": "Interval",
+          "prompt": "Check build",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "new_task",
+          "status": "active",
+          "notificationPolicy": "always",
+          "sourceSessionId": "other",
+          "agentId": "claude-acp",
+          "cwd": "/project",
+          "createdAt": 1784422800000,
+          "updatedAt": 1784422860000,
+          "nextRunAt": 1784422920000,
+          "lastRunAt": 1784422860000
+        }
+      ]
+    },
+    {
+      "method": "listRuns",
+      "args": [
+        "659805cf-bf60-4141-81b5-80d3496ce964"
+      ],
+      "at": 1784512800000,
+      "result": []
+    },
+    {
+      "method": "delete",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80"
+      ],
+      "at": 1784512800000,
+      "result": null
+    },
+    {
+      "method": "list",
+      "args": [],
+      "at": 1784512800000,
+      "result": []
+    },
+    {
+      "method": "listRuns",
+      "args": [
+        "289f60c2-59b7-45da-a965-4299a0216c80"
+      ],
+      "at": 1784512800000,
+      "result": []
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "name": " ",
+          "prompt": " Check build ",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 1000
+          },
+          "target": "new_task",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project"
+        }
+      ],
+      "at": 1784512800000,
+      "error": "Schedule name, prompt, source task, and harness are required"
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "name": " Daily check ",
+          "prompt": " Check build ",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 0
+          },
+          "target": "new_task",
+          "sourceSessionId": "task",
+          "agentId": "claude-acp",
+          "cwd": "/project"
+        }
+      ],
+      "at": 1784512800000,
+      "error": "Schedule has no future run"
+    },
+    {
+      "method": "update",
+      "args": [
+        {
+          "id": "absent",
+          "name": "X"
+        }
+      ],
+      "at": 1784512800000,
+      "error": "Unknown schedule: absent"
+    }
+  ]
+}

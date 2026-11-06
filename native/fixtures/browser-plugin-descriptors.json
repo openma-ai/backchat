@@ -1,0 +1,108 @@
+[
+  {
+    "id": "backchat-iab",
+    "type": "iab",
+    "name": "Backchat In-app Browser",
+    "capabilities": {
+      "browser": [
+        {
+          "id": "visibility",
+          "description": "Show or hide Backchat's owned in-app browser surface."
+        },
+        {
+          "id": "viewport",
+          "description": "Resize Backchat's owned in-app browser viewport."
+        },
+        {
+          "id": "viewAttach",
+          "description": "Attach the owned browser tab to Backchat's right rail."
+        }
+      ],
+      "tab": [
+        {
+          "id": "history",
+          "description": "Reload and move backward or forward in tab history."
+        },
+        {
+          "id": "pageAssets",
+          "description": "Inventory page assets observed by the browser backend."
+        },
+        {
+          "id": "domSnapshot",
+          "description": "Capture readable text from the visible DOM."
+        },
+        {
+          "id": "evaluate",
+          "description": "Evaluate JavaScript in the page context."
+        },
+        {
+          "id": "input",
+          "description": "Click, type, and send keypresses to the page."
+        },
+        {
+          "id": "cua",
+          "description": "Click viewport coordinates using browser input events."
+        },
+        {
+          "id": "domCua",
+          "description": "Inspect compact interactable DOM and click by node id."
+        },
+        {
+          "id": "dialogs",
+          "description": "Inspect and resolve JavaScript dialogs."
+        },
+        {
+          "id": "locators",
+          "description": "Find elements by CSS, text, label, role, or test id."
+        }
+      ]
+    }
+  },
+  {
+    "id": "chrome-extension",
+    "type": "extension",
+    "name": "Chrome Extension",
+    "metadata": {},
+    "capabilities": {
+      "browser": [],
+      "tab": [
+        {
+          "id": "history",
+          "description": "Reload and move backward or forward in tab history."
+        },
+        {
+          "id": "pageAssets",
+          "description": "Inventory page assets observed by the Chrome extension."
+        },
+        {
+          "id": "domSnapshot",
+          "description": "Capture readable text from the visible DOM."
+        },
+        {
+          "id": "evaluate",
+          "description": "Evaluate JavaScript through chrome.scripting."
+        },
+        {
+          "id": "input",
+          "description": "Click, type, and dispatch keypresses through the extension."
+        },
+        {
+          "id": "cua",
+          "description": "Click viewport coordinates through page hit testing."
+        },
+        {
+          "id": "domCua",
+          "description": "Inspect compact interactable DOM and click by node id."
+        },
+        {
+          "id": "locators",
+          "description": "Find elements by CSS, text, label, role, or test id."
+        },
+        {
+          "id": "dialogs",
+          "description": "Inspect and handle JavaScript dialogs through Chrome debugger."
+        }
+      ]
+    }
+  }
+]

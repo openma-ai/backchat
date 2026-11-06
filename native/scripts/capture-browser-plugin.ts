@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {listBrowserMcpTools,callBrowserMcpTool} from '../../src/main/browser-plugin-mcp.ts';
+import {defaultBrowserUrlPolicy,createBrowserPluginService} from '../../src/main/browser-plugin-service.ts';
+import {createElectronInAppBrowserAdapter} from '../../src/main/browser-plugin-inapp-adapter.ts';
+import {createChromeExtensionBrowserAdapter} from '../../src/main/browser-plugin-extension-adapter.ts';
+const base=new URL('../',import.meta.url); const write=(p:string,x:unknown)=>fs.writeFileSync(new URL(p,base),JSON.stringify(x,null,2)+'\n');
+const source=fs.readFileSync(new URL('../../src/main/browser-plugin-inapp-adapter.ts',import.meta.url),'utf8');
+const module={exports:{}};const context=vm.createContext({module,exports:module.exports,Buffer,setTimeout,console});
+const js=ts.transpileModule(source+'\n;globalThis.nativeScripts={DOM_SNAPSHOT_SCRIPT,PAGE_ASSETS_SCRIPT,DOM_CUA_SNAPSHOT_SCRIPT,DOM_CUA_RUNTIME_SCRIPT,LOCATOR_RUNTIME_SCRIPT,locatorOperationScript,locatorClickPointScript,coordinateClickScript,frameIndexScript};',{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+vm.runInContext(js,context);const s=(context as any).nativeScripts;
+fs.mkdirSync(new URL('crates/backchat-core/assets/browser/',base),{recursive:true});
+for(const name of ['DOM_SNAPSHOT_SCRIPT','PAGE_ASSETS_SCRIPT','DOM_CUA_SNAPSHOT_SCRIPT','DOM_CUA_RUNTIME_SCRIPT','LOCATOR_RUNTIME_SCRIPT'])fs.writeFileSync(new URL('crates/backchat-core/assets/browser/'+name+'.js',base),s[name]);
+for(const [name,args] of Object.entries({locatorOperationScript:['__LOCATOR__','__OPERATION__','__ARGS__'],locatorClickPointScript:['__LOCATOR__'],coordinateClickScript:['__X__','__Y__'],frameIndexScript:['__LOCATOR__']}))fs.writeFileSync(new URL('crates/backchat-core/assets/browser/'+name+'.js',base),s[name](...args));
+write('fixtures/browser-plugin-tools.json',listBrowserMcpTools());
+write('fixtures/browser-plugin-descriptors.json',[createElectronInAppBrowserAdapter().descriptor,createChromeExtensionBrowserAdapter({bridge:{registration:null,sendCommand:async()=>null}}).descriptor]);
+const docs=await callBrowserMcpTool({} as any,'browser.documentation',{});fs.writeFileSync(new URL('crates/backchat-core/assets/browser/documentation.txt',base),JSON.parse(docs.content[0].text));
+const policy=['https://example.com','http://localhost:8000','about:blank','about:blank#x','about:blank?x','file:///tmp/test','javascript:alert(1)','data:text/plain,hi','chrome://settings','ftp://example.com','relative','', ' HTTP://example.com ', 'ABOUT:blank', 'http:example.com'].map(url=>({url,result:defaultBrowserUrlPolicy(url)}));write('fixtures/browser-plugin-policy.json',policy);
+const cases=[];const full={browser:'iab',tabId:'1',name:' session ',url:'https://example.com/',visible:true,width:800,height:600,expression:'document.title',selector:'#a',text:'你好',key:'Enter',x:12,y:34,nodeId:'1',locator:{kind:'css',selector:'#a'},checked:false,value:['x'],promptText:'answer'};
+const spy=new Proxy({},{get:(_,name)=>async(...args:any[])=>name==='screenshot'?{bytes:new Uint8Array([1,2,3]),mimeType:'image/png'}:{method:name,args}});
+for(const tool of listBrowserMcpTools()){if(tool.name==='browser.documentation')continue;for(const args of [{},full,{...full,browser:42},{...full,tabId:''},{...full,locator:{kind:'bad'}},{...full,levels:[]},{...full,limit:-1},{...full,state:'bad'}])cases.push({name:tool.name,args,result:await callBrowserMcpTool(spy as any,tool.name,args)});}
+write('fixtures/browser-plugin-mcp-oracle.json',cases);
+console.log(JSON.stringify({tools:listBrowserMcpTools().length,cases:cases.length,policy:policy.length}));

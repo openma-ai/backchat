@@ -1,0 +1,1975 @@
+{
+  "source": "src/main/schedule-trigger.ts, original cron-parser and rrule dependencies",
+  "fixtures": [
+    {
+      "trigger": {
+        "type": "at",
+        "at": "2026-07-20T10:00:00+08:00"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784512800000
+    },
+    {
+      "trigger": {
+        "type": "at",
+        "at": "2026-01-01T00:00:00Z"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "at",
+        "at": "not-a-date"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "at",
+        "at": "2026-07-19T01:00:00Z"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": -1
+      },
+      "after": 1793927999700,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": -1
+      },
+      "after": 1793928000000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": -1
+      },
+      "after": 1793928000001,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": -1
+      },
+      "after": 1793928045000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": -1
+      },
+      "after": 1793928060000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": -1
+      },
+      "after": 1793928090000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 0
+      },
+      "after": 1793927999700,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 0
+      },
+      "after": 1793928000000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 0
+      },
+      "after": 1793928000001,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 0
+      },
+      "after": 1793928045000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 0
+      },
+      "after": 1793928060000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 0
+      },
+      "after": 1793928090000,
+      "anchor": 1793928000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1
+      },
+      "after": 1793927999700,
+      "anchor": 1793928000000,
+      "result": 1793928000001
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1
+      },
+      "after": 1793928000000,
+      "anchor": 1793928000000,
+      "result": 1793928000001
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1
+      },
+      "after": 1793928000001,
+      "anchor": 1793928000000,
+      "result": 1793928000002
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1
+      },
+      "after": 1793928045000,
+      "anchor": 1793928000000,
+      "result": 1793928045001
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1
+      },
+      "after": 1793928060000,
+      "anchor": 1793928000000,
+      "result": 1793928060001
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1
+      },
+      "after": 1793928090000,
+      "anchor": 1793928000000,
+      "result": 1793928090001
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1000
+      },
+      "after": 1793927999700,
+      "anchor": 1793928000000,
+      "result": 1793928001000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1000
+      },
+      "after": 1793928000000,
+      "anchor": 1793928000000,
+      "result": 1793928001000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1000
+      },
+      "after": 1793928000001,
+      "anchor": 1793928000000,
+      "result": 1793928001000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1000
+      },
+      "after": 1793928045000,
+      "anchor": 1793928000000,
+      "result": 1793928046000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1000
+      },
+      "after": 1793928060000,
+      "anchor": 1793928000000,
+      "result": 1793928061000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 1000
+      },
+      "after": 1793928090000,
+      "anchor": 1793928000000,
+      "result": 1793928091000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 60000
+      },
+      "after": 1793927999700,
+      "anchor": 1793928000000,
+      "result": 1793928060000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 60000
+      },
+      "after": 1793928000000,
+      "anchor": 1793928000000,
+      "result": 1793928060000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 60000
+      },
+      "after": 1793928000001,
+      "anchor": 1793928000000,
+      "result": 1793928060000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 60000
+      },
+      "after": 1793928045000,
+      "anchor": 1793928000000,
+      "result": 1793928060000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 60000
+      },
+      "after": 1793928060000,
+      "anchor": 1793928000000,
+      "result": 1793928120000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 60000
+      },
+      "after": 1793928090000,
+      "anchor": 1793928000000,
+      "result": 1793928120000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 86400000
+      },
+      "after": 1793927999700,
+      "anchor": 1793928000000,
+      "result": 1794014400000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 86400000
+      },
+      "after": 1793928000000,
+      "anchor": 1793928000000,
+      "result": 1794014400000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 86400000
+      },
+      "after": 1793928000001,
+      "anchor": 1793928000000,
+      "result": 1794014400000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 86400000
+      },
+      "after": 1793928045000,
+      "anchor": 1793928000000,
+      "result": 1794014400000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 86400000
+      },
+      "after": 1793928060000,
+      "anchor": 1793928000000,
+      "result": 1794014400000
+    },
+    {
+      "trigger": {
+        "type": "interval",
+        "everyMs": 86400000
+      },
+      "after": 1793928090000,
+      "anchor": 1793928000000,
+      "result": 1794014400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784422860000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784423700000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784541600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1835427600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784428200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784505600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1785499200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "UTC"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1786352400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773050400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1835427600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773023400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773014400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1774958400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "UTC"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773046800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793613600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1835427600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793586600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793577600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1796040000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "UTC"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1794214800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784422860000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784423700000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1835398800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784485800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784476800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1785470400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1786323600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773021600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1835398800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772994600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772985600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1774929600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773018000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793584800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1835398800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793557800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793548800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1796011200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1794186000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784422860000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784423700000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784556000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1835445600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784442600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784520000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1785513600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "America/New_York"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1786366800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773064800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1835445600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772955000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773028800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1774972800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "America/New_York"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773061200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793631600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1835445600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793518200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793595600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1796058000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "America/New_York"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1794232800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784422860000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784423700000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784534400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1835424000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784507400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784498400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1785492000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1786345200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773046800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1835424000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773019800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773010800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1774951200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773043200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793610000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1835424000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793583000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793574000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1796036400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1794211200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784422860000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784423700000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784503800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1835388000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784476800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1784467800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1785461400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1784422800000,
+      "anchor": 1784422800000,
+      "result": 1786314600000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772953200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773010800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1835388000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772983800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1772974800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1774918800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1772953140000,
+      "anchor": 1772953140000,
+      "result": 1773007200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "* * * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "*/15 * * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793512800000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 10 * * 1-5",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793574000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 29 2 *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1835388000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "30 2 * * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793547000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 1 * MON",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1793538000000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 12 L * *",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1796000400000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 9 * * MON#2",
+        "timezone": "Australia/Lord_Howe"
+      },
+      "after": 1793512740000,
+      "anchor": 1793512740000,
+      "result": 1794175200000
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 * * *",
+        "timezone": "UTC"
+      },
+      "after": 1767225600000,
+      "anchor": 1767225600000,
+      "error": "Cron expressions must contain five fields"
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "0 0 0 * * *",
+        "timezone": "UTC"
+      },
+      "after": 1767225600000,
+      "anchor": 1767225600000,
+      "error": "Cron expressions must contain five fields"
+    },
+    {
+      "trigger": {
+        "type": "cron",
+        "expression": "61 * * * *",
+        "timezone": "UTC"
+      },
+      "after": 1767225600000,
+      "anchor": 1767225600000,
+      "error": "Constraint error, got value 61 expected range 0-59"
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=1;BYHOUR=9;BYMINUTE=0",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782896400000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782691200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1835395200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;COUNT=2",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "RRULE:FREQ=HOURLY;INTERVAL=3",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781406000000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "DTSTART:20260101T090000Z\nRRULE:FREQ=MONTHLY;COUNT=5",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;UNTIL=20260101T000000Z",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=1;BYHOUR=9;BYMINUTE=0",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782867600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782691200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1835395200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;COUNT=2",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "RRULE:FREQ=HOURLY;INTERVAL=3",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781406000000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "DTSTART:20260101T090000Z\nRRULE:FREQ=MONTHLY;COUNT=5",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;UNTIL=20260101T000000Z",
+        "timezone": "Asia/Shanghai"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781568000000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=1;BYHOUR=9;BYMINUTE=0",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782910800000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782777600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1835485200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;COUNT=2",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "RRULE:FREQ=HOURLY;INTERVAL=3",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781406000000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "DTSTART:20260101T090000Z\nRRULE:FREQ=MONTHLY;COUNT=5",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;UNTIL=20260101T000000Z",
+        "timezone": "America/New_York"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781481600000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=1;BYHOUR=9;BYMINUTE=0",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782889200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1782691200000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1835398800000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;COUNT=2",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "RRULE:FREQ=HOURLY;INTERVAL=3",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": 1781406000000
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "DTSTART:20260101T090000Z\nRRULE:FREQ=MONTHLY;COUNT=5",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=DAILY;UNTIL=20260101T000000Z",
+        "timezone": "Europe/Berlin"
+      },
+      "after": 1781395200000,
+      "anchor": 1780272000000,
+      "result": null
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1781395200000,
+      "error": "RRULE is required"
+    },
+    {
+      "trigger": {
+        "type": "rrule",
+        "rule": "FREQ=INVALID",
+        "timezone": "UTC"
+      },
+      "after": 1781395200000,
+      "anchor": 1781395200000,
+      "error": "Invalid frequency: undefined undefined"
+    }
+  ]
+}

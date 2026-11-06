@@ -1,0 +1,16 @@
+import ts from 'typescript';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const require = createRequire(import.meta.url);
+const real = require('../../src/renderer/src/lib/reduce-turn.ts');
+const records=[];
+let name='';
+const fakeExpectation = new Proxy(()=>fakeExpectation,{get:()=>fakeExpectation,apply:()=>fakeExpectation});
+const test=(n,f)=>{name=n;f()};
+const mockVitest={test,it:test,describe:(n,f)=>f(),expect:fakeExpectation};
+const wrapped={...real,reduceTurn(events){const result=real.reduceTurn(events);records.push({name,events:structuredClone(events),expected:structuredClone(result)});return result;},createBackchatTurnProjector(){const p=real.createBackchatTurnProjector();const events=[];return {apply(e){events.push(structuredClone(e));p.apply(e)},snapshot(){const result=p.snapshot();records.push({name,events:structuredClone(events),expected:structuredClone(result)});return result;}}}};
+const code=ts.transpileModule(fs.readFileSync(new URL('../../src/renderer/src/lib/reduce-turn.test.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+vm.runInNewContext(code,{require:(p)=>p==='vitest'?mockVitest:p==='./reduce-turn'?wrapped:require(p),exports:{},console});
+fs.writeFileSync(new URL('../fixtures/turn-baseline.json',import.meta.url),JSON.stringify(records,null,2)+'\n');
+console.log(`Captured ${records.length} original test projections`);

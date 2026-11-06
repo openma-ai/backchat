@@ -1,0 +1,99 @@
+[
+  {
+    "url": "https://example.com",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "http://localhost:8000",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "about:blank",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "about:blank#x",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "about:blank?x",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "file:///tmp/test",
+    "result": {
+      "allowed": false,
+      "reason": "blocked protocol: file:"
+    }
+  },
+  {
+    "url": "javascript:alert(1)",
+    "result": {
+      "allowed": false,
+      "reason": "blocked protocol: javascript:"
+    }
+  },
+  {
+    "url": "data:text/plain,hi",
+    "result": {
+      "allowed": false,
+      "reason": "blocked protocol: data:"
+    }
+  },
+  {
+    "url": "chrome://settings",
+    "result": {
+      "allowed": false,
+      "reason": "blocked protocol: chrome:"
+    }
+  },
+  {
+    "url": "ftp://example.com",
+    "result": {
+      "allowed": false,
+      "reason": "blocked protocol: ftp:"
+    }
+  },
+  {
+    "url": "relative",
+    "result": {
+      "allowed": false,
+      "reason": "invalid URL"
+    }
+  },
+  {
+    "url": "",
+    "result": {
+      "allowed": false,
+      "reason": "invalid URL"
+    }
+  },
+  {
+    "url": " HTTP://example.com ",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "ABOUT:blank",
+    "result": {
+      "allowed": true
+    }
+  },
+  {
+    "url": "http:example.com",
+    "result": {
+      "allowed": true
+    }
+  }
+]

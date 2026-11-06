@@ -1,0 +1,1801 @@
+{
+  "source": "src/main/sql-store.ts (original)",
+  "steps": [
+    {
+      "method": "upsertSession",
+      "args": [
+        {
+          "id": "alpha",
+          "agent_id": "codex-acp",
+          "cwd": "/project/a",
+          "title": "First",
+          "acp_session_id": "native-a",
+          "additional_directories": [
+            "/b",
+            "/b",
+            "/c"
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "upsertSession",
+      "args": [
+        {
+          "id": "beta",
+          "agent_id": "claude-acp",
+          "cwd": "/project/b",
+          "last_used_at": 100,
+          "title": "Second"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "getSession",
+      "args": [
+        "alpha"
+      ],
+      "result": {
+        "id": "alpha",
+        "agent_id": "codex-acp",
+        "cwd": "/project/a",
+        "acp_session_id": "native-a",
+        "title": "First",
+        "title_manually_set": 0,
+        "last_used_at": 0,
+        "created_at": 0,
+        "archived_at": null,
+        "pinned_at": null,
+        "pair_id": null,
+        "project_id": null,
+        "workspace_id": null,
+        "parent_session_id": null,
+        "external_client": null,
+        "permission_policy": null,
+        "additional_directories": [
+          "/b",
+          "/c"
+        ],
+        "fork_kind": null
+      }
+    },
+    {
+      "method": "getSession",
+      "args": [
+        "missing"
+      ],
+      "result": null
+    },
+    {
+      "method": "renameSession",
+      "args": [
+        "alpha",
+        "  User title  "
+      ],
+      "result": null
+    },
+    {
+      "method": "setSessionTitle",
+      "args": [
+        "alpha",
+        "agent overwrite"
+      ],
+      "result": null
+    },
+    {
+      "method": "upsertSession",
+      "args": [
+        {
+          "id": "alpha",
+          "agent_id": "codex-acp",
+          "cwd": "/project/a",
+          "title": "Another",
+          "acp_session_id": "",
+          "additional_directories": []
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "getSession",
+      "args": [
+        "alpha"
+      ],
+      "result": {
+        "id": "alpha",
+        "agent_id": "codex-acp",
+        "cwd": "/project/a",
+        "acp_session_id": "native-a",
+        "title": "User title",
+        "title_manually_set": 1,
+        "last_used_at": 0,
+        "created_at": 0,
+        "archived_at": null,
+        "pinned_at": null,
+        "pair_id": null,
+        "project_id": null,
+        "workspace_id": null,
+        "parent_session_id": null,
+        "external_client": null,
+        "permission_policy": null,
+        "additional_directories": [],
+        "fork_kind": null
+      }
+    },
+    {
+      "method": "setSessionTitleIfEmpty",
+      "args": [
+        "alpha",
+        "nope"
+      ],
+      "result": false
+    },
+    {
+      "method": "pinSession",
+      "args": [
+        "beta",
+        55
+      ],
+      "result": null
+    },
+    {
+      "method": "listSessionsForSidebar",
+      "args": [],
+      "result": [
+        {
+          "id": "beta",
+          "agent_id": "claude-acp",
+          "cwd": "/project/b",
+          "acp_session_id": "",
+          "title": "Second",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": 55,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": null
+        },
+        {
+          "id": "alpha",
+          "agent_id": "codex-acp",
+          "cwd": "/project/a",
+          "acp_session_id": "native-a",
+          "title": "User title",
+          "title_manually_set": 1,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": [],
+          "fork_kind": null
+        }
+      ]
+    },
+    {
+      "method": "listArchivedSessions",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "listProjects",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "listWorkspaces",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "archiveSession",
+      "args": [
+        "beta"
+      ],
+      "result": null
+    },
+    {
+      "method": "listSessionsForSidebar",
+      "args": [],
+      "result": [
+        {
+          "id": "alpha",
+          "agent_id": "codex-acp",
+          "cwd": "/project/a",
+          "acp_session_id": "native-a",
+          "title": "User title",
+          "title_manually_set": 1,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": [],
+          "fork_kind": null
+        }
+      ]
+    },
+    {
+      "method": "listArchivedSessions",
+      "args": [],
+      "result": [
+        {
+          "id": "beta",
+          "agent_id": "claude-acp",
+          "cwd": "/project/b",
+          "acp_session_id": "",
+          "title": "Second",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": 0,
+          "pinned_at": 55,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": null
+        }
+      ]
+    },
+    {
+      "method": "listProjects",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "listWorkspaces",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "unarchiveSession",
+      "args": [
+        "beta"
+      ],
+      "result": null
+    },
+    {
+      "method": "unpinSession",
+      "args": [
+        "beta"
+      ],
+      "result": null
+    },
+    {
+      "method": "saveProject",
+      "args": [
+        {
+          "id": "project",
+          "name": " Work ",
+          "source_folders": [
+            " /a ",
+            "/b",
+            "/a",
+            "",
+            "/c"
+          ],
+          "primary_folder": "/b"
+        }
+      ],
+      "result": {
+        "id": "project",
+        "name": "Work",
+        "primary_folder": "/b",
+        "source_folders": [
+          "/b",
+          "/a",
+          "/c"
+        ],
+        "created_at": 0,
+        "updated_at": 0
+      }
+    },
+    {
+      "method": "saveWorkspace",
+      "args": [
+        {
+          "id": "workspace",
+          "project_id": "project",
+          "name": " Branch ",
+          "kind": "linked",
+          "branch": "experiment",
+          "root_dir": "/w",
+          "source_directories": [
+            "/a"
+          ],
+          "roots": [
+            {
+              "source_dir": "/a",
+              "path": "/w"
+            }
+          ],
+          "worktrees": [],
+          "created_by_session_id": "alpha"
+        }
+      ],
+      "result": {
+        "id": "workspace",
+        "project_id": "project",
+        "name": "Branch",
+        "kind": "linked",
+        "branch": "experiment",
+        "root_dir": "/w",
+        "source_directories": [
+          "/a"
+        ],
+        "roots": [
+          {
+            "source_dir": "/a",
+            "path": "/w"
+          }
+        ],
+        "worktrees": [],
+        "created_by_session_id": "alpha",
+        "created_at": 0,
+        "updated_at": 0
+      }
+    },
+    {
+      "method": "upsertSession",
+      "args": [
+        {
+          "id": "child",
+          "agent_id": "codex-acp",
+          "cwd": "/w",
+          "project_id": "project",
+          "workspace_id": "workspace",
+          "parent_session_id": "alpha",
+          "fork_kind": "message"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "getSession",
+      "args": [
+        "child"
+      ],
+      "result": {
+        "id": "child",
+        "agent_id": "codex-acp",
+        "cwd": "/w",
+        "acp_session_id": "",
+        "title": "",
+        "title_manually_set": 0,
+        "last_used_at": 0,
+        "created_at": 0,
+        "archived_at": null,
+        "pinned_at": null,
+        "pair_id": null,
+        "project_id": "project",
+        "workspace_id": "workspace",
+        "parent_session_id": "alpha",
+        "external_client": null,
+        "permission_policy": null,
+        "additional_directories": null,
+        "fork_kind": "message"
+      }
+    },
+    {
+      "method": "listSessionsForProjectRemoval",
+      "args": [
+        "project",
+        [
+          "workspace"
+        ]
+      ],
+      "result": [
+        {
+          "id": "child",
+          "agent_id": "codex-acp",
+          "cwd": "/w",
+          "acp_session_id": "",
+          "title": "",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": "project",
+          "workspace_id": "workspace",
+          "parent_session_id": "alpha",
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": "message"
+        }
+      ]
+    },
+    {
+      "method": "countSessionsForWorkspace",
+      "args": [
+        "workspace"
+      ],
+      "result": 1
+    },
+    {
+      "method": "saveSideWorkspace",
+      "args": [
+        {
+          "task_id": "child",
+          "state_json": "{\"version\":1,\"tabs\":[\"files\"]}"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "listSideWorkspaces",
+      "args": [],
+      "result": [
+        {
+          "task_id": "child",
+          "state_json": "{\"version\":1,\"tabs\":[\"files\"]}",
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "method": "savePairGroup",
+      "args": [
+        {
+          "id": "pair",
+          "title": "Pair",
+          "workspace_cwd": "/shared",
+          "members": [
+            {
+              "id": "p1",
+              "agent_id": "codex-acp"
+            },
+            {
+              "id": "p2",
+              "agent_id": "claude-acp",
+              "cwd": "/override"
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "listPairGroups",
+      "args": [],
+      "result": [
+        {
+          "id": "pair",
+          "title": "Pair",
+          "workspace_cwd": "/shared",
+          "created_at": 0,
+          "last_used_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "members": [
+            {
+              "id": "p1",
+              "agent_id": "codex-acp",
+              "cwd": "/shared",
+              "acp_session_id": "",
+              "title": "",
+              "title_manually_set": 0,
+              "last_used_at": 0,
+              "created_at": 0,
+              "archived_at": null,
+              "pinned_at": null,
+              "pair_id": "pair",
+              "project_id": null,
+              "workspace_id": null,
+              "parent_session_id": null,
+              "external_client": null,
+              "permission_policy": null,
+              "additional_directories": null,
+              "fork_kind": null
+            },
+            {
+              "id": "p2",
+              "agent_id": "claude-acp",
+              "cwd": "/override",
+              "acp_session_id": "",
+              "title": "",
+              "title_manually_set": 0,
+              "last_used_at": 0,
+              "created_at": 0,
+              "archived_at": null,
+              "pinned_at": null,
+              "pair_id": "pair",
+              "project_id": null,
+              "workspace_id": null,
+              "parent_session_id": null,
+              "external_client": null,
+              "permission_policy": null,
+              "additional_directories": null,
+              "fork_kind": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "listSessionsForSidebar",
+      "args": [],
+      "result": [
+        {
+          "id": "alpha",
+          "agent_id": "codex-acp",
+          "cwd": "/project/a",
+          "acp_session_id": "native-a",
+          "title": "User title",
+          "title_manually_set": 1,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": [],
+          "fork_kind": null
+        },
+        {
+          "id": "child",
+          "agent_id": "codex-acp",
+          "cwd": "/w",
+          "acp_session_id": "",
+          "title": "",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": "project",
+          "workspace_id": "workspace",
+          "parent_session_id": "alpha",
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": "message"
+        },
+        {
+          "id": "beta",
+          "agent_id": "claude-acp",
+          "cwd": "/project/b",
+          "acp_session_id": "",
+          "title": "Second",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": null
+        }
+      ]
+    },
+    {
+      "method": "listArchivedSessions",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "listProjects",
+      "args": [],
+      "result": [
+        {
+          "id": "project",
+          "name": "Work",
+          "primary_folder": "/b",
+          "source_folders": [
+            "/b",
+            "/a",
+            "/c"
+          ],
+          "created_at": 0,
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "method": "listWorkspaces",
+      "args": [],
+      "result": [
+        {
+          "id": "workspace",
+          "project_id": "project",
+          "name": "Branch",
+          "kind": "linked",
+          "branch": "experiment",
+          "root_dir": "/w",
+          "source_directories": [
+            "/a"
+          ],
+          "roots": [
+            {
+              "source_dir": "/a",
+              "path": "/w"
+            }
+          ],
+          "worktrees": [],
+          "created_by_session_id": "alpha",
+          "created_at": 0,
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "method": "deleteWorkspace",
+      "args": [
+        "workspace"
+      ],
+      "result": null
+    },
+    {
+      "method": "getSession",
+      "args": [
+        "child"
+      ],
+      "result": {
+        "id": "child",
+        "agent_id": "codex-acp",
+        "cwd": "/w",
+        "acp_session_id": "",
+        "title": "",
+        "title_manually_set": 0,
+        "last_used_at": 0,
+        "created_at": 0,
+        "archived_at": null,
+        "pinned_at": null,
+        "pair_id": null,
+        "project_id": "project",
+        "workspace_id": null,
+        "parent_session_id": "alpha",
+        "external_client": null,
+        "permission_policy": null,
+        "additional_directories": null,
+        "fork_kind": "message"
+      }
+    },
+    {
+      "method": "deleteProject",
+      "args": [
+        "project"
+      ],
+      "result": null
+    },
+    {
+      "method": "getSession",
+      "args": [
+        "child"
+      ],
+      "result": {
+        "id": "child",
+        "agent_id": "codex-acp",
+        "cwd": "/w",
+        "acp_session_id": "",
+        "title": "",
+        "title_manually_set": 0,
+        "last_used_at": 0,
+        "created_at": 0,
+        "archived_at": null,
+        "pinned_at": null,
+        "pair_id": null,
+        "project_id": null,
+        "workspace_id": null,
+        "parent_session_id": "alpha",
+        "external_client": null,
+        "permission_policy": null,
+        "additional_directories": null,
+        "fork_kind": "message"
+      }
+    },
+    {
+      "method": "listSessionsForSidebar",
+      "args": [],
+      "result": [
+        {
+          "id": "alpha",
+          "agent_id": "codex-acp",
+          "cwd": "/project/a",
+          "acp_session_id": "native-a",
+          "title": "User title",
+          "title_manually_set": 1,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": [],
+          "fork_kind": null
+        },
+        {
+          "id": "child",
+          "agent_id": "codex-acp",
+          "cwd": "/w",
+          "acp_session_id": "",
+          "title": "",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": "alpha",
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": "message"
+        },
+        {
+          "id": "beta",
+          "agent_id": "claude-acp",
+          "cwd": "/project/b",
+          "acp_session_id": "",
+          "title": "Second",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": null
+        }
+      ]
+    },
+    {
+      "method": "listArchivedSessions",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "listProjects",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "listWorkspaces",
+      "args": [],
+      "result": []
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "user_prompt",
+        {
+          "text": "hello café"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "openma_event",
+        {
+          "schema_version": "oma.event.v1",
+          "event_id": "e-1",
+          "seq": 12,
+          "type": "agent.message_chunk",
+          "session_id": "alpha",
+          "turn_id": "t",
+          "data": {
+            "text": "café canonical 漢字 🦀"
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "openma_event",
+        {
+          "schema_version": "oma.event.v1",
+          "event_id": "e-1",
+          "seq": 12,
+          "type": "agent.message_chunk",
+          "session_id": "alpha",
+          "turn_id": "t",
+          "data": {
+            "text": "café canonical 漢字 🦀"
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "agent_thought",
+        {
+          "text": "thinking words"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "beta",
+        "user_prompt",
+        {
+          "text": "other world"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEventsTx",
+      "args": [
+        "alpha",
+        [
+          {
+            "type": "tool_call",
+            "data": {
+              "id": "tool"
+            }
+          },
+          {
+            "type": "agent_message",
+            "data": {
+              "text": "answer done"
+            }
+          }
+        ]
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "user_prompt",
+        {
+          "text": "another turn"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "agent_message",
+        {
+          "text": "chunk 0"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "agent_message",
+        {
+          "text": "chunk 1"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "agent_message",
+        {
+          "text": "chunk 2"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "agent_message",
+        {
+          "text": "chunk 3"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "appendEvent",
+      "args": [
+        "alpha",
+        "agent_message",
+        {
+          "text": "chunk 4"
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "loadHistory",
+      "args": [
+        "alpha"
+      ],
+      "result": [
+        {
+          "seq": 1,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "hello café"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 2,
+          "session_id": "alpha",
+          "type": "openma_event",
+          "data": {
+            "schema_version": "oma.event.v1",
+            "event_id": "e-1",
+            "seq": 12,
+            "type": "agent.message_chunk",
+            "session_id": "alpha",
+            "turn_id": "t",
+            "data": {
+              "text": "café canonical 漢字 🦀"
+            }
+          },
+          "ts": 0
+        },
+        {
+          "seq": 4,
+          "session_id": "alpha",
+          "type": "agent_thought",
+          "data": {
+            "text": "thinking words"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 6,
+          "session_id": "alpha",
+          "type": "tool_call",
+          "data": {
+            "id": "tool"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 7,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "answer done"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 8,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "another turn"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 9,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 0"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 10,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 1"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 11,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 2"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 12,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 3"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 13,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 4"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "loadHistoryPage",
+      "args": [
+        "alpha",
+        {
+          "limit": 1
+        }
+      ],
+      "result": [
+        {
+          "seq": 13,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 4"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "loadHistoryPage",
+      "args": [
+        "alpha",
+        {
+          "limit": 2
+        }
+      ],
+      "result": [
+        {
+          "seq": 8,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "another turn"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 9,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 0"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 10,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 1"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 11,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 2"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 12,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 3"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 13,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 4"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "loadHistoryPage",
+      "args": [
+        "alpha",
+        {
+          "limit": 3
+        }
+      ],
+      "result": [
+        {
+          "seq": 8,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "another turn"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 9,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 0"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 10,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 1"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 11,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 2"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 12,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 3"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 13,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 4"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "loadHistoryPage",
+      "args": [
+        "alpha",
+        {
+          "limit": 5
+        }
+      ],
+      "result": [
+        {
+          "seq": 8,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "another turn"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 9,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 0"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 10,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 1"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 11,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 2"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 12,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 3"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 13,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 4"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "loadHistoryPage",
+      "args": [
+        "alpha",
+        {
+          "limit": 20
+        }
+      ],
+      "result": [
+        {
+          "seq": 1,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "hello café"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 2,
+          "session_id": "alpha",
+          "type": "openma_event",
+          "data": {
+            "schema_version": "oma.event.v1",
+            "event_id": "e-1",
+            "seq": 12,
+            "type": "agent.message_chunk",
+            "session_id": "alpha",
+            "turn_id": "t",
+            "data": {
+              "text": "café canonical 漢字 🦀"
+            }
+          },
+          "ts": 0
+        },
+        {
+          "seq": 4,
+          "session_id": "alpha",
+          "type": "agent_thought",
+          "data": {
+            "text": "thinking words"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 6,
+          "session_id": "alpha",
+          "type": "tool_call",
+          "data": {
+            "id": "tool"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 7,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "answer done"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 8,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "another turn"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 9,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 0"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 10,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 1"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 11,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 2"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 12,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 3"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 13,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "chunk 4"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "loadHistoryPage",
+      "args": [
+        "alpha",
+        {
+          "limit": 2,
+          "before_seq": 8
+        }
+      ],
+      "result": [
+        {
+          "seq": 1,
+          "session_id": "alpha",
+          "type": "user_prompt",
+          "data": {
+            "text": "hello café"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 2,
+          "session_id": "alpha",
+          "type": "openma_event",
+          "data": {
+            "schema_version": "oma.event.v1",
+            "event_id": "e-1",
+            "seq": 12,
+            "type": "agent.message_chunk",
+            "session_id": "alpha",
+            "turn_id": "t",
+            "data": {
+              "text": "café canonical 漢字 🦀"
+            }
+          },
+          "ts": 0
+        },
+        {
+          "seq": 4,
+          "session_id": "alpha",
+          "type": "agent_thought",
+          "data": {
+            "text": "thinking words"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 6,
+          "session_id": "alpha",
+          "type": "tool_call",
+          "data": {
+            "id": "tool"
+          },
+          "ts": 0
+        },
+        {
+          "seq": 7,
+          "session_id": "alpha",
+          "type": "agent_message",
+          "data": {
+            "text": "answer done"
+          },
+          "ts": 0
+        }
+      ]
+    },
+    {
+      "method": "latestOpenMAEventSequence",
+      "args": [
+        "alpha"
+      ],
+      "result": 12
+    },
+    {
+      "method": "latestOpenMAEventSequence",
+      "args": [
+        "beta"
+      ],
+      "result": 0
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "cafe",
+        20
+      ],
+      "result": [
+        {
+          "session_id": "alpha",
+          "seq": 1,
+          "type": "user_prompt",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "hello ⁨café⁩"
+        },
+        {
+          "session_id": "alpha",
+          "seq": 2,
+          "type": "openma_event",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨café⁩ canonical 漢字 🦀"
+        }
+      ]
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "canonical",
+        20
+      ],
+      "result": [
+        {
+          "session_id": "alpha",
+          "seq": 2,
+          "type": "openma_event",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "café ⁨canonical⁩ 漢字 🦀"
+        }
+      ]
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "thinking",
+        20
+      ],
+      "result": [
+        {
+          "session_id": "alpha",
+          "seq": 4,
+          "type": "agent_thought",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨thinking⁩ words"
+        }
+      ]
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "chunk",
+        20
+      ],
+      "result": [
+        {
+          "session_id": "alpha",
+          "seq": 9,
+          "type": "agent_message",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨chunk⁩ 0"
+        },
+        {
+          "session_id": "alpha",
+          "seq": 10,
+          "type": "agent_message",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨chunk⁩ 1"
+        },
+        {
+          "session_id": "alpha",
+          "seq": 11,
+          "type": "agent_message",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨chunk⁩ 2"
+        },
+        {
+          "session_id": "alpha",
+          "seq": 12,
+          "type": "agent_message",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨chunk⁩ 3"
+        },
+        {
+          "session_id": "alpha",
+          "seq": 13,
+          "type": "agent_message",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨chunk⁩ 4"
+        }
+      ]
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "hello café",
+        20
+      ],
+      "result": [
+        {
+          "session_id": "alpha",
+          "seq": 1,
+          "type": "user_prompt",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "⁨hello⁩ ⁨café⁩"
+        }
+      ]
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "\"",
+        20
+      ],
+      "result": []
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "nonexistent",
+        20
+      ],
+      "result": []
+    },
+    {
+      "method": "archiveSession",
+      "args": [
+        "alpha"
+      ],
+      "result": null
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "canonical",
+        20
+      ],
+      "result": [
+        {
+          "session_id": "alpha",
+          "seq": 2,
+          "type": "openma_event",
+          "ts": 0,
+          "session_title": "User title",
+          "agent_id": "codex-acp",
+          "snippet": "café ⁨canonical⁩ 漢字 🦀"
+        }
+      ]
+    },
+    {
+      "method": "deleteSession",
+      "args": [
+        "alpha"
+      ],
+      "result": null
+    },
+    {
+      "method": "loadHistory",
+      "args": [
+        "alpha"
+      ],
+      "result": []
+    },
+    {
+      "method": "searchMessages",
+      "args": [
+        "canonical",
+        20
+      ],
+      "result": []
+    },
+    {
+      "method": "listSideWorkspaces",
+      "args": [],
+      "result": [
+        {
+          "task_id": "child",
+          "state_json": "{\"version\":1,\"tabs\":[\"files\"]}",
+          "updated_at": 0
+        }
+      ]
+    },
+    {
+      "method": "listSessionsForSidebar",
+      "args": [],
+      "result": [
+        {
+          "id": "child",
+          "agent_id": "codex-acp",
+          "cwd": "/w",
+          "acp_session_id": "",
+          "title": "",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": "alpha",
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": "message"
+        },
+        {
+          "id": "beta",
+          "agent_id": "claude-acp",
+          "cwd": "/project/b",
+          "acp_session_id": "",
+          "title": "Second",
+          "title_manually_set": 0,
+          "last_used_at": 0,
+          "created_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "pair_id": null,
+          "project_id": null,
+          "workspace_id": null,
+          "parent_session_id": null,
+          "external_client": null,
+          "permission_policy": null,
+          "additional_directories": null,
+          "fork_kind": null
+        }
+      ]
+    },
+    {
+      "method": "listPairGroups",
+      "args": [],
+      "result": [
+        {
+          "id": "pair",
+          "title": "Pair",
+          "workspace_cwd": "/shared",
+          "created_at": 0,
+          "last_used_at": 0,
+          "archived_at": null,
+          "pinned_at": null,
+          "members": [
+            {
+              "id": "p1",
+              "agent_id": "codex-acp",
+              "cwd": "/shared",
+              "acp_session_id": "",
+              "title": "",
+              "title_manually_set": 0,
+              "last_used_at": 0,
+              "created_at": 0,
+              "archived_at": null,
+              "pinned_at": null,
+              "pair_id": "pair",
+              "project_id": null,
+              "workspace_id": null,
+              "parent_session_id": null,
+              "external_client": null,
+              "permission_policy": null,
+              "additional_directories": null,
+              "fork_kind": null
+            },
+            {
+              "id": "p2",
+              "agent_id": "claude-acp",
+              "cwd": "/override",
+              "acp_session_id": "",
+              "title": "",
+              "title_manually_set": 0,
+              "last_used_at": 0,
+              "created_at": 0,
+              "archived_at": null,
+              "pinned_at": null,
+              "pair_id": "pair",
+              "project_id": null,
+              "workspace_id": null,
+              "parent_session_id": null,
+              "external_client": null,
+              "permission_policy": null,
+              "additional_directories": null,
+              "fork_kind": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

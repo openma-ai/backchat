@@ -1,0 +1,85 @@
+{
+  "initialize": {
+    "status": 200,
+    "body": {
+      "result": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {
+            "listChanged": true
+          }
+        },
+        "serverInfo": {
+          "name": "backchat-browser",
+          "version": "1.0.0"
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 1
+    }
+  },
+  "contracts": [
+    {
+      "input": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "ping"
+      },
+      "status": 200,
+      "body": {
+        "result": {},
+        "jsonrpc": "2.0",
+        "id": 3
+      }
+    },
+    {
+      "input": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      },
+      "status": 202,
+      "body": null
+    },
+    {
+      "input": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "missing",
+          "arguments": {}
+        }
+      },
+      "status": 200,
+      "body": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "MCP error -32602: Tool missing not found"
+            }
+          ],
+          "isError": true
+        },
+        "jsonrpc": "2.0",
+        "id": 4
+      }
+    },
+    {
+      "input": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "unknown"
+      },
+      "status": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      }
+    }
+  ]
+}

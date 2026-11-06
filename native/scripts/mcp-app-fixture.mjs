@@ -1,0 +1,18 @@
+import{createServer}from'node:http';import{readFileSync,writeFileSync}from'node:fs';import{dirname,join}from'node:path';import{fileURLToPath}from'node:url';import{McpServer}from'@modelcontextprotocol/sdk/server/mcp.js';import{StdioServerTransport}from'@modelcontextprotocol/sdk/server/stdio.js';import{StreamableHTTPServerTransport}from'@modelcontextprotocol/sdk/server/streamableHttp.js';import{SSEServerTransport}from'@modelcontextprotocol/sdk/server/sse.js';import{registerAppTool,registerAppResource,RESOURCE_MIME_TYPE}from'@modelcontextprotocol/ext-apps/server';import{z}from'zod';
+const dir=dirname(fileURLToPath(import.meta.url));const mode=process.argv[2]??'http';const receipts=[];const trace=(v)=>{receipts.push(v);if(process.env.MCP_TEST_RECEIPT)writeFileSync(process.env.MCP_TEST_RECEIPT,JSON.stringify(receipts))};
+const html=`<!doctype html><html><head><meta charset="utf-8"><title>MCP App fixture</title></head><body><h1>Actual MCP App</h1>${['input','result','initialized','context','isolation','binding','call','queued','mode','opened','teardown'].map(id=>`<div id="${id}"></div>`).join('')}<button id="queue">Queue message</button><button id="pip">Picture in picture</button><button id="link">Open link</button><script>${readFileSync(join(dir,'mcp-app-fixture-bundle.js'),'utf8').replaceAll('</script','<\\/script')}</script></body></html>`;
+function server(){
+ const s=new McpServer({name:'charts',version:'1.0.0'});
+ registerAppTool(s,'show_sales',{title:'Show sales',inputSchema:{region:z.string()},_meta:{ui:{resourceUri:'ui://charts/sales.html'}}},async args=>{
+  trace({type:'call',args});return{content:[{type:'text',text:`sales:${args.region}`}]};
+ });
+ s.registerTool('stdio_environment',{inputSchema:{}},async()=>({content:[{type:'text',text:JSON.stringify(Object.keys(process.env).sort())}]}));
+ registerAppResource(s,'Sales app','ui://charts/sales.html',{},async()=>({contents:[{
+  uri:'ui://charts/sales.html',mimeType:RESOURCE_MIME_TYPE,text:html,
+  _meta:{ui:{csp:{connectDomains:['https://api.example.com']},permissions:{clipboardWrite:{}}}}
+ }]}));
+ s.registerPrompt('hello',{argsSchema:{name:z.string()}},async({name})=>({messages:[{role:'user',content:{type:'text',text:`Hello ${name}`}}]}));
+ return s;
+}
+if(mode==='stdio'){const s=server();await s.connect(new StdioServerTransport());}else{const sessions=new Map();const host=createServer(async(req,res)=>{if(req.url==='/receipt'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(receipts));return}try{if(mode==='sse'){if(req.method==='GET'&&req.url==='/mcp'){const t=new SSEServerTransport('/messages',res);const s=server();sessions.set(t.sessionId,{t,s});await s.connect(t);return}const u=new URL(req.url,'http://127.0.0.1');const session=sessions.get(u.searchParams.get('sessionId'));if(req.method==='POST'&&session){const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString());trace({type:'request',headers:req.headers,body});await session.t.handlePostMessage(req,res,body);return}res.writeHead(404).end();return}
+const t=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});const s=server();res.on('close',()=>{void t.close();void s.close()});await s.connect(t);const chunks=[];for await(const chunk of req)chunks.push(chunk);const raw=Buffer.concat(chunks).toString();const body=raw?JSON.parse(raw):undefined;trace({type:'request',headers:req.headers,body});await t.handleRequest(req,res,body);}catch(e){if(!res.headersSent)res.writeHead(500);res.end(String(e))}});host.listen(0,'127.0.0.1',()=>console.log(JSON.stringify({url:`http://127.0.0.1:${host.address().port}/mcp`,pid:process.pid})));}

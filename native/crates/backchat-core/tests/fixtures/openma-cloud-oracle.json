@@ -1,0 +1,814 @@
+{
+  "source": "src/main/openmanaged-cloud-runtime.ts and installed @openma/sdk (original)",
+  "steps": [
+    {
+      "method": "listSessions",
+      "args": [],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "session",
+                "title": "A",
+                "agent": {
+                  "id": "agent"
+                },
+                "environment_id": "env",
+                "status": "idle"
+              }
+            ],
+            "next_page": "cursor-opaque"
+          }
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "id": "next",
+                "title": "A",
+                "agent": {
+                  "id": "agent"
+                },
+                "environment_id": "env",
+                "status": "idle"
+              }
+            ],
+            "next_page": null
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions",
+          "query": [
+            [
+              "beta",
+              "true"
+            ],
+            [
+              "page",
+              "cursor-opaque"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "id": "session",
+          "title": "A",
+          "agent": {
+            "id": "agent"
+          },
+          "environment_id": "env",
+          "status": "idle"
+        },
+        {
+          "id": "next",
+          "title": "A",
+          "agent": {
+            "id": "agent"
+          },
+          "environment_id": "env",
+          "status": "idle"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "retrieveSession",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "title": "A",
+            "agent": {
+              "id": "agent"
+            },
+            "environment_id": "env",
+            "status": "idle"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "session",
+        "title": "A",
+        "agent": {
+          "id": "agent"
+        },
+        "environment_id": "env",
+        "status": "idle"
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "updateSession",
+      "args": [
+        "session",
+        "Title"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "title": "Title",
+            "agent": {
+              "id": "agent"
+            },
+            "environment_id": "env",
+            "status": "idle"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "title": "Title"
+          }
+        }
+      ],
+      "result": {
+        "id": "session",
+        "title": "Title",
+        "agent": {
+          "id": "agent"
+        },
+        "environment_id": "env",
+        "status": "idle"
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "createSession",
+      "args": [
+        {
+          "agentId": "agent",
+          "environmentId": "env",
+          "title": "new",
+          "metadata": {
+            "foo": "bar"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "session",
+            "title": "A",
+            "agent": {
+              "id": "agent"
+            },
+            "environment_id": "env",
+            "status": "idle"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "agent": "agent",
+            "environment_id": "env",
+            "title": "new",
+            "metadata": {
+              "foo": "bar"
+            }
+          }
+        }
+      ],
+      "result": {
+        "sessionId": "session"
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "sendMessage",
+      "args": [
+        "session",
+        "Hello"
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "user.message",
+                "id": "event"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hello"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": [
+        {
+          "type": "user.message",
+          "id": "event"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "sendMessage",
+      "args": [
+        "session",
+        "Accepted"
+      ],
+      "responses": [
+        {
+          "status": 202,
+          "body": ""
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Accepted"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": [],
+      "unauthorized": 0
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": "One"
+        },
+        "operation"
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01",
+            "idempotency-key": "operation"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": "One"
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "method": "interrupt",
+      "args": [
+        "session",
+        "thread"
+      ],
+      "responses": [
+        {
+          "status": 202,
+          "body": ""
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.interrupt",
+                "session_thread_id": "thread"
+              }
+            ]
+          }
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "method": "history",
+      "args": [
+        "session",
+        {
+          "afterSeq": 999
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "user.message",
+                "seq": 1,
+                "ts": 1000,
+                "data": {
+                  "id": "one",
+                  "content": "hello"
+                }
+              }
+            ],
+            "next_page": "opaque-event-page"
+          }
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "type": "agent.message",
+                "id": "two",
+                "seq": 2,
+                "content": "answer"
+              }
+            ],
+            "next_page": null
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "order",
+              "asc"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "order",
+              "asc"
+            ],
+            [
+              "page",
+              "opaque-event-page"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "id": "one",
+          "content": "hello",
+          "type": "user.message",
+          "seq": 1,
+          "processed_at": "1970-01-01T00:00:01.000Z"
+        },
+        {
+          "type": "agent.message",
+          "id": "two",
+          "seq": 2,
+          "content": "answer"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "stream",
+      "args": [
+        "session"
+      ],
+      "responses": [
+        {
+          "sse": true,
+          "body": ": heartbeat\r\nevent: ping\r\ndata: {}\r\n\r\nevent: chunk\ndata: {\"type\":\"agent.message.delta\",\ndata: \"text\":\"你好 🦀\"}\n\nevent: message\ndata: {\"type\":\"session.status_idle\",\"id\":\"done\"}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session/events/stream",
+          "query": [
+            [
+              "beta",
+              "true"
+            ],
+            [
+              "event_deltas[]",
+              "agent.message"
+            ],
+            [
+              "event_deltas[]",
+              "agent.thinking"
+            ],
+            [
+              "include",
+              "chunks"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "agent.message.delta",
+          "text": "你好 🦀"
+        },
+        {
+          "type": "session.status_idle",
+          "id": "done"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": "no retry"
+        }
+      ],
+      "responses": [
+        {
+          "status": 400,
+          "body": {
+            "error": {
+              "message": "Only settle events are accepted in this state"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": "no retry"
+              }
+            ]
+          }
+        }
+      ],
+      "error": "OpenMA is waiting on a tool action. Approve or answer it, then send again. Your message was not queued.",
+      "status": 400,
+      "definitelyRejected": true,
+      "unauthorized": 0
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": "no retry"
+        }
+      ],
+      "responses": [
+        {
+          "status": 401,
+          "body": {
+            "error": {
+              "message": "DO NOT EXPOSE SERVER SECRET"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": "no retry"
+              }
+            ]
+          }
+        }
+      ],
+      "error": "OpenMA authorization expired. Sign in again.",
+      "status": 401,
+      "definitelyRejected": true,
+      "unauthorized": 1
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": "no retry"
+        }
+      ],
+      "responses": [
+        {
+          "status": 403,
+          "body": {
+            "error": {
+              "message": "DO NOT EXPOSE SERVER SECRET"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": "no retry"
+              }
+            ]
+          }
+        }
+      ],
+      "error": "OpenMA request failed (403). Refresh the task to check its current state.",
+      "status": 403,
+      "definitelyRejected": true,
+      "unauthorized": 1
+    },
+    {
+      "method": "sendEvent",
+      "args": [
+        "session",
+        {
+          "type": "user.message",
+          "content": "no retry"
+        }
+      ],
+      "responses": [
+        {
+          "status": 500,
+          "body": {
+            "error": {
+              "message": "DO NOT EXPOSE SERVER SECRET"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/session/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "tenant",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": "no retry"
+              }
+            ]
+          }
+        }
+      ],
+      "error": "OpenMA request failed (500). Refresh the task to check its current state.",
+      "status": 500,
+      "definitelyRejected": false,
+      "unauthorized": 1
+    }
+  ]
+}

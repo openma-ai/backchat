@@ -1,0 +1,437 @@
+[
+  {
+    "op": "health",
+    "result": {
+      "status": "disconnected",
+      "pendingCommandCount": 0,
+      "queuedCommandCount": 0
+    }
+  },
+  {
+    "op": "send",
+    "input": {
+      "id": "before",
+      "type": "tabs.list"
+    }
+  },
+  {
+    "op": "wait",
+    "input": {
+      "id": "before"
+    },
+    "result": {
+      "ok": false,
+      "error": "Chrome extension bridge is not connected"
+    }
+  },
+  {
+    "op": "health",
+    "result": {
+      "status": "disconnected",
+      "lastError": "Chrome extension bridge is not connected",
+      "pendingCommandCount": 0,
+      "queuedCommandCount": 0
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "OPTIONS",
+      "path": "/register"
+    },
+    "result": {
+      "status": 204,
+      "body": "",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "GET",
+      "path": "/commands/next?instanceId=a"
+    },
+    "result": {
+      "status": 404,
+      "body": "extension is not registered",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "GET",
+      "path": "/missing"
+    },
+    "result": {
+      "status": 404,
+      "body": "not found",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/register",
+      "body": null
+    },
+    "result": {
+      "status": 400,
+      "body": "registration payload must be an object",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/register",
+      "body": []
+    },
+    "result": {
+      "status": 400,
+      "body": "registration payload must be an object",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/register",
+      "body": {}
+    },
+    "result": {
+      "status": 400,
+      "body": "extensionId is required",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/register",
+      "body": {
+        "extensionId": "x"
+      }
+    },
+    "result": {
+      "status": 400,
+      "body": "extensionVersion is required",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/register",
+      "body": {
+        "extensionId": "x",
+        "extensionVersion": "1"
+      }
+    },
+    "result": {
+      "status": 400,
+      "body": "instanceId is required",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/register",
+      "body": {
+        "extensionId": "x",
+        "extensionVersion": "1",
+        "instanceId": "a",
+        "profileName": "Default",
+        "ignored": "dropped"
+      }
+    },
+    "result": {
+      "status": 200,
+      "body": {
+        "ok": true
+      },
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "health",
+    "result": {
+      "status": "connected",
+      "lastConnectedAt": "<timestamp>",
+      "pendingCommandCount": 0,
+      "queuedCommandCount": 0
+    }
+  },
+  {
+    "op": "registration",
+    "result": {
+      "extensionId": "x",
+      "extensionVersion": "1",
+      "instanceId": "a",
+      "profileName": "Default"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "GET",
+      "path": "/commands/next?instanceId=wrong"
+    },
+    "result": {
+      "status": 404,
+      "body": "extension is not registered",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "GET",
+      "path": "/commands/next?instanceId=a"
+    },
+    "result": {
+      "status": 204,
+      "body": "",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "send",
+    "input": {
+      "id": "one",
+      "type": "tabs.list"
+    }
+  },
+  {
+    "op": "health",
+    "result": {
+      "status": "connected",
+      "lastConnectedAt": "<timestamp>",
+      "lastCommandAt": "<timestamp>",
+      "lastCommandType": "tabs.list",
+      "pendingCommandCount": 1,
+      "queuedCommandCount": 1
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "GET",
+      "path": "/commands/next?instanceId=a"
+    },
+    "result": {
+      "status": 200,
+      "body": {
+        "id": "one",
+        "type": "tabs.list"
+      },
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/commands/result",
+      "body": {
+        "instanceId": "wrong",
+        "id": "one",
+        "ok": true,
+        "result": []
+      }
+    },
+    "result": {
+      "status": 404,
+      "body": "extension is not registered",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/commands/result",
+      "body": {
+        "instanceId": "a",
+        "id": "missing",
+        "ok": true,
+        "result": []
+      }
+    },
+    "result": {
+      "status": 404,
+      "body": "command is not pending",
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/commands/result",
+      "body": {
+        "instanceId": "a",
+        "id": "one",
+        "ok": true,
+        "result": [
+          {
+            "id": "7",
+            "title": "页面",
+            "url": "http://localhost/"
+          }
+        ]
+      }
+    },
+    "result": {
+      "status": 200,
+      "body": {
+        "ok": true
+      },
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "wait",
+    "input": {
+      "id": "one"
+    },
+    "result": {
+      "ok": true,
+      "result": [
+        {
+          "id": "7",
+          "title": "页面",
+          "url": "http://localhost/"
+        }
+      ]
+    }
+  },
+  {
+    "op": "health",
+    "result": {
+      "status": "connected",
+      "lastConnectedAt": "<timestamp>",
+      "lastCommandAt": "<timestamp>",
+      "lastCommandType": "tabs.list",
+      "pendingCommandCount": 0,
+      "queuedCommandCount": 0
+    }
+  },
+  {
+    "op": "send",
+    "input": {
+      "id": "two",
+      "type": "tab.goto"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "GET",
+      "path": "/commands/next?instanceId=a"
+    },
+    "result": {
+      "status": 200,
+      "body": {
+        "id": "two",
+        "type": "tab.goto"
+      },
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "request",
+    "input": {
+      "method": "POST",
+      "path": "/commands/result",
+      "body": {
+        "instanceId": "a",
+        "id": "two",
+        "ok": false,
+        "error": "blocked"
+      }
+    },
+    "result": {
+      "status": 200,
+      "body": {
+        "ok": true
+      },
+      "cors": "*",
+      "privateNetwork": "true"
+    }
+  },
+  {
+    "op": "wait",
+    "input": {
+      "id": "two"
+    },
+    "result": {
+      "ok": false,
+      "error": "blocked"
+    }
+  },
+  {
+    "op": "health",
+    "result": {
+      "status": "command-error",
+      "lastConnectedAt": "<timestamp>",
+      "lastCommandAt": "<timestamp>",
+      "lastCommandType": "tab.goto",
+      "lastError": "blocked",
+      "pendingCommandCount": 0,
+      "queuedCommandCount": 0
+    }
+  },
+  {
+    "op": "send",
+    "input": {
+      "id": "three",
+      "type": "tab.screenshot"
+    }
+  },
+  {
+    "op": "wait",
+    "input": {
+      "id": "three"
+    },
+    "result": {
+      "ok": false,
+      "error": "Chrome extension command timed out: tab.screenshot"
+    }
+  },
+  {
+    "op": "health",
+    "result": {
+      "status": "command-timeout",
+      "lastConnectedAt": "<timestamp>",
+      "lastCommandAt": "<timestamp>",
+      "lastCommandType": "tab.screenshot",
+      "lastError": "Chrome extension command timed out: tab.screenshot",
+      "pendingCommandCount": 0,
+      "queuedCommandCount": 0
+    }
+  }
+]

@@ -1,0 +1,1121 @@
+{
+  "source": "src/main/openma-tasks.ts original",
+  "now": 1793928000000,
+  "credentials": {
+    "version": 2,
+    "base_url": "http://127.0.0.1:12345",
+    "user": {
+      "id": "user",
+      "name": "User",
+      "email": "u@example.com"
+    },
+    "active_tenant_id": "team",
+    "tenants": {
+      "team": {
+        "name": "Team",
+        "role": "owner",
+        "token": "test-fixture-key",
+        "key_id": "key",
+        "created_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  "catalog": {
+    "runners": [],
+    "cloudAgents": [
+      {
+        "id": "agent",
+        "name": "Helper"
+      }
+    ],
+    "environments": [
+      {
+        "id": "env",
+        "name": "Cloud project",
+        "type": "cloud",
+        "runtimeId": null
+      }
+    ]
+  },
+  "steps": [
+    {
+      "method": "list",
+      "args": [],
+      "responses": [],
+      "requests": [],
+      "result": []
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "kind": "cloud",
+          "agentId": "agent",
+          "agentName": "Provided title ignored",
+          "environmentId": "absent",
+          "environmentName": "Provided env ignored",
+          "runtimeId": null,
+          "runtimeName": "Cloud"
+        },
+        "no"
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "The selected environment is no longer available"
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "kind": "cloud",
+          "agentId": "agent",
+          "agentName": "Provided title ignored",
+          "environmentId": "env",
+          "environmentName": "Provided env ignored",
+          "runtimeId": "invalid",
+          "runtimeName": "Cloud"
+        },
+        "no"
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Choose an available cloud agent and environment"
+    },
+    {
+      "method": "create",
+      "args": [
+        {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "kind": "cloud",
+          "agentId": "agent",
+          "agentName": "Provided title ignored",
+          "environmentId": "env",
+          "environmentName": "Provided env ignored",
+          "runtimeId": null,
+          "runtimeName": "Cloud"
+        },
+        "Task"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "remote",
+            "status": "idle",
+            "created_at": "2026-09-14T00:00:00Z",
+            "updated_at": "2026-09-14T00:00:00Z"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "agent": "agent",
+            "environment_id": "env",
+            "title": "Task",
+            "metadata": {
+              "backchat.runtime_kind": "cloud",
+              "backchat.runtime_id": "",
+              "backchat.creation_id": "CREATION_ID"
+            }
+          }
+        }
+      ],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Task",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789344000000,
+          "revision": 1
+        },
+        "events": [],
+        "operations": [],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "owns",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": true
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Task",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789344000000,
+          "revision": 1
+        },
+        "events": [],
+        "operations": [],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "send",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "empty",
+        "  "
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Enter a message"
+    },
+    {
+      "method": "send",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "",
+        "hello"
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Message operation ID is required"
+    },
+    {
+      "method": "send",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "op1",
+        "hello"
+      ],
+      "responses": [
+        {
+          "status": 202,
+          "body": null
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/remote/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01",
+            "idempotency-key": "op1"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hello"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "method": "send",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "op1",
+        "duplicate"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": null
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Task",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789344000000,
+          "revision": 1
+        },
+        "events": [],
+        "operations": [
+          {
+            "id": "op1",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ],
+              "id": "sevt_req_0335f4b4c2b3c7a1e0d1d2a518d25a3b4e8af610be98dad49e1e9393d3373882_0"
+            },
+            "state": "accepted",
+            "createdAt": 1793928000000
+          }
+        ],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "send",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "rejected",
+        "rejected"
+      ],
+      "responses": [
+        {
+          "status": 403,
+          "body": {
+            "error": {
+              "message": "secret forbidden"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/remote/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01",
+            "idempotency-key": "rejected"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "rejected"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "error": "OpenMA request failed (403). Refresh the task to check its current state."
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Task",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789344000000,
+          "revision": 1
+        },
+        "events": [],
+        "operations": [
+          {
+            "id": "op1",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ],
+              "id": "sevt_req_0335f4b4c2b3c7a1e0d1d2a518d25a3b4e8af610be98dad49e1e9393d3373882_0"
+            },
+            "state": "accepted",
+            "createdAt": 1793928000000
+          }
+        ],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "send",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "uncertain",
+        "uncertain"
+      ],
+      "responses": [
+        {
+          "status": 500,
+          "body": {
+            "error": {
+              "message": "secret servererror"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/remote/events",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01",
+            "idempotency-key": "uncertain"
+          },
+          "body": {
+            "events": [
+              {
+                "type": "user.message",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "uncertain"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "error": "OpenMA request failed (500). Refresh the task to check its current state."
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Task",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789344000000,
+          "revision": 1
+        },
+        "events": [],
+        "operations": [
+          {
+            "id": "op1",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ],
+              "id": "sevt_req_0335f4b4c2b3c7a1e0d1d2a518d25a3b4e8af610be98dad49e1e9393d3373882_0"
+            },
+            "state": "accepted",
+            "createdAt": 1793928000000
+          },
+          {
+            "id": "uncertain",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "uncertain"
+                }
+              ],
+              "id": "sevt_req_8b418b7257928afe4fb4adb6769dd6257e751c92c3e57f8fffd16c226c8847de_0"
+            },
+            "state": "uncertain",
+            "createdAt": 1793928000000
+          }
+        ],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "update",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        {}
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Invalid OpenMA task update"
+    },
+    {
+      "method": "update",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        {
+          "title": " "
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "Invalid OpenMA task update"
+    },
+    {
+      "method": "update",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        {
+          "title": " Renamed ",
+          "pinned": true,
+          "archived": true
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "remote",
+            "title": "Renamed",
+            "status": "idle",
+            "updated_at": "2026-09-15T00:00:00Z"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/remote",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "title": "Renamed"
+          }
+        }
+      ],
+      "result": {
+        "baseUrl": "http://127.0.0.1:12345",
+        "userId": "user",
+        "workspaceId": "team",
+        "id": "openma-545869bd627b68f9bf992b99da81e055",
+        "sessionId": "remote",
+        "target": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "kind": "cloud",
+          "agentId": "agent",
+          "agentName": "Helper",
+          "environmentId": "env",
+          "environmentName": "Cloud project",
+          "runtimeId": null,
+          "runtimeName": "Cloud"
+        },
+        "title": "Renamed",
+        "status": "idle",
+        "afterSeq": 0,
+        "createdAt": 1789344000000,
+        "updatedAt": 1789430400000,
+        "revision": 3,
+        "pinnedAt": 1793928000000,
+        "archivedAt": 1793928000000
+      }
+    },
+    {
+      "method": "list",
+      "args": [],
+      "responses": [],
+      "requests": [],
+      "result": [
+        {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Renamed",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789430400000,
+          "revision": 3,
+          "pinnedAt": 1793928000000,
+          "archivedAt": 1793928000000
+        }
+      ]
+    },
+    {
+      "method": "search",
+      "args": [
+        "renamed",
+        10
+      ],
+      "responses": [],
+      "requests": [],
+      "result": [
+        {
+          "task": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "id": "openma-545869bd627b68f9bf992b99da81e055",
+            "sessionId": "remote",
+            "target": {
+              "baseUrl": "http://127.0.0.1:12345",
+              "userId": "user",
+              "workspaceId": "team",
+              "kind": "cloud",
+              "agentId": "agent",
+              "agentName": "Helper",
+              "environmentId": "env",
+              "environmentName": "Cloud project",
+              "runtimeId": null,
+              "runtimeName": "Cloud"
+            },
+            "title": "Renamed",
+            "status": "idle",
+            "afterSeq": 0,
+            "createdAt": 1789344000000,
+            "updatedAt": 1789430400000,
+            "revision": 3,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000000
+          },
+          "seq": 0,
+          "type": "title",
+          "ts": 1789430400000,
+          "snippet": "⁨Renamed⁩"
+        }
+      ]
+    },
+    {
+      "method": "update",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        {
+          "title": "Failed",
+          "pinned": false
+        }
+      ],
+      "responses": [
+        {
+          "status": 503,
+          "body": {
+            "error": {
+              "message": "unavailable"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/sessions/remote",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": {
+            "title": "Failed"
+          }
+        }
+      ],
+      "error": "OpenMA request failed (503). Refresh the task to check its current state."
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "title": "Renamed",
+          "status": "idle",
+          "afterSeq": 0,
+          "createdAt": 1789344000000,
+          "updatedAt": 1789430400000,
+          "revision": 3,
+          "pinnedAt": 1793928000000,
+          "archivedAt": 1793928000000
+        },
+        "events": [],
+        "operations": [
+          {
+            "id": "op1",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ],
+              "id": "sevt_req_0335f4b4c2b3c7a1e0d1d2a518d25a3b4e8af610be98dad49e1e9393d3373882_0"
+            },
+            "state": "accepted",
+            "createdAt": 1793928000000
+          },
+          {
+            "id": "uncertain",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "uncertain"
+                }
+              ],
+              "id": "sevt_req_8b418b7257928afe4fb4adb6769dd6257e751c92c3e57f8fffd16c226c8847de_0"
+            },
+            "state": "uncertain",
+            "createdAt": 1793928000000
+          }
+        ],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "update",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        {
+          "archived": false
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "baseUrl": "http://127.0.0.1:12345",
+        "userId": "user",
+        "workspaceId": "team",
+        "id": "openma-545869bd627b68f9bf992b99da81e055",
+        "sessionId": "remote",
+        "target": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "kind": "cloud",
+          "agentId": "agent",
+          "agentName": "Helper",
+          "environmentId": "env",
+          "environmentName": "Cloud project",
+          "runtimeId": null,
+          "runtimeName": "Cloud"
+        },
+        "title": "Renamed",
+        "status": "idle",
+        "afterSeq": 0,
+        "createdAt": 1789344000000,
+        "updatedAt": 1789430400000,
+        "revision": 4,
+        "pinnedAt": 1793928000000,
+        "archivedAt": null
+      }
+    },
+    {
+      "method": "refresh",
+      "args": [
+        {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team"
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "remote",
+                "agent": {
+                  "id": "different",
+                  "name": "Changed"
+                },
+                "environment_id": "other",
+                "title": "Remote title",
+                "status": "running",
+                "created_at": "2026-09-14T00:00:00Z",
+                "updated_at": "2026-09-16T00:00:00Z",
+                "metadata": {
+                  "backchat.runtime_id": "different"
+                }
+              }
+            ],
+            "next_page": null
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "test-fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "title": "Remote title",
+          "status": "running",
+          "createdAt": 1789344000000,
+          "updatedAt": 1789516800000,
+          "afterSeq": 0,
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "revision": 5,
+          "pinnedAt": 1793928000000,
+          "archivedAt": null
+        }
+      ]
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "task": {
+          "baseUrl": "http://127.0.0.1:12345",
+          "userId": "user",
+          "workspaceId": "team",
+          "id": "openma-545869bd627b68f9bf992b99da81e055",
+          "sessionId": "remote",
+          "title": "Remote title",
+          "status": "running",
+          "createdAt": 1789344000000,
+          "updatedAt": 1789516800000,
+          "afterSeq": 0,
+          "target": {
+            "baseUrl": "http://127.0.0.1:12345",
+            "userId": "user",
+            "workspaceId": "team",
+            "kind": "cloud",
+            "agentId": "agent",
+            "agentName": "Helper",
+            "environmentId": "env",
+            "environmentName": "Cloud project",
+            "runtimeId": null,
+            "runtimeName": "Cloud"
+          },
+          "revision": 5,
+          "pinnedAt": 1793928000000,
+          "archivedAt": null
+        },
+        "events": [],
+        "operations": [
+          {
+            "id": "op1",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hello"
+                }
+              ],
+              "id": "sevt_req_0335f4b4c2b3c7a1e0d1d2a518d25a3b4e8af610be98dad49e1e9393d3373882_0"
+            },
+            "state": "accepted",
+            "createdAt": 1793928000000
+          },
+          {
+            "id": "uncertain",
+            "event": {
+              "type": "user.message",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "uncertain"
+                }
+              ],
+              "id": "sevt_req_8b418b7257928afe4fb4adb6769dd6257e751c92c3e57f8fffd16c226c8847de_0"
+            },
+            "state": "uncertain",
+            "createdAt": 1793928000000
+          }
+        ],
+        "connection": "offline"
+      }
+    },
+    {
+      "method": "respond",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055",
+        "missing",
+        {
+          "type": "confirmation",
+          "result": "approved"
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "This OpenMA request is no longer pending"
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "openma-545869bd627b68f9bf992b99da81e055",
+          "action": "clear"
+        }
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "This connection does not queue follow-ups"
+    },
+    {
+      "method": "logout",
+      "args": [],
+      "responses": [],
+      "requests": [],
+      "result": {
+        "status": "signed_out",
+        "baseUrl": "https://app.openma.ai",
+        "user": null,
+        "workspaces": [],
+        "activeWorkspaceId": null
+      }
+    },
+    {
+      "method": "list",
+      "args": [],
+      "responses": [],
+      "requests": [],
+      "result": []
+    },
+    {
+      "method": "snapshot",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "error": "OpenMA login required"
+    },
+    {
+      "method": "owns",
+      "args": [
+        "openma-545869bd627b68f9bf992b99da81e055"
+      ],
+      "responses": [],
+      "requests": [],
+      "result": true
+    }
+  ]
+}

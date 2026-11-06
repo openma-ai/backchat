@@ -1,0 +1,4 @@
+GPUI 0.2.2 is vendored from its published crate with its original licenses.
+API visibility corrections: window::DispatchEventResult is public because Window::dispatch_event already is public. Window::present is public to drive real frame presentation in the opt-in integration harness while macOS suspends display-link callbacks on a locked screen. This enables the opt-in native window integration harness without replacing event handling or changing rendering.
+
+macOS typography correction: select the system UI font with its exact requested `wght` variation, preserve optical sizing, and retain native CoreText font identity instead of deduplicating by PostScript name. SF fonts can share a PostScript name at different weights. The original Electron font measurements are recorded in migration/font-baseline.json.

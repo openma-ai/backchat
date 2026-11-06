@@ -1,0 +1,997 @@
+{
+  "source": "src/main/cursor-cloud-client.ts and cursor-cloud-git.ts (original)",
+  "steps": [
+    {
+      "method": "listModels",
+      "args": [],
+      "responses": [
+        {
+          "body": {
+            "items": [
+              {
+                "id": "one",
+                "displayName": "One"
+              },
+              {
+                "id": "two"
+              },
+              null,
+              {
+                "invalid": "ignored"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/models",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "id": "one",
+          "name": "One"
+        },
+        {
+          "id": "two",
+          "name": "two"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "repositoriesTwice",
+      "args": [],
+      "responses": [
+        {
+          "body": {
+            "items": [
+              {
+                "url": "https://github.com/org/repo"
+              },
+              null,
+              {
+                "url": 2
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/repositories",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        [
+          {
+            "url": "https://github.com/org/repo"
+          }
+        ],
+        [
+          {
+            "url": "https://github.com/org/repo"
+          }
+        ]
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "listAgents",
+      "args": [],
+      "responses": [
+        {
+          "body": {
+            "items": [
+              {
+                "id": "agent",
+                "name": "Task",
+                "status": "ACTIVE",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-02T00:00:00Z",
+                "latestRunId": "run",
+                "extra": "discard",
+                "env": {
+                  "type": "cloud",
+                  "other": true
+                },
+                "repos": [
+                  {
+                    "url": "https://github.com/org/repo",
+                    "startingRef": "main",
+                    "ignored": 1
+                  },
+                  null
+                ]
+              },
+              {
+                "id": "minimal"
+              },
+              null
+            ],
+            "nextCursor": "next page"
+          }
+        },
+        {
+          "body": {
+            "items": [
+              {
+                "id": "last",
+                "status": "IDLE"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents",
+          "query": [
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents",
+          "query": [
+            [
+              "cursor",
+              "next page"
+            ],
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "id": "agent",
+          "name": "Task",
+          "status": "ACTIVE",
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-02T00:00:00Z",
+          "latestRunId": "run",
+          "env": {
+            "type": "cloud"
+          },
+          "repos": [
+            {
+              "url": "https://github.com/org/repo",
+              "startingRef": "main"
+            }
+          ]
+        },
+        {
+          "id": "minimal",
+          "status": "ACTIVE",
+          "createdAt": "1970-01-01T00:00:00.000Z",
+          "updatedAt": "1970-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "last",
+          "status": "IDLE",
+          "createdAt": "1970-01-01T00:00:00.000Z",
+          "updatedAt": "1970-01-01T00:00:00.000Z"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "getAgent",
+      "args": [
+        "missing"
+      ],
+      "responses": [
+        {
+          "status": 404,
+          "body": {}
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/missing",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "method": "getAgent",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "agent",
+            "name": "Task",
+            "status": "ACTIVE",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "updatedAt": "2026-01-02T00:00:00Z",
+            "latestRunId": "run",
+            "extra": "discard",
+            "env": {
+              "type": "cloud",
+              "other": true
+            },
+            "repos": [
+              {
+                "url": "https://github.com/org/repo",
+                "startingRef": "main",
+                "ignored": 1
+              },
+              null
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "agent",
+        "name": "Task",
+        "status": "ACTIVE",
+        "createdAt": "2026-01-01T00:00:00Z",
+        "updatedAt": "2026-01-02T00:00:00Z",
+        "latestRunId": "run",
+        "env": {
+          "type": "cloud"
+        },
+        "repos": [
+          {
+            "url": "https://github.com/org/repo",
+            "startingRef": "main"
+          }
+        ]
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "createAgent",
+      "args": [
+        {
+          "agentId": "new",
+          "prompt": {
+            "text": "hello"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "agent": {
+              "id": "agent",
+              "name": "Task",
+              "status": "ACTIVE",
+              "createdAt": "2026-01-01T00:00:00Z",
+              "updatedAt": "2026-01-02T00:00:00Z",
+              "latestRunId": "run",
+              "extra": "discard",
+              "env": {
+                "type": "cloud",
+                "other": true
+              },
+              "repos": [
+                {
+                  "url": "https://github.com/org/repo",
+                  "startingRef": "main",
+                  "ignored": 1
+                },
+                null
+              ]
+            },
+            "run": {
+              "id": "run",
+              "status": "FINISHED",
+              "result": "done",
+              "git": {
+                "branches": [
+                  {
+                    "branch": "feature",
+                    "prUrl": "https://example.com/pr",
+                    "ignored": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/agents",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json",
+            "content-type": "application/json"
+          },
+          "body": {
+            "agentId": "new",
+            "prompt": {
+              "text": "hello"
+            }
+          }
+        }
+      ],
+      "result": {
+        "agent": {
+          "id": "agent",
+          "name": "Task",
+          "status": "ACTIVE",
+          "createdAt": "2026-01-01T00:00:00Z",
+          "updatedAt": "2026-01-02T00:00:00Z",
+          "latestRunId": "run",
+          "env": {
+            "type": "cloud"
+          },
+          "repos": [
+            {
+              "url": "https://github.com/org/repo",
+              "startingRef": "main"
+            }
+          ]
+        },
+        "run": {
+          "id": "run",
+          "status": "FINISHED",
+          "result": "done",
+          "git": {
+            "branches": [
+              {
+                "branch": "feature",
+                "prUrl": "https://example.com/pr"
+              }
+            ]
+          }
+        }
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "createRun",
+      "args": [
+        "agent",
+        "next"
+      ],
+      "responses": [
+        {
+          "body": {
+            "run": {
+              "id": "run",
+              "status": "FINISHED",
+              "result": "done",
+              "git": {
+                "branches": [
+                  {
+                    "branch": "feature",
+                    "prUrl": "https://example.com/pr",
+                    "ignored": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/agents/agent/runs",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json",
+            "content-type": "application/json"
+          },
+          "body": {
+            "prompt": {
+              "text": "next"
+            }
+          }
+        }
+      ],
+      "result": {
+        "id": "run",
+        "status": "FINISHED",
+        "result": "done",
+        "git": {
+          "branches": [
+            {
+              "branch": "feature",
+              "prUrl": "https://example.com/pr"
+            }
+          ]
+        }
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "cancelRun",
+      "args": [
+        "agent",
+        "run"
+      ],
+      "responses": [
+        {
+          "status": 204
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/agents/agent/runs/run/cancel",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "method": "getRun",
+      "args": [
+        "agent",
+        "run"
+      ],
+      "responses": [
+        {
+          "body": {
+            "id": "run",
+            "status": "FINISHED",
+            "result": "done",
+            "git": {
+              "branches": [
+                {
+                  "branch": "feature",
+                  "prUrl": "https://example.com/pr",
+                  "ignored": true
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent/runs/run",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "id": "run",
+        "status": "FINISHED",
+        "result": "done",
+        "git": {
+          "branches": [
+            {
+              "branch": "feature",
+              "prUrl": "https://example.com/pr"
+            }
+          ]
+        }
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "listRuns",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "body": {
+            "items": [
+              {
+                "id": "run",
+                "status": "FINISHED",
+                "result": "done",
+                "git": {
+                  "branches": [
+                    {
+                      "branch": "feature",
+                      "prUrl": "https://example.com/pr",
+                      "ignored": true
+                    }
+                  ]
+                }
+              }
+            ],
+            "nextCursor": "cursor"
+          }
+        },
+        {
+          "body": {
+            "items": [
+              {
+                "id": "run2"
+              }
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent/runs",
+          "query": [
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent/runs",
+          "query": [
+            [
+              "cursor",
+              "cursor"
+            ],
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "id": "run",
+          "status": "FINISHED",
+          "result": "done",
+          "git": {
+            "branches": [
+              {
+                "branch": "feature",
+                "prUrl": "https://example.com/pr"
+              }
+            ]
+          }
+        },
+        {
+          "id": "run2",
+          "status": ""
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "conversation",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "body": {
+            "messages": [
+              {
+                "type": "user_message",
+                "text": "Hi",
+                "extra": 1
+              },
+              {
+                "type": "assistant_message",
+                "text": 42
+              },
+              null
+            ]
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v0/agents/agent/conversation",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": [
+        {
+          "type": "user_message",
+          "text": "Hi"
+        },
+        {
+          "type": "assistant_message"
+        }
+      ],
+      "unauthorized": 0
+    },
+    {
+      "method": "conversation",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "status": 410,
+          "body": {}
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v0/agents/agent/conversation",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "result": null,
+      "unauthorized": 0
+    },
+    {
+      "method": "openRunStream",
+      "args": [
+        "agent",
+        "run",
+        "last-id"
+      ],
+      "responses": [
+        {
+          "status": 410,
+          "body": {}
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent/runs/run/stream",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "text/event-stream",
+            "last-event-id": "last-id"
+          },
+          "body": null
+        }
+      ],
+      "result": {
+        "status": 410
+      },
+      "unauthorized": 0
+    },
+    {
+      "method": "getAgent",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "status": 409,
+          "body": {
+            "error": {
+              "code": "agent_busy",
+              "message": "do not expose"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "error": "Cursor Cloud Agent is still running",
+      "status": 409,
+      "code": "agent_busy",
+      "busy": true,
+      "definitelyRejected": false,
+      "unauthorized": 0
+    },
+    {
+      "method": "getAgent",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "status": 401,
+          "body": {
+            "error": {
+              "code": "unauthorized",
+              "message": "do not expose"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "error": "Cursor Cloud request failed (401 unauthorized)",
+      "status": 401,
+      "code": "unauthorized",
+      "busy": false,
+      "definitelyRejected": true,
+      "unauthorized": 1
+    },
+    {
+      "method": "getAgent",
+      "args": [
+        "agent"
+      ],
+      "responses": [
+        {
+          "body": "not json"
+        }
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/agents/agent",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json"
+          },
+          "body": null
+        }
+      ],
+      "error": "Cursor Cloud returned an unreadable response",
+      "status": 200,
+      "code": "validation_error",
+      "busy": false,
+      "definitelyRejected": false,
+      "unauthorized": 1
+    },
+    {
+      "method": "createRun",
+      "args": [
+        "agent",
+        "invalid"
+      ],
+      "responses": [
+        {
+          "body": {
+            "run": {
+              "bad": true
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/agents/agent/runs",
+          "query": [],
+          "headers": {
+            "authorization": "Basic dGVzdC1maXh0dXJlLWtleTo=",
+            "accept": "application/json",
+            "content-type": "application/json"
+          },
+          "body": {
+            "prompt": {
+              "text": "invalid"
+            }
+          }
+        }
+      ],
+      "error": "Cursor Cloud did not return a run",
+      "code": "validation_error",
+      "busy": false,
+      "definitelyRejected": false,
+      "unauthorized": 1
+    }
+  ],
+  "pure": [
+    {
+      "method": "parse",
+      "input": "",
+      "result": null
+    },
+    {
+      "method": "parse",
+      "input": ": ping",
+      "result": null
+    },
+    {
+      "method": "parse",
+      "input": "event: done",
+      "result": {
+        "event": "done",
+        "data": {}
+      }
+    },
+    {
+      "method": "parse",
+      "input": "data: plain",
+      "result": {
+        "event": "message",
+        "data": "plain"
+      }
+    },
+    {
+      "method": "parse",
+      "input": "id: x\nevent: assistant\ndata: {\"text\":\"hi\"}",
+      "result": {
+        "event": "assistant",
+        "id": "x",
+        "data": {
+          "text": "hi"
+        }
+      }
+    },
+    {
+      "method": "parse",
+      "input": "data: {\ndata: \"x\":1\ndata: }",
+      "result": {
+        "event": "message",
+        "data": {
+          "x": 1
+        }
+      }
+    },
+    {
+      "method": "parse",
+      "input": "retry: 42",
+      "result": null
+    },
+    {
+      "method": "parse",
+      "input": "event:\nid:\ndata:",
+      "result": {
+        "event": "message",
+        "data": {}
+      }
+    },
+    {
+      "method": "root",
+      "input": " https://api.cursor.com/v1/// ",
+      "result": "https://api.cursor.com"
+    },
+    {
+      "method": "root",
+      "input": "https://localhost/V1",
+      "result": "https://localhost"
+    },
+    {
+      "method": "root",
+      "input": "https://api.cursor.com",
+      "result": "https://api.cursor.com"
+    },
+    {
+      "method": "root",
+      "input": "http://x/v1/path",
+      "result": "http://x/v1/path"
+    },
+    {
+      "method": "auth",
+      "input": "test-key",
+      "result": "Basic dGVzdC1rZXk6"
+    },
+    {
+      "method": "auth",
+      "input": "中文key",
+      "result": "Basic 5Lit5paHa2V5Og=="
+    },
+    {
+      "method": "repository",
+      "input": "git@github.com:org/repo.git",
+      "result": "https://github.com/org/repo"
+    },
+    {
+      "method": "repository",
+      "input": "ssh://git@example.com:2222/org/repo.git",
+      "result": "https://example.com/org/repo"
+    },
+    {
+      "method": "repository",
+      "input": "https://user:pass@example.com/org/repo.git?x=1#hash",
+      "result": "https://example.com/org/repo"
+    },
+    {
+      "method": "repository",
+      "input": "https://github.com/org/repo.git/",
+      "result": "https://github.com/org/repo.git"
+    },
+    {
+      "method": "repository",
+      "input": "file:///project",
+      "result": null
+    },
+    {
+      "method": "repository",
+      "input": "http://localhost:8080/path",
+      "result": "http://localhost:8080/path"
+    },
+    {
+      "method": "repository",
+      "input": "",
+      "result": null
+    }
+  ]
+}

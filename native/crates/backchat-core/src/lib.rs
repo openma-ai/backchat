@@ -1,0 +1,73 @@
+//! Native Backchat business logic. Each module cites its original parity source.
+pub mod interaction;
+pub mod tool_outcome;
+pub mod projects;
+pub mod settings;
+pub mod agents;
+pub mod acp;
+pub mod runtime;
+pub mod storage;
+
+pub mod turn;
+pub mod schedules;
+pub mod openma_store;
+pub mod openma_account;
+pub mod openma_cloud;
+pub mod cursor_client;
+
+pub mod terminal;
+
+pub mod installer;
+
+pub mod protocol;
+
+pub mod direct_runtime;
+
+pub mod cursor_cloud;
+
+pub mod browser;
+
+pub mod openma_actions;
+
+pub mod openma_tasks;
+
+pub mod runner_outbox;
+pub mod project_environments;
+
+pub mod project_service;
+
+pub mod runner;
+mod runner_bridge;
+
+pub mod openma_projection;
+
+pub mod openma_files;
+
+pub mod git_environment;
+pub mod task_environment;
+
+pub mod browser_extension;
+
+pub mod project_workspace;
+
+pub mod mcp_form;
+
+pub mod project_work;
+
+pub mod custom_agents;
+
+pub mod browser_harness;
+
+pub mod activity;
+
+pub mod mcp_apps;
+
+pub mod mcp_app_bridge;
+
+pub mod mcp_app_browser;
+
+pub mod browser_plugin;
+
+pub mod side_sessions;
+
+pub mod native_agents;

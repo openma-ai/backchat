@@ -1,0 +1,32 @@
+[
+  {
+    "id": "backchat-dark",
+    "faint": "#676763",
+    "disabled": "#4d4d4a"
+  },
+  {
+    "id": "backchat-light",
+    "faint": "#8c8c8c",
+    "disabled": "#adadad"
+  },
+  {
+    "id": "red-horizon-light",
+    "faint": "#968c8a",
+    "disabled": "#b5aeab"
+  },
+  {
+    "id": "rose-garden-light",
+    "faint": "#978888",
+    "disabled": "#b6aaa8"
+  },
+  {
+    "id": "workbench-dark",
+    "faint": "#6a7076",
+    "disabled": "#50555c"
+  },
+  {
+    "id": "workbench-light",
+    "faint": "#83888d",
+    "disabled": "#a5a8ad"
+  }
+]

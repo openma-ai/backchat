@@ -1,0 +1,2653 @@
+{
+  "source": "Original git-environment.ts,git-reviews.ts,task-environment.ts",
+  "fixtures": [
+    {
+      "method": "checkState",
+      "args": [
+        "failure"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "failed"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "error"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "cancelled"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "canceled"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "timed_out"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "action_required"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "startup_failure"
+      ],
+      "result": "failed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "pending"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "queued"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "running"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "in_progress"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "created"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "waiting_for_resource"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "preparing"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "manual"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "scheduled"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "requested"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "waiting"
+      ],
+      "result": "pending"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "success"
+      ],
+      "result": "passed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "passed"
+      ],
+      "result": "passed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "neutral"
+      ],
+      "result": "passed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "skipped"
+      ],
+      "result": "passed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "SUCCESS"
+      ],
+      "result": "passed"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        "unknown"
+      ],
+      "result": "unknown"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        null
+      ],
+      "result": "unknown"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        12
+      ],
+      "result": "unknown"
+    },
+    {
+      "method": "checkState",
+      "args": [
+        {}
+      ],
+      "result": "unknown"
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "opened",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "MERGED",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "merged",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "closed",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "closed",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "deleted",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 1.5,
+          "iid": 1.5,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 0,
+          "iid": 0,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 9007199254740992,
+          "iid": 9007199254740992,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": 4,
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://user:secret@github.com/a/b/pull/42",
+          "web_url": "https://u@git/a/-/merge_requests/42",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "file:///a/pull/42",
+          "web_url": "file:///a/-/merge_requests/42",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/41",
+          "web_url": "https://git/a/-/merge_requests/41",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED",
+          "isDraft": true
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": true,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED",
+          "work_in_progress": true
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": true,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "unknown",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "failure"
+            },
+            {
+              "state": "pending"
+            }
+          ],
+          "head_pipeline": {
+            "status": "failed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "failed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "success"
+            },
+            {
+              "state": "pending"
+            }
+          ],
+          "head_pipeline": {
+            "status": "pending"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "pending",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            null,
+            {}
+          ],
+          "head_pipeline": null,
+          "reviewDecision": "APPROVED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "unknown",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "CHANGES_REQUESTED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "changes_requested"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "REVIEW_REQUIRED"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "required"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "",
+          "detailed_merge_status": "not_approved"
+        },
+        "PR"
+      ],
+      "result": {
+        "kind": "PR",
+        "number": 42,
+        "url": "https://github.com/a/b/pull/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "required"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        null,
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        3,
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        [],
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {},
+        "PR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "opened",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "MERGED",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "merged",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "closed",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "closed",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "deleted",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 1.5,
+          "iid": 1.5,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 0,
+          "iid": 0,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 9007199254740992,
+          "iid": 9007199254740992,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": 4,
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://user:secret@github.com/a/b/pull/42",
+          "web_url": "https://u@git/a/-/merge_requests/42",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "file:///a/pull/42",
+          "web_url": "file:///a/-/merge_requests/42",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/41",
+          "web_url": "https://git/a/-/merge_requests/41",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED",
+          "isDraft": true
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": true,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED",
+          "work_in_progress": true
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": true,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "failure"
+            },
+            {
+              "state": "pending"
+            }
+          ],
+          "head_pipeline": {
+            "status": "failed"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "failed",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "success"
+            },
+            {
+              "state": "pending"
+            }
+          ],
+          "head_pipeline": {
+            "status": "pending"
+          },
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "pending",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            null,
+            {}
+          ],
+          "head_pipeline": null,
+          "reviewDecision": "APPROVED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "unknown",
+        "review": "approved"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "CHANGES_REQUESTED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "changes_requested"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "REVIEW_REQUIRED"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "required"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        {
+          "number": 42,
+          "iid": 42,
+          "state": "OPEN",
+          "url": "https://github.com/a/b/pull/42?token=secret#x",
+          "web_url": "https://git.example.com/a/b/-/merge_requests/42?token=secret#x",
+          "title": "Review",
+          "statusCheckRollup": [
+            {
+              "conclusion": "SUCCESS"
+            }
+          ],
+          "head_pipeline": {
+            "status": "passed"
+          },
+          "reviewDecision": "",
+          "detailed_merge_status": "not_approved"
+        },
+        "MR"
+      ],
+      "result": {
+        "kind": "MR",
+        "number": 42,
+        "url": "https://git.example.com/a/b/-/merge_requests/42",
+        "title": "Review",
+        "state": "open",
+        "draft": false,
+        "checks": "passed",
+        "review": "required"
+      }
+    },
+    {
+      "method": "review",
+      "args": [
+        null,
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        3,
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        [],
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "review",
+      "args": [
+        {},
+        "MR"
+      ],
+      "result": null
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "https://user:pass@github.com/a/b.git?q=secret#ref",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "https://user:pass@github.com/a/b.git?q=secret#ref",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "https://user:pass@github.com/a/b.git?q=secret#ref",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "https://user:pass@github.com/a/b.git?q=secret#ref"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "https://user:pass@github.com/a/b.git?q=secret#ref"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": "https://github.com/a/b.git",
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": "https://github.com/a/b.git",
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": "https://github.com/a/b.git",
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "ssh://git@host:22/a/b.git",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "ssh://git@host:22/a/b.git",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "ssh://git@host:22/a/b.git",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "ssh://git@host:22/a/b.git"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "ssh://git@host:22/a/b.git"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": "ssh://host:22/a/b.git",
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": "ssh://host:22/a/b.git",
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": "ssh://host:22/a/b.git",
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "git://host/a",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "git://host/a",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "git://host/a",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "git://host/a"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "git://host/a"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": "git://host/a",
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": "git://host/a",
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": "git://host/a",
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "git@github.com:org/repo.git",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "git@github.com:org/repo.git",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "git@github.com:org/repo.git",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "git@github.com:org/repo.git"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "git@github.com:org/repo.git"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": "github.com:org/repo.git",
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": "github.com:org/repo.git",
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": "github.com:org/repo.git",
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "host:org/repo",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "host:org/repo",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "host:org/repo",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "host:org/repo"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "host:org/repo"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "javascript:alert(1)",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "javascript:alert(1)",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "javascript:alert(1)",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "javascript:alert(1)"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "javascript:alert(1)"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "file:///secret",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "file:///secret",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "file:///secret",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "file:///secret"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "file:///secret"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "https://EXAMPLE.com",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "https://EXAMPLE.com",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "https://EXAMPLE.com",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "https://EXAMPLE.com"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "https://EXAMPLE.com"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": "https://example.com/",
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": "https://example.com/",
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": "https://example.com/",
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "user@host:path with spaces",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "user@host:path with spaces",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "user@host:path with spaces",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": "user@host:path with spaces"
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": "user@host:path with spaces"
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": "",
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": "",
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": "",
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": ""
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": ""
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": null,
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": null,
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": null,
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": null
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": null
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "configuredEnvironment",
+      "args": [
+        "env",
+        [
+          {
+            "type": "github_repository",
+            "mount_path": "/repo",
+            "url": 12,
+            "checkout": {
+              "type": "branch",
+              "name": "main"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/commit",
+            "url": 12,
+            "checkout": {
+              "type": "commit",
+              "sha": "abc"
+            }
+          },
+          {
+            "type": "github_repository",
+            "mount_path": "/unknown",
+            "url": 12,
+            "checkout": {
+              "type": "tag",
+              "name": "v1"
+            }
+          },
+          {
+            "type": "file",
+            "mount_path": "/skip",
+            "url": 12
+          },
+          {
+            "type": "github_repository",
+            "mount_path": 2,
+            "url": 12
+          }
+        ]
+      ],
+      "result": {
+        "environmentId": "env",
+        "checkouts": [
+          {
+            "path": "/repo",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "branch",
+              "name": "main"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/commit",
+            "repositoryUrl": null,
+            "configuredRevision": {
+              "type": "commit",
+              "sha": "abc"
+            },
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          },
+          {
+            "path": "/unknown",
+            "repositoryUrl": null,
+            "configuredRevision": null,
+            "state": "configured",
+            "branch": null,
+            "headSha": null,
+            "changes": null,
+            "reviews": null,
+            "observedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "liveGit",
+      "args": [],
+      "result": {
+        "cwd": "ROOT",
+        "head": "BASE",
+        "branch": "main",
+        "remote": "git@example.invalid:team/repository.git",
+        "changes": [
+          {
+            "path": "delete.txt",
+            "status": "D"
+          },
+          {
+            "path": "tracked.txt",
+            "status": "M"
+          },
+          {
+            "path": "new.txt",
+            "status": "??"
+          }
+        ],
+        "insertions": 2,
+        "deletions": 1
+      }
+    },
+    {
+      "method": "compareGitBranches",
+      "args": [
+        "main",
+        "feature"
+      ],
+      "result": {
+        "baseBranch": "main",
+        "headBranch": "feature",
+        "files": [
+          {
+            "path": "delete.txt",
+            "insertions": 0,
+            "deletions": 1
+          },
+          {
+            "path": "new.txt",
+            "insertions": 1,
+            "deletions": 0
+          },
+          {
+            "path": "tracked.txt",
+            "insertions": 1,
+            "deletions": 0
+          }
+        ],
+        "insertions": 2,
+        "deletions": 1
+      }
+    }
+  ]
+}

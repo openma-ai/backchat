@@ -1,0 +1,1114 @@
+{
+  "source": "src/main/openma-task-store.ts and openma-identity.ts (original)",
+  "identities": [
+    {
+      "scope": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant"
+      },
+      "remote": "remote",
+      "key": "[\"https://app.openma.ai\",\"user\",\"tenant\"]",
+      "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+      "runner": "runner-openma-e480b3efa627f40acc0a77e1b9898a9e"
+    },
+    {
+      "scope": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "租户"
+      },
+      "remote": "remote",
+      "key": "[\"https://app.openma.ai\",\"user\",\"租户\"]",
+      "id": "openma-2a78246df47df0459935d4b8561675e1",
+      "runner": "runner-openma-2a78246df47df0459935d4b8561675e1"
+    },
+    {
+      "scope": {
+        "baseUrl": "http://localhost:8787",
+        "userId": "other",
+        "workspaceId": "tenant"
+      },
+      "remote": "remote",
+      "key": "[\"http://localhost:8787\",\"other\",\"tenant\"]",
+      "id": "openma-54e6de23fb49df9de3f6aec72f257587",
+      "runner": "runner-openma-54e6de23fb49df9de3f6aec72f257587"
+    }
+  ],
+  "steps": [
+    {
+      "method": "get",
+      "args": [
+        "missing"
+      ],
+      "at": 1793928000000,
+      "result": null
+    },
+    {
+      "method": "save",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant",
+          "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+          "sessionId": "remote",
+          "target": {
+            "kind": "cloud",
+            "agentId": "agent",
+            "environmentId": "env"
+          },
+          "title": "Search this task",
+          "status": "idle",
+          "updatedAt": 1793928000000,
+          "afterSeq": 0,
+          "revision": 44,
+          "pinnedAt": 12
+        }
+      ],
+      "at": 1793928000000,
+      "result": null
+    },
+    {
+      "method": "get",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000000,
+      "result": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant",
+        "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "sessionId": "remote",
+        "target": {
+          "kind": "cloud",
+          "agentId": "agent",
+          "environmentId": "env"
+        },
+        "title": "Search this task",
+        "status": "idle",
+        "updatedAt": 1793928000000,
+        "afterSeq": 0,
+        "revision": 1
+      }
+    },
+    {
+      "method": "list",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant"
+        }
+      ],
+      "at": 1793928000000,
+      "result": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant",
+          "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+          "sessionId": "remote",
+          "target": {
+            "kind": "cloud",
+            "agentId": "agent",
+            "environmentId": "env"
+          },
+          "title": "Search this task",
+          "status": "idle",
+          "updatedAt": 1793928000000,
+          "afterSeq": 0,
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "method": "list",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "other",
+          "workspaceId": "tenant"
+        }
+      ],
+      "at": 1793928000000,
+      "result": []
+    },
+    {
+      "method": "setPreferences",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "pinned": true
+        },
+        1793928000000
+      ],
+      "at": 1793928000000,
+      "result": null
+    },
+    {
+      "method": "get",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000000,
+      "result": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant",
+        "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "sessionId": "remote",
+        "target": {
+          "kind": "cloud",
+          "agentId": "agent",
+          "environmentId": "env"
+        },
+        "title": "Search this task",
+        "status": "idle",
+        "updatedAt": 1793928000000,
+        "afterSeq": 0,
+        "revision": 2,
+        "pinnedAt": 1793928000000,
+        "archivedAt": null
+      }
+    },
+    {
+      "method": "setPreferences",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "pinned": true,
+          "archived": true
+        },
+        1793928000100
+      ],
+      "at": 1793928000100,
+      "result": null
+    },
+    {
+      "method": "get",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000100,
+      "result": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant",
+        "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "sessionId": "remote",
+        "target": {
+          "kind": "cloud",
+          "agentId": "agent",
+          "environmentId": "env"
+        },
+        "title": "Search this task",
+        "status": "idle",
+        "updatedAt": 1793928000000,
+        "afterSeq": 0,
+        "revision": 3,
+        "pinnedAt": 1793928000000,
+        "archivedAt": 1793928000100
+      }
+    },
+    {
+      "method": "save",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant",
+          "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+          "sessionId": "remote",
+          "target": {
+            "kind": "cloud",
+            "agentId": "agent",
+            "environmentId": "env"
+          },
+          "title": "Revised title",
+          "status": "idle",
+          "updatedAt": 1793928000000,
+          "afterSeq": 99,
+          "revision": 44,
+          "pinnedAt": 12
+        }
+      ],
+      "at": 1793928000100,
+      "result": null
+    },
+    {
+      "method": "get",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000100,
+      "result": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant",
+        "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "sessionId": "remote",
+        "target": {
+          "kind": "cloud",
+          "agentId": "agent",
+          "environmentId": "env"
+        },
+        "title": "Revised title",
+        "status": "idle",
+        "updatedAt": 1793928000000,
+        "afterSeq": 0,
+        "revision": 4,
+        "pinnedAt": 1793928000000,
+        "archivedAt": 1793928000100
+      }
+    },
+    {
+      "method": "save",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant",
+          "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+          "sessionId": "remote",
+          "target": {
+            "kind": "cloud",
+            "agentId": "changed",
+            "environmentId": "env"
+          },
+          "title": "Search this task",
+          "status": "idle",
+          "updatedAt": 1793928000000,
+          "afterSeq": 0,
+          "revision": 44,
+          "pinnedAt": 12
+        }
+      ],
+      "at": 1793928000100,
+      "error": "A task's execution target cannot change"
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message"
+        }
+      ],
+      "at": 1793928000100,
+      "result": false
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "seq": 0
+        }
+      ],
+      "at": 1793928000100,
+      "result": false
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "seq": 1.5
+        }
+      ],
+      "at": 1793928000100,
+      "result": false
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "seq": 9007199254740992
+        }
+      ],
+      "at": 1793928000100,
+      "result": false
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "id": "a",
+          "content": [
+            {
+              "type": "text",
+              "text": "Search alpha"
+            }
+          ]
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "id": "a",
+          "seq": 1,
+          "content": [
+            {
+              "type": "text",
+              "text": "Search enriched"
+            }
+          ]
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "id": "a",
+          "seq": 1,
+          "content": "must not replace"
+        }
+      ],
+      "at": 1793928000100,
+      "result": false
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "id": "a",
+          "seq": 2
+        }
+      ],
+      "at": 1793928000100,
+      "error": "OpenMA event sequence changed"
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.message",
+          "id": "different",
+          "seq": 1
+        }
+      ],
+      "at": 1793928000100,
+      "error": "OpenMA event sequence conflicts with another event"
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "user.message",
+          "seq": 2,
+          "content": "Search user"
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "user.message",
+          "id": "b",
+          "seq": 2,
+          "content": "Search user enriched"
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "agent.thinking",
+          "id": "c",
+          "seq": 3,
+          "thinking": "Search thinking"
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "tool.result",
+          "id": "tool",
+          "seq": 4,
+          "content": "Search excluded"
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "events",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000100,
+      "result": [
+        {
+          "type": "agent.message",
+          "id": "a",
+          "seq": 1,
+          "content": [
+            {
+              "type": "text",
+              "text": "Search enriched"
+            }
+          ]
+        },
+        {
+          "type": "user.message",
+          "id": "b",
+          "seq": 2,
+          "content": "Search user enriched"
+        },
+        {
+          "type": "agent.thinking",
+          "id": "c",
+          "seq": 3,
+          "thinking": "Search thinking"
+        },
+        {
+          "type": "tool.result",
+          "id": "tool",
+          "seq": 4,
+          "content": "Search excluded"
+        }
+      ]
+    },
+    {
+      "method": "get",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000100,
+      "result": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant",
+        "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "sessionId": "remote",
+        "target": {
+          "kind": "cloud",
+          "agentId": "agent",
+          "environmentId": "env"
+        },
+        "title": "Revised title",
+        "status": "idle",
+        "updatedAt": 1793928000000,
+        "afterSeq": 4,
+        "revision": 4,
+        "pinnedAt": 1793928000000,
+        "archivedAt": 1793928000100
+      }
+    },
+    {
+      "method": "search",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant"
+        },
+        "search",
+        100
+      ],
+      "at": 1793928000100,
+      "result": [
+        {
+          "task": {
+            "baseUrl": "https://app.openma.ai",
+            "userId": "user",
+            "workspaceId": "tenant",
+            "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+            "sessionId": "remote",
+            "target": {
+              "kind": "cloud",
+              "agentId": "agent",
+              "environmentId": "env"
+            },
+            "title": "Revised title",
+            "status": "idle",
+            "updatedAt": 1793928000000,
+            "afterSeq": 4,
+            "revision": 4,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000100
+          },
+          "seq": 3,
+          "type": "agent.thinking",
+          "ts": 1793928000000,
+          "snippet": "⁨Search⁩ thinking"
+        },
+        {
+          "task": {
+            "baseUrl": "https://app.openma.ai",
+            "userId": "user",
+            "workspaceId": "tenant",
+            "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+            "sessionId": "remote",
+            "target": {
+              "kind": "cloud",
+              "agentId": "agent",
+              "environmentId": "env"
+            },
+            "title": "Revised title",
+            "status": "idle",
+            "updatedAt": 1793928000000,
+            "afterSeq": 4,
+            "revision": 4,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000100
+          },
+          "seq": 2,
+          "type": "user.message",
+          "ts": 1793928000000,
+          "snippet": "⁨Search⁩ user enriched"
+        },
+        {
+          "task": {
+            "baseUrl": "https://app.openma.ai",
+            "userId": "user",
+            "workspaceId": "tenant",
+            "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+            "sessionId": "remote",
+            "target": {
+              "kind": "cloud",
+              "agentId": "agent",
+              "environmentId": "env"
+            },
+            "title": "Revised title",
+            "status": "idle",
+            "updatedAt": 1793928000000,
+            "afterSeq": 4,
+            "revision": 4,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000100
+          },
+          "seq": 1,
+          "type": "agent.message",
+          "ts": 1793928000000,
+          "snippet": "⁨Search⁩ enriched"
+        }
+      ]
+    },
+    {
+      "method": "search",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant"
+        },
+        "enriched",
+        100
+      ],
+      "at": 1793928000100,
+      "result": [
+        {
+          "task": {
+            "baseUrl": "https://app.openma.ai",
+            "userId": "user",
+            "workspaceId": "tenant",
+            "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+            "sessionId": "remote",
+            "target": {
+              "kind": "cloud",
+              "agentId": "agent",
+              "environmentId": "env"
+            },
+            "title": "Revised title",
+            "status": "idle",
+            "updatedAt": 1793928000000,
+            "afterSeq": 4,
+            "revision": 4,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000100
+          },
+          "seq": 2,
+          "type": "user.message",
+          "ts": 1793928000000,
+          "snippet": "Search user ⁨enriched⁩"
+        },
+        {
+          "task": {
+            "baseUrl": "https://app.openma.ai",
+            "userId": "user",
+            "workspaceId": "tenant",
+            "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+            "sessionId": "remote",
+            "target": {
+              "kind": "cloud",
+              "agentId": "agent",
+              "environmentId": "env"
+            },
+            "title": "Revised title",
+            "status": "idle",
+            "updatedAt": 1793928000000,
+            "afterSeq": 4,
+            "revision": 4,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000100
+          },
+          "seq": 1,
+          "type": "agent.message",
+          "ts": 1793928000000,
+          "snippet": "Search ⁨enriched⁩"
+        }
+      ]
+    },
+    {
+      "method": "search",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant"
+        },
+        "  ",
+        100
+      ],
+      "at": 1793928000100,
+      "result": []
+    },
+    {
+      "method": "search",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant"
+        },
+        "title",
+        100
+      ],
+      "at": 1793928000100,
+      "result": [
+        {
+          "task": {
+            "baseUrl": "https://app.openma.ai",
+            "userId": "user",
+            "workspaceId": "tenant",
+            "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+            "sessionId": "remote",
+            "target": {
+              "kind": "cloud",
+              "agentId": "agent",
+              "environmentId": "env"
+            },
+            "title": "Revised title",
+            "status": "idle",
+            "updatedAt": 1793928000000,
+            "afterSeq": 4,
+            "revision": 4,
+            "pinnedAt": 1793928000000,
+            "archivedAt": 1793928000100
+          },
+          "seq": 0,
+          "type": "title",
+          "ts": 1793928000000,
+          "snippet": "Revised ⁨title⁩"
+        }
+      ]
+    },
+    {
+      "method": "search",
+      "args": [
+        {
+          "baseUrl": "https://app.openma.ai",
+          "userId": "user",
+          "workspaceId": "tenant"
+        },
+        "missing",
+        100
+      ],
+      "at": 1793928000100,
+      "result": []
+    },
+    {
+      "method": "beginOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op1",
+        {
+          "type": "user.message",
+          "id": "client1",
+          "content": "pending"
+        }
+      ],
+      "at": 1793928000100,
+      "result": true
+    },
+    {
+      "method": "beginOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op1",
+        {
+          "type": "user.message",
+          "content": "duplicate"
+        }
+      ],
+      "at": 1793928000100,
+      "result": false
+    },
+    {
+      "method": "beginOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op2",
+        {
+          "type": "user.message",
+          "content": "second"
+        }
+      ],
+      "at": 1793928000200,
+      "result": true
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": [
+        {
+          "id": "op1",
+          "event": {
+            "type": "user.message",
+            "id": "client1",
+            "content": "pending"
+          },
+          "state": "pending",
+          "createdAt": 1793928000100
+        },
+        {
+          "id": "op2",
+          "event": {
+            "type": "user.message",
+            "content": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000200
+        }
+      ]
+    },
+    {
+      "method": "reorderOperations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        [
+          "op2",
+          "op1"
+        ],
+        1793928000200
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "replaceOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op2",
+        {
+          "type": "user.message",
+          "content": "replacement"
+        }
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": [
+        {
+          "id": "op2",
+          "event": {
+            "type": "user.message",
+            "content": "replacement"
+          },
+          "state": "pending",
+          "createdAt": 1793928000200
+        },
+        {
+          "id": "op1",
+          "event": {
+            "type": "user.message",
+            "id": "client1",
+            "content": "pending"
+          },
+          "state": "pending",
+          "createdAt": 1793928000201
+        }
+      ]
+    },
+    {
+      "method": "settleOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op1",
+        "accepted"
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "rejectOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op1"
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": [
+        {
+          "id": "op2",
+          "event": {
+            "type": "user.message",
+            "content": "replacement"
+          },
+          "state": "pending",
+          "createdAt": 1793928000200
+        },
+        {
+          "id": "op1",
+          "event": {
+            "type": "user.message",
+            "id": "client1",
+            "content": "pending"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000201
+        }
+      ]
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "user.message",
+          "id": "client1",
+          "seq": 5,
+          "content": "pending"
+        }
+      ],
+      "at": 1793928000200,
+      "result": true
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": [
+        {
+          "id": "op2",
+          "event": {
+            "type": "user.message",
+            "content": "replacement"
+          },
+          "state": "pending",
+          "createdAt": 1793928000200
+        }
+      ]
+    },
+    {
+      "method": "append",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "type": "user.message",
+          "id": "server",
+          "seq": 6,
+          "metadata": {
+            "backchat.operation_id": "op2"
+          },
+          "content": "replacement"
+        }
+      ],
+      "at": 1793928000200,
+      "result": true
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": []
+    },
+    {
+      "method": "beginOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op3",
+        {
+          "type": "user.interrupt"
+        }
+      ],
+      "at": 1793928000200,
+      "result": true
+    },
+    {
+      "method": "removeOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "op3"
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": []
+    },
+    {
+      "method": "beginOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "recover",
+        {
+          "type": "user.message",
+          "content": "uncertain"
+        }
+      ],
+      "at": 1793928000200,
+      "result": true
+    },
+    {
+      "method": "reopen",
+      "args": [],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": [
+        {
+          "id": "recover",
+          "event": {
+            "type": "user.message",
+            "content": "uncertain"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000200
+        }
+      ]
+    },
+    {
+      "method": "rejectOperation",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "recover"
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "operations",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": [
+        {
+          "id": "recover",
+          "event": {
+            "type": "user.message",
+            "content": "uncertain"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000200
+        }
+      ]
+    },
+    {
+      "method": "setPreferences",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        {
+          "pinned": false
+        }
+      ],
+      "at": 1793928000200,
+      "result": null
+    },
+    {
+      "method": "get",
+      "args": [
+        "openma-e480b3efa627f40acc0a77e1b9898a9e"
+      ],
+      "at": 1793928000200,
+      "result": {
+        "baseUrl": "https://app.openma.ai",
+        "userId": "user",
+        "workspaceId": "tenant",
+        "id": "openma-e480b3efa627f40acc0a77e1b9898a9e",
+        "sessionId": "remote",
+        "target": {
+          "kind": "cloud",
+          "agentId": "agent",
+          "environmentId": "env"
+        },
+        "title": "Revised title",
+        "status": "idle",
+        "updatedAt": 1793928000000,
+        "afterSeq": 6,
+        "revision": 5,
+        "pinnedAt": null,
+        "archivedAt": 1793928000100
+      }
+    }
+  ]
+}

@@ -1,0 +1,1318 @@
+{
+  "source": "Original src/main/openma-task-files.ts + installed vendor SDKs",
+  "steps": [
+    {
+      "provider": "openma",
+      "mode": "list",
+      "id": "file:file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/outputs",
+          "query": [],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "filename": "result.txt",
+                "size_bytes": 6,
+                "media_type": "text/plain"
+              },
+              {
+                "filename": "../secret"
+              },
+              {
+                "filename": "a/b"
+              },
+              {
+                "filename": "a\\b"
+              }
+            ]
+          },
+          "type": "application/json",
+          "headers": {}
+        }
+      ],
+      "result": [
+        {
+          "id": "output:result.txt",
+          "name": "result.txt",
+          "size": 6,
+          "mediaType": "text/plain"
+        },
+        {
+          "id": "file:file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        }
+      ]
+    },
+    {
+      "provider": "openma",
+      "mode": "text",
+      "id": "file:file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/outputs",
+          "query": [],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "filename": "result.txt",
+                "size_bytes": 6,
+                "media_type": "text/plain"
+              },
+              {
+                "filename": "../secret"
+              },
+              {
+                "filename": "a/b"
+              },
+              {
+                "filename": "a\\b"
+              }
+            ]
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "﻿你好 🦀",
+          "type": "text/plain;charset=utf-8",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file:file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        },
+        "text": "你好 🦀"
+      }
+    },
+    {
+      "provider": "openma",
+      "mode": "image",
+      "id": "file:file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/outputs",
+          "query": [],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "filename": "result.txt",
+                "size_bytes": 6,
+                "media_type": "text/plain"
+              },
+              {
+                "filename": "../secret"
+              },
+              {
+                "filename": "a/b"
+              },
+              {
+                "filename": "a\\b"
+              }
+            ]
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "PNG",
+          "type": "image/png",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file:file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        },
+        "dataUrl": "data:image/png;base64,UE5H"
+      }
+    },
+    {
+      "provider": "openma",
+      "mode": "binary",
+      "id": "file:file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/outputs",
+          "query": [],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "filename": "result.txt",
+                "size_bytes": 6,
+                "media_type": "text/plain"
+              },
+              {
+                "filename": "../secret"
+              },
+              {
+                "filename": "a/b"
+              },
+              {
+                "filename": "a\\b"
+              }
+            ]
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "remote",
+          "type": "application/octet-stream",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file:file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        },
+        "text": "remote"
+      }
+    },
+    {
+      "provider": "openma",
+      "mode": "missing",
+      "id": "/Users/private",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/outputs",
+          "query": [],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "filename": "result.txt",
+                "size_bytes": 6,
+                "media_type": "text/plain"
+              },
+              {
+                "filename": "../secret"
+              },
+              {
+                "filename": "a/b"
+              },
+              {
+                "filename": "a\\b"
+              }
+            ]
+          },
+          "type": "application/json",
+          "headers": {}
+        }
+      ],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "openma",
+      "mode": "large",
+      "id": "file:file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/outputs",
+          "query": [],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "x-active-tenant": "team",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": {
+            "data": [
+              {
+                "filename": "result.txt",
+                "size_bytes": 6,
+                "media_type": "text/plain"
+              },
+              {
+                "filename": "../secret"
+              },
+              {
+                "filename": "a/b"
+              },
+              {
+                "filename": "a\\b"
+              }
+            ]
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "oversized",
+          "type": "text/plain;charset=utf-8",
+          "headers": {
+            "content-length": "100"
+          }
+        }
+      ],
+      "error": "File is too large to open here. Download it from OpenMA."
+    },
+    {
+      "provider": "claude-managed",
+      "mode": "list",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        }
+      ],
+      "result": [
+        {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        }
+      ]
+    },
+    {
+      "provider": "claude-managed",
+      "mode": "text",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "﻿你好 🦀",
+          "type": "text/plain;charset=utf-8",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        },
+        "text": "你好 🦀"
+      }
+    },
+    {
+      "provider": "claude-managed",
+      "mode": "image",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "PNG",
+          "type": "image/png",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        },
+        "dataUrl": "data:image/png;base64,UE5H"
+      }
+    },
+    {
+      "provider": "claude-managed",
+      "mode": "binary",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "remote",
+          "type": "application/octet-stream",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt"
+        },
+        "text": "remote"
+      }
+    },
+    {
+      "provider": "claude-managed",
+      "mode": "missing",
+      "id": "/Users/private",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        }
+      ],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "claude-managed",
+      "mode": "large",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/v1/sessions/session%2F%E4%BD%A0%E5%A5%BD/resources",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "managed-agents-2026-04-01"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/v1/files/file/content",
+          "query": [
+            [
+              "beta",
+              "true"
+            ]
+          ],
+          "headers": {
+            "x-api-key": "fixture-key",
+            "anthropic-version": "2023-06-01",
+            "anthropic-beta": "files-api-2025-04-14"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "type": "file",
+                "file_id": "file",
+                "mount_path": "/work/input.txt"
+              },
+              {
+                "type": "github_repository",
+                "url": "secret"
+              }
+            ],
+            "next_page": null
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "oversized",
+          "type": "text/plain;charset=utf-8",
+          "headers": {
+            "content-length": "100"
+          }
+        }
+      ],
+      "error": "File is too large to open here. Download it from OpenMA."
+    },
+    {
+      "provider": "openai-agents",
+      "mode": "list",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "file",
+                "path": "/work/input.txt",
+                "size_bytes": 6
+              }
+            ],
+            "has_more": false
+          },
+          "type": "application/json",
+          "headers": {}
+        }
+      ],
+      "result": [
+        {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt",
+          "size": 6
+        }
+      ]
+    },
+    {
+      "provider": "openai-agents",
+      "mode": "text",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts/file/content",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "file",
+                "path": "/work/input.txt",
+                "size_bytes": 6
+              }
+            ],
+            "has_more": false
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "﻿你好 🦀",
+          "type": "text/plain;charset=utf-8",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt",
+          "size": 6
+        },
+        "text": "你好 🦀"
+      }
+    },
+    {
+      "provider": "openai-agents",
+      "mode": "image",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts/file/content",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "file",
+                "path": "/work/input.txt",
+                "size_bytes": 6
+              }
+            ],
+            "has_more": false
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "PNG",
+          "type": "image/png",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt",
+          "size": 6
+        },
+        "dataUrl": "data:image/png;base64,UE5H"
+      }
+    },
+    {
+      "provider": "openai-agents",
+      "mode": "binary",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts/file/content",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "file",
+                "path": "/work/input.txt",
+                "size_bytes": 6
+              }
+            ],
+            "has_more": false
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "remote",
+          "type": "application/octet-stream",
+          "headers": {}
+        }
+      ],
+      "result": {
+        "file": {
+          "id": "file",
+          "name": "input.txt",
+          "path": "/work/input.txt",
+          "size": 6
+        },
+        "text": "remote"
+      }
+    },
+    {
+      "provider": "openai-agents",
+      "mode": "missing",
+      "id": "/Users/private",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "file",
+                "path": "/work/input.txt",
+                "size_bytes": 6
+              }
+            ],
+            "has_more": false
+          },
+          "type": "application/json",
+          "headers": {}
+        }
+      ],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "openai-agents",
+      "mode": "large",
+      "id": "file",
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        },
+        {
+          "method": "GET",
+          "path": "/agents/sessions/session%2F%E4%BD%A0%E5%A5%BD/artifacts/file/content",
+          "query": [],
+          "headers": {
+            "authorization": "Bearer fixture-key",
+            "openai-beta": "agents=v1"
+          },
+          "body": null
+        }
+      ],
+      "responses": [
+        {
+          "body": {
+            "data": [
+              {
+                "id": "file",
+                "path": "/work/input.txt",
+                "size_bytes": 6
+              }
+            ],
+            "has_more": false
+          },
+          "type": "application/json",
+          "headers": {}
+        },
+        {
+          "body": "oversized",
+          "type": "text/plain;charset=utf-8",
+          "headers": {
+            "content-length": "100"
+          }
+        }
+      ],
+      "error": "File is too large to open here. Download it from OpenMA."
+    },
+    {
+      "provider": "cursor-cloud",
+      "mode": "list",
+      "id": "file",
+      "requests": [],
+      "responses": [],
+      "result": []
+    },
+    {
+      "provider": "cursor-cloud",
+      "mode": "text",
+      "id": "file",
+      "requests": [],
+      "responses": [],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "cursor-cloud",
+      "mode": "image",
+      "id": "file",
+      "requests": [],
+      "responses": [],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "cursor-cloud",
+      "mode": "binary",
+      "id": "file",
+      "requests": [],
+      "responses": [],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "cursor-cloud",
+      "mode": "missing",
+      "id": "/Users/private",
+      "requests": [],
+      "responses": [],
+      "error": "This file is not available in the remote task"
+    },
+    {
+      "provider": "cursor-cloud",
+      "mode": "large",
+      "id": "file",
+      "requests": [],
+      "responses": [],
+      "error": "This file is not available in the remote task"
+    }
+  ]
+}
