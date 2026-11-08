@@ -449,7 +449,7 @@ impl Element for TextElement {
             (content, style.color)
         };
 
-        let run = TextRun {
+        let run = TextRun { inline_box: None, font_size: None,
             len: display_text.len(),
             font: style.font(),
             color: text_color,
@@ -459,11 +459,11 @@ impl Element for TextElement {
         };
         let runs = if let Some(marked_range) = input.marked_range.as_ref() {
             vec![
-                TextRun {
+                TextRun { inline_box: None, font_size: None,
                     len: marked_range.start,
                     ..run.clone()
                 },
-                TextRun {
+                TextRun { inline_box: None, font_size: None,
                     len: marked_range.end - marked_range.start,
                     underline: Some(UnderlineStyle {
                         color: Some(run.color),
@@ -472,7 +472,7 @@ impl Element for TextElement {
                     }),
                     ..run.clone()
                 },
-                TextRun {
+                TextRun { inline_box: None, font_size: None,
                     len: display_text.len() - marked_range.end,
                     ..run
                 },

@@ -117,7 +117,7 @@ impl WorkspaceUi {
 impl Backchat {
     pub(super) fn poll_workspaces(&mut self, cx: &mut Context<Self>) {
         let draft = self.active.starts_with("draft");
-        if draft && !self.is_openma() {
+        if !self.is_openma() {
             let key = format!(
                 "{}\u{1f}{}",
                 self.project.as_deref().unwrap_or(""),
@@ -382,9 +382,10 @@ impl Backchat {
         }
     }
     pub(super) fn render_workspace_chip(&self, cx: &Context<Self>) -> Div {
-        if !self.active.starts_with("draft") || self.is_openma() {
+        if self.is_openma() {
             return div();
         }
+        let draft=self.active.starts_with("draft");
         if self.workspace_ui.loading {
             return div()
                 .text_size(px(12.))
@@ -394,23 +395,22 @@ impl Backchat {
         if self.workspace_repositories().is_empty() {
             return div();
         }
-        let selected = self
-            .workspace_ui
-            .selected
-            .get(&self.active)
-            .and_then(|id| self.workspace_ui.rows.iter().find(|w| w["id"] == *id));
+        let selected_id=if draft{self.workspace_ui.selected.get(&self.active)}else{self.sessions.iter().find(|row|row.id==self.active).and_then(|row|row.workspace_id.as_ref())};
+        let selected=selected_id.and_then(|id|self.workspace_ui.rows.iter().find(|w|w["id"]==*id));
         let label = selected
             .and_then(|v| v["name"].as_str())
             .map(str::to_string)
             .unwrap_or_else(|| self.translated("workspace.local"));
         div().child(
-            self.button("workspace-picker", "")
-                .text_size(px(12.))
-                .gap_2()
-                .child(icon("branch.svg", 14.))
+            self.composer_menu_trigger("workspace-picker", "",cx)
+                .text_size(px(12.)).pl_0().pr(px(6.))
+                .gap_1()
+                .when(!draft,|d|d.opacity(0.5).cursor_default())
+                .child(self.composer_footer_icon("branch.svg"))
                 .child(div().max_w(px(160.)).truncate().child(label))
-                .child(icon("chevron-down.svg", 10.))
-                .on_click(cx.listener(|s, _, w, cx| {
+                .when(draft,|d|d.child(icon("chevron-down.svg", 10.)))
+                .on_click(cx.listener(move|s, _, w, cx| {
+                    if !draft{return;}
                     s.workspace_ui.open = !s.workspace_ui.open;
                     s.workspace_ui.intro = false;
                     s.workspace_ui.view = false;
@@ -429,6 +429,7 @@ impl Backchat {
         if !self.workspace_ui.open || !self.active.starts_with("draft") {
             return None;
         }
+        if self.workspace_menu_open() { return self.render_composer_menus(cx); }
         let t = self.theme;
         let width = 360.;
         let left = (if self.sidebar { 246_f32 } else { 0. } + 170.)
@@ -825,4 +826,27 @@ impl Backchat {
     pub(crate) fn workspace_test_snapshot(&self) -> Value {
         json!({"active":self.active,"scope":self.workspace_ui.scope,"selected":self.workspace_ui.selected.get(&self.active),"open":self.workspace_ui.open,"creating":self.workspace_ui.creating,"createView":self.workspace_ui.view,"existing":self.workspace_ui.existing,"rows":self.workspace_ui.rows,"error":self.workspace_ui.error})
     }
+}
+
+impl Backchat {
+    pub(super) fn workspace_menu_open(&self)->bool {self.workspace_ui.open && !self.workspace_ui.view && !self.workspace_ui.intro && self.active.starts_with("draft")}
+    pub(super) fn workspace_menu_close(&mut self){self.workspace_ui.open=false;}
+    pub(super) fn workspace_menu_entries(&self)->Vec<Value> {
+        let selected=self.workspace_ui.selected.get(&self.active);
+        let mut rows=vec![json!({"id":"new-workspace","value":"new-workspace","label":self.translated("workspace.new"),"keywords":[self.translated("workspace.new")],"icon":"plus.svg","pinned":true}),json!({"id":"local","value":"local","label":self.translated("workspace.local"),"keywords":[self.translated("workspace.local"),"main"],"checked":selected.is_none(),"icon":"branch.svg","separator":true,"trailing":self.workspace_ui.rows.iter().find(|v|v["kind"]=="live").and_then(|v|v["branch"].as_str()).unwrap_or("")})];
+        let repos=self.workspace_repositories();
+        for ws in &self.workspace_ui.rows {
+            if !matches!(ws["kind"].as_str(),Some("managed"|"linked")) || !ws["worktrees"].as_array().is_some_and(|trees|trees.len()==repos.len() && repos.iter().all(|r|trees.iter().any(|t|t["repoRoot"]==r["repoRoot"]))) {continue;}
+            rows.push(json!({"id":ws["id"],"value":ws["id"],"label":ws["name"],"keywords":[ws["name"],ws["branch"]],"checked":selected.is_some_and(|id|ws["id"]==*id),"icon":"branch.svg","trailing":format!("{} {}",ws["worktrees"].as_array().map_or(0,Vec::len),self.translated("workspace.repositories"))}));
+        }
+        rows
+    }
+    pub(super) fn select_workspace_menu_entry(&mut self,id:&str,w:&mut Window,cx:&mut Context<Self>) {
+        if id=="new-workspace" {self.begin_workspace_create(cx);w.focus(&self.workspace_ui.name.read(cx).focus);}
+        else {self.select_workspace((id!="local").then(||id.into()),cx);}
+    }
+}
+
+impl Backchat {
+    pub(super) fn open_workspace_menu_from_keyboard(&mut self,cx:&mut Context<Self>){self.workspace_ui.open=true;self.workspace_ui.intro=false;self.workspace_ui.view=false;cx.notify();}
 }

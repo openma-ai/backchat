@@ -604,6 +604,12 @@ impl DispatchTree {
         DispatchNodeId(0)
     }
 
+    pub fn parent_focus_id(&self) -> Option<FocusId> {
+        let active = self.active_node_id()?;
+        let parent = self.nodes[active.0].parent?;
+        self.nodes[parent.0].focus_id
+    }
+
     pub fn active_node_id(&self) -> Option<DispatchNodeId> {
         self.node_stack.last().copied()
     }

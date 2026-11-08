@@ -12,7 +12,7 @@ fn main() -> anyhow::Result<()> {
     let log = diagnostics::install(&root);
     let service = BrowserService::spawn_with_executable(&root.join("browser"), &executable)?;
     let mut tab = service.create_tab(
-        "data:text/html,<title>Hang monitor</title><button>Respond</button>",
+        "data:text/html,<title>Hang monitor</title><button onclick=\"const end=Date.now()+25000;while(Date.now()<end){};document.body.dataset.recovered=1\">Respond</button>",
         640,
         480,
     )?;
@@ -26,8 +26,9 @@ fn main() -> anyhow::Result<()> {
         std::thread::sleep(Duration::from_millis(20));
     }
     tab.send(json!({"op":"focus","focused":true}))?;
-    service.dispatch_cdp(&tab.id,"Runtime.evaluate",json!({"expression":"(()=>{const end=Date.now()+26000;while(Date.now()<end){};return 'responsive';})()","returnByValue":true}))?;
-    std::thread::sleep(Duration::from_millis(500));
+    // A pending input acknowledgement drives Chromium's hang monitor. Blocking
+    // a DevTools evaluation first can suppress that monitor as debugger work.
+    tab.send(json!({"op":"hidden","hidden":false}))?;
     for kind in ["down", "up"] {
         tab.send(json!({"op":"mouse","kind":kind,"x":30,"y":20,"button":"left","count":1}))?;
     }
@@ -53,11 +54,11 @@ fn main() -> anyhow::Result<()> {
     let result = service.cdp(
         &tab.id,
         "Runtime.evaluate",
-        json!({"expression":"document.title","returnByValue":true}),
+        json!({"expression":"document.title+':'+document.body.dataset.recovered","returnByValue":true}),
         Duration::from_secs(10),
     )?;
     anyhow::ensure!(
-        result["result"]["value"] == "Hang monitor",
+        result["result"]["value"] == "Hang monitor:1",
         "DOM did not recover"
     );
     let logged = std::fs::read_to_string(root.join("logs/backchat.log"))?

@@ -18,6 +18,7 @@ pub(super) enum SectionDialog {
 }
 pub(super) struct SidebarState {
     pub return_focus: bool,
+    pub keyboard_focus: Option<String>,
     pub settings_search: Entity<TextInput>,
     pub settings_focus: std::cell::RefCell<HashMap<String, FocusHandle>>,
     pub width: Option<f32>,
@@ -44,7 +45,7 @@ impl SidebarState {
             cx.notify()
         })
         .detach();
-        let settings_search = cx.new(|cx| TextInput::new("Search settings…", false, cx));
+        let settings_search = cx.new(|cx| TextInput::new("Search settings...", false, cx));
         cx.subscribe(&settings_search, |s, _, event, cx| {
             if matches!(event, InputEvent::Escape) {
                 s.settings_back(cx);
@@ -54,6 +55,7 @@ impl SidebarState {
         .detach();
         Self {
             return_focus: false,
+            keyboard_focus: None,
             settings_search,
             settings_focus: Default::default(),
             width: None,

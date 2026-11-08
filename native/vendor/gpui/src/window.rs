@@ -815,8 +815,21 @@ impl Frame {
     }
 }
 
+/// A horizontal, symmetric three-stop gradient clipped to native glyph masks.
+/// The base color is the glyph's normal foreground; the highlight is at `center`.
+#[derive(Clone, Copy, Debug)]
+pub struct TextMaskGradient {
+    /// Highlight color at the gradient's middle stop.
+    pub color: Hsla,
+    /// Horizontal highlight center in window coordinates.
+    pub center: Pixels,
+    /// Distance from the middle stop to each base-color stop.
+    pub half_width: Pixels,
+}
+
 /// Holds the state for a specific window.
 pub struct Window {
+    frame_observer: Option<crate::frame_observation::FrameObserver>,
     pub(crate) handle: AnyWindowHandle,
     pub(crate) invalidator: WindowInvalidator,
     pub(crate) removed: bool,
@@ -838,6 +851,9 @@ pub struct Window {
     pub(crate) rendered_entity_stack: Vec<EntityId>,
     pub(crate) element_offset_stack: Vec<Point<Pixels>>,
     pub(crate) element_opacity: f32,
+    text_mask_gradient: Option<TextMaskGradient>,
+    element_scale: Option<(Point<Pixels>, f32)>,
+    suppress_hitboxes: bool,
     pub(crate) content_mask_stack: Vec<ContentMask<Pixels>>,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
     pub(crate) image_cache_stack: Vec<AnyImageCache>,
@@ -867,6 +883,7 @@ pub struct Window {
     pub(crate) activation_observers: SubscriberSet<(), AnyObserver>,
     pub(crate) focus: Option<FocusId>,
     focus_enabled: bool,
+    keyboard_focus_visible: bool,
     pending_input: Option<PendingInput>,
     pending_modifier: ModifierState,
     pub(crate) pending_input_observers: SubscriberSet<(), AnyObserver>,
@@ -1205,6 +1222,7 @@ impl Window {
         platform_window.map_window().unwrap();
 
         Ok(Window {
+            frame_observer: None,
             handle,
             invalidator,
             removed: false,
@@ -1223,6 +1241,9 @@ impl Window {
             element_offset_stack: Vec::new(),
             content_mask_stack: Vec::new(),
             element_opacity: 1.0,
+            text_mask_gradient: None,
+            element_scale: None,
+            suppress_hitboxes: false,
             requested_autoscroll: None,
             rendered_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
             next_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
@@ -1250,6 +1271,7 @@ impl Window {
             activation_observers: SubscriberSet::new(),
             focus: None,
             focus_enabled: true,
+            keyboard_focus_visible: true,
             pending_input: None,
             pending_modifier: ModifierState::default(),
             pending_input_observers: SubscriberSet::new(),
@@ -1383,6 +1405,20 @@ impl Window {
     pub fn focused(&self, cx: &App) -> Option<FocusHandle> {
         self.focus
             .and_then(|id| FocusHandle::for_id(id, &cx.focus_handles))
+    }
+
+    /// The direct parent's focus handle during prepaint. Accessibility marker
+    /// elements use this to expose the same focus target as their owning control.
+    pub fn parent_element_focus_handle(&self, cx: &App) -> Option<FocusHandle> {
+        self.next_frame.dispatch_tree.parent_focus_id()
+            .and_then(|id| FocusHandle::for_id(id, &cx.focus_handles))
+    }
+
+    /// Whether keyboard/assistive navigation should expose a focused control's ring.
+    pub fn keyboard_focus_visible(&self) -> bool { self.keyboard_focus_visible }
+    /// The application supplies input modality so programmatic focus inherits it.
+    pub fn set_keyboard_focus_visible(&mut self, value: bool) {
+        if self.keyboard_focus_visible != value { self.keyboard_focus_visible=value; self.refresh(); }
     }
 
     /// Move focus to the element associated with the given [`FocusHandle`].
@@ -1907,7 +1943,23 @@ impl Window {
         self.capslock
     }
 
+    /// Observe native input/layout/render work for frames taking at least 100ms.
+    /// Installing no callback (the default) performs no timing or allocation.
+    pub fn on_frame_observed(&mut self, callback: impl Fn(crate::NativeFrameTiming) + 'static) {
+        self.clear_frame_observer();
+        self.frame_observer = Some(crate::frame_observation::FrameObserver::new(callback));
+    }
+    /// Stop observing this window and release its accumulated task state.
+    pub fn clear_frame_observer(&mut self) {
+        if let Some(observer)=self.frame_observer.take() { observer.disable(); }
+    }
+    /// Set a stable route ID for subsequent observations, without user content.
+    pub fn set_frame_observer_route(&mut self, route: Option<&str>) {
+        if let Some(observer) = &self.frame_observer { observer.route(route); }
+    }
+
     fn complete_frame(&self) {
+        if let Some(observer)=&self.frame_observer { observer.complete(); }
         self.platform_window.completed_frame();
     }
 
@@ -1915,6 +1967,7 @@ impl Window {
     /// the contents of the new [`Scene`], use [`Self::present`].
     #[profiling::function]
     pub fn draw(&mut self, cx: &mut App) -> ArenaClearNeeded {
+        let _frame_observation = self.frame_observer.as_ref().map(|observer| observer.draw());
         self.invalidate_entities();
         cx.entities.clear_accessed();
         debug_assert!(self.rendered_entity_stack.is_empty());
@@ -2778,6 +2831,24 @@ impl Window {
         });
     }
 
+    /// Transform prepaint hit geometry about a visual origin, without reflowing text.
+    /// Call with the same origin/scale as `with_paint_scale` in custom elements.
+    pub fn with_element_scale<R>(&mut self, origin: Point<Pixels>, scale: f32, f:impl FnOnce(&mut Self)->R)->R {
+        let old=self.element_scale;self.element_scale=Some((origin,scale));let result=f(self);self.element_scale=old;result
+    }
+    /// Keep layout, keyboard focus and accessibility while disabling pointer targets.
+    /// This is the prepaint equivalent of CSS `pointer-events: none` on a subtree.
+    pub fn without_hitboxes<R>(&mut self,f:impl FnOnce(&mut Self)->R)->R{let old=self.suppress_hitboxes;self.suppress_hitboxes=true;let result=f(self);self.suppress_hitboxes=old;result}
+    /// Convert layout bounds to their current scoped visual hit/AX bounds.
+    pub fn visual_bounds(&self,bounds:Bounds<Pixels>)->Bounds<Pixels>{
+        self.element_scale.map_or(bounds,|(origin,scale)|Bounds{origin:origin+(bounds.origin-origin)*scale,size:bounds.size.map(|v|v*scale)})
+    }
+    /// Paint uniform subtree scaling without changing layout or rasterizing text again.
+    /// This scope applies only to the paint phase; use `with_element_scale` in prepaint.
+    pub fn with_paint_scale<R>(&mut self,origin:Point<Pixels>,scale:f32,f:impl FnOnce(&mut Self)->R)->R{
+        let old=self.next_frame.scene.paint_scale;self.next_frame.scene.paint_scale=Some((origin.scale(self.scale_factor()),scale));let result=f(self);self.next_frame.scene.paint_scale=old;result
+    }
+
     /// Creates a new painting layer for the specified bounds. A "layer" is a batch
     /// of geometry that are non-overlapping and have the same draw order. This is typically used
     /// for performance reasons.
@@ -2802,6 +2873,31 @@ impl Window {
         }
 
         result
+    }
+
+    /// Blur the already-painted live backdrop within `bounds` on macOS.
+    ///
+    /// `sigma` is the CSS Gaussian standard deviation in logical pixels. The
+    /// current content mask and element opacity are respected. Paint modal
+    /// foreground after this call to keep it sharp. Only call during paint.
+    #[cfg(target_os = "macos")]
+    pub fn paint_backdrop_blur(&mut self, bounds: Bounds<Pixels>, sigma: Pixels) {
+        self.paint_backdrop_filter(bounds, sigma, crate::hsla(0., 0., 0., 0.));
+    }
+
+    /// Paint a live backdrop blur and tint as one opacity-composited material.
+    /// This preserves CSS group-opacity behavior during modal enter/exit fades.
+    #[cfg(target_os = "macos")]
+    pub fn paint_backdrop_filter(&mut self, bounds: Bounds<Pixels>, sigma: Pixels, tint: Hsla) {
+        self.invalidator.debug_assert_paint();
+        if sigma <= Pixels::ZERO || self.element_opacity() <= 0. { return; }
+        let scale = self.scale_factor();
+        let content_mask = ContentMask { bounds: bounds.intersect(&self.content_mask().bounds) };
+        let viewport = Bounds { origin: Point::default(), size: self.viewport_size() };
+        self.next_frame.scene.insert_primitive(crate::BackdropBlur {
+            order: 0, bounds: viewport.scale(scale), content_mask: content_mask.scale(scale),
+            sigma: sigma.scale(scale), opacity: self.element_opacity(), tint,
+        });
     }
 
     /// Paint one or more drop shadows into the scene for the next frame at the current z-index.
@@ -2941,6 +3037,20 @@ impl Window {
         });
     }
 
+    /// Paint native text with a continuous horizontal gradient in its glyph masks.
+    /// Layout, fallback fonts, glyph rasterization and atlas caching are unchanged.
+    /// The previous mask is restored after the callback, allowing nested scopes.
+    pub fn with_text_mask_gradient<R>(
+        &mut self,
+        gradient: TextMaskGradient,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        let previous = self.text_mask_gradient.replace(gradient);
+        let result = f(self);
+        self.text_mask_gradient = previous;
+        result
+    }
+
     /// Paints a monochrome (non-emoji) glyph into the scene for the next frame at the current z-index.
     ///
     /// The y component of the origin is the baseline of the glyph.
@@ -2998,6 +3108,10 @@ impl Window {
                 color: color.opacity(element_opacity),
                 tile,
                 transformation: TransformationMatrix::unit(),
+                gradient_color: self.text_mask_gradient.map(|g| g.color.opacity(element_opacity)).unwrap_or_default(),
+                gradient_center: self.text_mask_gradient.map(|g| f32::from(g.center) * scale_factor).unwrap_or_default(),
+                gradient_half_width: self.text_mask_gradient.map(|g| f32::from(g.half_width) * scale_factor).unwrap_or_default(),
+                gradient_padding: [0.; 2],
             });
         }
         Ok(())
@@ -3121,6 +3235,10 @@ impl Window {
             color: color.opacity(element_opacity),
             tile,
             transformation,
+            gradient_color: Hsla::default(),
+            gradient_center: 0.,
+            gradient_half_width: 0.,
+            gradient_padding: [0.; 2],
         });
 
         Ok(())
@@ -3287,6 +3405,12 @@ impl Window {
     /// GPUI itself automatically in order to pass your element its `Bounds` automatically.
     ///
     /// This method should only be called as part of element drawing.
+    /// Overflow extent computed by Taffy, including visible nested descendants.
+    pub fn layout_content_size(&self, layout_id: LayoutId) -> Size<Pixels> {
+        self.layout_engine.as_ref().unwrap().layout_content_size(layout_id,self.scale_factor())
+    }
+
+    /// Returns computed layout bounds relative to the window during element drawing.
     pub fn layout_bounds(&mut self, layout_id: LayoutId) -> Bounds<Pixels> {
         self.invalidator.debug_assert_prepaint();
 
@@ -3309,7 +3433,8 @@ impl Window {
     pub fn insert_hitbox(&mut self, bounds: Bounds<Pixels>, behavior: HitboxBehavior) -> Hitbox {
         self.invalidator.debug_assert_prepaint();
 
-        let content_mask = self.content_mask();
+        let content_mask = ContentMask{bounds:self.visual_bounds(self.content_mask().bounds)};
+        let bounds=self.visual_bounds(bounds);
         let mut id = self.next_hitbox_id;
         self.next_hitbox_id = self.next_hitbox_id.next();
         let hitbox = Hitbox {
@@ -3318,7 +3443,7 @@ impl Window {
             content_mask,
             behavior,
         };
-        self.next_frame.hitboxes.push(hitbox.clone());
+        if !self.suppress_hitboxes {self.next_frame.hitboxes.push(hitbox.clone());}
         hitbox
     }
 
@@ -3583,6 +3708,7 @@ impl Window {
     /// Dispatch a mouse or keyboard event on the window.
     #[profiling::function]
     pub fn dispatch_event(&mut self, event: PlatformInput, cx: &mut App) -> DispatchEventResult {
+        let _input_observation = self.frame_observer.as_ref().map(|observer| observer.input());
         self.last_input_timestamp.set(Instant::now());
         // Handlers may set this to false by calling `stop_propagation`.
         cx.propagate_event = true;

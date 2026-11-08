@@ -50,6 +50,8 @@ pub(super) struct SideChats {
     attachments: HashMap<String, Vec<PathBuf>>,
     turns: HashMap<String, Vec<Value>>,
     loaded: HashSet<String>,
+    fork_loaded: HashSet<String>,
+    fork_readers: HashMap<String, std::sync::mpsc::Receiver<Result<Vec<backchat_core::storage::PersistedEvent>,String>>>,
     root: PathBuf,
     terminals: HashMap<String, Entity<crate::terminal::TerminalView>>,
     terminal_errors: HashMap<String, String>,
@@ -68,6 +70,9 @@ pub(super) struct SideChats {
     recent_receiver: Option<std::sync::mpsc::Receiver<Vec<Value>>>,
 }
 impl SideChats {
+    pub(super) fn scroll_handle(&self, session:&str)->Option<ScrollHandle> {
+        self.scrolls.get(session).cloned()
+    }
     pub(super) fn stop_terminals(&self, cx: &mut Context<Backchat>) {
         for terminal in self.terminals.values() {
             let _ = terminal.update(cx, |v, cx| v.cancel(cx));
@@ -87,6 +92,8 @@ impl SideChats {
             attachments: HashMap::new(),
             turns: HashMap::new(),
             loaded: HashSet::new(),
+            fork_readers: HashMap::new(),
+            fork_loaded: HashSet::new(),
             root: root.into(),
             terminals: HashMap::new(),
             terminal_errors: HashMap::new(),
@@ -182,7 +189,7 @@ impl Backchat {
                         if let Some(path) = row.native.get("previewPath") {
                             tab["previewPath"] = path.clone();
                         }
-                        for key in ["terminalCwd", "browserTabId"] {
+                        for key in ["terminalCwd", "browserTabId", "faviconUrl"] {
                             if let Some(v) = row.native.get(key) {
                                 tab[key] = v.clone();
                             }
@@ -238,6 +245,7 @@ impl Backchat {
             .insert(id.into(), ScrollHandle::new());
     }
     pub(super) fn poll_side_chats(&mut self, cx: &mut Context<Self>) {
+        self.poll_fork_history(cx);
         self.poll_side_recommendations(cx);
         let active = self.active.clone();
         if !active.starts_with("draft") {
@@ -374,7 +382,6 @@ impl Backchat {
                 .is_some_and(|r| matches!(r.kind.as_str(), "chat" | "subagent" | "main"))
             {
                 self.ensure_side_input(&id, cx);
-                self.load_side_history(&id);
             }
         }
         self.restore_selected_side(cx);
@@ -391,40 +398,23 @@ impl Backchat {
             self.side_chats.visible = visible;
         }
     }
-    fn load_side_history(&mut self, id: &str) {
-        if !self.side_chats.loaded.insert(id.into()) {
-            return;
+    fn load_side_history(&mut self, id: &str, cx: &mut Context<Self>) {
+        if self.side_chats.loaded.insert(id.into()) {
+            let chat=self.chats.entry(id.into()).or_default();
+            if let Some(row)=self.side_chats.rows.get(id) {
+                chat.config=row.config.clone();chat.commands=row.commands.clone();chat.session_id=row.acp.clone();
+            }
+            self.ensure_fork_history(id);
         }
-        if let Some(parent) = self
-            .side_chats
-            .rows
-            .get(id)
-            .filter(|r| r.fork && r.parent != id)
-            .map(|r| r.parent.clone())
-        {
+        if let Some(parent)=self.side_chats.rows.get(id).filter(|r|r.fork && r.parent!=id).map(|r|r.parent.clone()) {
             self.ensure_fork_history(&parent);
-            if !self.chats.contains_key(&parent) {
-                self.load_side_history(&parent);
-            }
+            self.open_history_window(&parent,cx);
         }
-        let history = self
-            .store
-            .as_ref()
-            .and_then(|s| s.load_history(id).ok())
-            .unwrap_or_default();
-        let mut chat = Chat::default();
-        if let Some(row) = self.side_chats.rows.get(id) {
-            chat.config = row.config.clone();
-            chat.commands = row.commands.clone();
-            chat.session_id = row.acp.clone();
-        }
-        for e in history {
-            if let Ok(v) = serde_json::from_str::<Value>(&e.data) {
-                replay(&mut chat, &e.r#type, &v);
-                transcript::update_meta(&mut chat, &e.r#type, &v, e.ts);
-                self.record_side_turn(id, &e.r#type, &v, e.ts);
-            }
-        }
+        self.open_history_window(id,cx);
+    }
+    pub(super) fn side_history_materialized(&mut self,id:&str) {
+        if !self.side_chats.rows.contains_key(id) { return; }
+        let Some(mut chat)=self.chats.remove(id) else { return; };
         if chat.messages.is_empty() {
             for t in self.side_chats.turns.get(id).cloned().unwrap_or_default() {
                 let turn = t["id"].as_str().unwrap_or("");
@@ -476,36 +466,11 @@ impl Backchat {
         }
         chat.history_loaded = true;
         chat.before_history.clear();
-        self.chats.entry(id.into()).or_insert(chat);
+        self.chats.insert(id.into(),chat);
         self.sync_inherited_side(id);
     }
     fn record_side_turn(&mut self, id: &str, kind: &str, value: &Value, at: i64) {
-        let turns = self.side_chats.turns.entry(id.into()).or_default();
-        if kind == "user_prompt" {
-            let turn = value["turn_id"].as_str().unwrap_or("");
-            if !turns.iter().any(|t| t["id"] == turn) {
-                turns.push(json!({"id":turn,"startedAt":at,"status":"running","promptText":value["text"],"events":[]}));
-            }
-        } else if kind == "turn_started" {
-            let turn = value["turn_id"].as_str().unwrap_or("");
-            if !turns.iter().any(|t| t["id"] == turn) {
-                turns.push(json!({"id":turn,"startedAt":at,"status":"running","events":[]}));
-            }
-        } else if let Some(turn) = turns.last_mut() {
-            if kind == "turn_complete" {
-                turn["status"] = json!(if value.get("result").unwrap_or(value)["stopReason"]
-                    == "cancelled"
-                {
-                    "cancelled"
-                } else {
-                    "complete"
-                });
-            } else if kind == "turn_error" {
-                turn["status"] = json!("error");
-            } else if let Some(events) = turn["events"].as_array_mut() {
-                events.push(json!({"payload":value}));
-            }
-        }
+        append_fork_turn(self.side_chats.turns.entry(id.into()).or_default(),kind,value,at);
     }
     pub(super) fn side_chat_event(&mut self, event: &Event, cx: &mut Context<Self>) -> bool {
         let Some(id) = event.local_id().map(str::to_string) else {
@@ -611,8 +576,8 @@ impl Backchat {
             }
             _ => {}
         }
-        if let Some(scroll) = self.side_chats.scrolls.get(&id) {
-            scroll.scroll_to_bottom();
+        if self.auxiliary_history_follows(&id) {
+            if let Some(scroll) = self.side_chats.scrolls.get(&id) { scroll.scroll_to_bottom(); }
         }
         cx.notify();
         false
@@ -662,7 +627,7 @@ impl Backchat {
         self.right = false;
         self.popup = None;
         self.ensure_side_input(&id, cx);
-        self.load_side_history(&id);
+        self.load_side_history(&id, cx);
         self.save_side_chats();
         w.focus(&self.side_chats.inputs[&id].read(cx).focus);
         cx.notify();
@@ -680,17 +645,33 @@ impl Backchat {
         cx.notify();
     }
     fn ensure_fork_history(&mut self, id: &str) {
-        if self.side_chats.turns.contains_key(id) {
-            return;
-        }
-        if let Some(store) = &self.store {
-            if let Ok(history) = store.load_history(id) {
-                for e in history {
-                    if let Ok(v) = serde_json::from_str::<Value>(&e.data) {
-                        self.record_side_turn(id, &e.r#type, &v, e.ts);
-                    }
+        if self.side_chats.fork_loaded.contains(id) || self.side_chats.fork_readers.contains_key(id) { return; }
+        let path=self.root.join("sessions.db");let session=id.to_string();
+        let (tx,rx)=std::sync::mpsc::channel();
+        self.side_chats.fork_readers.insert(id.into(),rx);
+        std::thread::spawn(move || { let _=tx.send(SessionStore::open(path).and_then(|store|store.load_history(&session)).map_err(|e|format!("{e:#}"))); });
+    }
+    fn poll_fork_history(&mut self,cx:&mut Context<Self>) {
+        let completed=self.side_chats.fork_readers.iter().filter_map(|(id,rx)|match rx.try_recv() {
+            Ok(value)=>Some((id.clone(),value)),
+            Err(std::sync::mpsc::TryRecvError::Disconnected)=>Some((id.clone(),Err("Fork history reader stopped unexpectedly".into()))),
+            Err(std::sync::mpsc::TryRecvError::Empty)=>None,
+        }).collect::<Vec<_>>();
+        for (id,result) in completed {
+            self.side_chats.fork_readers.remove(&id);
+            match result {
+                Ok(rows)=>{
+                    self.side_chats.fork_loaded.insert(id.clone());
+                    let live=self.side_chats.turns.remove(&id).unwrap_or_default();
+                    self.side_chats.turns.insert(id.clone(),vec![]);
+                    for row in rows { if let Ok(value)=serde_json::from_str(&row.data) { self.record_side_turn(&id,&row.r#type,&value,row.ts); } }
+                    let durable=self.side_chats.turns.entry(id.clone()).or_default();
+                    merge_fork_turns(durable,live);
+                    if self.history_ui.pages.get(&id).is_some_and(|page|!page.loading) { self.side_history_materialized(&id); }
                 }
+                Err(error)=>self.notice=Some(format!("Could not load branch history: {error}")),
             }
+            cx.notify();
         }
     }
     pub(super) fn can_fork_turn(&self, turn: &str) -> bool {
@@ -762,7 +743,7 @@ impl Backchat {
             .collect();
         self.composer_state.overrides.insert(id.clone(), overrides);
         self.side_chats.rows.insert(id.clone(), row);
-        self.load_side_history(&id);
+        self.load_side_history(&id, cx);
         self.save_side_chats();
         self.refresh();
         self.open_session(id, w, cx);
@@ -1326,6 +1307,13 @@ impl Backchat {
         }
         div().flex_1().min_h_0().flex().flex_col().child(launcher)
     }
+    pub(super) fn visible_side_rail_width(&self) -> Option<f32> {
+        (self.side_chats.visible && self.page == Page::Chat).then(|| {
+            if self.side_chats.buckets.get(&self.active).is_some_and(|b|b.expanded) {
+                (self.viewport_width - 240.).max(420.)
+            } else {420.}
+        })
+    }
     pub(super) fn render_side_chats(&self, cx: &Context<Self>) -> Option<AnyElement> {
         if !self.side_chats.visible || self.page != Page::Chat {
             return None;
@@ -1380,6 +1368,7 @@ impl Backchat {
                                     row.native["avatarId"].as_str().unwrap_or("1_01"),
                                 ))
                             })
+                            .when(row.kind == "browser", |d|d.child(self.browser_favicon(row.native["faviconUrl"].as_str(),self.layout().px(14.),active==Some(id))))
                             .child(row.title.clone())
                             .max_w(px(135.))
                             .truncate()
@@ -1524,11 +1513,16 @@ impl Backchat {
                     )
                 }),
         );
+        let wheel_id=id.clone();let key_id=id.clone();
         let mut history = div()
             .id("side-transcript")
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .on_scroll_wheel(cx.listener(move |s,_:&ScrollWheelEvent,_,cx|s.auxiliary_history_user_scroll(&wheel_id,cx)))
+            .on_key_down(cx.listener(move |s,e:&KeyDownEvent,_,cx| {
+                if matches!(e.keystroke.key.as_str(),"up"|"down"|"pageup"|"pagedown"|"home"|"end"|"space") { s.auxiliary_history_user_scroll(&key_id,cx); }
+            }))
             .px_3()
             .py_3()
             .flex()
@@ -1538,7 +1532,10 @@ impl Backchat {
             history = history.track_scroll(scroll);
         }
         if let Some(chat) = chat {
-            history = history.child(self.render_transcript_for(id, chat, cx));
+            if self.history_ui.pages.get(id).is_some_and(|p|p.initial && p.loading) && chat.messages.is_empty() {
+                history=history.child(div().min_h(px(120.)).flex().items_center().justify_center()
+                    .child(crate::startup_loader::render(format!("side-history-startup-{id}"),self.theme,true)));
+            } else { history = history.child(self.render_transcript_for(id, chat, cx)); }
             if let Some(error) = &chat.error {
                 history = history.child(
                     div()
@@ -1564,7 +1561,10 @@ impl Backchat {
                 );
             }
         }
-        panel = panel.child(history);
+        let mut viewport=div().relative().flex_1().min_h_0().flex().flex_col().child(history);
+        if let Some(status)=self.render_history_status_for(id,cx) { viewport=viewport.child(status); }
+        if let Some(button)=self.render_auxiliary_scroll_button(id,cx) { viewport=viewport.child(button); }
+        panel = panel.child(viewport);
         if row.kind == "subagent" {
             return Some(
                 panel
@@ -1716,6 +1716,10 @@ impl Backchat {
         self.select_side_tool(&id, cx);
         id
     }
+    pub(super) fn patch_browser_side_metadata(&mut self,browser_id:&str,patch:Value,cx:&mut Context<Self>) {
+        let ids=self.side_chats.rows.values().filter(|row|row.kind=="browser"&&row.native["browserTabId"]==browser_id).map(|row|row.id.clone()).collect::<Vec<_>>();
+        for id in ids { self.patch_side_tool(&id,patch.clone(),cx); }
+    }
     pub(super) fn patch_side_tool(&mut self, id: &str, patch: Value, cx: &mut Context<Self>) {
         if let Some(row) = self.side_chats.rows.get_mut(id) {
             if !row.native.is_object() {
@@ -1762,6 +1766,7 @@ impl Backchat {
                 let path = std::path::Path::new(row.native["payload"].as_str().unwrap_or(""));
                 self.select_file_tab(id, path.parent().unwrap_or(path), Some(path));
             }
+            "chat"|"subagent"|"main" => { self.ensure_side_input(id,cx);self.load_side_history(id,cx); }
             _ => {}
         }
         self.save_side_chats();
@@ -1769,8 +1774,16 @@ impl Backchat {
     }
 }
 impl Backchat {
+    pub(super) fn inherited_history_parent(&self,id:&str)->Option<String> {
+        self.side_chats.rows.get(id).filter(|r|r.fork && r.parent!=id).map(|r|r.parent.clone())
+    }
+    pub(super) fn visible_side_history_session(&self)->Option<String> {
+        if !self.side_chats.visible || self.page!=Page::Chat { return None; }
+        self.side_chats.buckets.get(&self.active).and_then(|b|b.active.as_ref())
+            .filter(|id|self.side_chats.rows.get(*id).is_some_and(|r|matches!(r.kind.as_str(),"chat"|"subagent"|"main"))).cloned()
+    }
     pub(super) fn side_tabs_snapshot(&self) -> Vec<Value> {
-        self.side_chats.buckets.get(&self.active).into_iter().flat_map(|b|&b.tabs).filter_map(|id|self.side_chats.rows.get(id)).map(|r|{let mut tab=json!({"id":r.id,"type":r.kind,"label":r.title,"payload":if matches!(r.kind.as_str(),"chat"|"subagent"){json!(r.id)}else{r.native["payload"].clone()}});for key in ["previewPath","browserTabId","avatarId","terminalCwd"]{if let Some(v)=r.native.get(key){tab[key]=v.clone();}}tab}).collect()
+        self.side_chats.buckets.get(&self.active).into_iter().flat_map(|b|&b.tabs).filter_map(|id|self.side_chats.rows.get(id)).map(|r|{let mut tab=json!({"id":r.id,"type":r.kind,"label":r.title,"payload":if matches!(r.kind.as_str(),"chat"|"subagent"){json!(r.id)}else{r.native["payload"].clone()}});for key in ["previewPath","browserTabId","avatarId","terminalCwd","faviconUrl"]{if let Some(v)=r.native.get(key){tab[key]=v.clone();}}tab}).collect()
     }
     pub(super) fn activate_side_tab(&mut self, id: &str, cx: &mut Context<Self>) {
         self.select_side_tool(id, cx);
@@ -2003,4 +2016,109 @@ impl Backchat {
             false
         }
     }
+}
+
+/// Preserve events received while the durable fork metadata query was in flight.
+/// Counts (rather than a set) retain legitimate repeated chunks in one turn.
+fn merge_fork_turns(durable: &mut Vec<Value>, live: Vec<Value>) {
+    for mut turn in live {
+        let Some(saved)=durable.iter_mut().find(|saved|saved["id"]==turn["id"]) else { durable.push(turn);continue; };
+        let mut counts=HashMap::<String,usize>::new();
+        for event in saved["events"].as_array().into_iter().flatten() { *counts.entry(event.to_string()).or_default()+=1; }
+        if let Some(events)=turn["events"].as_array_mut() {
+            for event in std::mem::take(events) {
+                let count=counts.entry(event.to_string()).or_default();
+                if *count>0 { *count-=1; }
+                else if let Some(events)=saved["events"].as_array_mut() { events.push(event); }
+            }
+        }
+        if matches!(turn["status"].as_str(),Some("complete"|"cancelled"|"error")) {
+            saved["status"]=turn["status"].clone();
+            if turn.get("endedAt").is_some() { saved["endedAt"]=turn["endedAt"].clone(); }
+        }
+    }
+}
+
+#[cfg(test)]
+mod auxiliary_fork_tests {
+    use super::*;
+    #[::core::prelude::v1::test]
+    fn canonical_history_retains_all_original_fork_point_oracle_cases() {
+        let cases:Vec<Value>=serde_json::from_str(include_str!("../../../backchat-core/tests/fixtures/fork-point-oracle.json")).unwrap();
+        for (i,case) in cases.iter().enumerate() {
+            let mut turns=vec![];
+            for turn in case["input"].as_array().unwrap() {
+                let id=&turn["id"];let at=turn["startedAt"].as_i64().unwrap_or(0);
+                append_fork_turn(&mut turns,"openma_event",&json!({"type":"turn.started","turn_id":id}),at);
+                for event in turn["events"].as_array().into_iter().flatten() {
+                    append_fork_turn(&mut turns,"openma_event",&json!({"type":"agent.message_chunk","turn_id":id,"raw":{"payload":event.get("payload").unwrap_or(event)}}),at);
+                }
+                let terminal=match turn["status"].as_str() {Some("complete")=>Some("turn.completed"),Some("cancelled")=>Some("turn.cancelled"),Some("error")=>Some("turn.failed"),_=>None};
+                if let Some(kind)=terminal {append_fork_turn(&mut turns,"openma_event",&json!({"type":kind,"turn_id":id}),at);}
+            }
+            assert_eq!(serde_json::to_value(backchat_core::side_sessions::fork_points(&turns)).unwrap(),case["expected"],"canonical fork oracle {i}");
+        }
+    }
+    #[::core::prelude::v1::test]
+    fn asynchronous_fork_metadata_keeps_live_repeated_chunks_and_new_turns() {
+        let a=json!({"payload":{"text":"same"}});let b=json!({"payload":{"text":"later"}});
+        let mut durable=vec![json!({"id":"one","status":"running","events":[a,a]})];
+        merge_fork_turns(&mut durable,vec![json!({"id":"one","status":"complete","events":[a,a,a,b]}),json!({"id":"two","status":"running","events":[]})]);
+        assert_eq!(durable[0]["events"],json!([a,a,a,b]));assert_eq!(durable[0]["status"],"complete");assert_eq!(durable[1]["id"],"two");
+    }
+}
+
+fn append_fork_turn(turns:&mut Vec<Value>,kind:&str,value:&Value,at:i64) {
+    if kind=="openma_event" {
+        let turn=value["turn_id"].as_str().unwrap_or("");
+        match value["type"].as_str().unwrap_or("") {
+            "user.message" if value["data"]["input_kind"]!="steering" => {
+                append_fork_turn(turns,"user_prompt",&json!({"turn_id":turn,"text":value["data"]["text"]}),at);return;
+            }
+            "turn.started" => {append_fork_turn(turns,"turn_started",&json!({"turn_id":turn}),at);return;}
+            "turn.completed"|"turn.cancelled"|"turn.failed" => {
+                if let Some(t)=turns.iter_mut().find(|t|t["id"]==turn) {
+                    t["status"]=json!(if value["type"]=="turn.failed" {"error"} else if value["type"]=="turn.cancelled" || value["data"]["stop_reason"]=="cancelled" {"cancelled"} else {"complete"});
+                    t["endedAt"]=json!(at);
+                }
+                return;
+            }
+            _=>{}
+        }
+        if let Some(payload)=value.pointer("/raw/payload") {
+            let update=payload.get("update").unwrap_or(payload);
+            if update["sessionUpdate"].is_string() {
+                if let Some(t)=turns.iter_mut().find(|t|t["id"]==turn) {
+                    if let Some(events)=t["events"].as_array_mut() {events.push(json!({"payload":update}));}
+                }
+                return;
+            }
+        }
+    }
+        if kind == "user_prompt" {
+            let turn = value["turn_id"].as_str().unwrap_or("");
+            if !turns.iter().any(|t| t["id"] == turn) {
+                turns.push(json!({"id":turn,"startedAt":at,"status":"running","promptText":value["text"],"events":[]}));
+            }
+        } else if kind == "turn_started" {
+            let turn = value["turn_id"].as_str().unwrap_or("");
+            if !turns.iter().any(|t| t["id"] == turn) {
+                turns.push(json!({"id":turn,"startedAt":at,"status":"running","events":[]}));
+            }
+        } else if let Some(turn) = turns.last_mut() {
+            if kind == "turn_complete" {
+                turn["status"] = json!(if value.get("result").unwrap_or(value)["stopReason"]
+                    == "cancelled"
+                {
+                    "cancelled"
+                } else {
+                    "complete"
+                });
+            } else if kind == "turn_error" {
+                turn["status"] = json!("error");
+            } else if let Some(events) = turn["events"].as_array_mut() {
+                events.push(json!({"payload":value}));
+            }
+        }
+
 }

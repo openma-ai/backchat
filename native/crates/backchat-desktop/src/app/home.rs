@@ -253,6 +253,8 @@ impl Backchat {
             let kind = kind.to_owned();
             let mut element = div()
                 .id(("suggestion", index))
+                .focusable().tab_stop(true)
+                .child(crate::accessibility::marker(format!("suggestion-{index}"),accesskit::Role::Button,label.to_string(),None,false))
                 .relative()
                 .flex_1()
                 .min_w_0()

@@ -36,6 +36,9 @@ impl Backchat {
                 .map(|i| logic::normalize_options(&json!(i.config_options)))
                 .unwrap_or_default()
         };
+        // I7: once initialized, the agent's confirmed configOptions own currentValue.
+        // Draft choices seed initialization only; they cannot mask later ACP responses.
+        let ready = self.chats.get(&self.active).is_some_and(|c| c.ready);
         let recent = &self.composer_state.recent["configByAgent"][&self.selected_agent];
         for option in &mut options {
             let Some(id) = option["id"].as_str() else {
@@ -45,7 +48,7 @@ impl Backchat {
                 .composer_state
                 .overrides
                 .get(&self.active)
-                .and_then(|v| v.get(id));
+                .and_then(|v| v.get(id)).filter(|_| !ready);
             let v = explicit.or_else(|| {
                 (!self.chats.get(&self.active).is_some_and(|c| c.ready) && !is_preset(option))
                     .then(|| recent.get(id))

@@ -415,6 +415,13 @@ impl Backchat {
         cx: &mut Context<Self>,
     ) {
         match event {
+            InputEvent::NavigateEdge(last) => {
+                let len = self.side_visible_slash(id, cx).len();
+                if len > 0 {
+                    self.side_chats.picker_index.insert(id.into(), if *last { len - 1 } else { 0 });
+                    cx.notify();
+                }
+            },
             InputEvent::Submit { queue } => {
                 let commands = self.side_visible_slash(id, cx);
                 let index = self.side_chats.picker_index.get(id).copied().unwrap_or(0);

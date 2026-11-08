@@ -4,13 +4,22 @@ use std::borrow::Cow;
 mod material {
     include!("material_assets.rs");
 }
+mod agent_assets { include!("agent_assets.rs"); }
 pub struct Assets;
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
+        if let Some(name)=path.strip_prefix("agent-brand/"){return Ok(agent_assets::load(name));}
         if let Some(name) = path.strip_prefix("material/") {
             return Ok(material::load(name));
         }
         Ok(match path {
+            "pin-off.svg" => Some(Cow::Borrowed(include_bytes!("assets/pin-off.svg"))),
+            "circle-stop.svg" => Some(Cow::Borrowed(include_bytes!("assets/circle-stop.svg"))),
+            "external-source.svg" => Some(Cow::Borrowed(include_bytes!("assets/external-source.svg"))),
+            "braces.svg" => Some(Cow::Borrowed(include_bytes!("assets/braces.svg"))),
+            "details-closed.svg" => Some(Cow::Borrowed(include_bytes!("assets/details-closed.svg"))),
+            "details-open.svg" => Some(Cow::Borrowed(include_bytes!("assets/details-open.svg"))),
+            "log-in.svg" => Some(Cow::Borrowed(include_bytes!("assets/log-in.svg"))),
             "cpu.svg" => Some(Cow::Borrowed(include_bytes!("assets/cpu.svg"))),
             "info.svg" => Some(Cow::Borrowed(include_bytes!("assets/info.svg"))),
             "message-circle-plus.svg" => Some(Cow::Borrowed(include_bytes!(
@@ -32,6 +41,7 @@ impl AssetSource for Assets {
             "pause.svg" => Some(Cow::Borrowed(include_bytes!("assets/pause.svg"))),
             "target.svg" => Some(Cow::Borrowed(include_bytes!("assets/target.svg"))),
             "send.svg" => Some(Cow::Borrowed(include_bytes!("assets/send.svg"))),
+            "send-horizontal.svg" => Some(Cow::Borrowed(include_bytes!("assets/send-horizontal.svg"))),
             "arrow-down.svg" => Some(Cow::Borrowed(include_bytes!("assets/arrow-down.svg"))),
             "arrow-up.svg" => Some(Cow::Borrowed(include_bytes!("assets/arrow-up.svg"))),
             "grip-vertical.svg" => Some(Cow::Borrowed(include_bytes!("assets/grip-vertical.svg"))),
@@ -99,12 +109,15 @@ impl AssetSource for Assets {
             "chats.svg" => Some(Cow::Borrowed(include_bytes!("assets/chats.svg"))),
             "check.svg" => Some(Cow::Borrowed(include_bytes!("assets/check.svg"))),
             "chevron-down.svg" => Some(Cow::Borrowed(include_bytes!("assets/chevron-down.svg"))),
+            "loader-circle.svg" => Some(Cow::Borrowed(include_bytes!("assets/loader-circle.svg"))),
+            "disclosure-chevron.svg" => Some(Cow::Borrowed(include_bytes!("assets/disclosure-chevron.svg"))),
             "chevron-right.svg" => Some(Cow::Borrowed(include_bytes!("assets/chevron-right.svg"))),
             "cloud.svg" => Some(Cow::Borrowed(include_bytes!("assets/cloud.svg"))),
             "compose.svg" => Some(Cow::Borrowed(include_bytes!("assets/compose.svg"))),
             "coordination.svg" => Some(Cow::Borrowed(include_bytes!("assets/coordination.svg"))),
             "database.svg" => Some(Cow::Borrowed(include_bytes!("assets/database.svg"))),
             "file-pen.svg" => Some(Cow::Borrowed(include_bytes!("assets/file-pen.svg"))),
+            "markdown-file-live.svg" => Some(Cow::Borrowed(include_bytes!("assets/markdown-file-live.svg"))),
             "file-text.svg" => Some(Cow::Borrowed(include_bytes!("assets/file-text.svg"))),
             "file.svg" => Some(Cow::Borrowed(include_bytes!("assets/file.svg"))),
             "folder-closed.svg" => Some(Cow::Borrowed(include_bytes!("assets/folder-closed.svg"))),
@@ -200,3 +213,14 @@ impl AssetSource for Assets {
 pub fn icon(name: &'static str, size: f32) -> Svg {
     svg().path(name).size(px(size)).flex_shrink_0()
 }
+
+pub fn agent_brand_path(id:&str)->Option<&'static str>{match id{
+"gemini"=>Some("agent-brand/gemini.svg"),
+"pi-acp"=>Some("agent-brand/pi-acp.svg"),
+"openclaw"=>Some("agent-brand/openclaw.svg"),
+"dsh-acp"=>Some("agent-brand/dsh-acp.svg"),
+"opencode"=>Some("agent-brand/opencode.svg"),
+"hermes"=>Some("agent-brand/hermes.svg"),
+"codex-acp"=>Some("agent-brand/codex-acp.svg"),
+"claude-acp"=>Some("agent-brand/claude-acp.svg"),
+_=>None}}

@@ -13,11 +13,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--desktop', type=Path, required=True)
 parser.add_argument('--browser', type=Path, required=True)
 parser.add_argument('--cli', type=Path, required=True)
+parser.add_argument('--update-helper', type=Path, help='Defaults to backchat-update-helper beside the desktop release binary')
 parser.add_argument('--cef', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
+args.update_helper = args.update_helper or args.desktop.parent / 'backchat-update-helper'
 native = Path(__file__).resolve().parents[1]
-for executable in [args.desktop, args.browser, args.cli]:
+for executable in [args.desktop, args.browser, args.cli, args.update_helper]:
     if not executable.is_file():
         parser.error(f'Missing executable: {executable}')
 if args.output.exists():
@@ -32,22 +34,25 @@ contents = args.output / 'Contents'
 (contents / 'Frameworks').mkdir()
 desktop_path = contents / 'MacOS' / 'Backchat'
 cli_path = contents / 'MacOS' / 'bin' / 'backchat'
+update_helper_path = contents / 'MacOS' / 'bin' / 'backchat-update-helper'
 # macOS normally uses a case-insensitive filesystem: Backchat/backchat
 # cannot be siblings. Keep the CLI in a separate directory and verify copies.
 if str(desktop_path).casefold() == str(cli_path).casefold():
     parser.error('Desktop and CLI destinations collide on a case-insensitive filesystem.')
 shutil.copy2(args.desktop, desktop_path)
 shutil.copy2(args.cli, cli_path)
+shutil.copy2(args.update_helper, update_helper_path)
 if os.path.samefile(desktop_path, cli_path):
     parser.error('Desktop and CLI destinations refer to the same file.')
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
-for source, destination in [(args.desktop, desktop_path), (args.cli, cli_path)]:
+for source, destination in [(args.desktop, desktop_path), (args.cli, cli_path), (args.update_helper, update_helper_path)]:
     if sha256(source) != sha256(destination):
         parser.error(f'Packaged executable does not match release input: {destination}')
 if sha256(desktop_path) == sha256(cli_path):
     parser.error('Desktop and CLI contain the same executable.')
-subprocess.run(['codesign', '--force', '--sign', '-', str(cli_path)], check=True)
+for executable in [cli_path, update_helper_path]:
+    subprocess.run(['codesign', '--force', '--sign', '-', str(executable)], check=True)
 shutil.copy2(native.parent / 'build' / 'icon.icns', contents / 'Resources' / 'icon.icns')
 with (contents / 'Info.plist').open('wb') as stream:
     plistlib.dump({
@@ -73,9 +78,9 @@ subprocess.run(['codesign', '--verify', '--deep', '--strict', str(args.output)],
 manifest = {'version': '0.0.20', 'architecture': 'arm64', 'cef': archive,
             'gpui': '0.2.2 (vendored patches)', 'testHooksEnabledByDefault': False,
             'sourceCommit': subprocess.check_output(['git','rev-parse','HEAD'],cwd=native,text=True).strip(),
-            'executablePaths': {'desktop':'Contents/MacOS/Backchat','browser':'Contents/Frameworks/BackchatBrowser.app/Contents/MacOS/BackchatBrowser','cli':'Contents/MacOS/bin/backchat'},
+            'executablePaths': {'desktop':'Contents/MacOS/Backchat','browser':'Contents/Frameworks/BackchatBrowser.app/Contents/MacOS/BackchatBrowser','cli':'Contents/MacOS/bin/backchat','updater':'Contents/MacOS/bin/backchat-update-helper'},
             'executableHashScope':'release inputs verified immediately after copying, before ad-hoc signing',
-            'executables': {name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in [('desktop',args.desktop),('browser',args.browser),('cli',args.cli)]}}
+            'executables': {name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in [('desktop',args.desktop),('browser',args.browser),('cli',args.cli),('updater',args.update_helper)]}}
 (contents / 'Resources' / 'build-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 # The final manifest is a sealed resource as well.
 subprocess.run(['codesign', '--force', '--sign', '-', str(args.output)], check=True)

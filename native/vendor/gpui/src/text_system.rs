@@ -381,6 +381,7 @@ impl WindowTextSystem {
                 && last_run.underline == run.underline
                 && last_run.strikethrough == run.strikethrough
                 && last_run.background_color == run.background_color
+                    && last_run.inline_box.is_none() && run.inline_box.is_none()
             {
                 last_run.len += run.len as u32;
                 continue;
@@ -389,6 +390,7 @@ impl WindowTextSystem {
                 len: run.len as u32,
                 color: run.color,
                 background_color: run.background_color,
+                inline_box: run.inline_box,
                 underline: run.underline,
                 strikethrough: run.strikethrough,
             });
@@ -413,6 +415,15 @@ impl WindowTextSystem {
         runs: &[TextRun],
         wrap_width: Option<Pixels>,
         line_clamp: Option<usize>,
+    ) -> Result<SmallVec<[WrappedLine; 1]>> {
+        self.shape_text_with_wrap_policy(text, font_size, runs, wrap_width, line_clamp, true)
+    }
+
+    /// Shape text with optional emergency word splitting. False follows Unicode
+    /// line-break opportunities and permits long unbroken tokens to overflow.
+    pub fn shape_text_with_wrap_policy(
+        &self, text: SharedString, font_size: Pixels, runs: &[TextRun],
+        wrap_width: Option<Pixels>, line_clamp: Option<usize>, break_long_words: bool,
     ) -> Result<SmallVec<[WrappedLine; 1]>> {
         let mut runs = runs.iter().filter(|run| run.len > 0).cloned().peekable();
         let mut font_runs = self.font_runs_pool.lock().pop().unwrap_or_default();
@@ -440,6 +451,7 @@ impl WindowTextSystem {
                     && last_run.underline == run.underline
                     && last_run.strikethrough == run.strikethrough
                     && last_run.background_color == run.background_color
+                    && last_run.inline_box.is_none() && run.inline_box.is_none()
                 {
                     last_run.len += run_len_within_line as u32;
                     false
@@ -448,6 +460,7 @@ impl WindowTextSystem {
                         len: run_len_within_line as u32,
                         color: run.color,
                         background_color: run.background_color,
+                inline_box: run.inline_box,
                         underline: run.underline,
                         strikethrough: run.strikethrough,
                     });
@@ -457,12 +470,14 @@ impl WindowTextSystem {
                 let font_id = self.resolve_font(&run.font);
                 if let Some(font_run) = font_runs.last_mut()
                     && font_id == font_run.font_id
-                    && font_run.letter_spacing == run.letter_spacing
+                    && font_run.font_size == run.font_size
+                && font_run.inline_box.is_none() && run.inline_box.is_none()
+                && font_run.letter_spacing == run.letter_spacing
                     && !decoration_changed
                 {
                     font_run.len += run_len_within_line;
                 } else {
-                    font_runs.push(FontRun {
+                    font_runs.push(FontRun { font_size: run.font_size, inline_box: run.inline_box,
                         len: run_len_within_line,
                         font_id,
                         letter_spacing: run.letter_spacing,
@@ -484,6 +499,7 @@ impl WindowTextSystem {
                 &font_runs,
                 wrap_width,
                 Some(max_wrap_lines - wrapped_lines),
+                break_long_words,
             );
             wrapped_lines += layout.wrap_boundaries.len();
 
@@ -552,6 +568,7 @@ impl WindowTextSystem {
                 && last_run.strikethrough == run.strikethrough
             // we do not consider differing background color relevant, as it does not affect glyphs
             // && last_run.background_color == run.background_color
+                    && last_run.inline_box.is_none() && run.inline_box.is_none()
             {
                 false
             } else {
@@ -562,12 +579,14 @@ impl WindowTextSystem {
             let font_id = self.resolve_font(&run.font);
             if let Some(font_run) = font_runs.last_mut()
                 && font_run.font_id == font_id
+                && font_run.font_size == run.font_size
+                && font_run.inline_box.is_none() && run.inline_box.is_none()
                 && font_run.letter_spacing == run.letter_spacing
                 && !decoration_changed
             {
                 font_run.len += run.len;
             } else {
-                font_runs.push(FontRun {
+                font_runs.push(FontRun { font_size: run.font_size, inline_box: run.inline_box,
                     len: run.len,
                     font_id,
                     letter_spacing: run.letter_spacing,
@@ -730,9 +749,28 @@ impl Display for FontStyle {
     }
 }
 
+/// Geometry for an inline text box, such as a Markdown code span.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct InlineTextBox {
+    /// Baseline translation for positioned inline text; positive values move down.
+    pub baseline_offset: Pixels,
+    /// Space before and after the run, in logical pixels.
+    pub padding_left: Pixels,
+    /// Space after the run.
+    pub padding_right: Pixels,
+    /// Background height, centered within the containing line.
+    pub background_height: Pixels,
+    /// Corner radius of the background.
+    pub corner_radius: Pixels,
+}
+
 /// A styled run of text, for use in [`crate::TextLayout`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TextRun {
+    /// Optional native inline box. Padding affects wrapping, hit testing and selection.
+    pub inline_box: Option<InlineTextBox>,
+    /// Optional run size; None inherits the containing line size.
+    pub font_size: Option<Pixels>,
     /// A number of utf8 bytes
     pub len: usize,
     /// The font to use for this run.

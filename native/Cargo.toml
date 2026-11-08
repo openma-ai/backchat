@@ -19,3 +19,4 @@ rusqlite = { version = "0.37", features = ["bundled", "backup"] }
 
 [patch.crates-io]
 gpui = { path = "vendor/gpui" }
+irosashi = { path = "vendor/irosashi" }

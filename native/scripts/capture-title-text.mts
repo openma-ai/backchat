@@ -1,0 +1,10 @@
+import {markdownToPlainText} from '../../src/renderer/src/lib/markdown-plain-text.ts';
+import {writeFile} from 'node:fs/promises';
+const inputs = new Set<string>(['','![](shot.png)','<<b>script>','[<script](1)','snake_case_name','2 * 3 * 4','[TODO] finish this']);
+const words=['hello','中文🙂','x_y','a*b','x\ny','x\ry','x\r\ny','x\u2028y','x\u2029y','x\u0085y','x\ufeffy','<scr<b>ipt>','[a](b)','`a`',' foo ','','***'];
+const wraps=[(s:string)=>s,(s:string)=>`**${s}**`,(s:string)=>`*${s}*`,(s:string)=>`_${s}_`,(s:string)=>`__${s}__`,(s:string)=>`***${s}***`,(s:string)=>`~~${s}~~`,(s:string)=>`[${s}](url)`,(s:string)=>`![${s}](shot.png)`,(s:string)=>`[${s}][ref]`,(s:string)=>`\`${s}\``,(s:string)=>`# ${s}`,(s:string)=>`> ${s}`,(s:string)=>`- ${s}`,(s:string)=>`1. ${s}`,(s:string)=>`<b>${s}</b>`];
+for(const word of words)for(const wrap of wraps)for(const [a,b] of [['',''],['a','b'],['中','文'],[' ',' '],['\u0085','\u0085'],['\ufeff','\ufeff'],['\n','\n'],['\r','\r'],['\u2028','\u2029'],['*','*'],['_','_']]) inputs.add(a+wrap(word)+b);
+for(const marker of ['-','*','_'])for(const sep of ['',' ','\t'])for(const prefix of ['',' ','   ','    '])for(const suffix of ['',' ','\r','\r\n','\u2028'])inputs.add(prefix+marker+sep+marker+sep+marker+suffix);
+for(const nl of ['\n','\r','\r\n','\u2028','\u2029']) inputs.add('```ts'+nl+'const x = 1'+nl+'```');
+await writeFile('native/fixtures/title-text.json',JSON.stringify([...inputs].map(input=>({input,expected:markdownToPlainText(input)})),null,2)+'\n');
+console.log(`Captured ${inputs.size} title cases from original TS implementation.`);

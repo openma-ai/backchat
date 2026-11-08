@@ -11,6 +11,8 @@ pub struct BrowserView {
     frame: Option<Arc<RenderImage>>,
     bounds: Bounds<Pixels>,
     dimensions: (u32, u32),
+    frame_dimensions: (u32, u32),
+    emulation_css: Option<(f32, f32)>,
     marked: String,
     ime_bounds: Option<Bounds<Pixels>>,
     pub error: Option<String>,
@@ -35,13 +37,49 @@ impl BrowserView {
             frame: None,
             bounds: Bounds::default(),
             dimensions: (800, 600),
+            frame_dimensions: (800, 600),
+            emulation_css: None,
             marked: String::new(),
             ime_bounds: None,
             error: None,
         }
     }
     pub fn page_bounds(&self) -> Bounds<Pixels> {
-        self.bounds
+        contained_page(self.bounds, self.frame_dimensions, self.emulation_css.is_some())
+    }
+    fn page_scale(&self) -> (f32, f32) {
+        let bounds = self.page_bounds();
+        (f32::from(bounds.size.width) / self.frame_dimensions.0.max(1) as f32,
+         f32::from(bounds.size.height) / self.frame_dimensions.1.max(1) as f32)
+    }
+    fn view_to_pixels(&self, position: Point<Pixels>) -> Point<Pixels> {
+        let local = position - self.page_bounds().origin;
+        let (x, y) = self.page_scale();
+        point(px(f32::from(local.x) / x.max(0.0001)), px(f32::from(local.y) / y.max(0.0001)))
+    }
+    pub fn view_to_document(&self, position: Point<Pixels>) -> Point<Pixels> {
+        if let Some((width, height)) = self.emulation_css {
+            let bounds = self.page_bounds();
+            let local = position - bounds.origin;
+            point(px(f32::from(local.x) * width / f32::from(bounds.size.width).max(1.)),
+                  px(f32::from(local.y) * height / f32::from(bounds.size.height).max(1.)))
+        } else { position - self.bounds.origin }
+    }
+    pub fn document_rect_to_view(&self, rect: Bounds<Pixels>) -> Bounds<Pixels> {
+        let bounds = self.page_bounds();
+        let (x, y) = self.emulation_css.map(|(width,height)|
+            (f32::from(bounds.size.width) / width.max(1.), f32::from(bounds.size.height) / height.max(1.)))
+            .unwrap_or((1.,1.));
+        Bounds::new(bounds.origin + point(rect.origin.x*x, rect.origin.y*y),
+                    size(rect.size.width*x, rect.size.height*y))
+    }
+    pub fn document_rect_in_surface(&self, rect: Bounds<Pixels>) -> Bounds<Pixels> {
+        let rect = self.document_rect_to_view(rect);
+        Bounds::new(rect.origin-self.bounds.origin, rect.size)
+    }
+    pub fn page_bounds_in_surface(&self) -> Bounds<Pixels> {
+        let rect = self.page_bounds();
+        Bounds::new(rect.origin-self.bounds.origin, rect.size)
     }
     pub fn snapshot(&self) -> Option<Arc<RenderImage>> {
         self.frame.clone()
@@ -95,6 +133,11 @@ impl BrowserView {
             if e["event"] == "loading" && e["loading"] == true {
                 self.error = None;
             }
+            if e["event"] == "deviceViewport" {
+                self.emulation_css = e["width"].as_f64().zip(e["height"].as_f64()).map(|(w,h)|
+                    (e["cssWidth"].as_f64().filter(|v|*v>0.).unwrap_or(w) as f32,
+                     e["cssHeight"].as_f64().filter(|v|*v>0.).unwrap_or(h) as f32));
+            }
             if e["event"] == "imeBounds" {
                 self.ime_bounds = e["bounds"]
                     .as_array()
@@ -116,6 +159,7 @@ impl BrowserView {
         }
         match self.tab.frame() {
             Ok(Some(f)) => {
+                self.frame_dimensions = (f.width, f.height);
                 if let Some(buffer) = image::RgbaImage::from_raw(f.width, f.height, f.bgra) {
                     self.frame = Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])));
                     cx.notify();
@@ -140,7 +184,8 @@ impl BrowserView {
         count: usize,
         cx: &mut Context<Self>,
     ) {
-        self.command(json!({"op":"mouse","kind":kind,"x":f32::from(p.x-self.bounds.left()) as i32,"y":f32::from(p.y-self.bounds.top()) as i32,"button":if button==MouseButton::Right{"right"}else if button==MouseButton::Middle{"middle"}else{"left"},"modifiers":modifiers(mods),"count":count}),cx);
+        let p = self.view_to_pixels(p);
+        self.command(json!({"op":"mouse","kind":kind,"x":f32::from(p.x) as i32,"y":f32::from(p.y) as i32,"button":if button==MouseButton::Right{"right"}else if button==MouseButton::Middle{"middle"}else{"left"},"modifiers":modifiers(mods),"count":count}),cx);
     }
     fn key(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
@@ -266,7 +311,10 @@ impl EntityInputHandler for BrowserView {
         _: &mut Context<Self>,
     ) -> Option<Bounds<Pixels>> {
         self.ime_bounds
-            .map(|rect| Bounds::new(self.bounds.origin + rect.origin, rect.size))
+            .map(|rect| {
+                let (x,y) = self.page_scale();
+                Bounds::new(self.page_bounds().origin + point(rect.origin.x*x,rect.origin.y*y),size(rect.size.width*x,rect.size.height*y))
+            })
             .or(Some(bounds))
     }
     fn character_index_for_point(
@@ -288,7 +336,7 @@ impl Render for BrowserView {
  .on_mouse_down(MouseButton::Right,cx.listener(|s,e:&MouseDownEvent,w,cx|{w.focus(&s.focus);s.mouse(e.position,"down",e.button,e.modifiers,e.click_count,cx)}))
  .on_mouse_up(MouseButton::Right,cx.listener(|s,e:&MouseUpEvent,_,cx|s.mouse(e.position,"up",e.button,e.modifiers,e.click_count,cx)))
  .on_mouse_move(cx.listener(|s,e:&MouseMoveEvent,_,cx|s.mouse(e.position,"move",e.pressed_button.unwrap_or(MouseButton::Left),e.modifiers,0,cx)))
- .on_scroll_wheel(cx.listener(|s,e:&ScrollWheelEvent,_,cx|{let delta=e.delta.pixel_delta(px(16.));s.command(json!({"op":"mouse","kind":"wheel","x":f32::from(e.position.x-s.bounds.left()) as i32,"y":f32::from(e.position.y-s.bounds.top()) as i32,"dx":f32::from(delta.x) as i32,"dy":f32::from(delta.y) as i32,"modifiers":modifiers(e.modifiers)}),cx)}))
+ .on_scroll_wheel(cx.listener(|s,e:&ScrollWheelEvent,_,cx|{let delta=e.delta.pixel_delta(px(16.));let p=s.view_to_pixels(e.position);s.command(json!({"op":"mouse","kind":"wheel","x":f32::from(p.x) as i32,"y":f32::from(p.y) as i32,"dx":f32::from(delta.x) as i32,"dy":f32::from(delta.y) as i32,"modifiers":modifiers(e.modifiers)}),cx)}))
  .child(BrowserSurface{view:cx.entity()})
     }
 }
@@ -365,7 +413,7 @@ impl Element for BrowserSurface {
             cx,
         );
         if let Some(frame) = &s.frame {
-            let _ = w.paint_image(bounds, Corners::default(), frame.clone(), 0, false);
+            let _ = w.paint_image(s.page_bounds(), Corners::default(), frame.clone(), 0, false);
         }
     }
 }
@@ -398,5 +446,30 @@ fn key_code(key: &str) -> i32 {
             .filter(|_| key.chars().count() == 1)
             .map(|c| c.to_ascii_uppercase() as i32)
             .unwrap_or(0),
+    }
+}
+
+fn contained_page(bounds: Bounds<Pixels>, dimensions: (u32,u32), emulated: bool) -> Bounds<Pixels> {
+    if !emulated { return bounds; }
+    let (width,height) = (dimensions.0.max(1) as f32,dimensions.1.max(1) as f32);
+    let scale = (f32::from(bounds.size.width)/width).min(f32::from(bounds.size.height)/height).min(1.).max(0.0001);
+    let size = size(px(width*scale),px(height*scale));
+    Bounds::new(point(bounds.left()+(bounds.size.width-size.width)/2.,bounds.top()),size)
+}
+#[cfg(test)]
+mod viewport_tests {
+    use super::*;
+    #[::core::prelude::v1::test]
+    fn ordinary_page_keeps_native_bounds() {
+        let bounds=Bounds::new(point(px(12.),px(30.)),size(px(900.),px(600.)));
+        assert_eq!(contained_page(bounds,(400,747),false),bounds);
+    }
+    #[::core::prelude::v1::test]
+    fn portrait_contains_without_stretching_or_upscaling() {
+        let bounds=Bounds::new(point(px(12.),px(30.)),size(px(900.),px(600.)));
+        let page=contained_page(bounds,(400,800),true);
+        assert_eq!(page,Bounds::new(point(px(312.),px(30.)),size(px(300.),px(600.))));
+        let page=contained_page(bounds,(400,200),true);
+        assert_eq!(page,Bounds::new(point(px(262.),px(30.)),size(px(400.),px(200.))));
     }
 }

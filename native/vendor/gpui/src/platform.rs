@@ -228,6 +228,9 @@ pub(crate) trait Platform: 'static {
     fn reveal_path(&self, path: &Path);
     fn open_with_system(&self, path: &Path);
 
+    /// Intercept an OS quit request before windows or application resources close.
+    /// Calling `quit` explicitly after confirmation approves the final attempt.
+    fn on_quit_requested(&self, _callback: Box<dyn FnMut()>) {}
     fn on_quit(&self, callback: Box<dyn FnMut()>);
     fn on_reopen(&self, callback: Box<dyn FnMut()>);
 
@@ -692,7 +695,7 @@ impl PlatformTextSystem for NoopTextSystem {
         }
         let mut runs = Vec::default();
         if !glyphs.is_empty() {
-            runs.push(ShapedRun {
+            runs.push(ShapedRun { font_size: None,
                 font_id: FontId(0),
                 glyphs,
             });

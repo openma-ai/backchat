@@ -1,3 +1,4 @@
+mod backdrop_blur;
 use super::metal_atlas::MetalAtlas;
 use crate::{
     AtlasTextureId, Background, Bounds, ContentMask, DevicePixels, MonochromeSprite, PaintSurface,
@@ -98,6 +99,7 @@ impl InstanceBufferPool {
 
 pub(crate) struct MetalRenderer {
     device: metal::Device,
+    backdrop_filter: backdrop_blur::BackdropFilter,
     layer: metal::MetalLayer,
     presents_with_transaction: bool,
     command_queue: CommandQueue,
@@ -254,8 +256,10 @@ impl MetalRenderer {
         let core_video_texture_cache =
             CVMetalTextureCache::new(None, device.clone(), None).unwrap();
 
+        let backdrop_filter = backdrop_blur::BackdropFilter::new(&device, &library);
         Self {
             device,
+            backdrop_filter,
             layer,
             presents_with_transaction: false,
             command_queue,
@@ -357,6 +361,7 @@ impl MetalRenderer {
             (viewport_size.width.ceil() as i32).into(),
             (viewport_size.height.ceil() as i32).into(),
         );
+        layer.set_framebuffer_only(scene.backdrop_blurs.is_empty());
         let drawable = if let Some(drawable) = layer.next_drawable() {
             drawable
         } else {
@@ -440,6 +445,14 @@ impl MetalRenderer {
 
         for batch in scene.batches() {
             let ok = match batch {
+                PrimitiveBatch::BackdropBlur(blur) => {
+                    command_encoder.end_encoding();
+                    self.backdrop_filter.draw(command_buffer, drawable, viewport_size, blur);
+                    command_encoder = new_command_encoder(command_buffer, drawable, viewport_size, |attachment| {
+                        attachment.set_load_action(metal::MTLLoadAction::Load);
+                    });
+                    true
+                }
                 PrimitiveBatch::Shadows(shadows) => self.draw_shadows(
                     shadows,
                     instance_buffer,

@@ -1025,6 +1025,15 @@ pub trait InteractiveElement: Sized {
         self
     }
 
+    /// Focus styling limited to keyboard/assistive navigation. Pointer focus
+    /// keeps its semantic focus without displaying a keyboard navigation ring.
+    fn focus_visible(mut self, f: impl FnOnce(StyleRefinement) -> StyleRefinement) -> Self
+    where Self: Sized,
+    {
+        self.interactivity().focus_visible_style=Some(Box::new(f(StyleRefinement::default())));
+        self
+    }
+
     /// Set the given styles to be applied when this element is inside another element that is focused.
     /// Requires that the element is focusable. Elements can be made focusable using [`InteractiveElement::track_focus`].
     fn in_focus(mut self, f: impl FnOnce(StyleRefinement) -> StyleRefinement) -> Self
@@ -1042,6 +1051,13 @@ pub trait StatefulInteractiveElement: InteractiveElement {
     /// Set this element to focusable.
     fn focusable(mut self) -> Self {
         self.interactivity().focusable = true;
+        self
+    }
+
+    /// Include nested visible content in scrolling, like CSS overflow:auto.
+    /// Opt-in preserves existing containers while supporting long text overflow.
+    fn scroll_descendant_overflow(mut self) -> Self {
+        self.interactivity().scroll_descendant_overflow=true;
         self
     }
 
@@ -1377,6 +1393,10 @@ impl Element for Div {
                 let child_bounds = window.layout_bounds(*child_layout_id);
                 child_min = child_min.min(&child_bounds.origin);
                 child_max = child_max.max(&child_bounds.bottom_right());
+                if self.interactivity.scroll_descendant_overflow {
+                    let extent=window.layout_content_size(*child_layout_id);
+                    child_max=child_max.max(&(child_bounds.origin+point(extent.width,extent.height)));
+                }
                 state.child_bounds.push(child_bounds);
             }
             (child_max - child_min).into()
@@ -1385,6 +1405,10 @@ impl Element for Div {
                 let child_bounds = window.layout_bounds(*child_layout_id);
                 child_min = child_min.min(&child_bounds.origin);
                 child_max = child_max.max(&child_bounds.bottom_right());
+                if self.interactivity.scroll_descendant_overflow {
+                    let extent=window.layout_content_size(*child_layout_id);
+                    child_max=child_max.max(&(child_bounds.origin+point(extent.width,extent.height)));
+                }
 
                 if has_prepaint_listener {
                     children_bounds.push(child_bounds);
@@ -1485,6 +1509,8 @@ pub struct Interactivity {
     pub hovered: Option<bool>,
     pub(crate) tooltip_id: Option<TooltipId>,
     pub(crate) content_size: Size<Pixels>,
+    pub(crate) scroll_descendant_overflow: bool,
+    pub(crate) scroll_max: std::cell::Cell<Size<Pixels>>,
     pub(crate) key_context: Option<KeyContext>,
     pub(crate) focusable: bool,
     pub(crate) tracked_focus_handle: Option<FocusHandle>,
@@ -1496,6 +1522,7 @@ pub struct Interactivity {
     /// by focus, active, etc.
     pub base_style: Box<StyleRefinement>,
     pub(crate) focus_style: Option<Box<StyleRefinement>>,
+    pub(crate) focus_visible_style: Option<Box<StyleRefinement>>,
     pub(crate) in_focus_style: Option<Box<StyleRefinement>>,
     pub(crate) hover_style: Option<Box<StyleRefinement>>,
     pub(crate) group_hover_style: Option<GroupStyle>,
@@ -1751,6 +1778,7 @@ impl Interactivity {
             // were removed or the bounds became larger).
             let mut scroll_offset = scroll_offset.borrow_mut();
 
+            self.scroll_max.set(scroll_max);
             scroll_offset.x = scroll_offset.x.clamp(-scroll_max.width, px(0.));
             if scroll_to_bottom {
                 scroll_offset.y = -scroll_max.height;
@@ -2414,6 +2442,8 @@ impl Interactivity {
             let line_height = window.line_height();
             let hitbox = hitbox.clone();
             let current_view = window.current_view();
+            let source_overflow=self.scroll_descendant_overflow;
+            let scroll_max=self.scroll_max.get();
             window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
                 if phase == DispatchPhase::Bubble && hitbox.should_handle_scroll(window) {
                     let mut scroll_offset = scroll_offset.borrow_mut();
@@ -2445,6 +2475,11 @@ impl Interactivity {
                     }
                     scroll_offset.y += delta_y;
                     scroll_offset.x += delta_x;
+                    if source_overflow {
+                        scroll_offset.x=scroll_offset.x.clamp(-scroll_max.width,Pixels::ZERO);
+                        scroll_offset.y=scroll_offset.y.clamp(-scroll_max.height,Pixels::ZERO);
+                        if *scroll_offset!=old_scroll_offset || (!delta_x.is_zero()&&scroll_max.width>Pixels::ZERO) {cx.stop_propagation();}
+                    }
                     if *scroll_offset != old_scroll_offset {
                         cx.notify(current_view);
                     }
@@ -2492,6 +2527,9 @@ impl Interactivity {
             {
                 style.refine(focus_style);
             }
+            if let Some(style_visible)=self.focus_visible_style.as_ref()
+                && window.keyboard_focus_visible() && focus_handle.is_focused(window)
+            { style.refine(style_visible); }
         }
 
         if let Some(hitbox) = hitbox {

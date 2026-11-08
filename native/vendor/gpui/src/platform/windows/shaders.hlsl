@@ -1078,12 +1078,17 @@ struct MonochromeSprite {
     Hsla color;
     AtlasTile tile;
     TransformationMatrix transformation;
+    Hsla gradient_color;
+    float gradient_center;
+    float gradient_half_width;
+    float2 gradient_padding;
 };
 
 struct MonochromeSpriteVertexOutput {
     float4 position: SV_Position;
     float2 tile_position: POSITION;
     nointerpolation float4 color: COLOR;
+    nointerpolation uint sprite_id: TEXCOORD0;
     float4 clip_distance: SV_ClipDistance;
 };
 
@@ -1091,6 +1096,7 @@ struct MonochromeSpriteFragmentInput {
     float4 position: SV_Position;
     float2 tile_position: POSITION;
     nointerpolation float4 color: COLOR;
+    nointerpolation uint sprite_id: TEXCOORD0;
     float4 clip_distance: SV_ClipDistance;
 };
 
@@ -1109,14 +1115,24 @@ MonochromeSpriteVertexOutput monochrome_sprite_vertex(uint vertex_id: SV_VertexI
     output.position = device_position;
     output.tile_position = tile_position;
     output.color = color;
+    output.sprite_id = sprite_id;
     output.clip_distance = clip_distance;
     return output;
 }
 
 float4 monochrome_sprite_fragment(MonochromeSpriteFragmentInput input): SV_Target {
     float sample = t_sprite.Sample(s_sprite, input.tile_position).r;
-    float alpha_corrected = apply_contrast_and_gamma_correction(sample, input.color.rgb, grayscale_enhanced_contrast, gamma_ratios);
-    return float4(input.color.rgb, input.color.a * alpha_corrected);
+    MonochromeSprite sprite = mono_sprites[input.sprite_id];
+    float4 color = input.color;
+    if (sprite.gradient_half_width > 0.0) {
+        float amount = saturate(1.0 - abs(input.position.x - sprite.gradient_center) / sprite.gradient_half_width);
+        float4 highlight = hsla_to_rgba(sprite.gradient_color);
+        float alpha = lerp(color.a, highlight.a, amount);
+        float3 premultiplied = lerp(color.rgb * color.a, highlight.rgb * highlight.a, amount);
+        color = float4(premultiplied / max(alpha, 0.000001), alpha);
+    }
+    float alpha_corrected = apply_contrast_and_gamma_correction(sample, color.rgb, grayscale_enhanced_contrast, gamma_ratios);
+    return float4(color.rgb, color.a * alpha_corrected);
 }
 
 /*

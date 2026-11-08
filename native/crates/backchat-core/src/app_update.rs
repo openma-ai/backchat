@@ -1,11 +1,13 @@
 //! Original shared/app-update.ts identity, channel and installation rules.
-//! Signed release replacement still requires a native signed-update installer;
-//! this module never installs an Electron release over the Rust application.
-use anyhow::{Result, ensure};
+//! Download and install retain the original state machine and require a signed native bundle.
+use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -154,6 +156,11 @@ pub fn error_code(message: &str) -> &'static str {
 pub struct AppUpdater {
     state: Arc<Mutex<Value>>,
     feed: Value,
+    install: Option<crate::app_update_installer::InstallContext>,
+    prepared: Arc<Mutex<Option<crate::app_update_installer::PreparedUpdate>>>,
+    checking: Arc<AtomicBool>,
+    prompting: Arc<AtomicBool>,
+    prompted: Arc<Mutex<Option<String>>>,
 }
 impl AppUpdater {
     pub fn from_identity(
@@ -192,11 +199,32 @@ impl AppUpdater {
             s["build"] = build_from_version(s["version"].as_str().unwrap_or(""));
         }
         Ok(Self {
+            install: if rule["ok"] == true {
+                bundle.map(|path| {
+                    crate::app_update_installer::InstallContext::production(
+                        path.into(),
+                        std::env::var_os("HOME")
+                            .map(std::path::PathBuf::from)
+                            .unwrap_or_else(std::env::temp_dir)
+                            .join("Library/Caches/ai.openma.backchat.native/updates"),
+                    )
+                })
+            } else {
+                None
+            },
             state: Arc::new(Mutex::new(s)),
+            prepared: Arc::new(Mutex::new(None)),
+            checking: Arc::new(AtomicBool::new(false)),
+            prompting: Arc::new(AtomicBool::new(false)),
+            prompted: Arc::new(Mutex::new(None)),
             feed,
         })
     }
     pub fn current() -> Self {
+        static SERVICE: OnceLock<AppUpdater> = OnceLock::new();
+        SERVICE.get_or_init(Self::current_inner).clone()
+    }
+    fn current_inner() -> Self {
         let exe = std::env::current_exe().unwrap_or_default();
         let bundle = bundle_from_executable(
             &exe.to_string_lossy(),
@@ -235,6 +263,25 @@ impl AppUpdater {
             )
             .unwrap()
         });
+        #[cfg(feature = "test-fixtures")]
+        let service = if let (Some(root), Some(bundle)) = (
+            std::env::var_os("BACKCHAT_UPDATE_FIXTURE_ROOT"),
+            bundle.as_ref(),
+        ) {
+            match crate::app_update_installer::InstallContext::fixture(
+                bundle.into(),
+                std::path::PathBuf::from(&root).join("update-cache"),
+                root.into(),
+            ) {
+                Ok(context) => service.with_fixture_install(context),
+                Err(error) => {
+                    service.fail(&error);
+                    service
+                }
+            }
+        } else {
+            service
+        };
         if !service.feed.is_null()
             && bundle.is_some()
             && std::env::var("BACKCHAT_DISABLE_UPDATE").as_deref() != Ok("1")
@@ -259,17 +306,103 @@ impl AppUpdater {
     pub fn snapshot(&self) -> Value {
         self.state.lock().unwrap().clone()
     }
+    /// Claim the original one-time automatic prompt, or a manual About retry.
+    pub fn claim_prompt(&self, automatic: bool) -> bool {
+        let state = self.snapshot();
+        if state["status"] != "ready" || state["canInstall"] != true {
+            return false;
+        }
+        if self
+            .prompting
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return false;
+        }
+        let version = state["available"]["version"]
+            .as_str()
+            .unwrap_or("")
+            .to_owned();
+        if automatic {
+            let mut prompted = self.prompted.lock().unwrap();
+            if prompted.as_ref() == Some(&version) {
+                self.finish_prompt();
+                return false;
+            }
+            *prompted = Some(version);
+        }
+        true
+    }
+    pub fn finish_prompt(&self) {
+        self.prompting.store(false, Ordering::SeqCst);
+    }
+    pub fn install_confirmed(&self) -> Result<Value> {
+        let context = self
+            .install
+            .as_ref()
+            .context("install is not available for this application")?;
+        ensure!(
+            self.snapshot()["status"] == "ready",
+            "install update is not ready"
+        );
+        let prepared = self
+            .prepared
+            .lock()
+            .unwrap()
+            .clone()
+            .context("install update is not prepared")?;
+        match context.launch_handoff(&prepared) {
+            Ok(()) => {
+                self.state.lock().unwrap()["status"] = json!("installing");
+                self.finish_prompt();
+                Ok(self.snapshot())
+            }
+            Err(error) => {
+                self.fail(&error);
+                self.finish_prompt();
+                Err(error)
+            }
+        }
+    }
+    #[cfg(feature = "test-fixtures")]
+    pub fn with_fixture_install(
+        mut self,
+        context: crate::app_update_installer::InstallContext,
+    ) -> Self {
+        self.install = Some(context);
+        let mut state = self.state.lock().unwrap();
+        state["canInstall"] = json!(true);
+        state["installBlock"] = json!("none");
+        drop(state);
+        self
+    }
+    fn fail(&self, error: &anyhow::Error) {
+        let mut state = self.state.lock().unwrap();
+        state["status"] = json!("error");
+        state["errorCode"] = json!(error_code(&error.to_string()));
+        state["checkedAt"] =
+            json!(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
+    }
     pub fn check(&self) -> Value {
-        if self.feed.is_null() {
+        if self.feed.is_null()
+            || self
+                .checking
+                .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+                .is_err()
+        {
             return self.snapshot();
         }
-        {
-            let mut s = self.state.lock().unwrap();
-            if s["status"] == "checking" {
-                return s.clone();
+        struct Checking<'a>(&'a AtomicBool);
+        impl Drop for Checking<'_> {
+            fn drop(&mut self) {
+                self.0.store(false, Ordering::SeqCst);
             }
-            s["status"] = json!("checking");
-            s["errorCode"] = Value::Null;
+        }
+        let _checking = Checking(&self.checking);
+        {
+            let mut state = self.state.lock().unwrap();
+            state["status"] = json!("checking");
+            state["errorCode"] = Value::Null;
         }
         let result = (|| -> Result<Value> {
             let address = format!(
@@ -280,7 +413,13 @@ impl AppUpdater {
             let client = reqwest::blocking::Client::builder()
                 .timeout(Duration::from_secs(45))
                 .build()?;
-            let bytes = client.get(address).send()?.error_for_status()?.bytes()?;
+            let mut response = client.get(address).send()?.error_for_status()?;
+            let mut bytes = Vec::new();
+            use std::io::Read;
+            response
+                .by_ref()
+                .take(4 * 1024 * 1024 + 1)
+                .read_to_end(&mut bytes)?;
             ensure!(
                 bytes.len() <= 4 * 1024 * 1024,
                 "update manifest is too large"
@@ -289,7 +428,7 @@ impl AppUpdater {
                 .map_err(|e| anyhow::anyhow!("update manifest: {e}"))?;
             let version = manifest["version"]
                 .as_str()
-                .ok_or_else(|| anyhow::anyhow!("update info version is missing"))?;
+                .context("update info version is missing")?;
             ensure!(
                 parse_version(version).is_some(),
                 "update info version is invalid"
@@ -302,37 +441,52 @@ impl AppUpdater {
                     || manifest["path"].is_string(),
                 "update info files are missing"
             );
-            Ok(json!({"version":version,"build":build_from_version(version),"commit":""}))
+            Ok(manifest)
         })();
-        let mut s = self.state.lock().unwrap();
-        s["checkedAt"] =
-            json!(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
         match result {
-            Ok(available) => {
-                if compare_versions(
-                    available["version"].as_str().unwrap(),
-                    s["version"].as_str().unwrap(),
-                )
-                .is_some_and(|n| n > 0.)
+            Ok(manifest) => {
+                let version = manifest["version"].as_str().unwrap();
+                let newer = compare_versions(version, self.snapshot()["version"].as_str().unwrap())
+                    .is_some_and(|n| n > 0.);
                 {
-                    s["available"] = available;
-                    s["status"] = json!("available");
-                } else {
-                    s["available"] = Value::Null;
-                    s["status"] = json!("upToDate");
+                    let mut state = self.state.lock().unwrap();
+                    state["checkedAt"] = json!(
+                        chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+                    );
+                    state["available"] = if newer {
+                        json!({"version":version,"build":build_from_version(version),"commit":""})
+                    } else {
+                        Value::Null
+                    };
+                    state["status"] = json!(if !newer {
+                        "upToDate"
+                    } else if self.install.is_some() {
+                        "downloading"
+                    } else {
+                        "available"
+                    });
+                }
+                if newer {
+                    if let Some(context) = &self.install {
+                        match context.download(&manifest, self.feed["url"].as_str().unwrap()) {
+                            Ok(prepared) => {
+                                *self.prepared.lock().unwrap() = Some(prepared);
+                                self.state.lock().unwrap()["status"] = json!("ready");
+                            }
+                            Err(error) => self.fail(&error),
+                        }
+                    }
                 }
             }
-            Err(e) => {
-                s["status"] = json!("error");
-                s["errorCode"] = json!(error_code(&e.to_string()));
-            }
+            Err(error) => self.fail(&error),
         }
+        let state = self.snapshot();
         crate::diagnostics::event(
             "app.update",
-            json!({"status":s["status"],"channel":s["channel"],"version":s["available"]["version"].as_str().or(s["version"].as_str()),"error":s["errorCode"]}),
+            json!({"status":state["status"],"channel":state["channel"],"version":state["available"]["version"].as_str().or(state["version"].as_str()),"error":state["errorCode"]}),
             "info",
             "main",
         );
-        s.clone()
+        state
     }
 }

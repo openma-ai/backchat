@@ -747,3 +747,6 @@ priority = -1
 [lints.rust.unexpected_cfgs]
 level = "allow"
 priority = 0
+
+[dependencies.unicode-linebreak]
+version = "=0.1.5"

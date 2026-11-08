@@ -1,0 +1,5687 @@
+{
+  "scores": [
+    [
+      "anthropic-proxy model 0",
+      "",
+      0.99
+    ],
+    [
+      "anthropic-proxy model 0",
+      " ",
+      0.1683
+    ],
+    [
+      "anthropic-proxy model 0",
+      "d",
+      0.1683
+    ],
+    [
+      "anthropic-proxy model 0",
+      "devin 1",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "proxy 1",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "open cod 2",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "gpt56",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "Local",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "ftr prj",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "模型",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "🦀",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "ab",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "ba",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "aab",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      " A B ",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "abc",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "acb",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "xyz",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "İ",
+      0.16828317
+    ],
+    [
+      "anthropic-proxy model 0",
+      "i",
+      0.1683
+    ],
+    [
+      "anthropic-proxy model 0",
+      "á",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "a/b",
+      0
+    ],
+    [
+      "anthropic-proxy model 0",
+      "foo bar",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "",
+      0.99
+    ],
+    [
+      "anthropic-proxy model 1",
+      " ",
+      0.1683
+    ],
+    [
+      "anthropic-proxy model 1",
+      "d",
+      0.1683
+    ],
+    [
+      "anthropic-proxy model 1",
+      "devin 1",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "proxy 1",
+      0.81
+    ],
+    [
+      "anthropic-proxy model 1",
+      "open cod 2",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "gpt56",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "Local",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "ftr prj",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "模型",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "🦀",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "ab",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "ba",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "aab",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      " A B ",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "abc",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "acb",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "xyz",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "İ",
+      0.16828317
+    ],
+    [
+      "anthropic-proxy model 1",
+      "i",
+      0.1683
+    ],
+    [
+      "anthropic-proxy model 1",
+      "á",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "a/b",
+      0
+    ],
+    [
+      "anthropic-proxy model 1",
+      "foo bar",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "",
+      0.99
+    ],
+    [
+      "openai-codex model 2",
+      " ",
+      0.1683
+    ],
+    [
+      "openai-codex model 2",
+      "d",
+      0.1683
+    ],
+    [
+      "openai-codex model 2",
+      "devin 1",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "proxy 1",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "open cod 2",
+      0.02860943580835792
+    ],
+    [
+      "openai-codex model 2",
+      "gpt56",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "Local",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "ftr prj",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "模型",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "🦀",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "ab",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "ba",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "aab",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      " A B ",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "abc",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "acb",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "xyz",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "İ",
+      0.16828317
+    ],
+    [
+      "openai-codex model 2",
+      "i",
+      0.1683
+    ],
+    [
+      "openai-codex model 2",
+      "á",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "a/b",
+      0
+    ],
+    [
+      "openai-codex model 2",
+      "foo bar",
+      0
+    ],
+    [
+      "devin model 1",
+      "",
+      0.99
+    ],
+    [
+      "devin model 1",
+      " ",
+      0.1683
+    ],
+    [
+      "devin model 1",
+      "d",
+      0.99
+    ],
+    [
+      "devin model 1",
+      "devin 1",
+      0.9
+    ],
+    [
+      "devin model 1",
+      "proxy 1",
+      0
+    ],
+    [
+      "devin model 1",
+      "open cod 2",
+      0
+    ],
+    [
+      "devin model 1",
+      "gpt56",
+      0
+    ],
+    [
+      "devin model 1",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "devin model 1",
+      "Local",
+      0
+    ],
+    [
+      "devin model 1",
+      "ftr prj",
+      0
+    ],
+    [
+      "devin model 1",
+      "模型",
+      0
+    ],
+    [
+      "devin model 1",
+      "🦀",
+      0
+    ],
+    [
+      "devin model 1",
+      "ab",
+      0
+    ],
+    [
+      "devin model 1",
+      "ba",
+      0
+    ],
+    [
+      "devin model 1",
+      "aab",
+      0
+    ],
+    [
+      "devin model 1",
+      " A B ",
+      0
+    ],
+    [
+      "devin model 1",
+      "abc",
+      0
+    ],
+    [
+      "devin model 1",
+      "acb",
+      0
+    ],
+    [
+      "devin model 1",
+      "xyz",
+      0
+    ],
+    [
+      "devin model 1",
+      "İ",
+      0.16828317
+    ],
+    [
+      "devin model 1",
+      "i",
+      0.1683
+    ],
+    [
+      "devin model 1",
+      "á",
+      0
+    ],
+    [
+      "devin model 1",
+      "a/b",
+      0
+    ],
+    [
+      "devin model 1",
+      "foo bar",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "",
+      0.99
+    ],
+    [
+      "GPT-5.6-Sol",
+      " ",
+      0.16828317
+    ],
+    [
+      "GPT-5.6-Sol",
+      "d",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "devin 1",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "proxy 1",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "open cod 2",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "gpt56",
+      0.7125861813832872
+    ],
+    [
+      "GPT-5.6-Sol",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "Local",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "ftr prj",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "模型",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "🦀",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "ab",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "ba",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "aab",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      " A B ",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "abc",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "acb",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "xyz",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "İ",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "i",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "á",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "a/b",
+      0
+    ],
+    [
+      "GPT-5.6-Sol",
+      "foo bar",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "",
+      0.99
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      " ",
+      0.1683
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "d",
+      0.99
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "devin 1",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "proxy 1",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "open cod 2",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "gpt56",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "DeepSeek Flash",
+      0.8988302969721009
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "Local",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "ftr prj",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "模型",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "🦀",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "ab",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "ba",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "aab",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      " A B ",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "abc",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "acb",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "xyz",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "İ",
+      0.16828317
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "i",
+      0.1683
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "á",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "a/b",
+      0
+    ],
+    [
+      "deepseek-anthropic/DeepSeek V4 Flash",
+      "foo bar",
+      0
+    ],
+    [
+      "Local",
+      "",
+      0.99
+    ],
+    [
+      "Local",
+      " ",
+      0
+    ],
+    [
+      "Local",
+      "d",
+      0
+    ],
+    [
+      "Local",
+      "devin 1",
+      0
+    ],
+    [
+      "Local",
+      "proxy 1",
+      0
+    ],
+    [
+      "Local",
+      "open cod 2",
+      0
+    ],
+    [
+      "Local",
+      "gpt56",
+      0
+    ],
+    [
+      "Local",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "Local",
+      "Local",
+      1
+    ],
+    [
+      "Local",
+      "ftr prj",
+      0
+    ],
+    [
+      "Local",
+      "模型",
+      0
+    ],
+    [
+      "Local",
+      "🦀",
+      0
+    ],
+    [
+      "Local",
+      "ab",
+      0
+    ],
+    [
+      "Local",
+      "ba",
+      0
+    ],
+    [
+      "Local",
+      "aab",
+      0
+    ],
+    [
+      "Local",
+      " A B ",
+      0
+    ],
+    [
+      "Local",
+      "abc",
+      0
+    ],
+    [
+      "Local",
+      "acb",
+      0
+    ],
+    [
+      "Local",
+      "xyz",
+      0
+    ],
+    [
+      "Local",
+      "İ",
+      0
+    ],
+    [
+      "Local",
+      "i",
+      0
+    ],
+    [
+      "Local",
+      "á",
+      0
+    ],
+    [
+      "Local",
+      "a/b",
+      0
+    ],
+    [
+      "Local",
+      "foo bar",
+      0
+    ],
+    [
+      "Footer project",
+      "",
+      0.99
+    ],
+    [
+      "Footer project",
+      " ",
+      0.1683
+    ],
+    [
+      "Footer project",
+      "d",
+      0
+    ],
+    [
+      "Footer project",
+      "devin 1",
+      0
+    ],
+    [
+      "Footer project",
+      "proxy 1",
+      0
+    ],
+    [
+      "Footer project",
+      "open cod 2",
+      0
+    ],
+    [
+      "Footer project",
+      "gpt56",
+      0
+    ],
+    [
+      "Footer project",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "Footer project",
+      "Local",
+      0
+    ],
+    [
+      "Footer project",
+      "ftr prj",
+      0.004843959239401007
+    ],
+    [
+      "Footer project",
+      "模型",
+      0
+    ],
+    [
+      "Footer project",
+      "🦀",
+      0
+    ],
+    [
+      "Footer project",
+      "ab",
+      0
+    ],
+    [
+      "Footer project",
+      "ba",
+      0
+    ],
+    [
+      "Footer project",
+      "aab",
+      0
+    ],
+    [
+      "Footer project",
+      " A B ",
+      0
+    ],
+    [
+      "Footer project",
+      "abc",
+      0
+    ],
+    [
+      "Footer project",
+      "acb",
+      0
+    ],
+    [
+      "Footer project",
+      "xyz",
+      0
+    ],
+    [
+      "Footer project",
+      "İ",
+      0
+    ],
+    [
+      "Footer project",
+      "i",
+      0
+    ],
+    [
+      "Footer project",
+      "á",
+      0
+    ],
+    [
+      "Footer project",
+      "a/b",
+      0
+    ],
+    [
+      "Footer project",
+      "foo bar",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "",
+      0.99
+    ],
+    [
+      "中文 🦀 模型",
+      " ",
+      0.1683
+    ],
+    [
+      "中文 🦀 模型",
+      "d",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "devin 1",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "proxy 1",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "open cod 2",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "gpt56",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "Local",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "ftr prj",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "模型",
+      0.9
+    ],
+    [
+      "中文 🦀 模型",
+      "🦀",
+      0.891
+    ],
+    [
+      "中文 🦀 模型",
+      "ab",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "ba",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "aab",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      " A B ",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "abc",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "acb",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "xyz",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "İ",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "i",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "á",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "a/b",
+      0
+    ],
+    [
+      "中文 🦀 模型",
+      "foo bar",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "",
+      0.99
+    ],
+    [
+      "A/B_C-D.E#F",
+      " ",
+      0.16828317
+    ],
+    [
+      "A/B_C-D.E#F",
+      "d",
+      0.8909109000000001
+    ],
+    [
+      "A/B_C-D.E#F",
+      "devin 1",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "proxy 1",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "open cod 2",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "gpt56",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "Local",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "ftr prj",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "模型",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "🦀",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "ab",
+      0.7918416079200001
+    ],
+    [
+      "A/B_C-D.E#F",
+      "ba",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "aab",
+      0.07919208000000001
+    ],
+    [
+      "A/B_C-D.E#F",
+      " A B ",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "abc",
+      0.6334099390073665
+    ],
+    [
+      "A/B_C-D.E#F",
+      "acb",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "xyz",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "İ",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "i",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "á",
+      0
+    ],
+    [
+      "A/B_C-D.E#F",
+      "a/b",
+      0.9898020099
+    ],
+    [
+      "A/B_C-D.E#F",
+      "foo bar",
+      0
+    ],
+    [
+      "Ábc",
+      "",
+      0.99
+    ],
+    [
+      "Ábc",
+      " ",
+      0
+    ],
+    [
+      "Ábc",
+      "d",
+      0
+    ],
+    [
+      "Ábc",
+      "devin 1",
+      0
+    ],
+    [
+      "Ábc",
+      "proxy 1",
+      0
+    ],
+    [
+      "Ábc",
+      "open cod 2",
+      0
+    ],
+    [
+      "Ábc",
+      "gpt56",
+      0
+    ],
+    [
+      "Ábc",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "Ábc",
+      "Local",
+      0
+    ],
+    [
+      "Ábc",
+      "ftr prj",
+      0
+    ],
+    [
+      "Ábc",
+      "模型",
+      0
+    ],
+    [
+      "Ábc",
+      "🦀",
+      0
+    ],
+    [
+      "Ábc",
+      "ab",
+      0
+    ],
+    [
+      "Ábc",
+      "ba",
+      0
+    ],
+    [
+      "Ábc",
+      "aab",
+      0
+    ],
+    [
+      "Ábc",
+      " A B ",
+      0
+    ],
+    [
+      "Ábc",
+      "abc",
+      0
+    ],
+    [
+      "Ábc",
+      "acb",
+      0
+    ],
+    [
+      "Ábc",
+      "xyz",
+      0
+    ],
+    [
+      "Ábc",
+      "İ",
+      0
+    ],
+    [
+      "Ábc",
+      "i",
+      0
+    ],
+    [
+      "Ábc",
+      "á",
+      0.989901
+    ],
+    [
+      "Ábc",
+      "a/b",
+      0
+    ],
+    [
+      "Ábc",
+      "foo bar",
+      0
+    ],
+    [
+      "İstanbul",
+      "",
+      0.99
+    ],
+    [
+      "İstanbul",
+      " ",
+      0
+    ],
+    [
+      "İstanbul",
+      "d",
+      0
+    ],
+    [
+      "İstanbul",
+      "devin 1",
+      0
+    ],
+    [
+      "İstanbul",
+      "proxy 1",
+      0
+    ],
+    [
+      "İstanbul",
+      "open cod 2",
+      0
+    ],
+    [
+      "İstanbul",
+      "gpt56",
+      0
+    ],
+    [
+      "İstanbul",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "İstanbul",
+      "Local",
+      0
+    ],
+    [
+      "İstanbul",
+      "ftr prj",
+      0
+    ],
+    [
+      "İstanbul",
+      "模型",
+      0
+    ],
+    [
+      "İstanbul",
+      "🦀",
+      0
+    ],
+    [
+      "İstanbul",
+      "ab",
+      0.02857667280802389
+    ],
+    [
+      "İstanbul",
+      "ba",
+      0
+    ],
+    [
+      "İstanbul",
+      "aab",
+      0.016811488683
+    ],
+    [
+      "İstanbul",
+      " A B ",
+      0
+    ],
+    [
+      "İstanbul",
+      "abc",
+      0
+    ],
+    [
+      "İstanbul",
+      "acb",
+      0
+    ],
+    [
+      "İstanbul",
+      "xyz",
+      0
+    ],
+    [
+      "İstanbul",
+      "İ",
+      0.99
+    ],
+    [
+      "İstanbul",
+      "i",
+      0.989901
+    ],
+    [
+      "İstanbul",
+      "á",
+      0
+    ],
+    [
+      "İstanbul",
+      "a/b",
+      0
+    ],
+    [
+      "İstanbul",
+      "foo bar",
+      0
+    ],
+    [
+      "foo  bar",
+      "",
+      0.99
+    ],
+    [
+      "foo  bar",
+      " ",
+      0.891
+    ],
+    [
+      "foo  bar",
+      "d",
+      0
+    ],
+    [
+      "foo  bar",
+      "devin 1",
+      0
+    ],
+    [
+      "foo  bar",
+      "proxy 1",
+      0
+    ],
+    [
+      "foo  bar",
+      "open cod 2",
+      0
+    ],
+    [
+      "foo  bar",
+      "gpt56",
+      0
+    ],
+    [
+      "foo  bar",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "foo  bar",
+      "Local",
+      0
+    ],
+    [
+      "foo  bar",
+      "ftr prj",
+      0
+    ],
+    [
+      "foo  bar",
+      "模型",
+      0
+    ],
+    [
+      "foo  bar",
+      "🦀",
+      0
+    ],
+    [
+      "foo  bar",
+      "ab",
+      0.099
+    ],
+    [
+      "foo  bar",
+      "ba",
+      0.891
+    ],
+    [
+      "foo  bar",
+      "aab",
+      0
+    ],
+    [
+      "foo  bar",
+      " A B ",
+      0
+    ],
+    [
+      "foo  bar",
+      "abc",
+      0
+    ],
+    [
+      "foo  bar",
+      "acb",
+      0
+    ],
+    [
+      "foo  bar",
+      "xyz",
+      0
+    ],
+    [
+      "foo  bar",
+      "İ",
+      0
+    ],
+    [
+      "foo  bar",
+      "i",
+      0
+    ],
+    [
+      "foo  bar",
+      "á",
+      0
+    ],
+    [
+      "foo  bar",
+      "a/b",
+      0
+    ],
+    [
+      "foo  bar",
+      "foo bar",
+      0.9
+    ],
+    [
+      "abc",
+      "",
+      0.99
+    ],
+    [
+      "abc",
+      " ",
+      0
+    ],
+    [
+      "abc",
+      "d",
+      0
+    ],
+    [
+      "abc",
+      "devin 1",
+      0
+    ],
+    [
+      "abc",
+      "proxy 1",
+      0
+    ],
+    [
+      "abc",
+      "open cod 2",
+      0
+    ],
+    [
+      "abc",
+      "gpt56",
+      0
+    ],
+    [
+      "abc",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "abc",
+      "Local",
+      0
+    ],
+    [
+      "abc",
+      "ftr prj",
+      0
+    ],
+    [
+      "abc",
+      "模型",
+      0
+    ],
+    [
+      "abc",
+      "🦀",
+      0
+    ],
+    [
+      "abc",
+      "ab",
+      0.99
+    ],
+    [
+      "abc",
+      "ba",
+      0.099
+    ],
+    [
+      "abc",
+      "aab",
+      0.099
+    ],
+    [
+      "abc",
+      " A B ",
+      0
+    ],
+    [
+      "abc",
+      "abc",
+      1
+    ],
+    [
+      "abc",
+      "acb",
+      0.1
+    ],
+    [
+      "abc",
+      "xyz",
+      0
+    ],
+    [
+      "abc",
+      "İ",
+      0
+    ],
+    [
+      "abc",
+      "i",
+      0
+    ],
+    [
+      "abc",
+      "á",
+      0
+    ],
+    [
+      "abc",
+      "a/b",
+      0
+    ],
+    [
+      "abc",
+      "foo bar",
+      0
+    ],
+    [
+      "aab",
+      "",
+      0.99
+    ],
+    [
+      "aab",
+      " ",
+      0
+    ],
+    [
+      "aab",
+      "d",
+      0
+    ],
+    [
+      "aab",
+      "devin 1",
+      0
+    ],
+    [
+      "aab",
+      "proxy 1",
+      0
+    ],
+    [
+      "aab",
+      "open cod 2",
+      0
+    ],
+    [
+      "aab",
+      "gpt56",
+      0
+    ],
+    [
+      "aab",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "aab",
+      "Local",
+      0
+    ],
+    [
+      "aab",
+      "ftr prj",
+      0
+    ],
+    [
+      "aab",
+      "模型",
+      0
+    ],
+    [
+      "aab",
+      "🦀",
+      0
+    ],
+    [
+      "aab",
+      "ab",
+      0.17
+    ],
+    [
+      "aab",
+      "ba",
+      0.1
+    ],
+    [
+      "aab",
+      "aab",
+      1
+    ],
+    [
+      "aab",
+      " A B ",
+      0
+    ],
+    [
+      "aab",
+      "abc",
+      0
+    ],
+    [
+      "aab",
+      "acb",
+      0
+    ],
+    [
+      "aab",
+      "xyz",
+      0
+    ],
+    [
+      "aab",
+      "İ",
+      0
+    ],
+    [
+      "aab",
+      "i",
+      0
+    ],
+    [
+      "aab",
+      "á",
+      0
+    ],
+    [
+      "aab",
+      "a/b",
+      0
+    ],
+    [
+      "aab",
+      "foo bar",
+      0
+    ],
+    [
+      "ba",
+      "",
+      0.99
+    ],
+    [
+      "ba",
+      " ",
+      0
+    ],
+    [
+      "ba",
+      "d",
+      0
+    ],
+    [
+      "ba",
+      "devin 1",
+      0
+    ],
+    [
+      "ba",
+      "proxy 1",
+      0
+    ],
+    [
+      "ba",
+      "open cod 2",
+      0
+    ],
+    [
+      "ba",
+      "gpt56",
+      0
+    ],
+    [
+      "ba",
+      "DeepSeek Flash",
+      0
+    ],
+    [
+      "ba",
+      "Local",
+      0
+    ],
+    [
+      "ba",
+      "ftr prj",
+      0
+    ],
+    [
+      "ba",
+      "模型",
+      0
+    ],
+    [
+      "ba",
+      "🦀",
+      0
+    ],
+    [
+      "ba",
+      "ab",
+      0.1
+    ],
+    [
+      "ba",
+      "ba",
+      1
+    ],
+    [
+      "ba",
+      "aab",
+      0
+    ],
+    [
+      "ba",
+      " A B ",
+      0
+    ],
+    [
+      "ba",
+      "abc",
+      0
+    ],
+    [
+      "ba",
+      "acb",
+      0
+    ],
+    [
+      "ba",
+      "xyz",
+      0
+    ],
+    [
+      "ba",
+      "İ",
+      0
+    ],
+    [
+      "ba",
+      "i",
+      0
+    ],
+    [
+      "ba",
+      "á",
+      0
+    ],
+    [
+      "ba",
+      "a/b",
+      0
+    ],
+    [
+      "ba",
+      "foo bar",
+      0
+    ]
+  ],
+  "groups": [
+    {
+      "query": "",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": " ",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "d",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "devin 1",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "proxy 1",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "open cod 2",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "gpt56",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "DeepSeek Flash",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "Local",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "ftr prj",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "模型",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "🦀",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "ab",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "ba",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "aab",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": " A B ",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "abc",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "acb",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "xyz",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "İ",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "i",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "á",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "a/b",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "query": "foo bar",
+      "input": [
+        {
+          "heading": "anthropic-proxy",
+          "items": [
+            {
+              "id": "anthropic-proxy-0",
+              "value": "anthropic-proxy model 0 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 0",
+                "anthropic-proxy-0"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-1",
+              "value": "anthropic-proxy model 1 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 1",
+                "anthropic-proxy-1"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-2",
+              "value": "anthropic-proxy model 2 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 2",
+                "anthropic-proxy-2"
+              ]
+            },
+            {
+              "id": "anthropic-proxy-3",
+              "value": "anthropic-proxy model 3 anthropic-proxy",
+              "keywords": [
+                "anthropic-proxy",
+                "model 3",
+                "anthropic-proxy-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "openai-codex",
+          "items": [
+            {
+              "id": "openai-codex-0",
+              "value": "openai-codex model 0 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 0",
+                "openai-codex-0"
+              ]
+            },
+            {
+              "id": "openai-codex-1",
+              "value": "openai-codex model 1 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 1",
+                "openai-codex-1"
+              ]
+            },
+            {
+              "id": "openai-codex-2",
+              "value": "openai-codex model 2 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 2",
+                "openai-codex-2"
+              ]
+            },
+            {
+              "id": "openai-codex-3",
+              "value": "openai-codex model 3 openai-codex",
+              "keywords": [
+                "openai-codex",
+                "model 3",
+                "openai-codex-3"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "devin",
+          "items": [
+            {
+              "id": "devin-0",
+              "value": "devin model 0 devin",
+              "keywords": [
+                "devin",
+                "model 0",
+                "devin-0"
+              ]
+            },
+            {
+              "id": "devin-1",
+              "value": "devin model 1 devin",
+              "keywords": [
+                "devin",
+                "model 1",
+                "devin-1"
+              ]
+            },
+            {
+              "id": "devin-2",
+              "value": "devin model 2 devin",
+              "keywords": [
+                "devin",
+                "model 2",
+                "devin-2"
+              ]
+            },
+            {
+              "id": "devin-3",
+              "value": "devin model 3 devin",
+              "keywords": [
+                "devin",
+                "model 3",
+                "devin-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": []
+    }
+  ]
+}

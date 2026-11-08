@@ -1,0 +1,3294 @@
+{
+  "model": [
+    {
+      "locale": "en",
+      "ids": [],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文"
+        ],
+        "kind": "task",
+        "listed": "Morning 中文"
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "b"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Paused 🦀",
+          "Failed retry"
+        ],
+        "kind": "tasks",
+        "listed": "Paused 🦀, Failed retry"
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文",
+          "Paused 🦀",
+          "Failed retry"
+        ],
+        "kind": "chats",
+        "listed": "Morning 中文, Paused 🦀, Failed retry"
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文"
+        ],
+        "kind": "chats",
+        "listed": "Morning 中文"
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "en",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文"
+        ],
+        "kind": "task",
+        "listed": "Morning 中文"
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "b"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Paused 🦀",
+          "Failed retry"
+        ],
+        "kind": "tasks",
+        "listed": "Paused 🦀、Failed retry"
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文",
+          "Paused 🦀",
+          "Failed retry"
+        ],
+        "kind": "chats",
+        "listed": "Morning 中文、Paused 🦀、Failed retry"
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文"
+        ],
+        "kind": "chats",
+        "listed": "Morning 中文"
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-CN",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文"
+        ],
+        "kind": "task",
+        "listed": "Morning 中文"
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "b"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Paused 🦀",
+          "Failed retry"
+        ],
+        "kind": "tasks",
+        "listed": "Paused 🦀、Failed retry"
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文",
+          "Paused 🦀",
+          "Failed retry"
+        ],
+        "kind": "chats",
+        "listed": "Morning 中文、Paused 🦀、Failed retry"
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a",
+        "b"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [
+          "Morning 中文"
+        ],
+        "kind": "chats",
+        "listed": "Morning 中文"
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "a",
+        "a"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "chats",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-0",
+          "name": "Morning 中文",
+          "status": "active",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-1",
+          "name": "Paused 🦀",
+          "status": "paused",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        },
+        {
+          "id": "schedule-3",
+          "name": "Failed retry",
+          "status": "failed",
+          "sourceSessionId": "b",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    },
+    {
+      "locale": "zh-Hant",
+      "ids": [
+        "missing"
+      ],
+      "schedules": [
+        {
+          "id": "schedule-2",
+          "name": "Finished",
+          "status": "completed",
+          "sourceSessionId": "a",
+          "prompt": "fixture",
+          "trigger": {
+            "type": "interval",
+            "everyMs": 60000
+          },
+          "target": "current_task",
+          "notificationPolicy": "always",
+          "agentId": "fixture",
+          "cwd": "/fixture",
+          "createdAt": 1,
+          "updatedAt": 1,
+          "nextRunAt": null,
+          "lastRunAt": null
+        }
+      ],
+      "expected": {
+        "names": [],
+        "kind": "task",
+        "listed": ""
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "config": {
+        "name": "empty",
+        "ids": [],
+        "fresh": [
+          {
+            "id": "schedule-0",
+            "name": "Morning 中文",
+            "status": "active",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-1",
+            "name": "Paused 🦀",
+            "status": "paused",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-3",
+            "name": "Failed retry",
+            "status": "failed",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ],
+        "cached": []
+      },
+      "requested": {
+        "pending": null,
+        "after": 0,
+        "probes": 0,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 0,
+        "probes": 0,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "ordinary-direct-sequential",
+        "ids": [
+          "a",
+          "b",
+          "a"
+        ],
+        "fresh": [],
+        "cached": [
+          {
+            "id": "schedule-0",
+            "name": "Morning 中文",
+            "status": "active",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-1",
+            "name": "Paused 🦀",
+            "status": "paused",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-3",
+            "name": "Failed retry",
+            "status": "failed",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ]
+      },
+      "requested": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a",
+          "b",
+          "a"
+        ],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a",
+          "b",
+          "a"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "completed-only-direct",
+        "ids": [
+          "a"
+        ],
+        "fresh": [
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ],
+        "cached": []
+      },
+      "requested": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a"
+        ],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "active-paused-failed-confirm",
+        "ids": [
+          "a",
+          "b"
+        ],
+        "fresh": [
+          {
+            "id": "schedule-0",
+            "name": "Morning 中文",
+            "status": "active",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-1",
+            "name": "Paused 🦀",
+            "status": "paused",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-3",
+            "name": "Failed retry",
+            "status": "failed",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ],
+        "cached": [],
+        "action": "confirm"
+      },
+      "requested": {
+        "pending": {
+          "sessionIds": [
+            "a",
+            "b"
+          ],
+          "taskNames": [
+            "Morning 中文",
+            "Paused 🦀",
+            "Failed retry"
+          ]
+        },
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a",
+          "b"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "fresh-probe-replaces-cache",
+        "ids": [
+          "a"
+        ],
+        "fresh": [
+          {
+            "id": "schedule-0",
+            "name": "Morning 中文",
+            "status": "active",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-1",
+            "name": "Paused 🦀",
+            "status": "paused",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-3",
+            "name": "Failed retry",
+            "status": "failed",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ],
+        "cached": [],
+        "action": "cancel"
+      },
+      "requested": {
+        "pending": {
+          "sessionIds": [
+            "a"
+          ],
+          "taskNames": [
+            "Morning 中文"
+          ]
+        },
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "probe-failure-cached-confirm",
+        "ids": [
+          "a",
+          "b"
+        ],
+        "fresh": [],
+        "cached": [
+          {
+            "id": "schedule-0",
+            "name": "Morning 中文",
+            "status": "active",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-1",
+            "name": "Paused 🦀",
+            "status": "paused",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-3",
+            "name": "Failed retry",
+            "status": "failed",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ],
+        "probeError": true,
+        "action": "confirm"
+      },
+      "requested": {
+        "pending": {
+          "sessionIds": [
+            "a",
+            "b"
+          ],
+          "taskNames": [
+            "Morning 中文",
+            "Paused 🦀",
+            "Failed retry"
+          ]
+        },
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a",
+          "b"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "probe-failure-empty-cache-direct",
+        "ids": [
+          "a"
+        ],
+        "fresh": [],
+        "cached": [],
+        "probeError": true
+      },
+      "requested": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a"
+        ],
+        "errors": []
+      },
+      "expected": {
+        "pending": null,
+        "after": 1,
+        "probes": 1,
+        "invalidations": 1,
+        "archives": [
+          "a"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "config": {
+        "name": "partial-commit-failure-retains-pending",
+        "ids": [
+          "a",
+          "b"
+        ],
+        "fresh": [
+          {
+            "id": "schedule-0",
+            "name": "Morning 中文",
+            "status": "active",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-1",
+            "name": "Paused 🦀",
+            "status": "paused",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-2",
+            "name": "Finished",
+            "status": "completed",
+            "sourceSessionId": "a",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          },
+          {
+            "id": "schedule-3",
+            "name": "Failed retry",
+            "status": "failed",
+            "sourceSessionId": "b",
+            "prompt": "fixture",
+            "trigger": {
+              "type": "interval",
+              "everyMs": 60000
+            },
+            "target": "current_task",
+            "notificationPolicy": "always",
+            "agentId": "fixture",
+            "cwd": "/fixture",
+            "createdAt": 1,
+            "updatedAt": 1,
+            "nextRunAt": null,
+            "lastRunAt": null
+          }
+        ],
+        "cached": [],
+        "action": "confirm",
+        "failId": "b"
+      },
+      "requested": {
+        "pending": {
+          "sessionIds": [
+            "a",
+            "b"
+          ],
+          "taskNames": [
+            "Morning 中文",
+            "Paused 🦀",
+            "Failed retry"
+          ]
+        },
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [],
+        "errors": []
+      },
+      "expected": {
+        "pending": {
+          "sessionIds": [
+            "a",
+            "b"
+          ],
+          "taskNames": [
+            "Morning 中文",
+            "Paused 🦀",
+            "Failed retry"
+          ]
+        },
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [
+          "a",
+          "b"
+        ],
+        "errors": [
+          "archive failed b"
+        ]
+      }
+    },
+    {
+      "config": {
+        "name": "direct-failure-no-navigation",
+        "ids": [
+          "a",
+          "b"
+        ],
+        "fresh": [],
+        "cached": [],
+        "failId": "a"
+      },
+      "requested": {
+        "pending": null,
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [
+          "a"
+        ],
+        "errors": [
+          "archive failed a"
+        ]
+      },
+      "expected": {
+        "pending": null,
+        "after": 0,
+        "probes": 1,
+        "invalidations": 0,
+        "archives": [
+          "a"
+        ],
+        "errors": [
+          "archive failed a"
+        ]
+      }
+    }
+  ],
+  "cache": [
+    {
+      "age": null,
+      "probes": 1,
+      "data": [
+        "fresh"
+      ]
+    },
+    {
+      "age": 0,
+      "probes": 0,
+      "data": [
+        "cached"
+      ]
+    },
+    {
+      "age": 4000,
+      "probes": 0,
+      "data": [
+        "cached"
+      ]
+    },
+    {
+      "age": 59999,
+      "probes": 0,
+      "data": [
+        "cached"
+      ]
+    },
+    {
+      "age": 60000,
+      "probes": 1,
+      "data": [
+        "fresh"
+      ]
+    },
+    {
+      "age": 60001,
+      "probes": 1,
+      "data": [
+        "fresh"
+      ]
+    },
+    {
+      "age": 120000,
+      "probes": 1,
+      "data": [
+        "fresh"
+      ]
+    }
+  ]
+}

@@ -27,7 +27,7 @@ use core_text::{
         kCTFontSlantTrait, kCTFontSymbolicTrait, kCTFontWeightTrait, kCTFontWidthTrait,
     },
     line::CTLine,
-    string_attributes::{kCTFontAttributeName, kCTKernAttributeName},
+    string_attributes::kCTFontAttributeName,
 };
 use font_kit::{
     font::Font as FontKitFont,
@@ -49,6 +49,17 @@ use std::{borrow::Cow, char, convert::TryFrom, sync::Arc};
 
 use super::open_type::apply_features_and_fallbacks;
 
+// core-text 21 does not yet expose this public macOS 10.12+ symbol.
+unsafe extern "C" {
+    static kCTTrackingAttributeName: core_foundation::string::CFStringRef;
+    static kCTFontOpticalSizeAttribute: core_foundation::string::CFStringRef;
+    fn CTFontCreateCopyWithAttributes(font: core_text::font::CTFontRef, size: CGFloat,
+        matrix: *const core_graphics::geometry::CGAffineTransform,
+        descriptor: core_text::font_descriptor::CTFontDescriptorRef) -> core_text::font::CTFontRef;
+    fn CTRunGetStringRange(run: core_text::run::CTRunRef) -> CFRange;
+}
+
+
 #[allow(non_upper_case_globals)]
 const kCGImageAlphaOnly: u32 = 7;
 
@@ -69,6 +80,7 @@ struct MacTextSystemState {
     font_ids_by_postscript_name: HashMap<String, FontId>,
     font_ids_by_font_key: HashMap<FontKey, SmallVec<[FontId; 4]>>,
     postscript_names_by_font_id: HashMap<FontId, String>,
+    emoji_fonts: HashMap<u64, CTFont>,
     /// UTF-16 indices of ZWNJS
     zwnjs_scratch_space: Vec<usize>,
 }
@@ -84,6 +96,7 @@ impl MacTextSystem {
             font_ids_by_font_key: HashMap::default(),
             postscript_names_by_font_id: HashMap::default(),
             zwnjs_scratch_space: Vec::new(),
+            emoji_fonts: HashMap::default(),
         }))
     }
 }
@@ -507,6 +520,7 @@ impl MacTextSystemState {
                 let cf_range = CFRange::init(utf16_start, utf16_end - utf16_start);
                 let font = &self.fonts[run.font_id.0];
 
+                let font_size = run.font_size.unwrap_or(font_size);
                 let font_metrics = font.metrics();
                 let font_scale = font_size.0 / font_metrics.units_per_em as f32;
                 max_ascent = max_ascent.max(font_metrics.ascent * font_scale);
@@ -518,17 +532,46 @@ impl MacTextSystemState {
                         kCTFontAttributeName,
                         &font.native_font().clone_with_font_size(font_size.into()),
                     );
-                    // Let CoreText shape tracking together with ligatures, fallback fonts,
-                    // advances, wrapping and caret positions; never move painted glyphs alone.
-                    if run.letter_spacing != Pixels::ZERO {
-                        string.set_attribute(cf_range, kCTKernAttributeName,
-                            &CFNumber::from(f64::from(run.letter_spacing)));
-                    }
+                    // Tracking preserves the font's standard kerning; kCTKern=0
+                    // explicitly disables it and widens source UI words such as
+                    // "Tasks". CoreText handles cluster advances and disables
+                    // optional ligatures for nonzero tracking, as CSS does.
+                    // Appending attributed text inherits attributes, so set zero
+                    // explicitly for a plain run after a tracked run too.
+                    string.set_attribute(cf_range, kCTTrackingAttributeName,
+                        &CFNumber::from(f64::from(run.letter_spacing)));
                 }
             }
         }
         // Retrieve the glyphs from the shaped line, converting UTF16 offsets to UTF8 offsets.
-        let line = CTLine::new_with_attributed_string(string.as_concrete_TypeRef());
+        let mut line = CTLine::new_with_attributed_string(string.as_concrete_TypeRef());
+        // Chromium requests Apple Color Emoji explicitly, rather than the larger
+        // .AppleColorEmojiUI supplied by CoreText's system-font cascade. Skia also
+        // suppresses the emoji font's size-specific tracking. Apple Color Emoji's
+        // zero optical size supplies those same untracked metrics through the
+        // documented CoreText optical-size attribute; preserve the actual point
+        // size for glyph rasterization. Do this before final shaping, so cluster
+        // positions, selection, wrapping and line width all agree (no post-shift).
+        let mut replaced_emoji = false;
+        for run in line.glyph_runs().into_iter() {
+            let Some(attributes) = run.attributes() else { continue };
+            let Some(font) = (unsafe { attributes.get(kCTFontAttributeName).downcast::<CTFont>() }) else { continue };
+            if !matches!(font.postscript_name().as_str(), "AppleColorEmoji" | ".AppleColorEmojiUI") { continue }
+            let size = font.pt_size();
+            let emoji = self.emoji_fonts.entry(size.to_bits()).or_insert_with(|| unsafe {
+                let base = core_text::font::new_from_name("AppleColorEmoji", size).unwrap_or(font);
+                let key = CFString::wrap_under_get_rule(kCTFontOpticalSizeAttribute);
+                let attributes = CFDictionary::from_CFType_pairs(&[(key, CFNumber::from(0.0).as_CFType())]);
+                let descriptor = core_text::font_descriptor::new_from_attributes(&attributes);
+                CTFont::wrap_under_create_rule(CTFontCreateCopyWithAttributes(base.as_concrete_TypeRef(), size,
+                    std::ptr::null(), descriptor.as_concrete_TypeRef()))
+            });
+            unsafe { string.set_attribute(CTRunGetStringRange(run.as_concrete_TypeRef()), kCTFontAttributeName, emoji); }
+            replaced_emoji = true;
+        }
+        if replaced_emoji {
+            line = CTLine::new_with_attributed_string(string.as_concrete_TypeRef());
+        }
         let glyph_runs = line.glyph_runs();
         let mut runs = <Vec<ShapedRun>>::with_capacity(glyph_runs.len() as usize);
         let mut ix_converter = StringIndexConverter::new(text);
@@ -540,12 +583,13 @@ impl MacTextSystemState {
                     .downcast::<CTFont>()
                     .unwrap()
             };
+            let run_font_size = px(font.pt_size() as f32);
             let font_id = self.id_for_native_font(font);
 
             let mut glyphs = match runs.last_mut() {
-                Some(run) if run.font_id == font_id => &mut run.glyphs,
+                Some(run) if run.font_id == font_id && run.font_size == Some(run_font_size) => &mut run.glyphs,
                 _ => {
-                    runs.push(ShapedRun {
+                    runs.push(ShapedRun { font_size: Some(run_font_size),
                         font_id,
                         glyphs: Vec::with_capacity(run.glyph_count().try_into().unwrap_or(0)),
                     });
@@ -761,7 +805,7 @@ mod tests {
         let fonts = MacTextSystem::new();
         let font_id = fonts.font_id(&font("Helvetica")).unwrap();
         let line = "\u{feff}";
-        let mut style = FontRun { letter_spacing: Pixels::ZERO,
+        let mut style = FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO,
             font_id,
             len: line.len(),
         };
@@ -782,11 +826,11 @@ mod tests {
 
         let line = "\u{feff}ab";
         let font_runs = &[
-            FontRun { letter_spacing: Pixels::ZERO,
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO,
                 len: "\u{feff}".len(),
                 font_id,
             },
-            FontRun { letter_spacing: Pixels::ZERO,
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO,
                 len: "ab".len(),
                 font_id,
             },
@@ -807,8 +851,8 @@ mod tests {
 
         let text = "hello world";
         let font_runs = &[
-            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 5 }, // "hello"
-            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 6 }, // " world"
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 5 }, // "hello"
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 6 }, // " world"
         ];
 
         let layout = fonts.layout_line(text, px(16.), font_runs);
@@ -828,9 +872,9 @@ mod tests {
         // Test with different font runs - should not insert ZWNJ
         let font_id2 = fonts.font_id(&font("Times")).unwrap_or(font_id);
         let font_runs_different = &[
-            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 5 }, // "hello"
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 5 }, // "hello"
             // " world"
-            FontRun { letter_spacing: Pixels::ZERO,
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO,
                 font_id: font_id2,
                 len: 6,
             },
@@ -857,15 +901,15 @@ mod tests {
         let font_id = fonts.font_id(&font("Helvetica")).unwrap();
 
         let text = "hello";
-        let font_runs = &[FontRun { letter_spacing: Pixels::ZERO, font_id, len: 5 }];
+        let font_runs = &[FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 5 }];
         let layout = fonts.layout_line(text, px(16.), font_runs);
         assert_eq!(layout.len, text.len());
 
         let text = "abc";
         let font_runs = &[
-            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "a"
-            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "b"
-            FontRun { letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "c"
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "a"
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "b"
+            FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO, font_id, len: 1 }, // "c"
         ];
         let layout = fonts.layout_line(text, px(16.), font_runs);
         assert_eq!(layout.len, text.len());

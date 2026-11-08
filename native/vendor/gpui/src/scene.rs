@@ -23,6 +23,7 @@ pub(crate) type DrawOrder = u32;
 #[derive(Default)]
 pub(crate) struct Scene {
     pub(crate) paint_operations: Vec<PaintOperation>,
+    pub(crate) paint_scale: Option<(Point<ScaledPixels>, f32)>,
     primitive_bounds: BoundsTree<ScaledPixels>,
     layer_stack: Vec<DrawOrder>,
     pub(crate) shadows: Vec<Shadow>,
@@ -32,11 +33,14 @@ pub(crate) struct Scene {
     pub(crate) monochrome_sprites: Vec<MonochromeSprite>,
     pub(crate) polychrome_sprites: Vec<PolychromeSprite>,
     pub(crate) surfaces: Vec<PaintSurface>,
+    #[cfg(target_os = "macos")]
+    pub(crate) backdrop_blurs: Vec<BackdropBlur>,
 }
 
 impl Scene {
     pub fn clear(&mut self) {
         self.paint_operations.clear();
+        self.paint_scale=None;
         self.primitive_bounds.clear();
         self.layer_stack.clear();
         self.paths.clear();
@@ -46,6 +50,8 @@ impl Scene {
         self.monochrome_sprites.clear();
         self.polychrome_sprites.clear();
         self.surfaces.clear();
+        #[cfg(target_os = "macos")]
+        self.backdrop_blurs.clear();
     }
 
     pub fn len(&self) -> usize {
@@ -53,6 +59,7 @@ impl Scene {
     }
 
     pub fn push_layer(&mut self, bounds: Bounds<ScaledPixels>) {
+        let bounds=self.paint_scale.map_or(bounds,|(origin,scale)|scale_bounds(bounds,origin,scale));
         let order = self.primitive_bounds.insert(bounds);
         self.layer_stack.push(order);
         self.paint_operations
@@ -66,6 +73,7 @@ impl Scene {
 
     pub fn insert_primitive(&mut self, primitive: impl Into<Primitive>) {
         let mut primitive = primitive.into();
+        if let Some((origin,scale))=self.paint_scale { primitive.scale_about(origin,scale); }
         let clipped_bounds = primitive
             .bounds()
             .intersect(&primitive.content_mask().bounds);
@@ -74,12 +82,18 @@ impl Scene {
             return;
         }
 
-        let order = self
+        #[cfg(target_os = "macos")]
+        let backdrop_barrier = matches!(primitive, Primitive::BackdropBlur(_));
+        #[cfg(not(target_os = "macos"))]
+        let backdrop_barrier = false;
+        let order = if backdrop_barrier { self.primitive_bounds.insert(*primitive.bounds()) } else { self
             .layer_stack
             .last()
             .copied()
-            .unwrap_or_else(|| self.primitive_bounds.insert(clipped_bounds));
+            .unwrap_or_else(|| self.primitive_bounds.insert(clipped_bounds)) };
         match &mut primitive {
+            #[cfg(target_os = "macos")]
+            Primitive::BackdropBlur(blur) => { blur.order = order; self.backdrop_blurs.push(blur.clone()); }
             Primitive::Shadow(shadow) => {
                 shadow.order = order;
                 self.shadows.push(shadow.clone());
@@ -110,6 +124,13 @@ impl Scene {
                 self.surfaces.push(surface.clone());
             }
         }
+        if backdrop_barrier {
+            // A filter reads the completed backdrop. Subsequent children of any
+            // enclosing paint layer must stay after it, even when kind batching
+            // would otherwise move foreground quads ahead of backdrop glyphs.
+            let after = self.primitive_bounds.insert(*primitive.bounds());
+            self.layer_stack.fill(after);
+        }
         self.paint_operations
             .push(PaintOperation::Primitive(primitive));
     }
@@ -134,6 +155,8 @@ impl Scene {
         self.polychrome_sprites
             .sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
         self.surfaces.sort_by_key(|surface| surface.order);
+        #[cfg(target_os = "macos")]
+        self.backdrop_blurs.sort_by_key(|blur| blur.order);
     }
 
     #[cfg_attr(
@@ -145,6 +168,8 @@ impl Scene {
     )]
     pub(crate) fn batches(&self) -> impl Iterator<Item = PrimitiveBatch<'_>> {
         BatchIterator {
+            #[cfg(target_os = "macos")]
+            backdrop_blurs: self.backdrop_blurs.iter(),
             shadows: &self.shadows,
             shadows_start: 0,
             shadows_iter: self.shadows.iter().peekable(),
@@ -179,6 +204,8 @@ impl Scene {
     allow(dead_code)
 )]
 pub(crate) enum PrimitiveKind {
+    #[cfg(target_os = "macos")]
+    BackdropBlur,
     Shadow,
     #[default]
     Quad,
@@ -197,6 +224,8 @@ pub(crate) enum PaintOperation {
 
 #[derive(Clone)]
 pub(crate) enum Primitive {
+    #[cfg(target_os = "macos")]
+    BackdropBlur(BackdropBlur),
     Shadow(Shadow),
     Quad(Quad),
     Path(Path<ScaledPixels>),
@@ -206,9 +235,28 @@ pub(crate) enum Primitive {
     Surface(PaintSurface),
 }
 
+fn scale_bounds(bounds: Bounds<ScaledPixels>, origin: Point<ScaledPixels>, scale:f32)->Bounds<ScaledPixels> {
+    Bounds{origin:origin+(bounds.origin-origin)*scale,size:bounds.size.map(|v|v*scale)}
+}
 impl Primitive {
+    fn scale_about(&mut self, origin:Point<ScaledPixels>, scale:f32) {
+        let transform=TransformationMatrix{rotation_scale:[[scale,0.],[0.,scale]],translation:[origin.x.0*(1.-scale),origin.y.0*(1.-scale)]};
+        match self {
+            #[cfg(target_os = "macos")]
+            Self::BackdropBlur(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);v.sigma*=scale;}
+            Self::Quad(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);v.corner_radii=v.corner_radii.map(|r|*r*scale);v.border_widths=v.border_widths.map(|r|*r*scale);}
+            Self::Shadow(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);v.corner_radii=v.corner_radii.map(|r|*r*scale);v.blur_radius*=scale;}
+            Self::Underline(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);v.thickness*=scale;}
+            Self::MonochromeSprite(v)=>{v.transformation=transform.compose(v.transformation);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);v.gradient_center=origin.x.0+(v.gradient_center-origin.x.0)*scale;v.gradient_half_width*=scale;}
+            Self::PolychromeSprite(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);v.corner_radii=v.corner_radii.map(|r|*r*scale);}
+            Self::Surface(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);}
+            Self::Path(v)=>{v.bounds=scale_bounds(v.bounds,origin,scale);v.content_mask.bounds=scale_bounds(v.content_mask.bounds,origin,scale);for vertex in &mut v.vertices {vertex.xy_position=origin+(vertex.xy_position-origin)*scale;vertex.content_mask.bounds=scale_bounds(vertex.content_mask.bounds,origin,scale);}v.start=origin+(v.start-origin)*scale;v.current=origin+(v.current-origin)*scale;}
+        }
+    }
     pub fn bounds(&self) -> &Bounds<ScaledPixels> {
         match self {
+            #[cfg(target_os = "macos")]
+            Primitive::BackdropBlur(blur) => &blur.bounds,
             Primitive::Shadow(shadow) => &shadow.bounds,
             Primitive::Quad(quad) => &quad.bounds,
             Primitive::Path(path) => &path.bounds,
@@ -221,6 +269,8 @@ impl Primitive {
 
     pub fn content_mask(&self) -> &ContentMask<ScaledPixels> {
         match self {
+            #[cfg(target_os = "macos")]
+            Primitive::BackdropBlur(blur) => &blur.content_mask,
             Primitive::Shadow(shadow) => &shadow.content_mask,
             Primitive::Quad(quad) => &quad.content_mask,
             Primitive::Path(path) => &path.content_mask,
@@ -240,6 +290,8 @@ impl Primitive {
     allow(dead_code)
 )]
 struct BatchIterator<'a> {
+    #[cfg(target_os = "macos")]
+    backdrop_blurs: slice::Iter<'a, BackdropBlur>,
     shadows: &'a [Shadow],
     shadows_start: usize,
     shadows_iter: Peekable<slice::Iter<'a, Shadow>>,
@@ -268,6 +320,8 @@ impl<'a> Iterator for BatchIterator<'a> {
 
     fn next(&mut self) -> Option<Self::Item> {
         let mut orders_and_kinds = [
+            #[cfg(target_os = "macos")]
+            (self.backdrop_blurs.as_slice().first().map(|b| b.order), PrimitiveKind::BackdropBlur),
             (
                 self.shadows_iter.peek().map(|s| s.order),
                 PrimitiveKind::Shadow,
@@ -302,6 +356,8 @@ impl<'a> Iterator for BatchIterator<'a> {
         };
 
         match batch_kind {
+            #[cfg(target_os = "macos")]
+            PrimitiveKind::BackdropBlur => self.backdrop_blurs.next().map(PrimitiveBatch::BackdropBlur),
             PrimitiveKind::Shadow => {
                 let shadows_start = self.shadows_start;
                 let mut shadows_end = shadows_start + 1;
@@ -433,6 +489,8 @@ impl<'a> Iterator for BatchIterator<'a> {
     allow(dead_code)
 )]
 pub(crate) enum PrimitiveBatch<'a> {
+    #[cfg(target_os = "macos")]
+    BackdropBlur(&'a BackdropBlur),
     Shadows(&'a [Shadow]),
     Quads(&'a [Quad]),
     Paths(&'a [Path<ScaledPixels>]),
@@ -626,6 +684,10 @@ pub(crate) struct MonochromeSprite {
     pub color: Hsla,
     pub tile: AtlasTile,
     pub transformation: TransformationMatrix,
+    pub gradient_color: Hsla,
+    pub gradient_center: f32,
+    pub gradient_half_width: f32,
+    pub gradient_padding: [f32; 2],
 }
 
 impl From<MonochromeSprite> for Primitive {
@@ -830,4 +892,20 @@ impl PathVertex<Pixels> {
             content_mask: self.content_mask.scale(factor),
         }
     }
+}
+
+/// A macOS backdrop read barrier; bounds cover the complete sampled viewport.
+#[cfg(target_os = "macos")]
+#[derive(Clone, Debug)]
+pub(crate) struct BackdropBlur {
+    pub order: DrawOrder,
+    pub bounds: Bounds<ScaledPixels>,
+    pub content_mask: ContentMask<ScaledPixels>,
+    pub sigma: ScaledPixels,
+    pub opacity: f32,
+    pub tint: Hsla,
+}
+#[cfg(target_os = "macos")]
+impl From<BackdropBlur> for Primitive {
+    fn from(value: BackdropBlur) -> Self { Self::BackdropBlur(value) }
 }

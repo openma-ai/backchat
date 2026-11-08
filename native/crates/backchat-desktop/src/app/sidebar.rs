@@ -12,9 +12,11 @@ impl Backchat {
         let mut wash = t.text.primary;
         wash.a = 0.045;
         let id = id.into();
-        let paint_hover = id.as_ref() != "new-chat-grid";
+        let paint_hover = id.as_ref() != "new-chat-grid" && id.as_ref()!="settings" && !id.starts_with("section-");
+        let focusable = paint_hover && !id.starts_with("workspace-empty-") && !id.starts_with("section-") && id.as_ref()!="settings";
         div()
             .id(ElementId::Name(id))
+            .when(focusable, |div| div.focusable().tab_stop(true))
             .group("sidebar-row")
             .relative()
             .flex()
@@ -54,8 +56,11 @@ impl Backchat {
     ) -> Stateful<Div> {
         let l = self.layout();
         let t = self.theme;
+        let id:SharedString=id.into();
+        let label=match id.as_ref() {"section-projects-action"=>Some(self.tr("Create project","创建项目")),"section-chats-action"=>Some(self.tr("New conversation","新对话")),_=>None};
         div()
-            .id(ElementId::Name(id.into()))
+            .id(ElementId::Name(id.clone()))
+            .when_some(label,|d,label|d.focusable().tab_stop(true).child(crate::accessibility::marker(id.to_string(),accesskit::Role::Button,label.to_string(),None,false)))
             .size(px(l.sidebar.action_size))
             .flex_shrink_0()
             .flex()
@@ -183,6 +188,8 @@ impl Backchat {
             let header_trailing = 2. * header_action + l.shell.history_gap;
             let primary = div()
                 .id("new-chat")
+                .focusable().tab_stop(true)
+                .child(crate::accessibility::marker("new-chat", accesskit::Role::Button, self.tr("New chat", "新对话"), None, false))
                 .flex()
                 .items_center()
                 .flex_1()
@@ -197,6 +204,8 @@ impl Backchat {
                 .on_click(cx.listener(|s, _, w, cx| s.new_chat(w, cx)));
             let search = div()
                 .id("search")
+                .focusable().tab_stop(true)
+                .child(crate::accessibility::marker("search", accesskit::Role::Button, self.tr("Search", "搜索"), None, false))
                 .size(px(header_action))
                 .flex()
                 .items_center()
@@ -267,37 +276,32 @@ impl Backchat {
                     let key = format!("sidebar-project-{}", p.id);
                     let closed = self.expanded.contains(&key);
                     let toggle = key.clone();
+                    let more_key=format!("project-more-{}",p.id);
+                    let more_focus=self.sidebar_row_focus(&more_key,cx);
+                    let project_menu=sidebar_menus::RowOwner::Project(p.id.clone());
+                    let context_menu=project_menu.clone();let new_project=p.id.clone();
+                    let open_label=self.translated("project.openCoordinator")+": "+&p.name;
+                    let toggle_label=self.translated(if closed{"project.expand"}else{"project.collapse"})+": "+&p.name;
                     nav = nav.child(
-                        self.sidebar_grid(format!("project-{}", p.id), 0, false)
-                            .mt(px(l.sidebar.row_gap))
-                            .child(self.project_identity(p, l.sidebar.icon))
-                            .child(
-                                self.sidebar_label(p.name.clone())
-                                    .text_size(px(l.type_scale.body)),
-                            )
-                            .child(
-                                self.sidebar_action(
-                                    format!("project-toggle-{}", p.id),
-                                    if closed {
-                                        "chevron-right.svg"
-                                    } else {
-                                        "chevron-down.svg"
-                                    },
-                                )
-                                .on_click(cx.listener(
-                                    move |s, _, _, cx| {
-                                        if !s.expanded.remove(&toggle) {
-                                            s.expanded.insert(toggle.clone());
-                                        }
-                                        s.persist_sidebar();
-                                        cx.stop_propagation();
-                                        cx.notify()
-                                    },
-                                )),
-                            )
-                            .on_click(cx.listener(move |s, _, w, cx| {
-                                s.open_project(id.clone(), w, cx);
-                            })),
+                        self.sidebar_grid(format!("project-{}",p.id),0,self.project.as_deref()==Some(&p.id)&&self.page==Page::Projects)
+                            .tab_stop(false).mt(px(l.sidebar.row_gap))
+                            .child(div().id(SharedString::from(format!("project-toggle-{}",p.id))).focusable().tab_stop(true)
+                                .size(px(l.sidebar.icon)).relative().child(crate::accessibility::marker(format!("project-toggle-{}",p.id),accesskit::Role::Button,toggle_label,None,false))
+                                .child(div().child(self.project_identity(p,l.sidebar.icon)).group_hover("sidebar-row",|d|d.opacity(0.)))
+                                .child(icon(if closed{"chevron-right.svg"}else{"chevron-down.svg"},l.sidebar.icon).absolute().inset_0().opacity(0.).group_hover("sidebar-row",|d|d.opacity(1.)))
+                                .on_click(cx.listener(move|s,_,_,cx|{if !s.expanded.remove(&toggle){s.expanded.insert(toggle.clone());}s.persist_sidebar();cx.stop_propagation();cx.notify();})))
+                            .child(div().id(SharedString::from(format!("project-open-{}",p.id))).focusable().tab_stop(true).flex_1().min_w_0().h_full().flex().items_center()
+                                .child(crate::accessibility::marker(format!("project-open-{}",p.id),accesskit::Role::Button,open_label,None,false))
+                                .child(self.sidebar_label(p.name.clone())).on_click(cx.listener(move|s,_,w,cx|s.open_project(id.clone(),w,cx))))
+                            .child(div().w(px(l.sidebar.action_size*2.+l.px(4.))).flex().gap(px(l.px(4.))).items_center()
+                                .child(self.sidebar_action(format!("project-new-{}",p.id),"compose.svg").focusable().tab_stop(true)
+                                    .child(crate::accessibility::marker(format!("project-new-{}",p.id),accesskit::Role::Button,self.translated("sidebar.startProjectChat"),None,false))
+                                    .opacity(0.).group_hover("sidebar-row",|d|d.opacity(1.)).focus_visible(|d|d.opacity(1.))
+                                    .on_click(cx.listener(move|s,_,w,cx|{let p=s.projects.iter().find(|p|p.id==new_project).cloned();s.new_chat(w,cx);if let Some(p)=p{s.project=Some(p.id);s.cwd=PathBuf::from(p.primary_folder);}cx.stop_propagation();cx.notify();})))
+                                .child(self.sidebar_action(more_key.clone(),"more.svg").track_focus(&more_focus).child(crate::accessibility::marker(more_key,accesskit::Role::Button,self.translated("sidebar.projectActions"),None,false))
+                                    .opacity(0.).group_hover("sidebar-row",|d|d.opacity(1.)).focus_visible(|d|d.opacity(1.))
+                                    .on_click(cx.listener(move|s,_,w,cx|{cx.stop_propagation();s.open_sidebar_row_menu(project_menu.clone(),None,w,cx);}))))
+                            .on_mouse_down(MouseButton::Right,cx.listener(move|s,e:&MouseDownEvent,w,cx|{cx.stop_propagation();s.open_sidebar_row_menu(context_menu.clone(),Some(e.position),w,cx);})),
                     );
                     if !closed {
                         let rows = self
@@ -361,56 +365,27 @@ impl Backchat {
                             let project = p.id.clone();
                             let ws_id = id.clone();
                             let toggle = key.clone();
+                            let more_key=format!("workspace-more-{id}");let more_focus=self.sidebar_row_focus(&more_key,cx);
+                            let menu=sidebar_menus::RowOwner::Workspace{project:p.id.clone(),id:id.clone()};let context=menu.clone();
+                            let row_label=self.translated("workspace.picker")+": "+&label;
                             nav = nav.child(
-                                self.sidebar_grid(format!("workspace-{id}"), 0, false)
-                                    .mt(px(l.sidebar.row_gap))
-                                    .text_size(px(l.type_scale.caption))
-                                    .text_color(t.text.subtle)
-                                    .child(
-                                        icon(
-                                            if open {
-                                                "chevron-down.svg"
-                                            } else {
-                                                "chevron-right.svg"
-                                            },
-                                            l.sidebar.icon,
-                                        )
-                                        .text_color(t.text.subtle),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex_1()
-                                            .min_w_0()
-                                            .flex()
-                                            .items_center()
-                                            .gap(px(l.sidebar.column_gap))
-                                            .child(
-                                                icon("branch.svg", l.control.icon)
-                                                    .text_color(t.text.subtle),
-                                            )
-                                            .child(self.sidebar_label(label)),
-                                    )
-                                    .child(
-                                        self.sidebar_action(
-                                            format!("workspace-new-{id}"),
-                                            "compose.svg",
-                                        )
-                                        .opacity(0.)
-                                        .group_hover("sidebar-row", |d| d.opacity(1.))
-                                        .on_click(
-                                            cx.listener(move |s, _, w, cx| {
-                                                cx.stop_propagation();
-                                                s.start_workspace_chat(&project, &ws_id, w, cx);
-                                            }),
-                                        ),
-                                    )
-                                    .on_click(cx.listener(move |s, _, _, cx| {
-                                        if !s.expanded.remove(&toggle) {
-                                            s.expanded.insert(toggle.clone());
-                                        }
-                                        s.persist_sidebar();
-                                        cx.notify();
-                                    })),
+                                self.sidebar_grid(format!("workspace-{id}"),0,false).tab_stop(false).mt(px(l.sidebar.row_gap))
+                                    .text_size(px(l.type_scale.caption)).text_color(t.text.subtle)
+                                    .child(icon(if open{"chevron-down.svg"}else{"chevron-right.svg"},l.sidebar.icon))
+                                    .child(div().id(SharedString::from(format!("workspace-toggle-{id}"))).focusable().tab_stop(true).flex_1().min_w_0().h_full().flex().items_center().gap(px(l.sidebar.column_gap))
+                                        .child(crate::accessibility::marker(format!("workspace-toggle-{id}"),accesskit::Role::Button,row_label,None,false))
+                                        .child(icon("branch.svg",l.sidebar.icon)).child(self.sidebar_label(label))
+                                        .on_click(cx.listener(move|s,_,_,cx|{if !s.expanded.remove(&toggle){s.expanded.insert(toggle.clone());}s.persist_sidebar();cx.notify();})))
+                                    .child(div().w(px(l.sidebar.action_size*2.+l.px(4.))).flex().gap(px(l.px(4.))).items_center()
+                                        .child(self.sidebar_action(format!("workspace-new-{id}"),"compose.svg").focusable().tab_stop(true)
+                                            .child(crate::accessibility::marker(format!("workspace-new-{id}"),accesskit::Role::Button,self.translated("workspace.startChat"),None,false))
+                                            .opacity(0.).group_hover("sidebar-row",|d|d.opacity(1.)).focus_visible(|d|d.opacity(1.))
+                                            .on_click(cx.listener(move|s,_,w,cx|{cx.stop_propagation();s.start_workspace_chat(&project,&ws_id,w,cx);})))
+                                        .child(self.sidebar_action(more_key.clone(),"more.svg").track_focus(&more_focus)
+                                            .child(crate::accessibility::marker(more_key,accesskit::Role::Button,self.translated("workspace.actions"),None,false))
+                                            .opacity(0.).group_hover("sidebar-row",|d|d.opacity(1.)).focus_visible(|d|d.opacity(1.))
+                                            .on_click(cx.listener(move|s,_,w,cx|{cx.stop_propagation();s.open_sidebar_row_menu(menu.clone(),None,w,cx);}))))
+                                    .on_mouse_down(MouseButton::Right,cx.listener(move|s,e:&MouseDownEvent,w,cx|{cx.stop_propagation();s.open_sidebar_row_menu(context.clone(),Some(e.position),w,cx);})),
                             );
                             if open {
                                 if empty {
@@ -459,19 +434,15 @@ impl Backchat {
                 }
             }
             list = list.child(nav);
-            let footer = self
-                .sidebar_grid("settings", 0, false)
+            let footer = self.sidebar_grid("settings",0,false)
                 .gap(px(l.shell.history_gap))
-                .child(icon("settings.svg", l.sidebar.icon).text_color(t.text.subtle))
-                .child(
-                    self.sidebar_label(self.tr("Settings", "设置"))
-                        .pl(px(l.control.padding_inline)),
-                )
-                .on_click(cx.listener(|s, _, _, cx| {
-                    s.previous_page = s.page.clone();
-                    s.page = Page::Settings("activity".into());
-                    cx.notify()
-                }));
+                .child(icon("settings.svg",l.sidebar.icon).text_color(t.text.subtle))
+                .child(div().id("settings-link").focusable().tab_stop(true).relative().flex_1().h_full().flex().items_center().px(px(l.control.padding_inline))
+                    .child(crate::accessibility::marker("settings",accesskit::Role::Link,self.tr("Settings","设置"),None,false))
+                    .child(self.sidebar_label(self.tr("Settings","设置")))
+                    .on_click(cx.listener(|s,_,w,cx| {s.previous_page=s.page.clone();s.page=Page::Settings("activity".into());w.focus(&s.focus);cx.notify()})))
+                // The max-content update host owns the original4px grid gap.
+                .child(self.render_agent_update_control(cx));
             panel = panel.child(list).child(
                 div()
                     .flex_shrink_0()
@@ -500,58 +471,27 @@ impl Backchat {
         let key = collapse_key.to_string();
         let action_id = id.to_string();
         let closed = self.expanded.contains(collapse_key);
+        let control_key=format!("section-{id}");
+        let focused=self.sidebar_state.keyboard_focus.as_deref().is_some_and(|key|key==control_key || key==format!("{control_key}-action"));
         self.sidebar_grid(format!("section-{id}"), 0, false)
-            .child(
-                self.sidebar_label(label.to_owned())
-                    .text_size(px(l.px(11.)))
-                    .text_color(self.theme.text.muted),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(l.shell.history_gap))
-                    .w(px(2. * l.sidebar.action_size + l.shell.history_gap))
-                    .flex_shrink_0()
-                    .child(
-                        icon(
-                            if closed {
-                                "chevron-right.svg"
-                            } else {
-                                "chevron-down.svg"
-                            },
-                            l.control.icon,
-                        )
-                        .opacity(0.)
-                        .group_hover("sidebar-row", |d| d.opacity(1.)),
-                    )
-                    .when_some(action, |d, name| {
-                        d.child(
-                            self.sidebar_action(format!("section-{id}-action"), name)
-                                .opacity(0.)
-                                .group_hover("sidebar-row", |d| d.opacity(1.))
-                                .on_click(cx.listener(move |s, _, _, cx| {
-                                    cx.stop_propagation();
-                                    if action_id == "projects" {
-                                        s.new_project(cx)
-                                    } else {
-                                        s.sidebar_menu(
-                                            action_id.strip_prefix("custom-").map(str::to_owned),
-                                            cx,
-                                        )
-                                    }
-                                })),
-                        )
-                    }),
-            )
-            .on_click(cx.listener(move |s, _, _, cx| {
-                if !s.expanded.remove(&key) {
-                    s.expanded.insert(key.clone());
-                }
-                s.persist_sidebar();
-                cx.notify()
-            }))
+            .child(div().id(ElementId::Name(format!("section-trigger-{id}").into()))
+                .focusable().tab_stop(true).relative().flex_1().min_w_0().h_full().flex().items_center().gap(px(l.px(4.)))
+                .child(crate::accessibility::disclosure_marker(control_key.clone(),label.to_string(),!closed))
+                .child(div().min_w_0().truncate().text_size(px(l.px(11.))).text_color(self.theme.text.muted).child(label.to_owned()))
+                .child(crate::accessibility::sidebar_caret(control_key,!closed,self.theme,l.scale))
+                .on_click(cx.listener(move|s,_,_,cx| {
+                    if !s.expanded.remove(&key) {s.expanded.insert(key.clone());}
+                    s.persist_sidebar();cx.notify();
+                })))
+            .when_some(action,|d,name|d.child(div().w(px(2.*l.sidebar.action_size+l.shell.history_gap)).flex_shrink_0().flex().justify_end()
+                .child(self.sidebar_action(format!("section-{id}-action"),name)
+                    .opacity(0.).when(focused,|d|d.opacity(1.)).group_hover("sidebar-row",|d|d.opacity(1.)).focus_visible(|d|d.opacity(1.))
+                    .on_click(cx.listener(move|s,_,_,cx| {
+                        cx.stop_propagation();
+                        if action_id=="projects" {s.new_project(cx)} else {s.sidebar_menu(action_id.strip_prefix("custom-").map(str::to_owned),cx)}
+                    })))))
     }
+
     pub(super) fn session_row_at(
         &self,
         r: &PersistedSession,
@@ -563,6 +503,8 @@ impl Backchat {
         let menu = id.clone();
         let context = id.clone();
         let running = self.chats.get(&r.id).is_some_and(|c| c.running);
+        let label=crate::title_text::plain(&r.title);
+        let label=if label.is_empty(){self.tr("New chat","新建对话").into()}else{label};
         let agent = self.agents.iter().find(|a| a.id == r.agent_id);
         let glyph = agent
             .and_then(|a| a.icon.clone())
@@ -578,12 +520,12 @@ impl Backchat {
             depth,
             self.active == r.id && self.page == Page::Chat,
         )
+        .child(crate::accessibility::marker(format!("chat-{}", r.id), accesskit::Role::Button,
+            label.clone(),
+            Some(self.active == r.id && self.page == Page::Chat), false))
         .child(glyph)
-        .child(self.sidebar_label(if r.title.is_empty() {
-            r.id.clone()
-        } else {
-            r.title.clone()
-        }))
+        .child(div().flex().flex_1().min_w_0().items_center().gap(px(6.)).child(self.sidebar_label(label))
+            .children(r.external_client.as_ref().map(|client| self.render_external_badge(&format!("sidebar-external-{}",r.id),client,cx))))
         .child(
             div()
                 .relative()
@@ -598,6 +540,8 @@ impl Backchat {
                 })
                 .child(
                     self.sidebar_action(format!("menu-{}", r.id), "more.svg")
+                        .track_focus(&self.sidebar_row_focus(&format!("menu-{}",r.id),cx))
+                        .child(crate::accessibility::marker(format!("menu-{}",r.id),accesskit::Role::Button,self.translated("sidebar.sessionActions"),None,false))
                         .absolute()
                         .inset_0()
                         .opacity(0.)
@@ -605,7 +549,7 @@ impl Backchat {
                         .on_click(cx.listener(move |s, e: &ClickEvent, w, cx| {
                             cx.stop_propagation();
                             s.menu_anchor = Some(e.position());
-                            w.focus(&s.focus);
+                            w.focus(&s.sidebar_row_focus(&format!("menu-{menu}"),cx));
                             s.popup = Some(Popup::Session(menu.clone()));
                             cx.notify()
                         })),
@@ -634,7 +578,7 @@ impl Backchat {
             .settings_focus
             .borrow_mut()
             .entry(id.into())
-            .or_insert_with(|| cx.focus_handle())
+            .or_insert_with(|| cx.focus_handle().tab_stop(true))
             .clone()
     }
     fn settings_tabs(&self, cx: &App) -> Vec<(&'static str, &'static str, &'static str, usize)> {
@@ -657,7 +601,7 @@ impl Backchat {
             ),
             (
                 "mcp-servers",
-                self.tr("MCP servers", "MCP 服务器"),
+                self.tr("MCP Servers", "MCP 服务器"),
                 "server.svg",
                 1,
             ),
@@ -682,72 +626,26 @@ impl Backchat {
             .update(cx, |i, cx| i.set_text("", cx));
         cx.notify()
     }
-    pub(super) fn settings_key(
-        &mut self,
-        e: &KeyDownEvent,
-        w: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !matches!(self.page, Page::Settings(_)) || e.keystroke.key != "tab" {
-            return;
-        }
-        let mut handles = vec![
-            self.settings_focus("back", cx),
-            self.sidebar_state.settings_search.read(cx).focus.clone(),
-        ];
-        handles.extend(
-            self.settings_tabs(cx)
-                .iter()
-                .map(|(id, _, _, _)| self.settings_focus(id, cx)),
-        );
-        let q = self
-            .sidebar_state
-            .settings_search
-            .read(cx)
-            .text()
-            .trim()
-            .to_lowercase();
-        handles.extend(
-            self.projects
-                .iter()
-                .filter(|p| p.name.to_lowercase().contains(&q))
-                .map(|p| self.settings_focus(&format!("project:{}", p.id), cx)),
-        );
-        if let Some(i) = handles.iter().position(|f| f.is_focused(w)) {
-            let next = if e.keystroke.modifiers.shift {
-                (i + handles.len() - 1) % handles.len()
-            } else {
-                (i + 1) % handles.len()
-            };
-            w.focus(&handles[next]);
-            cx.stop_propagation();
-            cx.notify();
-        }
-    }
     pub(super) fn render_settings_sidebar(&self, cx: &Context<Self>) -> Div {
         let l = self.layout();
         let t = self.theme;
         let backfocus = self.settings_focus("back", cx);
-        let header = div()
+        let header = div().flex().flex_col().items_start()
             .px(px(l.sidebar.surface_inset))
-            .pt(px(l.sidebar.row_gap))
+            .pt(px(l.sidebar.outer_gap))
             .child(
                 self.sidebar_grid("settings-back", 0, false)
                     .track_focus(&backfocus)
+                    .w_auto()
+                    .child(crate::accessibility::marker("settings-back",accesskit::Role::Button,self.tr("Back to app","返回应用"),None,false))
                     .mb(px(l.px(8.)))
                     .text_color(t.text.muted)
                     .child(icon("arrow-left.svg", l.sidebar.icon))
-                    .child(self.sidebar_label(self.tr("Back to app", "返回应用")))
-                    .on_click(cx.listener(|s, _, _, cx| s.settings_back(cx)))
-                    .on_key_down(cx.listener(|s, e: &KeyDownEvent, _, cx| {
-                        if matches!(e.keystroke.key.as_str(), "enter" | "space") {
-                            s.settings_back(cx);
-                            cx.stop_propagation();
-                        }
-                    })),
+                    .child(div().flex_shrink_0().whitespace_nowrap().child(self.tr("Back to app", "返回应用")))
+                    .on_click(cx.listener(|s, _, _, cx| s.settings_back(cx))),
             )
             .child(
-                div()
+                div().w_full()
                     .h(px(l.px(36.)))
                     .px(px(l.px(8.)))
                     .mb(px(l.px(12.)))
@@ -795,7 +693,8 @@ impl Backchat {
                 group = group.child(
                     self.sidebar_grid(format!("settings-{id}"), 0, active)
                         .track_focus(&focus)
-                        .focus(move |d| d.bg(t.control.hover))
+                        .child(crate::accessibility::marker(format!("settings-{id}"),accesskit::Role::Link,label.to_string(),Some(active),false))
+                        .focus_visible(move |d| d.bg(t.control.hover))
                         .mt(px(l.px(2.)))
                         .child(icon(glyph, l.sidebar.icon).text_color(t.text.subtle))
                         .child(self.sidebar_label(*label))
@@ -803,13 +702,6 @@ impl Backchat {
                             w.focus(&s.settings_focus(id, cx));
                             s.page = Page::Settings(id.into());
                             cx.notify()
-                        }))
-                        .on_key_down(cx.listener(move |s, e: &KeyDownEvent, _, cx| {
-                            if matches!(e.keystroke.key.as_str(), "enter" | "space") {
-                                s.page = Page::Settings(id.into());
-                                cx.stop_propagation();
-                                cx.notify();
-                            }
                         })),
                 );
             }
@@ -850,20 +742,13 @@ impl Backchat {
                             self.page == Page::Settings(key),
                         )
                         .track_focus(&focus)
+                        .child(crate::accessibility::marker(format!("settings-project-{id}"),accesskit::Role::Link,project.name.clone(),Some(self.page==Page::Settings(format!("project:{id}"))),false))
                         .mt(px(l.px(2.)))
                         .child(self.project_identity(project, l.sidebar.icon))
                         .child(self.sidebar_label(project.name.clone()))
                         .on_click(cx.listener(move |s, _, w, cx| {
                             s.open_project_settings(click.clone(), w, cx)
-                        }))
-                        .on_key_down(cx.listener(
-                            move |s, e: &KeyDownEvent, w, cx| {
-                                if matches!(e.keystroke.key.as_str(), "enter" | "space") {
-                                    s.open_project_settings(id.clone(), w, cx);
-                                    cx.stop_propagation();
-                                }
-                            },
-                        )),
+                        })),
                     );
             }
             nav = nav.child(group);

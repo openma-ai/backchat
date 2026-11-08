@@ -103,15 +103,19 @@ impl SetupService {
             .or_default()
             .clone();
         let _guard = lock.lock().unwrap();
-        let _ = if operation == "upgrade" {
-            agents::refresh_registry_force(&self.root)
-        } else {
-            agents::refresh_registry(&self.root)
-        };
-        let entry = agents::registry_entries(&self.root)
+        // Original upgrade uses the existing fresh registry snapshot; install
+        // explicitly refreshes its catalog before resolving the target version.
+        let _ = if operation == "install" { agents::refresh_registry_force(&self.root) } else { agents::refresh_registry(&self.root) };
+        let mut entry = agents::registry_entries(&self.root)
             .into_iter()
             .find(|e| e["id"] == id)
             .context("Unknown ACP agent")?;
+        let state=if operation=="upgrade" {crate::agent_updates::read(&self.root,&entry)}else{crate::agent_updates::InstallState::default()};
+        if operation=="upgrade" {ensure!(state.installed,"{} is not installed by Backchat",entry["label"].as_str().unwrap_or(id));}
+        let version=if crate::agent_updates::uses_npm_latest(&entry) {
+            if let Some(package)=entry["registryDistribution"]["npx"]["package"].as_str(){let name=crate::agent_updates::npm_name(package);Some(crate::agent_updates::latest_npm(name,&[]).with_context(||format!("Could not resolve npm latest version for {name}"))?)}else{entry["version"].as_str().map(str::to_owned)}
+        }else{state.latest_version.or_else(||entry["version"].as_str().map(str::to_owned))};
+        if let Some(version)=version {entry["version"]=json!(version);if let Some(package)=entry["registryDistribution"]["npx"]["package"].as_str(){let package=format!("{}@{version}",crate::agent_updates::npm_name(package));entry["registryDistribution"]["npx"]["package"]=json!(package);}}
         self.install_entry(&entry, operation)
     }
     /// Uses the same registry shape as the official catalog; also permits an offline catalog.
@@ -1144,6 +1148,21 @@ impl SetupService {
             modes: row["session_modes"].clone(),
             error: None,
         })
+    }
+    /// Update observed live-session auth without starting a probe or replacing
+    /// the last advertised config/methods. Callers may ignore persistence errors.
+    pub fn observe_auth(&self, agent: &AgentInfo, cwd: &Path, auth: &Value) -> Result<()> {
+        anyhow::ensure!(auth.is_object(), "Auth observation must be an object");
+        let mut inspection=self.cached_inspection(agent,cwd).unwrap_or(Inspection {
+            status:"ready".into(), inspected_at:String::new(), auth:json!({}),
+            initialized:Value::Null, session:Value::Null, config_options:vec![], available_commands:vec![], modes:Value::Null,error:None,
+        });
+        if !inspection.auth.is_object() { inspection.auth=json!({}); }
+        for (key,value) in auth.as_object().unwrap() { inspection.auth[key]=value.clone(); }
+        inspection.status=if inspection.auth["status"]=="needs-auth"{"blocked-auth"}else{"ready"}.into();
+        inspection.inspected_at=chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true);
+        inspection.error=None;
+        self.persist_inspection(agent,cwd,&inspection)
     }
     fn persist_inspection(
         &self,

@@ -3,10 +3,10 @@ use super::*;
 use backchat_core::{
     openma_account::{DEFAULT_ORIGIN, OpenmaAccount},
     openma_store::{OpenmaScope, scope_key},
-    openma_tasks::{OpenmaTasks, TaskEvent, TaskOptions},
-    project_environments::{ProjectBinding, ProjectEnvironments},
+    openma_tasks::{OpenmaTasks, TaskEvent},
+    project_environments::ProjectBinding,
     project_service::ProjectService,
-    runner::{OpenUrl, Runner, RunnerOptions},
+    runner::{OpenUrl, Runner},
 };
 use std::future::Future;
 use std::sync::{Arc, Mutex, mpsc};
@@ -70,12 +70,20 @@ enum OpenmaResult {
     Runner(Result<(), String>),
     Projects(Result<Vec<ProjectBinding>, String>),
 }
+struct OpenmaQueueEdit {
+    editor: Entity<TextInput>,
+    host_text: String,
+}
 pub(super) struct OpenmaState {
+    queue_edits: HashMap<(String, String), OpenmaQueueEdit>,
     pub account: Option<Arc<OpenmaAccount>>,
     pub tasks: Option<Arc<OpenmaTasks>>,
     pub runner: Option<Arc<Runner>>,
     projects: Option<Arc<ProjectService>>,
-    executor: Option<tokio::runtime::Runtime>,
+    executor: Option<Arc<tokio::runtime::Runtime>>,
+    services: Arc<crate::openma_services::OpenmaServices>,
+    owner: String,
+    task_subscription: Option<tokio::task::JoinHandle<()>>,
     tx: mpsc::Sender<OpenmaResult>,
     rx: mpsc::Receiver<OpenmaResult>,
     account_changes: Option<tokio::sync::watch::Receiver<Value>>,
@@ -167,134 +175,31 @@ impl OpenmaState {
         ] {
             cx.subscribe(input, |_, _, _, cx| cx.notify()).detach();
         }
-        let project_cache = Arc::new(Mutex::new(projects.to_vec()));
-        let config_cache = Arc::new(Mutex::new(config.clone()));
-        let directory = root.join("backchat/openma");
-        let mut error = None;
-        let executor = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
-            .enable_all()
-            .thread_name("backchat-openma")
-            .build()
-            .map_err(|e| error = Some(format!("Could not start OpenMA worker: {e}")))
-            .ok();
-        let account = OpenmaAccount::open(&directory)
-            .map(Arc::new)
-            .map_err(|e| error = Some(e.to_string()))
-            .ok();
-        let mut runner = None;
-        let mut project_service = None;
-        let mut tasks = None;
-        if let (Some(account), Some(executor)) = (&account, &executor) {
-            let cache = project_cache.clone();
-            let bindings = ProjectEnvironments::open(
-                &directory.join("projects.db"),
-                Arc::new(move |id| cache.lock().unwrap().iter().find(|p| p.id == id).cloned()),
-            )
-            .map(Arc::new);
-            match bindings {
-                Err(e) => error = Some(e.to_string()),
-                Ok(bindings) => {
-                    if let Some(runtime) = runtime {
-                        let root_for_agents = root.clone();
-                        let config_for_agents = config_cache.clone();
-                        let profile = std::env::var("OMA_PROFILE")
-                            .unwrap_or_default()
-                            .trim()
-                            .to_owned();
-                        let valid = profile.is_empty()
-                            || (profile.len() <= 32
-                                && profile.bytes().all(|b| {
-                                    b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'
-                                })
-                                && !profile.starts_with('-')
-                                && !profile.ends_with('-'));
-                        if valid {
-                            let options = RunnerOptions {
-                                directory: directory.clone(),
-                                bridge_directory: root.join(if profile.is_empty() {
-                                    "bridge".into()
-                                } else {
-                                    format!("bridge-{profile}")
-                                }),
-                                session_store_path: root.join("sessions.db"),
-                                account: account.clone(),
-                                bindings: bindings.clone(),
-                                runtime,
-                                detect_agents: Arc::new(move || {
-                                    discover_agents(
-                                        &root_for_agents,
-                                        &config_for_agents.lock().unwrap(),
-                                    )
-                                }),
-                                version: format!("backchat/{}", env!("CARGO_PKG_VERSION")),
-                            };
-                            match Runner::new(options) {
-                                Ok(value) => runner = Some(Arc::new(value)),
-                                Err(e) => error = Some(e.to_string()),
-                            }
-                        } else {
-                            error = Some("Invalid OMA_PROFILE".into());
-                        }
-                    }
-                    let state_runner = runner.clone();
-                    let service = Arc::new(ProjectService::new(
-                        account.clone(),
-                        bindings.clone(),
-                        Arc::new(move || {
-                            state_runner.as_ref().map(|r|r.state()).unwrap_or(json!({"enabled":false,"hosting":null,"status":"disabled","runtimeId":null,"machineId":null}))
-                        }),
-                    ));
-                    project_service = Some(service.clone());
-                    let catalog = service.clone();
-                    let options = TaskOptions {
-                        catalog: Some(Arc::new(move |scope| {
-                            let service = catalog.clone();
-                            Box::pin(async move { service.catalog(Some(&scope)).await })
-                        })),
-                        runner_paths: Some(Arc::new(move |task| bindings.paths_for_task(task))),
-                        ..Default::default()
+        let services = crate::openma_services::OpenmaServices::shared(root, runtime, projects, config);
+        let owner = format!("window-{}", uuid::Uuid::new_v4());
+        let project_cache = services.project_cache.clone();
+        let config_cache = services.config_cache.clone();
+        let account = services.account.clone();
+        let tasks = services.tasks.clone();
+        let runner = services.runner.clone();
+        let project_service = services.projects.clone();
+        let executor = services.executor.clone();
+        let error = services.error.clone();
+        let task_subscription = if let (Some(tasks), Some(executor)) = (&tasks, &executor) {
+            let mut stream = tasks.subscribe();
+            let output = tx.clone();
+            Some(executor.spawn(async move {
+                loop {
+                    let result = match stream.recv().await {
+                        Ok(TaskEvent::Snapshot(snapshot)) => OpenmaResult::Snapshot(snapshot),
+                        Ok(TaskEvent::Updated(task)) => OpenmaResult::TaskUpdated(task),
+                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(_) => break,
                     };
-                    match OpenmaTasks::open_with_options(
-                        &directory,
-                        account.clone(),
-                        executor.handle().clone(),
-                        options,
-                    ) {
-                        Ok(service) => {
-                            let mut stream = service.subscribe();
-                            let output = tx.clone();
-                            executor.spawn(async move {
-                                loop {
-                                    match stream.recv().await {
-                                        Ok(TaskEvent::Snapshot(snapshot)) => {
-                                            if output
-                                                .send(OpenmaResult::Snapshot(snapshot))
-                                                .is_err()
-                                            {
-                                                break;
-                                            }
-                                        }
-                                        Ok(TaskEvent::Updated(task)) => {
-                                            if output.send(OpenmaResult::TaskUpdated(task)).is_err()
-                                            {
-                                                break;
-                                            }
-                                        }
-                                        Err(tokio::sync::broadcast::error::RecvError::Lagged(
-                                            _,
-                                        )) => continue,
-                                        Err(_) => break,
-                                    }
-                                }
-                            });
-                            tasks = Some(service);
-                        }
-                        Err(e) => error = Some(e.to_string()),
-                    }
+                    if output.send(result).is_err() { break; }
                 }
-            }
-        }
+            }))
+        } else { None };
         let state=account.as_ref().map(|a|a.state()).unwrap_or(json!({"status":"signed_out","baseUrl":DEFAULT_ORIGIN,"user":null,"workspaces":[],"activeWorkspaceId":null}));
         server.update(cx, |i, cx| {
             i.set_text(
@@ -318,6 +223,9 @@ impl OpenmaState {
             runner,
             projects: project_service,
             executor,
+            services,
+            owner,
+            task_subscription,
             tx,
             rx,
             account_changes,
@@ -326,6 +234,7 @@ impl OpenmaState {
             runner_state,
             rows,
             snapshots: HashMap::new(),
+            queue_edits: HashMap::new(),
             archive_confirm: None,
             side_panel: false,
             files: HashMap::new(),
@@ -366,6 +275,14 @@ impl OpenmaState {
         }
     }
     pub fn apply_theme(&self, t: Theme, cx: &mut Context<Backchat>) {
+        for edit in self.queue_edits.values() {
+            edit.editor.update(cx, |i, cx| {
+                i.foreground = t.fg;
+                i.hint = t.subtle;
+                i.font_size = 12.;
+                cx.notify()
+            });
+        }
         for input in [
             &self.server,
             &self.name,
@@ -409,15 +326,8 @@ impl OpenmaState {
 }
 impl Drop for OpenmaState {
     fn drop(&mut self) {
-        if let Some(account) = &self.account {
-            account.cancel_login();
-        }
-        if let Some(tasks) = &self.tasks {
-            tasks.close();
-        }
-        if let Some(runner) = &self.runner {
-            runner.stop();
-        }
+        if let Some(task) = self.task_subscription.take() { task.abort(); }
+        if let Some(tasks) = &self.tasks { tasks.release_owner(&self.owner); }
     }
 }
 impl Backchat {
@@ -428,7 +338,7 @@ impl Backchat {
         if !self.openma.initialized {
             self.openma.initialized = true;
             self.refresh_openma(None, cx);
-            if let Some(runner) = self.openma.runner.clone() {
+            if let Some(runner) = self.openma.runner.clone().filter(|_| self.openma.services.claim_restore()) {
                 self.openma.spawn(async move {
                     OpenmaResult::Runner(
                         runner
@@ -558,7 +468,7 @@ impl Backchat {
                         self.openma.drafts.remove(&draft);
                         self.apply_openma_snapshot(snapshot, cx);
                         if let Some(tasks) = &self.openma.tasks {
-                            if let Err(e) = tasks.open_task(&id, "main-window") {
+                            if let Err(e) = tasks.open_task(&id, &self.openma.owner) {
                                 self.openma.error = Some(e.to_string());
                             }
                         }
@@ -1448,7 +1358,7 @@ impl Backchat {
     }
     pub(super) fn detach_openma(&self) {
         if let Some(tasks) = &self.openma.tasks {
-            tasks.detach(&self.active, "main-window");
+            tasks.detach(&self.active, &self.openma.owner);
         }
     }
     fn apply_openma_snapshot(&mut self, snapshot: Value, cx: &mut Context<Self>) {
@@ -1457,33 +1367,26 @@ impl Backchat {
         };
         match backchat_core::openma_projection::project_openma_task(&snapshot) {
             Ok(projection) => {
-                let mut chat = Chat::default();
-                for turn in projection["turns"].as_array().into_iter().flatten() {
-                    let turn_id = turn["id"].as_str().unwrap_or("");
-                    let prompt = turn["promptText"].as_str().unwrap_or("");
-                    if !prompt.is_empty() {
-                        chat.messages.push(Message {
-                            kind: "user".into(),
-                            text: prompt.into(),
-                            key: turn_id.into(),
-                            detail: turn.clone(),
-                        });
+                let queued = projection["row"]["queuedPrompts"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default();
+                self.openma.queue_edits.retain(|(owner, turn), edit| {
+                    if owner != &id {
+                        return true;
                     }
-                    for event in turn["events"].as_array().into_iter().flatten() {
-                        project(&mut chat, turn_id, event["payload"].clone());
+                    let Some(prompt) = queued.iter().find(|p| p["turn_id"] == *turn) else {
+                        return false;
+                    };
+                    let text = prompt["text"].as_str().unwrap_or("");
+                    if edit.host_text != text {
+                        edit.host_text = text.to_string();
+                        edit.editor
+                            .update(cx, |i, cx| i.set_text(text.to_string(), cx));
                     }
-                    if let Some(error) = turn["errorMessage"].as_str() {
-                        chat.messages.push(Message {
-                            kind: "notice".into(),
-                            text: error.into(),
-                            key: format!("{turn_id}-error"),
-                            detail: turn.clone(),
-                        });
-                    }
-                    chat.last_turn = turn_id.into();
-                }
-                chat.running = projection["row"]["status"] == "running";
-                chat.ready = projection["row"]["status"] != "disposed";
+                    true
+                });
+                let chat = remote_chat_projection(&projection);
                 self.chats.insert(id.clone(), chat);
                 let mut snapshot = snapshot;
                 snapshot["projection"] = projection;
@@ -1498,7 +1401,11 @@ impl Backchat {
         }
         cx.notify();
     }
+    pub(crate) fn openma_test_snapshot(&self,cx:&App)->Value {
+        json!({"active":self.active,"snapshot":self.openma.snapshots.get(&self.active),"rows":self.openma.rows,"editing":self.openma.queue_edits.iter().map(|((owner,turn),edit)|json!({"owner":owner,"turn":turn,"text":edit.editor.read(cx).text()})).collect::<Vec<_>>()})
+    }
     pub(super) fn open_remote_task(&mut self, id: String, w: &mut Window, cx: &mut Context<Self>) {
+        self.openma.queue_edits.clear();
         self.detach_openma();
         self.active = id.clone();
         self.page = Page::Chat;
@@ -1510,7 +1417,7 @@ impl Backchat {
             self.load_openma_details(cx);
         }
         if let Some(tasks) = &self.openma.tasks {
-            match tasks.open_task(&id, "main-window") {
+            match tasks.open_task(&id, &self.openma.owner) {
                 Ok(snapshot) => self.apply_openma_snapshot(snapshot, cx),
                 Err(e) => self.notice = Some(format!("Could not open remote conversation: {e:#}")),
             }
@@ -1604,6 +1511,14 @@ impl Backchat {
             }
         });
         cx.notify();
+    }
+    pub(super) fn archive_openma_task(&self,id:&str)->Option<mpsc::Receiver<Result<(),String>>> {
+        if !self.openma.rows.iter().any(|row|row["id"]==id){return None;}
+        let(tx,rx)=mpsc::channel();let id=id.to_string();
+        if let(Some(tasks),Some(executor))=(self.openma.tasks.clone(),self.openma.executor.as_ref()){
+            executor.spawn(async move{let result=tasks.update(&id,&json!({"archived":true})).await.map(|_|()).map_err(|e|e.to_string());let _=tx.send(result);});
+        }else{let _=tx.send(Err("OpenMA task service unavailable".into()));}
+        Some(rx)
     }
     fn update_openma_task(&mut self, id: String, patch: Value, cx: &mut Context<Self>) {
         let Some(tasks) = self.openma.tasks.clone() else {
@@ -1925,7 +1840,7 @@ impl Backchat {
             .or_else(|| task.map(|t| &t["target"]));
         let draft = self.openma.drafts.contains_key(&self.active);
         let chat = self.chats.get(&self.active);
-        let running = chat.is_some_and(|c| c.running);
+        let running = task.is_some_and(|t| t["status"] == "running");
         let mut col = div().flex().flex_col().flex_1().min_w_0().h_full();
         let mut header = div()
             .h(px(self.layout().shell.header_height))
@@ -1990,31 +1905,11 @@ impl Backchat {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .px_4();
+            .track_scroll(&self.scroll);
         if chat.is_none_or(|c| c.messages.is_empty()) {
             transcript = transcript.child(self.render_home(cx));
         } else if let Some(chat) = chat {
-            let mut messages = div()
-                .max_w(px(768.))
-                .mx_auto()
-                .w_full()
-                .py_4()
-                .flex()
-                .flex_col()
-                .gap_4();
-            for (index, message) in chat.messages.iter().enumerate() {
-                messages = messages.child(self.message(index, message, cx));
-            }
-            if running {
-                messages = messages.child(
-                    div()
-                        .text_size(px(12.))
-                        .text_color(self.theme.subtle)
-                        .child(self.tr("Working…", "处理中…")),
-                );
-            }
-            transcript = transcript.child(messages);
+            transcript = transcript.child(self.render_transcript(chat, cx));
         }
         col = col.child(transcript);
         let mut footer = div()
@@ -2243,45 +2138,216 @@ impl Backchat {
             card.child(div().mt_2().flex().gap_2().child(self.button("remote-reply",self.tr("Submit","提交")).on_click(cx.listener(move|s,_,_,cx|{let text=s.openma.reply.read(cx).text();if !text.trim().is_empty(){s.respond_openma(submit.clone(),json!({"type":"custom_result","text":text,"isError":false}),cx);}}))).child(self.button("remote-reply-cancel",self.tr("Cancel","取消")).on_click(cx.listener(move|s,_,_,cx|s.respond_openma(request.clone(),json!({"type":"custom_result","text":"User declined to provide a result","isError":true}),cx)))))
         }
     }
-    fn render_openma_queue(&self, snapshot: &Value, cx: &Context<Self>) -> Div {
-        let mut queue = div().flex().flex_col().gap_1();
-        for operation in snapshot["operations"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|o| o["event"]["type"] == "user.message" && o["state"] == "pending")
-        {
-            let id = operation["id"].as_str().unwrap_or("").to_string();
-            let text =
-                backchat_core::openma_projection::openma_text(&operation["event"]["content"]);
-            queue = queue.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .text_size(px(11.))
-                    .child(
-                        div()
-                            .flex_1()
-                            .truncate()
-                            .child(format!("{} {text}", self.tr("Queued:", "排队中："))),
-                    )
-                    .child(
-                        self.button(format!("remove-queue-{id}"), "×")
-                            .on_click(cx.listener(move |s, _, _, cx| {
-                                if let Some(tasks) = &s.openma.tasks {
-                                    if let Err(e) = tasks.update_prompt_queue(
-                                    &json!({"session_id":s.active,"action":"remove","turn_id":id}),
-                                ) {
-                                    s.notice = Some(e.to_string());
-                                }
-                                }
-                                cx.notify()
-                            })),
-                    ),
-            );
+    fn begin_openma_queue_edit(
+        &mut self,
+        owner: String,
+        turn: String,
+        text: String,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let editor = cx.new(|cx| TextInput::new("", false, cx));
+        editor.update(cx, |input, cx| {
+            input.set_text(text.clone(), cx);
+            input.font_size = 12.;
+            input.min_height = 26.;
+            input.max_height = 26.;
+            input.foreground = self.theme.fg;
+            input.hint = self.theme.subtle;
+        });
+        let session = owner.clone();
+        let id = turn.clone();
+        cx.subscribe(&editor, move |s, _, event, cx| {
+            if matches!(event, InputEvent::Submit { .. }) {
+                s.save_openma_queue_edit(&session, &id, cx)
+            } else {
+                cx.notify()
+            }
+        })
+        .detach();
+        w.focus(&editor.read(cx).focus);
+        self.openma.queue_edits.insert(
+            (owner, turn),
+            OpenmaQueueEdit {
+                editor,
+                host_text: text,
+            },
+        );
+        cx.notify();
+    }
+    fn save_openma_queue_edit(&mut self, owner: &str, turn: &str, cx: &mut Context<Self>) {
+        let key = (owner.to_string(), turn.to_string());
+        let Some(edit) = self.openma.queue_edits.get(&key) else {
+            return;
+        };
+        let text = edit.editor.read(cx).text().trim().to_string();
+        if text.is_empty() {
+            return;
         }
-        queue
+        self.openma.queue_edits.remove(&key);
+        self.update_openma_queue(
+            json!({"session_id":owner,"action":"update","turn_id":turn,"text":text}),
+            cx,
+        );
+    }
+    pub(super) fn update_openma_queue(&mut self, command: Value, cx: &mut Context<Self>) {
+        if let Some(tasks) = self.openma.tasks.clone() {
+            match tasks.update_prompt_queue(&command) {
+                Ok(()) => {
+                    if let Some(id) = command["session_id"].as_str() {
+                        if let Ok(snapshot) = tasks.snapshot(id) {
+                            self.apply_openma_snapshot(snapshot, cx)
+                        }
+                    }
+                }
+                Err(error) => {
+                    self.notice = Some(format!("Could not update queued message: {error}"))
+                }
+            }
+        }
+        cx.notify();
+    }
+    fn render_openma_queue(&self, snapshot: &Value, cx: &Context<Self>) -> Div {
+        let prompts = snapshot["projection"]["row"]["queuedPrompts"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        if prompts.is_empty() {
+            return div();
+        }
+        let owner = snapshot["task"]["id"]
+            .as_str()
+            .unwrap_or(&self.active)
+            .to_string();
+        let radius = self.layout().composer.radius;
+        let mut cap = div()
+            .mx(px(radius))
+            .flex()
+            .flex_col()
+            .h(px(prompts.len() as f32 * 36.))
+            .flex_shrink_0()
+            .overflow_hidden()
+            .rounded_t(px(radius))
+            .border_1()
+            .border_color(crate::theme::alpha(self.theme.border, 0.6))
+            .bg(self.theme.panel);
+        for (index, prompt) in prompts.iter().enumerate() {
+            let turn = prompt["turn_id"].as_str().unwrap_or("").to_string();
+            let text = prompt["text"].as_str().unwrap_or("").to_string();
+            let mut row = div()
+                .id(SharedString::from(format!("remote-queued-{turn}")))
+                .h(px(36.))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .px_4()
+                .text_size(px(12.))
+                .child(icon("grip-vertical.svg", 16.).text_color(self.theme.subtle));
+            if let Some(edit) = self.openma.queue_edits.get(&(owner.clone(), turn.clone())) {
+                let empty = edit.editor.read(cx).text().trim().is_empty();
+                let session = owner.clone();
+                let id = turn.clone();
+                row = row.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h(px(28.))
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .h(px(28.))
+                                .px_2()
+                                .border_1()
+                                .border_color(self.theme.border)
+                                .rounded_md()
+                                .bg(self.theme.bg)
+                                .child(edit.editor.clone()),
+                        )
+                        .child(
+                            self.button(format!("remote-queue-save-{turn}"), "Save")
+                                .h(px(24.))
+                                .when(empty, |d| d.opacity(0.5).cursor_default())
+                                .on_click(cx.listener(move |s, _, _, cx| {
+                                    if !empty {
+                                        s.save_openma_queue_edit(&session, &id, cx)
+                                    }
+                                })),
+                        ),
+                );
+            } else {
+                row = row.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(self.theme.muted)
+                        .child(text.clone()),
+                );
+                for (offset, asset) in [(-1_i32, "arrow-up.svg"), (1, "arrow-down.svg")] {
+                    let target = index as i32 + offset;
+                    if target < 0 || target >= prompts.len() as i32 {
+                        continue;
+                    }
+                    let session = owner.clone();
+                    let mut ids = prompts
+                        .iter()
+                        .map(|p| p["turn_id"].clone())
+                        .collect::<Vec<_>>();
+                    ids.swap(index, target as usize);
+                    row = row.child(
+                        self.button(format!("remote-queue-move-{turn}-{offset}"), "")
+                            .size(px(24.))
+                            .p_0()
+                            .child(icon(asset, 14.))
+                            .on_click(cx.listener(move |s, _, _, cx| {
+                                s.update_openma_queue(
+                                    json!({"session_id":session,"action":"reorder","turn_ids":ids}),
+                                    cx,
+                                )
+                            })),
+                    );
+                }
+                let session = owner.clone();
+                let id = turn.clone();
+                row = row.child(
+                    self.button(format!("remote-queue-edit-{turn}"), "")
+                        .size(px(24.))
+                        .p_0()
+                        .child(icon("pencil.svg", 14.))
+                        .on_click(cx.listener(move |s, _, w, cx| {
+                            s.begin_openma_queue_edit(
+                                session.clone(),
+                                id.clone(),
+                                text.clone(),
+                                w,
+                                cx,
+                            )
+                        })),
+                );
+                let session = owner.clone();
+                let id = turn.clone();
+                row = row.child(
+                    self.button(format!("remote-queue-remove-{turn}"), "")
+                        .size(px(24.))
+                        .p_0()
+                        .child(icon("trash.svg", 14.))
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.update_openma_queue(
+                                json!({"session_id":session,"action":"remove","turn_id":id}),
+                                cx,
+                            )
+                        })),
+                );
+            }
+            cap = cap.child(row);
+        }
+        cap
     }
     pub(super) fn rename_openma(&mut self, id: &str, title: &str, cx: &mut Context<Self>) -> bool {
         if !self.openma.rows.iter().any(|r| r["id"] == id) {
@@ -2669,8 +2735,8 @@ impl Backchat {
                 .child(div().h(px(1.)).bg(self.theme.border))
                 .child(
                     self.row("remote-menu-archive", self.tr("Archive", "归档"), false)
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            s.update_openma_task(archive.clone(), json!({"archived":true}), cx);
+                        .on_click(cx.listener(move |s, _, w, cx| {
+                            s.request_archive_sessions(vec![archive.clone()], false, w, cx);
                             s.popup = None;
                         })),
                 ),
@@ -3078,5 +3144,76 @@ impl Backchat {
             );
         }
         menu
+    }
+}
+
+/// Project source Turn fields before rendering the shared ChatTurn surface.
+/// Queued Cursor prompts stay in ComposerProgress, never duplicate in transcript.
+fn remote_chat_projection(projection:&Value)->Chat {
+    let mut chat=Chat::default();chat.history_loaded=true;
+    for turn in projection["turns"].as_array().into_iter().flatten(){
+        let id=turn["id"].as_str().unwrap_or("");let prompt=turn["promptText"].as_str().unwrap_or("");
+        if prompt.is_empty(){begin_control_turn(&mut chat,id);}else{begin_turn(&mut chat,id,prompt,turn.clone());}
+        let mut thoughts=backchat_core::thought_timing::ThoughtTiming::default();
+        for event in turn["events"].as_array().into_iter().flatten(){
+            project(&mut chat,id,event["payload"].clone());
+            if let Some(at)=event["receivedAt"].as_i64(){thoughts.observe(backchat_core::turn::thought_message_id(&event["payload"]),at);}
+        }
+        chat.turn_meta.insert(id.into(),TurnMeta{thoughts,started:turn["startedAt"].as_i64().unwrap_or(0),ended:turn["endedAt"].as_i64(),status:turn["status"].as_str().unwrap_or("").into(),stop_reason:turn["stopReason"].as_str().unwrap_or("").into(),error:turn["errorMessage"].as_str().map(str::to_owned)});
+        if turn["status"]=="queued" {chat.queued_ids.push(id.into());}
+    }
+    chat.running=projection["row"]["activeTurnId"].is_string();
+    chat.ready=projection["row"]["status"]!="disposed";
+    chat
+}
+#[cfg(test)]
+mod remote_transcript_tests {
+    use super::*;
+    #[::core::prelude::v1::test]
+    fn source_projection_preserves_remote_turn_metadata_and_queue_visibility(){
+        let fixtures:Value=serde_json::from_str(include_str!("../../../../fixtures/openma-projection.json")).unwrap();
+        for case in fixtures.as_array().unwrap(){
+            let projection=&case["expected"];let chat=remote_chat_projection(projection);
+            let turns=projection["turns"].as_array().unwrap();
+            assert_eq!(chat.messages.iter().filter(|m|m.kind=="user"||m.kind=="control").count(),turns.len(),"{}",case["name"]);
+            for turn in turns{let id=turn["id"].as_str().unwrap();let meta=&chat.turn_meta[id];assert_eq!(meta.status,turn["status"].as_str().unwrap());assert_eq!(meta.started,turn["startedAt"].as_i64().unwrap_or(0));assert_eq!(meta.ended,turn["endedAt"].as_i64());assert_eq!(meta.stop_reason,turn["stopReason"].as_str().unwrap_or(""));assert_eq!(meta.error.as_deref(),turn["errorMessage"].as_str());assert_eq!(chat.queued_ids.iter().any(|queued|queued==id),turn["status"]=="queued");}
+            assert!(chat.initialized.is_null(),"Remote source exposes no ACP fork capability; never enable local fork");
+        }
+    }
+}
+
+impl Backchat {
+    pub(super) fn runtime_menu_entries(&self)->Vec<Value> {
+        let signed=self.openma.state["status"]=="signed_in";
+        let mut out=vec![json!({"id":"openma-account","value":"openma-account","label":self.translated(if signed{"openma.account"}else{"openma.signIn"}),"plain":true})];
+        if self.active.starts_with("draft") {
+            out.push(json!({"id":"local","value":self.translated("chat.local"),"label":self.translated("chat.local"),"icon":"monitor.svg","checked":!self.openma.drafts.contains_key(&self.active),"separator":true}));
+            if let Some(scope)=self.openma.current_scope() {
+                let key=scope_key(&scope);
+                let targets=self.openma.catalogs.get(&key).map(|catalog|remote_targets(&scope,catalog)).unwrap_or_default();
+                for (target,offline) in &targets {
+                    out.push(json!({"id":format!("{}:{}",target["environmentId"],target["agentId"]),"value":format!("{} {} {}",target["runtimeName"].as_str().unwrap_or(""),target["environmentName"].as_str().unwrap_or(""),target["agentName"].as_str().unwrap_or("")),"label":format!("{} · {}",target["runtimeName"].as_str().unwrap_or(""),target["environmentName"].as_str().unwrap_or("")),"hint":format!("{}{}",target["agentName"].as_str().unwrap_or(""),if *offline{" · Offline"}else{""}),"icon":if target["kind"]=="cloud"{"cloud.svg"}else{"server.svg"},"disabled":offline,"checked":self.openma.drafts.get(&self.active).is_some_and(|v|v["agentId"]==target["agentId"]&&v["environmentId"]==target["environmentId"]),"target":target}));
+                }
+                if signed && targets.is_empty() {
+                    out.push(json!({"id":"locations-status","value":"locations-status","label":if self.openma.loading.contains(&format!("catalog:{key}")){self.translated("openma.loadingLocations")}else if self.openma.catalog_errors.contains_key(&key){self.translated("openma.locationsUnavailable")}else{self.translated("openma.noLocations")},"disabled":true,"plain":true}));
+                }
+            }
+        } else {out.push(json!({"id":"fixed-location","headingOnly":true,"label":self.translated("openma.fixedLocation")}));}
+        if signed {out.push(json!({"id":"openma-manage","value":"openma-manage","label":self.translated("openma.manageResources"),"plain":true}));}
+        out
+    }
+    pub(super) fn select_runtime_menu_entry(&mut self,entry:&Value,cx:&mut Context<Self>) {
+        match entry["id"].as_str().unwrap_or("") {
+            "openma-account"=>{self.previous_page=self.page.clone();self.page=Page::Settings("openma".into());}
+            "openma-manage"=>{if let Some(account)=&self.openma.account {if let Ok(connection)=account.connection(None){let _=std::process::Command::new("open").arg(connection.base_url).spawn();}}}
+            "local" if self.active.starts_with("draft")=>{self.openma.drafts.remove(&self.active);}
+            _ if self.active.starts_with("draft") && entry["disabled"]!=true && entry["target"].is_object()=>{
+                let mut target=entry["target"].clone();
+                if self.openma.state["workspaces"].as_array().into_iter().flatten().any(|w|w["id"]==target["workspaceId"] && w["provider"]=="cursor-cloud") {target["cursor"]=json!({"sourcePath":self.cwd});}
+                self.openma.drafts.insert(self.active.clone(),target);
+            }
+            _=>{}
+        }
+        self.popup=None;cx.notify();
     }
 }

@@ -12,6 +12,8 @@ pub(super) struct ActivityState {
     updated: Option<Instant>,
     metric: &'static str,
     was_visible: bool,
+    heatmap_scroll: ScrollHandle,
+    heatmap_label_overflow: f32,
 }
 impl ActivityState {
     pub fn new(root: &std::path::Path) -> Self {
@@ -26,6 +28,8 @@ impl ActivityState {
             updated: None,
             metric: "turns",
             was_visible: false,
+            heatmap_scroll: ScrollHandle::new(),
+            heatmap_label_overflow: 0.,
         }
     }
     fn refresh(&mut self) {
@@ -90,18 +94,23 @@ impl Backchat {
             cx.notify();
         }
     }
+    fn activity_page_width(&self)->f32 {
+        let l=self.layout();(self.viewport_width-if self.sidebar {l.shell.sidebar_footprint}else{0.}-l.shell.stage_inset-l.px(64.)).max(0.).min(l.px(800.))
+    }
     pub(super) fn render_activity_settings(&self, cx: &Context<Self>) -> Div {
         let t = self.theme;
         let l = self.layout();
         let z = |n| px(l.px(n));
         let refresh = self
-            .button("activity-refresh", self.tr("Refresh", "刷新"))
+            .named_button("activity-refresh", "", self.tr("Refresh", "刷新"),self.activity.loading)
             .h(z(28.))
-            .text_size(z(12.))
-            .gap(z(6.))
-            .child(icon("refresh.svg", l.px(14.)))
+            .text_size(z(12.)).line_height(z(16.)).font_weight(FontWeight::MEDIUM).border_1().border_color(rgba(0))
+            .gap(z(6.)).px(z(8.))
+            .child(if self.activity.loading {crate::chat_animation::spinner("activity-refresh-spin",t.muted,l.px(14.))} else {icon("refresh.svg",l.px(14.)).into_any_element()})
+            .child(self.tr("Refresh","刷新"))
             .when(self.activity.loading, |d| d.opacity(0.5).cursor_default())
             .on_click(cx.listener(|s, _, _, cx| {
+                if s.activity.loading {return}
                 s.activity.refresh();
                 cx.notify()
             }));
@@ -118,7 +127,7 @@ impl Backchat {
                     .flex_1()
                     .child(
                         div()
-                            .text_size(z(24.))
+                            .text_size(z(24.)).line_height(z(32.))
                             .letter_spacing(z(-0.48))
                             .font_weight(FontWeight::MEDIUM)
                             .child(self.tr("Activity", "活动统计")),
@@ -136,7 +145,7 @@ impl Backchat {
                     )
                     .child(
                         div()
-                            .mt(z(4.))
+                            .mt(z(4.)).mb(z(10./3.))
                             .flex()
                             .items_center()
                             .gap(z(6.))
@@ -197,15 +206,16 @@ impl Backchat {
                     .pb(z(64.))
                     .pt(z(8.))
                     .child(
-                        div()
+                        div().w(px(self.activity_page_width())).min_w_0()
                             .max_w(z(800.))
                             .mx_auto()
                             .flex()
                             .flex_col()
                             .gap(z(32.))
                             .text_color(t.fg)
+                            .font_weight(FontWeight(l.type_scale.ui_weight)).text_size(z(12.)).line_height(relative(4./3.))
                             .child(header)
-                            .child(panel.flex_shrink_0()),
+                            .child(panel.flex_shrink_0().w_full().min_w_0()),
                     ),
             )
     }
@@ -293,7 +303,7 @@ impl Backchat {
                     .justify_center()
                     .child(
                         div()
-                            .text_size(z(18.))
+                            .text_size(z(18.)).line_height(z(28.))
                             .font_weight(FontWeight::MEDIUM)
                             .child(value),
                     )
@@ -326,7 +336,8 @@ impl Backchat {
             let selected = self.activity.metric == key;
             selector = selector.child(
                 div()
-                    .id(key)
+                    .id(key).focusable().tab_stop(true)
+                    .child({let mut node=accesskit::Node::new(accesskit::Role::Button);node.set_label(self.tr(en,cn));node.set_toggled(if selected {accesskit::Toggled::True}else{accesskit::Toggled::False});crate::accessibility::control_marker(format!("activity-metric-{key}"),node)})
                     .cursor_pointer()
                     .rounded(z(6.))
                     .px(z(10.))
@@ -353,6 +364,16 @@ impl Backchat {
             .unwrap_or_default();
         let labels = activity::month_labels(weeks, zh);
         let max = grid["max"].as_f64().unwrap_or(0.);
+        // CSS scrollable overflow includes the final unwrapped month label.
+        // GPUI measures direct child boxes, so expose that visual overflow as
+        // scroll extent while leaving the actual 53-column grid unchanged.
+        let grid_width=(self.activity_page_width()-l.px(50.)).max(l.px(680.));
+        let week_count=weeks.len();
+        let last_month=labels.last().cloned().unwrap_or_default();
+        let mut month_font=font(".AppleSystemUIFont");month_font.weight=FontWeight(l.type_scale.ui_weight);
+        let run=TextRun {len:last_month.len(),font:month_font,color:t.subtle,background_color:None,underline:None,strikethrough:None,letter_spacing:px(0.),font_size:None,inline_box:None};
+        let label_overflow=self.activity.heatmap_label_overflow;
+        let weak=cx.entity().downgrade();
         let mut columns = div().flex().gap(z(4.));
         let mut months = div()
             .mt(z(8.))
@@ -403,7 +424,7 @@ impl Backchat {
                     .child(labels[week_index].clone()),
             );
         }
-        let heatmap = div()
+        let heatmap = div().w_full().min_w_0()
             .p(z(24.))
             .child(
                 div()
@@ -422,11 +443,25 @@ impl Backchat {
             )
             .child(
                 div()
-                    .id("activity-heatmap-scroll")
+                    .id("activity-heatmap-scroll").w_full().min_w_0()
+                    .relative().focusable().tab_stop(true)
                     .mt(z(16.))
                     .overflow_x_scroll()
+                    .track_scroll(&self.activity.heatmap_scroll)
+                    .on_key_down(cx.listener(|s,event:&KeyDownEvent,_,cx| {
+                        if event.keystroke.modifiers.platform || event.keystroke.modifiers.control || event.keystroke.modifiers.alt {return}
+                        let dx=match event.keystroke.key.as_str(){"left"=>40.,"right"=>-40.,_=>return};
+                        let mut offset=s.activity.heatmap_scroll.offset();offset.x+=px(dx);s.activity.heatmap_scroll.set_offset(offset);cx.stop_propagation();cx.notify();
+                    }))
                     .pb(z(4.))
-                    .child(div().min_w(z(680.)).child(columns).child(months)),
+                    .child(div().w(px(grid_width+label_overflow)).child(div().w(px(grid_width)).child(columns.relative().child(crate::accessibility::semantic_marker("activity-heatmap-image",accesskit::Role::Image,self.tr("Activity over the last year","最近一年的活动")))).child(months)))
+                    .child(canvas(move|_,w,cx| {
+                        let cell_width=(grid_width-l.px(4.)*week_count.saturating_sub(1) as f32)/week_count.max(1) as f32;
+                        let last_width=f32::from(w.text_system().shape_line(last_month.into(),px(l.px(10.)),&[run],None).width);
+                        let overflow=(last_width-cell_width).max(0.);
+                        if (overflow-label_overflow).abs()>0.1 {w.defer(cx,move|_,cx| {let _=weak.update(cx,|s,cx| {s.activity.heatmap_label_overflow=overflow;cx.notify();});});}
+                    },|_,_,_,_|{}).absolute().inset_0())
+                    .child(crate::accessibility::horizontal_scroll_marker("activity-heatmap-scroll",self.activity.heatmap_scroll.clone())),
             );
         let mut insights = div().flex().flex_col().gap(z(12.)).mt(z(16.));
         for (label, value) in [

@@ -34,6 +34,11 @@ pub(super) struct SearchJump {
     pub turn: String,
     pub anchor: ScrollAnchor,
     pub pending: bool,
+    pub seq: i64,
+    pub ts: i64,
+    pub query: String,
+    pub after_frame: usize,
+    pub highlighted_at: Option<Instant>,
 }
 impl SearchState {
     pub fn new(root: &std::path::Path) -> Self {
@@ -118,6 +123,13 @@ impl Backchat {
         cx.notify()
     }
     pub(super) fn poll_search(&mut self, cx: &mut Context<Self>) {
+        self.resolve_history_search_jump(cx);
+        if let Some(jump) = self.search_ui.jump.as_mut() {
+            if let Some(started) = jump.highlighted_at {
+                if started.elapsed() >= Duration::from_millis(1800) { jump.highlighted_at = None; }
+                cx.notify();
+            }
+        }
         if self.search_ui.due.is_some_and(|due| Instant::now() >= due) {
             self.search_ui.due = None;
             let query = self.search_ui.query.clone();
@@ -292,6 +304,7 @@ impl Backchat {
         }
     }
     fn activate_search(&mut self, action: SearchAction, w: &mut Window, cx: &mut Context<Self>) {
+        let query = self.search_ui.query.clone();
         self.close_search(w, cx);
         match action {
             SearchAction::New | SearchAction::Home => self.new_chat(w, cx),
@@ -315,36 +328,53 @@ impl Backchat {
                 } else {
                     self.open_session(id.clone(), w, cx);
                     if let Some(hit) = hit.filter(|h| h["seq"].as_i64().unwrap_or_default() > 0) {
-                        let seq = hit["seq"].as_i64().unwrap();
-                        let history = self
-                            .store
-                            .as_ref()
-                            .and_then(|s| s.load_history(&id).ok())
-                            .unwrap_or_default();
-                        let mut turn = None;
-                        for event in history.into_iter().take_while(|e| e.seq <= seq) {
-                            if let Ok(data) = serde_json::from_str::<Value>(&event.data) {
-                                if let Some(id) = data["turn_id"].as_str().filter(|s| !s.is_empty())
-                                {
-                                    turn = Some(id.to_owned());
-                                }
-                            }
-                        }
-                        if let Some(turn) = turn {
-                            self.follow = false;
-                            self.search_ui.jump = Some(SearchJump {
+                        self.history_user_scroll(cx);
+                        self.search_ui.jump = Some(SearchJump {
                                 session: id.clone(),
-                                turn,
+                                turn: String::new(),
                                 anchor: ScrollAnchor::for_handle(self.scroll.clone()),
                                 pending: true,
-                            });
-                        }
+                                seq: hit["seq"].as_i64().unwrap(),
+                                ts: hit["ts"].as_i64().unwrap_or_default(),
+                                query: query.clone(),
+                                after_frame: self.history_ui.geometry.borrow().frame,
+                                highlighted_at: None,
+                        });
                     }
                 }
                 self.remember_session(&id);
             }
         }
         cx.notify()
+    }
+    fn resolve_history_search_jump(&mut self,cx:&mut Context<Self>) {
+        let Some(jump)=self.search_ui.jump.as_ref().filter(|j|j.pending&&j.turn.is_empty()&&j.session==self.active)else{return};
+        if let Some(page)=self.history_ui.pages.get(&jump.session) {
+            if page.loading || page.error.is_some() {return;}
+            if page.has_more&&page.rows.first().is_some_and(|r|r.seq>jump.seq) {
+                self.request_older_history(cx);return;
+            }
+        }
+        let Some(chat)=self.chats.get(&jump.session).filter(|c|c.history_loaded)else{return};
+        let needle=jump.query.to_lowercase();
+        let users=chat.messages.iter().filter(|m|m.kind=="user").collect::<Vec<_>>();
+        let candidates=users.iter().copied().filter(|m|!needle.is_empty()&&(m.text.to_lowercase().contains(&needle)
+            ||chat.messages.iter().any(|p|p.kind=="projection"&&p.key==m.key&&p.detail["assistantText"].as_str().is_some_and(|text|text.to_lowercase().contains(&needle))))).collect::<Vec<_>>();
+        let pool=if candidates.is_empty(){users}else{candidates};
+        if let Some(row)=pool.into_iter().min_by_key(|m|chat.turn_meta.get(&m.key).map_or(0,|t|t.started).abs_diff(jump.ts)) {
+            let key=row.key.clone();let jump=self.search_ui.jump.as_mut().unwrap();jump.turn=key;
+            jump.after_frame=self.history_ui.geometry.borrow().frame;cx.notify();
+        } else {self.search_ui.jump=None;}
+    }
+    pub(super) fn search_turn_highlight(&self, session:&str, turn:&str)->Option<f32> {
+        let jump=self.search_ui.jump.as_ref().filter(|j|j.session==session&&j.turn==turn)?;
+        let elapsed=jump.highlighted_at?.elapsed().as_secs_f32();
+        if elapsed>=1.8 {return None;}
+        let t=(elapsed/0.32).min(1.);
+        // CSS ease-out is cubic-bezier(0,0,.58,1), not a quadratic curve.
+        let (mut lo,mut hi)=(0f32,1f32);
+        for _ in 0..16 {let u=(lo+hi)/2.;let x=3.*(1.-u)*u*u*0.58+u*u*u;if x<t {lo=u;}else{hi=u;}}
+        let u=(lo+hi)/2.;Some(3.*(1.-u)*u*u+u*u*u)
     }
     pub(super) fn render_search(&self, cx: &Context<Self>) -> AnyElement {
         let l = self.layout();

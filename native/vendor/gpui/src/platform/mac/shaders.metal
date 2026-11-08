@@ -609,6 +609,7 @@ struct MonochromeSpriteVertexOutput {
   float4 position [[position]];
   float2 tile_position;
   float4 color [[flat]];
+  uint sprite_id [[flat]];
   float4 clip_distance;
 };
 
@@ -616,6 +617,7 @@ struct MonochromeSpriteFragmentInput {
   float4 position [[position]];
   float2 tile_position;
   float4 color [[flat]];
+  uint sprite_id [[flat]];
   float4 clip_distance;
 };
 
@@ -639,6 +641,7 @@ vertex MonochromeSpriteVertexOutput monochrome_sprite_vertex(
       device_position,
       tile_position,
       color,
+      sprite_id,
       {clip_distance.x, clip_distance.y, clip_distance.z, clip_distance.w}};
 }
 
@@ -655,6 +658,14 @@ fragment float4 monochrome_sprite_fragment(
   float4 sample =
       atlas_texture.sample(atlas_texture_sampler, input.tile_position);
   float4 color = input.color;
+  MonochromeSprite sprite = sprites[input.sprite_id];
+  if (sprite.gradient_half_width > 0.0) {
+    float amount = saturate(1.0 - abs(input.position.x - sprite.gradient_center) / sprite.gradient_half_width);
+    float4 highlight = hsla_to_rgba(sprite.gradient_color);
+    float alpha = mix(color.a, highlight.a, amount);
+    float3 premultiplied = mix(color.rgb * color.a, highlight.rgb * highlight.a, amount);
+    color = float4(alpha > 0.0 ? premultiplied / alpha : float3(0.0), alpha);
+  }
   color.a *= sample.a;
   return color;
 }
@@ -1236,4 +1247,30 @@ float4 fill_color(Background background,
   }
 
   return color;
+}
+
+// CSS backdrop blur: filter completed live pixels, then paint the foreground.
+kernel void backdrop_gaussian(texture2d<float, access::sample> input [[texture(0)]],
+                              texture2d<float, access::write> output [[texture(1)]],
+                              constant float4 &config [[buffer(0)]],
+                              constant float2 *pairs [[buffer(1)]],
+                              uint2 pixel [[thread_position_in_grid]]) {
+  if (pixel.x >= output.get_width() || pixel.y >= output.get_height()) return;
+  constexpr sampler source(coord::pixel, address::clamp_to_edge, filter::linear);
+  float2 center = float2(pixel) + 0.5;
+  float4 result = input.sample(source, center) * config.w;
+  for (uint i = 0; i < uint(config.x); ++i) {
+    float2 offset = config.yz * pairs[i].x;
+    result += (input.sample(source, center + offset) + input.sample(source, center - offset)) * pairs[i].y;
+  }
+  output.write(result, pixel);
+}
+vertex float4 backdrop_vertex(uint index [[vertex_id]]) {
+  float2 vertices[3] = {float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0)};
+  return float4(vertices[index], 0.0, 1.0);
+}
+fragment float4 backdrop_fragment(float4 position [[position]],
+                                  texture2d<float, access::read> blurred [[texture(0)]],
+                                  constant float4 &tint [[buffer(0)]]) {
+  return tint + blurred.read(uint2(position.xy)) * (1.0 - tint.a);
 }

@@ -1,0 +1,1489 @@
+{
+  "source": "Original OpenmaTasks + projectOpenmaTask; running Cursor queue never dispatches HTTP",
+  "now": 1793928000000,
+  "credentials": {
+    "version": 2,
+    "base_url": "http://127.0.0.1:12345",
+    "user": {
+      "id": "user",
+      "name": "Fixture",
+      "email": ""
+    },
+    "active_tenant_id": "cursor",
+    "tenants": {
+      "cursor": {
+        "name": "Cursor",
+        "provider": "cursor-cloud",
+        "base_url": "http://127.0.0.1:12345",
+        "user_id": "user",
+        "token": "fixture-key",
+        "key_id": "key",
+        "created_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  "task": {
+    "baseUrl": "http://127.0.0.1:12345",
+    "userId": "user",
+    "workspaceId": "cursor",
+    "id": "queue-fixture",
+    "sessionId": "remote-queue",
+    "provider": "cursor-cloud",
+    "title": "Queue fixture",
+    "status": "running",
+    "createdAt": 1793928000000,
+    "updatedAt": 1793928000000,
+    "afterSeq": 0,
+    "target": {
+      "kind": "cloud",
+      "agentId": "composer-2",
+      "environmentId": "cloud",
+      "runtimeId": null
+    },
+    "cursor": {
+      "repoUrl": "https://github.com/demo/app",
+      "startingRef": "main"
+    }
+  },
+  "seeds": [
+    {
+      "id": "accepted",
+      "state": "accepted",
+      "event": {
+        "id": "accepted",
+        "type": "user.message",
+        "content": "Already accepted"
+      }
+    },
+    {
+      "id": "uncertain",
+      "state": "uncertain",
+      "event": {
+        "id": "uncertain",
+        "type": "user.message",
+        "content": "Uncertain delivery"
+      }
+    },
+    {
+      "id": "interrupt",
+      "state": "pending",
+      "event": {
+        "id": "interrupt",
+        "type": "user.interrupt"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "method": "send",
+      "args": [
+        "queue-fixture",
+        "first",
+        "First"
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000000
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "send",
+      "args": [
+        "queue-fixture",
+        "second",
+        "Second 中文"
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Second 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "second",
+          "text": "Second 中文",
+          "created_at": 1793928000000
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "send",
+      "args": [
+        "queue-fixture",
+        "third",
+        "Third"
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Second 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "second",
+          "text": "Second 中文",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "reorder",
+          "turn_ids": [
+            "third",
+            "first",
+            "second"
+          ]
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Second 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000001
+        },
+        {
+          "turn_id": "second",
+          "text": "Second 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "update",
+          "turn_id": "second",
+          "text": "  Edited 🦀 中文  "
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000001
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "update",
+          "turn_id": "first",
+          "text": "  "
+        }
+      ],
+      "error": "queued prompt text is required",
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000001
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "update",
+          "turn_id": "missing",
+          "text": "Missing"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000001
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "update",
+          "turn_id": "accepted",
+          "text": "Must not replace"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000001
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "steer",
+          "turn_id": "first"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "first",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "First"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "first"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "first",
+          "text": "First",
+          "created_at": 1793928000001
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "remove",
+          "turn_id": "first"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "remove",
+          "turn_id": "accepted"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000002
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000002
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "reorder",
+          "turn_ids": [
+            "second",
+            "third"
+          ]
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "second",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Edited 🦀 中文"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "second"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "third",
+          "event": {
+            "type": "user.message",
+            "content": [
+              {
+                "type": "text",
+                "text": "Third"
+              }
+            ],
+            "metadata": {
+              "backchat.cursor.model": "composer-2",
+              "backchat.cursor.repo": "https://github.com/demo/app",
+              "backchat.cursor.branch": "main",
+              "backchat.cursor.title": "Queue fixture"
+            },
+            "id": "third"
+          },
+          "state": "pending",
+          "createdAt": 1793928000001
+        }
+      ],
+      "queue": [
+        {
+          "turn_id": "second",
+          "text": "Edited 🦀 中文",
+          "created_at": 1793928000000
+        },
+        {
+          "turn_id": "third",
+          "text": "Third",
+          "created_at": 1793928000001
+        }
+      ],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "clear"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        }
+      ],
+      "queue": [],
+      "requests": 0
+    },
+    {
+      "method": "updatePromptQueue",
+      "args": [
+        {
+          "session_id": "queue-fixture",
+          "action": "clear"
+        }
+      ],
+      "result": null,
+      "operations": [
+        {
+          "id": "accepted",
+          "event": {
+            "id": "accepted",
+            "type": "user.message",
+            "content": "Already accepted"
+          },
+          "state": "accepted",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "interrupt",
+          "event": {
+            "id": "interrupt",
+            "type": "user.interrupt"
+          },
+          "state": "pending",
+          "createdAt": 1793928000000
+        },
+        {
+          "id": "uncertain",
+          "event": {
+            "id": "uncertain",
+            "type": "user.message",
+            "content": "Uncertain delivery"
+          },
+          "state": "uncertain",
+          "createdAt": 1793928000000
+        }
+      ],
+      "queue": [],
+      "requests": 0
+    }
+  ]
+}

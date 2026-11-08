@@ -399,7 +399,7 @@ impl Backchat {
                                 .flex()
                                 .items_center()
                                 .justify_center()
-                                .child(icon("globe.svg", l.px(16.)).text_color(t.subtle)),
+                                .child(self.browser_favicon(row["faviconUrl"].as_str(),l.px(16.),false)),
                         )
                         .child(
                             div()

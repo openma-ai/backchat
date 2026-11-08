@@ -1,0 +1,9 @@
+[
+{"id":"inline","text":"Normal `inline code` **bold `code`** *italic code* ~~strike~~ A中文 B中文🚀.  \nSecond line with <br> HTML break and <kbd>Cmd</kbd> <sub>2</sub> <sup>3</sup>."},
+{"id":"html","text":"Before <b>bold</b> <i>italic</i> <em>em</em> <strong>strong</strong> <del>deleted</del> <s>strike</s> <u>underline</u> <mark>mark</mark>.\n\n<div><p>HTML paragraph <code>x&lt;y</code>.</p><blockquote>HTML quote</blockquote><ul><li>One</li><li>Two</li></ul></div>\n\n<script>alert('no')</script><style>p{display:none}</style><iframe>blocked</iframe>After &copy; &amp; &nbsp; &#x4e2d;."},
+{"id":"footnotes","text":"First footnote[^one], again[^one], second[^two].\n\n[^one]: Footnote **bold** with `code`.\n\n    Second paragraph.\n\n[^two]: Another footnote.\n\nUnreferenced definition below.\n\n[^unused]: Must not display."},
+{"id":"lists","text":"3. Three\n4. Four\n   - Nested A\n     - Deep B\n   - Nested C\n\n5. Five paragraph.\n\n   Another paragraph.\n\n   > Quoted paragraph.\n\n   ```js\n   const x = 1;\n   ```\n\n- [ ] Open **task**\n- [x] Complete task\n\nOutside."},
+{"id":"table","text":"| Left | Center | Right |\n| :--- | :---: | ---: |\n| short | **wide central content** | 100 |\n| long words wrap around with Chinese 中文文本 and `code` | b | 2 |\n\nAfter."},
+{"id":"html-details","text":"<details><summary>Show details</summary>\n\n**Body** paragraph\n\n</details>\n\n![inline alt](missing.png \"image title\")"},
+{"id":"incomplete","text":"Start **unfinished bold and `code\n\n- item [unfinished](https://example.com\n\n```rust\nlet x ="}
+]

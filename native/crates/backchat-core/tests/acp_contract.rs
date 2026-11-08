@@ -311,6 +311,12 @@ fn negotiated_steering_injects_without_opening_another_prompt_and_fallback_waits
             .iter()
             .any(|e| matches!(e,Event::TurnStarted{turn_id,..}if turn_id=="steer"))
     );
+    let canonical=events.iter().find_map(|event|if let Event::Steering{outcome,canonical,..}=event {if outcome=="injected" {canonical.as_ref()}else{None}}else{None}).expect("injected canonical input");
+    assert_eq!(canonical["turn_id"],"steer");
+    assert_eq!(canonical["data"]["active_turn_id"],"original");
+    assert_eq!(canonical["event_id"],"user-message:s:steer");
+    let mut projected=backchat_core::turn::TurnProjector::new();projected.apply(canonical.clone());
+    assert_eq!(projected.snapshot()["timeline"][0]["clientId"],"steer");
     assert!(matches!(events.last(),Some(Event::Update{turn_id:Some(id),..})if id=="original"));
     rt.send(Command::Steer {
         local_id: "s".into(),

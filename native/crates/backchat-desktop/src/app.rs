@@ -21,6 +21,13 @@ mod side_chats;
 use side_chats::SideChats;
 mod transcript;
 use transcript::{TranscriptState, TurnMeta};
+mod conversation_timeline;
+use conversation_timeline::ConversationTimeline;
+mod stream_pacer;
+mod stream_ui;
+use stream_ui::StreamUi;
+mod history_ui;
+use history_ui::HistoryUi;
 mod sidebar_state;
 use sidebar_state::SidebarState;
 mod search_ui;
@@ -37,6 +44,10 @@ mod mcp_ui;
 use mcp_ui::McpSettings;
 mod composer_state;
 use composer_state::ComposerState;
+mod composer_menus;
+use composer_menus::ComposerMenus;
+mod session_auth;
+use session_auth::ComposerAuthUi;
 mod openma_ui;
 use openma_ui::OpenmaState;
 mod appearance;
@@ -45,6 +56,13 @@ mod home;
 use crate::layout::LayoutTokens;
 use browser_tabs::BrowserPanel;
 mod agent_setup;
+mod agent_update_control;
+mod session_runtime_update;
+mod topbar;
+mod rename_dialog;
+mod archive_dialog;
+mod sidebar_menus;
+use sidebar_menus::SidebarMenus;
 use agent_setup::AgentSetup;
 mod requests;
 use requests::RequestForm;
@@ -86,6 +104,8 @@ struct Message {
 }
 #[derive(Default)]
 struct Chat {
+    auth_state: backchat_core::session_auth::SessionAuthState,
+    disposed: bool,
     history_loaded: bool,
     before_history: Vec<(String, Value)>,
     canonical_ids: HashSet<String>,
@@ -130,15 +150,16 @@ enum Popup {
     Projects,
     Search,
     Session(String),
+    Topbar(String),
     Rename(String),
     ConfirmDelete(String),
-    ConfirmArchive(String),
     Permissions,
     AddAgent,
     Mcp,
     Raw(Value),
 }
 pub struct Backchat {
+    accessibility: crate::accessibility::Accessibility,
     quit_requested: bool,
     about: AboutState,
     attachment_ui: AttachmentUi,
@@ -150,6 +171,9 @@ pub struct Backchat {
     mentions: Mentions,
     side_chats: SideChats,
     transcript_ui: TranscriptState,
+    history_ui: HistoryUi,
+    stream_ui: StreamUi,
+    conversation_timeline: ConversationTimeline,
     sidebar_state: SidebarState,
     search_ui: SearchState,
     projects_ui: ProjectState,
@@ -157,11 +181,19 @@ pub struct Backchat {
     mcp_settings: McpSettings,
     mcp_apps: McpAppsState,
     composer_state: ComposerState,
+    composer_menus: ComposerMenus,
+    composer_auth_ui: ComposerAuthUi,
     openma: OpenmaState,
     browser_panel: BrowserPanel,
     viewport_width: f32,
     viewport_height: f32,
     agent_setup: AgentSetup,
+    agent_updates: agent_update_control::AgentUpdateControl,
+    runtime_updates: session_runtime_update::RuntimeUpdates,
+    topbar: topbar::TopbarState,
+    rename_dialog: rename_dialog::RenameState,
+    archive_dialog: archive_dialog::ArchiveState,
+    sidebar_menus: SidebarMenus,
     nav_history: Vec<(Page, String)>,
     nav_index: usize,
     permission_policy: Option<backchat_core::runtime::PermissionPolicy>,
@@ -206,6 +238,7 @@ pub struct Backchat {
 }
 impl Backchat {
     pub fn new(root: PathBuf, w: &mut Window, cx: &mut Context<Self>) -> Self {
+        crate::frame_observation::install(&root,w);
         let mut errors = vec![];
         let settings = SettingsStore::open(&root)
             .map_err(|e| errors.push(format!("Settings: {e:#}")))
@@ -264,6 +297,7 @@ impl Backchat {
             }
             InputEvent::Escape => s.composer_escape(cx),
             InputEvent::Navigate(delta) => s.composer_navigate(*delta, cx),
+            InputEvent::NavigateEdge(_) => {},
             InputEvent::Complete => s.complete_composer(w, cx),
             InputEvent::EmptyBackspace => s.composer_empty_backspace(cx),
         })
@@ -273,6 +307,8 @@ impl Backchat {
         })
         .detach();
         cx.subscribe_in(&form, w, |s, _, ev, w, cx| {
+            if matches!(ev, InputEvent::Changed(_)) { cx.notify(); }
+            if matches!(ev,InputEvent::Escape) && matches!(s.popup,Some(Popup::Rename(_))) { s.close_rename(w,cx); }
             if let InputEvent::Submit { .. } = ev {
                 if !matches!(s.popup, Some(Popup::AddAgent | Popup::Mcp)) {
                     s.submit_form(w, cx)
@@ -291,6 +327,12 @@ impl Backchat {
             }
         })
         .detach();
+        cx.spawn(async move |weak, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_millis(16)).await;
+                if weak.update(cx, |s, cx| { s.poll_stream_text(cx); s.poll_conversation_timeline(cx); }).is_err() { break; }
+            }
+        }).detach();
         let drafts = std::fs::read(root.join("backchat-native-drafts.json"))
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
@@ -298,6 +340,7 @@ impl Backchat {
         let scheduler = ScheduleState::new(&root, cx);
         let terminal_panel = TerminalPanel::new(&root);
         let agent_setup = AgentSetup::new(cx);
+        let agent_updates = agent_update_control::AgentUpdateControl::new(cx);
         let openma = OpenmaState::new(
             &root,
             runtime.as_ref().map(|r| r.sender()),
@@ -331,10 +374,12 @@ impl Backchat {
         .detach();
         let sidebar_state = SidebarState::new(&root, cx);
         let composer_state = ComposerState::new(&root);
+        let composer_menus = ComposerMenus::new(w, cx);
         let search_ui = SearchState::new(&root);
         let browser_panel = BrowserPanel::new(&root);
         let mcp_apps = McpAppsState::new(&root, &config);
         let mut result = Self {
+            accessibility: crate::accessibility::Accessibility::new(w, cx),
             quit_requested: false,
             about: AboutState::new(),
             attachment_ui: AttachmentUi::default(),
@@ -346,6 +391,9 @@ impl Backchat {
             mentions,
             side_chats,
             transcript_ui,
+            history_ui: HistoryUi::default(),
+            stream_ui: StreamUi::default(),
+            conversation_timeline: ConversationTimeline::default(),
             sidebar_state,
             search_ui,
             projects_ui,
@@ -353,11 +401,19 @@ impl Backchat {
             mcp_settings,
             mcp_apps,
             composer_state,
+            composer_menus,
+            composer_auth_ui: ComposerAuthUi::default(),
             openma,
             browser_panel,
             viewport_width: f32::from(w.viewport_size().width),
             viewport_height: f32::from(w.viewport_size().height),
             agent_setup,
+            agent_updates,
+            runtime_updates: Default::default(),
+            topbar: topbar::TopbarState::new(cx),
+            rename_dialog: rename_dialog::RenameState::new(cx),
+            archive_dialog: archive_dialog::ArchiveState::new(cx),
+            sidebar_menus: SidebarMenus::new(&root,cx),
             nav_history: vec![(Page::Chat, "draft".into())],
             nav_index: 0,
             permission_policy: None,
@@ -425,6 +481,9 @@ impl Backchat {
         w.focus(&result.input.read(cx).focus);
         result
     }
+    pub(crate) fn rename_test_snapshot(&self,cx:&App)->Value {
+        json!({"open":matches!(self.popup,Some(Popup::Rename(_))),"input":self.form.read(cx).geometry_for_testing()})
+    }
     pub(crate) fn chat_test_snapshot(&self, cx: &App) -> Value {
         let chat = self.chats.get(&self.active);
         json!({"active":self.active,"input":self.input.read(cx).text(),"goal":chat.map(|c|&c.goal),"running":chat.map(|c|c.running),"queued":chat.map(|c|&c.queued_ids),"turns":chat.map(|c|c.messages.iter().filter(|m|m.kind=="user").map(|m|json!({"id":m.key,"text":m.text,"detail":m.detail,"projection":c.messages.iter().find(|p|p.kind=="projection"&&p.key==m.key).map(|p|&p.detail),"status":c.turn_meta.get(&m.key).map(|t|&t.status),"error":c.turn_meta.get(&m.key).and_then(|t|t.error.as_ref())})).collect::<Vec<_>>())})
@@ -438,7 +497,7 @@ impl Backchat {
         l
     }
     fn zh(&self) -> bool {
-        self.config["appearance"]["language"] == "zh-CN"
+        crate::i18n::is_chinese(self.config["appearance"]["language"].as_str().unwrap_or("system"))
     }
     fn tr<'a>(&self, en: &'a str, zh: &'a str) -> &'a str {
         if self.zh() { zh } else { en }
@@ -450,11 +509,10 @@ impl Backchat {
         }
         self.theme = theme;
         let t = self.theme;
-        let font = match self.config["appearance"]["font_size"].as_str() {
-            Some("sm") => 13.,
-            Some("lg") => 16.,
-            _ => 14.,
-        };
+        // Original Appearance persists font_size/density without applying a
+        // renderer-wide scale; input typography follows the shared CSS tokens.
+        let font = self.layout().type_scale.body;
+        self.composer_menus.apply_theme(t, cx);
         let placeholder = home::theme_text(
             &t.definition()["presentation"]["homeComposer"]["placeholder"],
             if self.zh() { "zh-CN" } else { "en" },
@@ -472,6 +530,9 @@ impl Backchat {
         self.input
             .update(cx, |i, _| i.placeholder = placeholder.into());
         let l = self.layout();
+        if matches!(self.popup,Some(Popup::Rename(_))) {
+            self.form.update(cx,|i,cx|{i.min_height=l.dialog.input_height;i.max_height=l.dialog.input_height;i.padding_inline=l.dialog.input_padding;i.line_height=l.type_scale.ui_leading;cx.notify();});
+        }
         self.input.update(cx, |i, cx| {
             i.min_height = l.composer.body_min_height;
             i.line_height = l.type_scale.prose_leading;
@@ -479,14 +540,14 @@ impl Backchat {
             i.font_size = l.type_scale.body;
             cx.notify();
         });
+        let chinese=self.zh();
+        let settings_search_placeholder=self.translated("settings.search");
         self.sidebar_state.settings_search.update(cx, |i, cx| {
             i.foreground = t.fg;
             i.hint = t.subtle;
-            i.placeholder = if self.config["appearance"]["language"] == "zh-CN" {
-                "搜索设置…".into()
-            } else {
-                "Search settings…".into()
-            };
+            i.placeholder = settings_search_placeholder.into();
+            i.min_height = l.px(36.);
+            i.center_single_line = true;
             i.font_size = l.type_scale.ui;
             i.line_height = l.type_scale.ui_leading;
             cx.notify();
@@ -543,7 +604,7 @@ impl Backchat {
     fn refresh(&mut self) {
         if let Some(s) = &self.store {
             match s.list_sessions_for_sidebar() {
-                Ok(v) => self.sessions = v,
+                Ok(v) => self.sessions = v.into_iter().filter(|row| !self.archive_hidden(&row.id)).collect(),
                 Err(e) => self.notice = Some(e.to_string()),
             }
             self.projects = s.list_projects().unwrap_or_default();
@@ -602,6 +663,7 @@ impl Backchat {
         }
     }
     fn new_chat(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.history_leave();
         self.detach_openma();
         self.active = format!("draft-{}", Uuid::new_v4());
         self.page = Page::Chat;
@@ -620,6 +682,7 @@ impl Backchat {
             self.open_pair(id, w, cx);
             return;
         }
+        self.history_enter(&id);
         self.remember_session(&id);
         self.detach_openma();
         self.active = id.clone();
@@ -631,16 +694,13 @@ impl Backchat {
             self.selected_agent = s.agent_id.clone();
             self.project = s.project_id.clone();
         }
-        if let Err(error) = self.hydrate_session_history(&id) {
-            self.notice = Some(format!("Could not load history: {error:#}"));
-        }
+        self.open_history_window(&id, cx);
         self.input.update(cx, |i, cx| {
             i.set_text(
                 self.drafts.get(&self.active).cloned().unwrap_or_default(),
                 cx,
             )
         });
-        self.follow = true;
         self.command(Command::Snapshot {
             local_id: self.active.clone(),
         });
@@ -653,11 +713,20 @@ impl Backchat {
         if self.chats.get(id).is_some_and(|chat| chat.history_loaded) {
             return Ok(());
         }
+        if self.history_ui.pages.get(id).is_some_and(|page| page.loading && page.initial) {
+            return Ok(());
+        }
         let Some(store) = &self.store else {
             return Ok(());
         };
-        let events = store.load_history(id)?;
+        let events = store.load_history_page(id, &backchat_core::storage::HistoryPageOptions {
+            limit: Some(1600), before_seq: None,
+        })?;
         hydrate_history(self.chats.entry(id.into()).or_default(), &events);
+        let page = self.history_ui.pages.entry(id.into()).or_default();
+        page.has_more = events.len() >= 1600;
+        page.rows = events;
+        self.inspect_history_runtime(id);
         Ok(())
     }
     fn persist(&mut self, id: &str, kind: &str, data: Value) {
@@ -677,6 +746,9 @@ impl Backchat {
         }
         if self.is_openma() {
             self.send_openma(cx);
+            return;
+        }
+        if self.composer_auth_blocks_send() {
             return;
         }
         if self.intercept_composer_submit(w, cx) {
@@ -906,6 +978,8 @@ impl Backchat {
         cx.notify();
     }
     fn poll(&mut self, cx: &mut Context<Self>) {
+        self.poll_history(cx);
+        self.poll_response_selection(cx);
         self.poll_about(cx);
         if let Some(settings) = &mut self.settings {
             match settings.refresh() {
@@ -919,6 +993,7 @@ impl Backchat {
             }
         }
         self.poll_sidebar(cx);
+        self.poll_sidebar_menus(cx);
         self.poll_pairs(cx);
         self.poll_inline_visualizations(cx);
         self.poll_workspaces(cx);
@@ -930,10 +1005,14 @@ impl Backchat {
         self.poll_mcp_apps(cx);
         self.poll_projects(cx);
         self.poll_activity(cx);
+        self.poll_progress(cx);
         self.poll_browser(cx);
         self.poll_openma(cx);
         self.poll_schedules(cx);
         self.poll_agent_setup(cx);
+        self.poll_agent_updates(cx);
+        self.poll_runtime_updates(cx);
+        self.poll_composer_auth(cx);
         let mut events = vec![];
         if let Some(r) = &self.runtime {
             while let Ok(e) = r.try_recv() {
@@ -953,6 +1032,7 @@ impl Backchat {
         cx.notify();
     }
     fn event(&mut self, e: Event, cx: &mut Context<Self>) {
+        self.runtime_update_event(&e,cx);
         if self.side_chat_event(&e, cx) {
             return;
         }
@@ -983,8 +1063,10 @@ impl Backchat {
                 let chat = self.chats.entry(local_id.clone()).or_default();
                 let was_ready = chat.ready;
                 chat.ready = true;
+                chat.disposed = false;
                 chat.starting = false;
                 chat.session_id = session_id.clone();
+                session_auth::ready(chat, &response);
                 chat.config = crate::composer_logic::response_options(&response);
                 chat.commands =
                     crate::composer_logic::normalize_commands(&response["availableCommands"]);
@@ -1032,10 +1114,11 @@ impl Backchat {
                 local_id,
                 turn_id,
                 params,
+                trusted_canonical,
             } => {
                 let update = params.get("update").unwrap_or(&params);
                 let chat = self.chats.entry(local_id).or_default();
-                let canonical = params.get("openma_event").unwrap_or(&params).clone();
+                let canonical = trusted_canonical.unwrap_or_else(|| params.clone());
                 if canonical["event_id"]
                     .as_str()
                     .is_some_and(|id| chat.canonical_ids.contains(id))
@@ -1131,11 +1214,15 @@ impl Backchat {
             } => {
                 let c = self.chats.entry(local_id.clone()).or_default();
                 if result["configOptions"].is_array() {
-                    c.config = crate::composer_logic::response_options(&result)
+                    let options = crate::composer_logic::response_options(&result);
+                    session_auth::config(c, &options);
+                    c.config = options
                 }
                 if method == "session/set_mode" {
                     if result["modes"].is_object() {
-                        c.config = crate::composer_logic::response_options(&result);
+                        let options = crate::composer_logic::response_options(&result);
+                    session_auth::config(c, &options);
+                    c.config = options;
                     }
                 }
                 if method == "session/set_config_option" || method == "session/set_mode" {
@@ -1168,6 +1255,7 @@ impl Backchat {
                 {
                     return;
                 }
+                let agent_id = self.sessions.iter().find(|s| s.id == local_id).map(|s| s.agent_id.clone());
                 let c = self.chats.entry(local_id.clone()).or_default();
                 c.running = false;
                 c.starting = false;
@@ -1181,6 +1269,7 @@ impl Backchat {
                         .map(str::to_string)
                         .unwrap_or_else(|| error.to_string()),
                 );
+                session_auth::raw_error(c, &error, agent_id.as_deref());
                 transcript::update_meta(
                     c,
                     "session_error",
@@ -1190,6 +1279,7 @@ impl Backchat {
             }
             Event::Exited { local_id, code } => {
                 let c = self.chats.entry(local_id).or_default();
+                c.disposed = true;
                 c.ready = false;
                 c.starting = false;
                 if c.running {
@@ -1258,6 +1348,7 @@ impl Backchat {
                         .map(|(i, m)| (m.key.clone(), i))
                         .collect();
                     if let Some(active) = active_turn_id {
+                        transcript::update_meta(c,"openma_event",&event,transcript::now());
                         project(c, &active, event);
                     }
                 }
@@ -1376,10 +1467,11 @@ impl Backchat {
         }
         cx.notify();
     }
-    fn submit_form(&mut self, _w: &mut Window, cx: &mut Context<Self>) {
+    fn submit_form(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         let text = self.form.read(cx).text();
         match self.popup.clone() {
             Some(Popup::Rename(id)) => {
+                if text.trim().is_empty() {return;}
                 if self.rename_pair(&id, text.trim(), cx)
                     || self.rename_openma(&id, text.trim(), cx)
                 {
@@ -1387,11 +1479,11 @@ impl Backchat {
                 }
                 if let Some(s) = &self.store {
                     if let Err(e) = s.rename_session(&id, text.trim()) {
-                        self.notice = Some(e.to_string())
+                        self.notice = Some(e.to_string());cx.notify();return;
                     }
                 }
                 self.refresh();
-                self.popup = None;
+                self.close_rename(w,cx);
             }
             Some(Popup::AddAgent) => match serde_json::from_str::<Value>(&text) {
                 Ok(a) => {
@@ -1417,17 +1509,44 @@ impl Backchat {
         cx.notify();
     }
     fn show_form(&mut self, p: Popup, text: String, w: &mut Window, cx: &mut Context<Self>) {
-        self.form.update(cx, |i, cx| i.set_text(text, cx));
+        let rename=matches!(p,Popup::Rename(_));
+        if rename {self.rename_dialog.return_focus=w.focused(cx);}
+        let label=self.tr("Rename","重命名").to_string();
+        let l=self.layout();
+        self.form.update(cx, |i, cx| {
+            i.multiline=!rename;i.enter_inserts_newline=!rename;i.center_single_line=rename;
+            i.min_height=if rename{l.dialog.input_height}else{l.px(24.)};i.max_height=if rename{l.dialog.input_height}else{l.px(240.)};
+            i.padding_inline=if rename{l.dialog.input_padding}else{0.};
+            i.font_size=if rename{l.type_scale.body}else{l.type_scale.ui};i.line_height=l.type_scale.ui_leading;i.accessible_label=rename.then(||label.into());
+            i.set_text(text,cx);if rename{i.select_bytes(0..i.content.len(),cx);}
+        });
         self.popup = Some(p);
         w.focus(&self.form.read(cx).focus);
         cx.notify();
     }
     fn button(&self, id: impl Into<SharedString>, label: impl Into<SharedString>) -> Stateful<Div> {
+        let label = label.into();
+        let id = id.into();
+        let accessible_label = match id.as_ref() {
+            "sidebar-toggle" => if self.sidebar { "Collapse sidebar" } else { "Expand sidebar" },
+            "history-back" => self.tr("Back", "后退"),
+            "history-forward" => self.tr("Forward", "前进"),
+            "attach" => self.tr("Attach files", "添加文件"),
+            _ => label.as_ref(),
+        }.to_owned();
+        let disabled = (id.as_ref() == "history-back" && self.nav_index == 0)
+            || (id.as_ref() == "history-forward" && self.nav_index + 1 == self.nav_history.len());
+        self.named_button(id, label, accessible_label, disabled)
+    }
+    fn named_button(&self, id: impl Into<SharedString>, label: impl Into<SharedString>, accessible_label: impl Into<String>, disabled: bool) -> Stateful<Div> {
         let t = self.theme;
         let l = self.layout();
+        let id = id.into();
         let label = label.into();
         div()
-            .id(ElementId::Name(id.into()))
+            .id(ElementId::Name(id.clone()))
+            .when(!disabled, |div| div.focusable().tab_stop(true))
+            .child(crate::accessibility::marker(id.to_string(), accesskit::Role::Button, accessible_label, None, disabled))
             .flex()
             .items_center()
             .justify_center()
@@ -1451,8 +1570,11 @@ impl Backchat {
         let t = self.theme;
         let l = self.layout();
         let label = label.into();
+        let id = id.into();
         div()
-            .id(ElementId::Name(id.into()))
+            .id(ElementId::Name(id.clone()))
+            .focusable().tab_stop(true)
+            .child(crate::accessibility::marker(id.to_string(), accesskit::Role::Button, label.to_string(), Some(active), false))
             .flex()
             .items_center()
             .gap(px(l.sidebar.column_gap))
@@ -1485,6 +1607,7 @@ impl Backchat {
     ) -> Stateful<Div> {
         let target = page.clone();
         self.sidebar_grid(format!("nav-{label}"), 0, self.page == page)
+            .child(crate::accessibility::marker(format!("nav-{label}"), accesskit::Role::Link, label.to_string(), Some(self.page == page), false))
             .child(icon(icon_name, self.layout().sidebar.icon).text_color(self.theme.text.subtle))
             .child(div().flex_1().min_w_0().truncate().child(label.to_string()))
             .child(
@@ -1536,8 +1659,9 @@ impl Backchat {
             .sessions
             .iter()
             .find(|s| s.id == self.active)
-            .map(|s| s.title.clone())
-            .unwrap_or_default();
+            .map(|s| crate::title_text::plain(&s.title))
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(||self.tr("New chat","新建对话").into());
         let mut col = div()
             .relative()
             .flex()
@@ -1576,7 +1700,11 @@ impl Backchat {
                         + l.shell.history_gap
                         + l.px(12.)))
                 })
-                .child(div().flex_1().text_size(px(14.)).truncate().child(title))
+                .child(div().flex_1().min_w_0().flex().items_center().gap(px(l.px(6.)))
+                    .child(div().max_w(px((self.viewport_width*0.42).min(l.px(512.)))).text_size(px(l.type_scale.ui)).line_height(px(l.type_scale.ui_leading)).font_weight(FontWeight::MEDIUM).truncate().child(title))
+                    .children(self.sessions.iter().find(|r|r.id==self.active).and_then(|r|r.external_client.as_ref()).map(|client| self.render_external_badge("topbar-external",client,cx)))
+                    .children(self.render_runtime_update_control(cx))
+                    .when(!self.active.starts_with("draft"),|d|d.child(self.render_topbar_trigger(cx))))
                 .when(
                     !self.active.starts_with("draft") && !self.terminal_panel.open,
                     |d| {
@@ -1608,18 +1736,6 @@ impl Backchat {
                                 cx.notify()
                             })),
                     )
-                })
-                .when(!self.active.starts_with("draft"), |d| {
-                    d.child(
-                        self.button("session-overflow", "")
-                            .child(icon("more.svg", 16.).text_color(self.theme.muted))
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                if !s.active.starts_with("draft") {
-                                    s.popup = Some(Popup::Session(s.active.clone()));
-                                    cx.notify()
-                                }
-                            })),
-                    )
                 }),
         );
         let mut transcript = div()
@@ -1629,18 +1745,25 @@ impl Backchat {
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .px(px(l.px(16.)))
-            .on_scroll_wheel(cx.listener(|s, e: &ScrollWheelEvent, _, _| {
-                if e.delta.pixel_delta(px(20.)).y > px(0.) {
-                    s.follow = false
-                }
+            .on_scroll_wheel(cx.listener(|s, _: &ScrollWheelEvent, _, cx| {
+                s.history_user_scroll(cx);
             }));
-        if chat.is_none_or(|c| c.messages.is_empty()) {
+        let history_loading = self.history_ui.pages.get(&self.active)
+            .is_some_and(|p| p.initial && p.loading)
+            && chat.is_none_or(|c| c.messages.is_empty());
+        if history_loading {
+            transcript = transcript.child(div().size_full().flex().items_center().justify_center()
+                .text_color(self.theme.muted)
+                .child(crate::startup_loader::render("history-startup", self.theme, false)));
+        } else if chat.is_none_or(|c| c.messages.is_empty()) {
             transcript = transcript.child(self.render_home(cx));
         } else if let Some(chat) = chat {
             let messages = self.render_transcript(chat, cx);
             transcript = transcript.child(messages);
         }
-        col = col.child(transcript);
+        let mut viewport = div().relative().flex_1().min_h_0().flex().flex_col().child(transcript);
+        if let Some(status) = self.render_history_status(cx) { viewport = viewport.child(status); }
+        col = col.child(viewport);
 
         if !self.follow {
             col = col.child(
@@ -1984,12 +2107,18 @@ impl Backchat {
         {
             box_el = box_el.child(self.render_references(cx));
         }
+        let auth_probe = if !self.is_pair() && !self.is_openma() && self.input.read(cx).text().is_empty() && !self.composer_state.skills.contains_key(&self.active) {
+            self.composer_auth_input_presentation().2
+        } else {None};
         box_el = box_el.child(
             div()
                 .px(px(l.composer.body_inline))
                 .pt(px(l.composer.body_offset))
                 .letter_spacing(px(l.px(-0.28)))
-                .child(self.input.clone()),
+                .child(div().relative().child(self.input.clone()).when_some(auth_probe,|d,text|d.child(
+                    div().absolute().left_0().top_0().max_w_full().overflow_hidden()
+                        .child(crate::chat_animation::shimmer_status("composer-harness-probe",text,self.theme,l.type_scale.body,l.type_scale.prose_leading))
+                ))),
         );
         if let Some(t) = &self.template {
             box_el = box_el.child(
@@ -2024,7 +2153,7 @@ impl Backchat {
         });
         let mode_id = mode.and_then(|o| o["id"].as_str()).map(str::to_owned);
         footer = footer.child(
-            self.button("permissions", "")
+            self.composer_menu_trigger("permissions", "", cx)
                 .flex()
                 .items_center()
                 .gap_1()
@@ -2064,7 +2193,7 @@ impl Backchat {
                 config_label(&option)
             };
             footer = footer.child(
-                self.button(format!("config-{id}"), name)
+                self.composer_menu_trigger(format!("config-{id}"), &name, cx)
                     .when(boolean && current == true, |d| {
                         d.bg(self.theme.control.open)
                     })
@@ -2098,13 +2227,13 @@ impl Backchat {
                 }
             });
         footer = footer.child(div().flex_1()).child(
-            self.button("agent-picker", "")
+            self.composer_menu_trigger("agent-picker", "", cx)
                 .flex()
                 .gap_1()
                 .when(!self.selected_agent.is_empty(), |d| {
                     d.child(icon("bot.svg", l.control.icon).text_color(self.theme.subtle))
                 })
-                .child(summary)
+                .child(self.render_composer_summary(summary, cx))
                 .child(icon("chevron-down.svg", l.control.icon).text_color(self.theme.subtle))
                 .on_click(cx.listener(|s, e: &ClickEvent, w, cx| {
                     s.menu_anchor = Some(e.position());
@@ -2122,8 +2251,10 @@ impl Backchat {
                 .is_some_and(|r| !r.is_empty())
             || !self.prompt_annotations(&self.active).is_empty();
         let stop_primary = running && !has_content;
-        footer = footer.child(
-            self.button("send", if stop_primary { "■" } else { "↵" })
+        let send_disabled = !stop_primary && (!has_content || self.composer_auth_blocks_send());
+        footer = footer.child(self.render_composer_auth_controls(cx)).child(
+            self.named_button("send", if stop_primary { "■" } else { "↵" },
+                if stop_primary { self.tr("Stop", "停止") } else { self.tr("Send (Enter)", "发送（Enter）") }, send_disabled)
                 .when(stop_primary || has_content, |d| {
                     d.bg(if stop_primary {
                         self.theme.bubble
@@ -2132,7 +2263,7 @@ impl Backchat {
                     })
                     .text_color(self.theme.bg)
                 })
-                .when(!running && !has_content, |d| d.opacity(0.35))
+                .when(send_disabled, |d| d.opacity(0.35))
                 .on_click(cx.listener(move |s, _, w, cx| {
                     if stop_primary {
                         s.command(Command::Cancel {
@@ -2165,11 +2296,11 @@ impl Backchat {
                 .text_size(px(l.type_scale.ui))
                 .text_color(self.theme.muted)
                 .child(
-                    self.button("runtime-location", "")
+                    self.composer_menu_trigger("runtime-location", "", cx)
                         .flex()
                         .items_center()
-                        .gap_2()
-                        .child(icon("monitor.svg", l.control.icon).text_color(self.theme.muted))
+                        .pl_0().pr(px(6.)).gap_1()
+                        .child(self.composer_footer_icon("monitor.svg"))
                         .child(self.runtime_location_label())
                         .child(icon("chevron-down.svg", 10.).text_color(self.theme.subtle))
                         .on_click(cx.listener(|s, e: &ClickEvent, w, cx| {
@@ -2180,43 +2311,7 @@ impl Backchat {
                             cx.notify()
                         })),
                 )
-                .when(self.active.starts_with("draft"), |d| {
-                    d.child(
-                        self.button("project-picker", "")
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                icon("folder-closed.svg", l.control.icon)
-                                    .text_color(self.theme.muted),
-                            )
-                            .child(
-                                if let Some(project) = self
-                                    .projects
-                                    .iter()
-                                    .find(|p| Some(&p.id) == self.project.as_ref())
-                                {
-                                    project.name.clone()
-                                } else if self.cwd != self.root.join("workspaces") {
-                                    self.cwd
-                                        .file_name()
-                                        .unwrap_or_default()
-                                        .to_string_lossy()
-                                        .into_owned()
-                                } else {
-                                    self.tr("Choose project", "选择项目").into()
-                                },
-                            )
-                            .child(icon("chevron-down.svg", 10.).text_color(self.theme.subtle))
-                            .on_click(cx.listener(|s, e: &ClickEvent, w, cx| {
-                                s.menu_anchor = Some(e.position());
-                                s.popup = Some(Popup::Projects);
-                                w.focus(&s.focus);
-                                cx.notify()
-                            })),
-                    )
-                    .child(self.render_workspace_chip(cx))
-                }),
+                .child(self.render_composer_project_footer(cx)),
         )
     }
     fn suggestion_choices(&self, kind: &str, cx: &Context<Self>) -> Div {
@@ -2551,6 +2646,7 @@ impl Backchat {
                                             s.notice = Some(e.to_string())
                                         }
                                     }
+                                    s.reset_archive_visibility();
                                     s.refresh();
                                     cx.notify()
                                 }),
@@ -2636,9 +2732,12 @@ impl Backchat {
             .child(text.to_string())
     }
     fn render_popup(&self, cx: &Context<Self>) -> AnyElement {
+        if let Some(menu) = self.render_composer_menus(cx) { return menu; }
         let Some(popup) = &self.popup else {
             return div().into_any_element();
         };
+        if let Popup::Topbar(id) = popup { return self.render_topbar_menu(id,cx); }
+        if matches!(popup,Popup::Rename(_)) { return self.render_rename_dialog(cx); }
         if matches!(popup, Popup::Search) {
             return self.render_search(cx);
         }
@@ -2688,10 +2787,9 @@ impl Backchat {
             Popup::Config(_) => "Configuration",
             Popup::Projects => "Project",
             Popup::Search => "Search",
-            Popup::Session(_) => "Chat",
+            Popup::Session(_) | Popup::Topbar(_) => "Chat",
             Popup::Rename(_) => "Rename chat",
             Popup::ConfirmDelete(_) => "Delete chat?",
-            Popup::ConfirmArchive(_) => "Archive chat and remove scheduled tasks?",
             Popup::Permissions => "Permissions",
             Popup::AddAgent => "Custom agent configuration",
             Popup::Mcp => "MCP server configuration",
@@ -3005,6 +3103,7 @@ impl Backchat {
                 }
                 list = list.child(self.render_openma_search(&query, cx));
             }
+            Popup::Topbar(_) => unreachable!("rendered separately"),
             Popup::Session(id) => {
                 if let Some(menu) = self
                     .pair_menu(id, cx)
@@ -3050,13 +3149,8 @@ impl Backchat {
                     );
                     let archive = id.clone();
                     list = list.child(self.row("archive-session", "Archive", false).on_click(
-                        cx.listener(move |s, _, _, cx| {
-                            if s.scheduler.has_live(&archive) {
-                                s.popup = Some(Popup::ConfirmArchive(archive.clone()));
-                            } else {
-                                s.archive_session(&archive);
-                            }
-                            cx.notify()
+                        cx.listener(move |s, _, w, cx| {
+                            s.request_archive_sessions(vec![archive.clone()],false,w,cx);
                         }),
                     ));
                     if id == &self.active {
@@ -3106,21 +3200,6 @@ impl Backchat {
             Popup::ConfirmDelete(id) => {
                 let id = id.clone();
                 list=list.child("This permanently removes the saved chat and transcript files. This cannot be undone.").child(self.button("confirm-delete","Delete permanently").text_color(self.theme.danger).on_click(cx.listener(move|s,_,w,cx|{if let Some(store)=&s.store{if let Err(e)=store.delete_session(&id){s.notice=Some(e.to_string());cx.notify();return}}s.scheduler.cleanup(&id);s.command(Command::Close{local_id:id.clone()});s.chats.remove(&id);s.refresh();if s.active==id{s.new_chat(w,cx)}s.popup=None;cx.notify()})));
-            }
-            Popup::ConfirmArchive(id) => {
-                let id = id.clone();
-                list = list
-                    .child(self.scheduler.archive_description(&id, self.zh()))
-                    .child(
-                        self.button(
-                            "confirm-archive",
-                            self.tr("Archive and remove", "归档并删除"),
-                        )
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            s.archive_session(&id);
-                            cx.notify()
-                        })),
-                    );
             }
             Popup::Permissions => {
                 for (value, en, zh, hint) in [
@@ -3233,6 +3312,22 @@ impl Backchat {
 }
 impl Render for Backchat {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.runtime_update_focus(w);
+        self.sync_archive_dialog(w,cx);
+        let route = match &self.page {
+            Page::Chat if self.is_pair()=>"/pair/$pairId".to_string(),
+            Page::Chat if self.active.starts_with("draft")=>"/".to_string(),
+            Page::Chat=>"/chat/$sessionId".to_string(),
+            Page::Projects if self.projects_ui.route.is_some()=>"/projects/$projectId".to_string(),
+            Page::Projects=>"/projects".to_string(),
+            Page::Scheduled=>"/scheduled".to_string(),
+            Page::Settings(key) if key.starts_with("project:")=>"/settings/projects/$projectId".to_string(),
+            Page::Settings(key)=>format!("/settings/{key}"),
+        };
+        crate::frame_observation::route(w,Some(&route));
+        self.sidebar_state.keyboard_focus=self.accessibility.focused_control_key(w);
+        self.accessibility.begin_frame(w, cx);
+        self.begin_stream_frame(w, cx);
         if self.sidebar_state.return_focus {
             self.sidebar_state.return_focus = false;
             w.focus(&self.focus);
@@ -3266,6 +3361,7 @@ impl Render for Backchat {
         self.transcript_ui.selection.borrow_mut().begin_frame();
         self.viewport_width = f32::from(w.viewport_size().width);
         self.viewport_height = f32::from(w.viewport_size().height);
+        self.sync_composer_menus(w, cx);
         self.mcp_apps.viewport = (self.viewport_width, self.viewport_height);
         let l = self.layout();
         crate::native_chrome::sync(w, l);
@@ -3281,16 +3377,22 @@ impl Render for Backchat {
         } else {
             self.tr("Reply…", "回复…").to_string()
         };
-        if self.input.read(cx).placeholder.as_ref() != placeholder {
-            self.input
-                .update(cx, |i, _| i.placeholder = placeholder.into());
+        let (auth_disabled, auth_placeholder, _) = if self.is_pair() || self.is_openma() || self.page!=Page::Chat {
+            (false,None,None)
+        } else { self.composer_auth_input_presentation() };
+        let placeholder = if self.composer_state.skills.contains_key(&self.active) {
+            self.translated("chat.addInstructions")
+        } else {auth_placeholder.unwrap_or(placeholder)};
+        if self.input.read(cx).placeholder.as_ref()!=placeholder || self.input.read(cx).disabled!=auth_disabled {
+            self.input.update(cx, |i, _| { i.placeholder=placeholder.into(); i.disabled=auth_disabled; });
         }
         self.ensure_agent_setup(cx);
-        if let Some(jump) = &mut self.search_ui.jump {
-            if jump.pending && jump.session == self.active {
-                jump.anchor.scroll_to(w, cx);
-                jump.pending = false;
-            }
+        if self.page != Page::Chat && !self.history_ui.active.is_empty() {
+            self.history_leave();
+        } else if self.page == Page::Chat && !self.active.starts_with("draft")
+            && !self.is_pair() && self.history_ui.active != self.active {
+            let id = self.active.clone();
+            self.history_enter(&id);
         }
         let location = (self.page.clone(), self.active.clone());
         if self.nav_history.get(self.nav_index) != Some(&location) {
@@ -3319,18 +3421,38 @@ impl Render for Backchat {
             .font_weight(FontWeight(l.type_scale.ui_weight))
             .text_size(px(l.type_scale.body))
             .line_height(px(l.type_scale.body_leading))
+            .capture_any_mouse_down(|_, w, _| crate::accessibility::set_keyboard_focus_visible(false,w))
             .capture_key_down(cx.listener(|s, e: &KeyDownEvent, w, cx| {
+                if !e.keystroke.modifiers.platform && !e.keystroke.modifiers.alt && !e.keystroke.modifiers.control {
+                    crate::accessibility::set_keyboard_focus_visible(true,w);
+                }
+                if s.runtime_toast_key(e,w,cx) { return; }
                 s.browser_shortcut(e, w, cx);
             }))
             .on_key_down(cx.listener(|s, e: &KeyDownEvent, w, cx| {
-                s.settings_key(e, w, cx);
-                s.response_selection_key(e, cx)
+                s.response_selection_key(e, cx);
+                if e.keystroke.key=="tab" && !e.keystroke.modifiers.platform && !e.keystroke.modifiers.control && !e.keystroke.modifiers.alt {
+                    if e.keystroke.modifiers.shift { w.focus_prev(); } else { w.focus_next(); }
+                    cx.stop_propagation();cx.notify();return;
+                }
+                if crate::accessibility::control_key(&e.keystroke, true, w, cx) { cx.stop_propagation(); }
+            }))
+            .capture_key_up(|e:&KeyUpEvent,w,_| crate::accessibility::prevent_duplicate_keyboard_click(&e.keystroke,w))
+            .on_key_up(cx.listener(|_, e: &KeyUpEvent, w, cx| {
+                if crate::accessibility::control_key(&e.keystroke, false, w, cx) { cx.stop_propagation(); }
             }))
             .on_action(
                 cx.listener(|s, _: &crate::input::Paste, w, cx| s.paste_composer_image(w, cx)),
             )
+            .on_action(cx.listener(|s, action: &crate::selection::OpenLinkContext, w, cx| s.open_markdown_link_context(action, w, cx)))
             .on_action(cx.listener(|s, _: &crate::Quit, w, cx| s.request_quit(w, cx)))
             .on_action(cx.listener(|s, _: &crate::ClosePopup, w, cx| {
+                if s.collapse_runtime_toasts(w,cx) { return; }
+                if s.sidebar_row_menu_open(){s.close_sidebar_row_menu(w,cx);return;}
+                if s.archive_dialog_open() {s.cancel_archive_dialog(w,cx);return;}
+                if s.close_topbar_menu(w,cx) { return; }
+                if matches!(s.popup,Some(Popup::Rename(_))) {s.close_rename(w,cx);return;}
+                if s.has_agent_auth_dialog() { s.close_composer_auth(w, cx); return; }
                 if s.close_attachment_viewer(w, cx) {
                     return;
                 }
@@ -3370,9 +3492,10 @@ impl Render for Backchat {
             .on_action(
                 cx.listener(|s, action: &crate::OpenLink, _, cx| s.open_link(&action.url, cx)),
             )
-            .on_action(cx.listener(|s, _: &crate::Settings, _, cx| {
+            .on_action(cx.listener(|s, _: &crate::Settings, w, cx| {
                 s.previous_page = s.page.clone();
                 s.page = Page::Settings("activity".into());
+                w.focus(&s.focus);
                 cx.notify()
             }))
             .on_action(cx.listener(|s, _: &crate::Search, w, cx| s.toggle_search(w, cx)))
@@ -3488,7 +3611,8 @@ impl Render for Backchat {
         }
         root = root
             .child(self.render_sidebar_resizer(cx))
-            .child(self.render_window_chrome(cx));
+            .child(self.render_window_chrome(cx))
+            .child(self.render_conversation_timeline(cx));
         if let Some(notice) = &self.notice {
             root = root.child(
                 div()
@@ -3524,11 +3648,16 @@ impl Render for Backchat {
         if let Some(overlay) = self.render_workspace_overlay(cx) {
             root = root.child(overlay);
         }
-        if self.popup.is_some() {
+        if self.popup.is_some() || self.has_agent_auth_dialog() {
             root = root.child(self.render_popup(cx));
         }
-        root.child(self.render_mcp_apps_overlay(cx))
+        root.children(self.render_sidebar_row_menu(w,cx)).children(self.render_archive_dialog(cx))
+            .children(self.render_external_tooltip(w,cx))
+            .children(self.render_runtime_update_toasts(cx))
+            .children(self.render_agent_update_popover(cx))
+            .child(self.render_mcp_apps_overlay(cx))
             .child(self.render_attachment_viewer(cx))
+            .child(crate::accessibility::focus_overlay(self.theme,l))
     }
 }
 fn config_label(o: &Value) -> String {
@@ -3622,9 +3751,9 @@ fn project(chat: &mut Chat, id: &str, event: Value) {
             return;
         }
     }
-    if !chat.history_loaded {
-        chat.before_history.push((id.into(), event.clone()));
-    }
+    // Retain deltas since the loaded page for a later prepend. The canonical
+    // event identity still owns deduplication when those rows reach disk.
+    chat.before_history.push((id.into(), event.clone()));
     let index = if let Some(index) = chat.projection_indices.get(id) {
         *index
     } else {
@@ -3648,6 +3777,7 @@ fn apply_update(chat: &mut Chat, u: &Value) {
     match u["sessionUpdate"].as_str().unwrap_or("") {
         "config_option_update" => {
             if let Some(options) = u["configOptions"].as_array() {
+                session_auth::config(chat, options);
                 chat.config = options.clone();
             }
         }
@@ -3685,7 +3815,8 @@ fn hydrate_history(chat: &mut Chat, events: &[backchat_core::storage::PersistedE
                 &message.text,
                 message.detail.clone(),
             ),
-            "control" => begin_control_turn(&mut durable, &message.key),
+            "control" if !(message.key.starts_with("replay-") && message.key.ends_with("-head")
+                && !durable.messages.iter().any(|m|m.key==message.key)) => begin_control_turn(&mut durable, &message.key),
             _ => {}
         }
     }
@@ -3701,13 +3832,25 @@ fn hydrate_history(chat: &mut Chat, events: &[backchat_core::storage::PersistedE
         project(&mut durable, &turn, event);
     }
     for (id, meta) in std::mem::take(&mut chat.turn_meta) {
-        durable.turn_meta.entry(id).or_insert(meta);
+        durable.turn_meta.entry(id).and_modify(|saved| {
+            if (meta.ended.is_some() && meta.ended >= saved.ended)
+                || (saved.status == "pending" && meta.status != "pending") {
+                let started = saved.started.min(meta.started);
+                let mut thoughts = saved.thoughts.clone();
+                thoughts.merge_tail(&meta.thoughts);
+                *saved = meta.clone();
+                saved.started = started;
+                saved.thoughts = thoughts;
+            }
+        }).or_insert(meta);
     }
+    session_auth::merge_history(chat, &durable.auth_state);
     chat.messages = durable.messages;
     chat.projectors = durable.projectors;
     chat.projection_indices = durable.projection_indices;
     chat.canonical_ids = durable.canonical_ids;
     chat.turn_meta = durable.turn_meta;
+    chat.before_history = durable.before_history;
     if chat.last_turn.is_empty() {
         chat.last_turn = durable.last_turn;
     }
@@ -3730,8 +3873,19 @@ fn replay_history(chat: &mut Chat, events: &[backchat_core::storage::PersistedEv
         .iter()
         .map(|e| serde_json::from_str::<Value>(&e.data).unwrap_or(Value::Null))
         .collect::<Vec<_>>();
+    let injected_ids=values.iter().filter(|v| v["type"]=="user.message" && v["data"]["input_kind"]=="steering" && v["data"]["outcome"]=="injected")
+        .filter_map(|v|v["data"]["client_id"].as_str().or(v["turn_id"].as_str())).collect::<std::collections::HashSet<_>>();
     for (index, event) in events.iter().enumerate() {
         let mut data = values[index].clone();
+        if event.r#type=="user_prompt" && data["client_id"].as_str().or(data["turn_id"].as_str()).is_some_and(|id|injected_ids.contains(id)) {continue}
+        if chat.last_turn.is_empty() && (
+            matches!(event.r#type.as_str(), "agent_message"|"agent_message_chunk"|"agent_thought"|"agent_thought_chunk"|"tool_call"|"tool_call_update")
+            || (event.r#type=="openma_event" && data["type"].as_str().is_some_and(|t|t.starts_with("agent.")||t.starts_with("tool.")))) {
+            let id=data["turn_id"].as_str().map(str::to_string)
+                .unwrap_or_else(||format!("replay-{}-head",event.session_id));
+            begin_control_turn(chat,&id);
+            if let Some(meta)=chat.turn_meta.get_mut(&id) {meta.started=event.ts;}
+        }
         if event.r#type == "user_prompt" && data["turn_id"].as_str().is_none() {
             let client = data["client_id"].as_str();
             let next = events
@@ -3759,12 +3913,19 @@ fn replay_history(chat: &mut Chat, events: &[backchat_core::storage::PersistedEv
                 data["turn_id"] = json!(format!("legacy-{}", event.seq))
             }
         }
-        replay(chat, &event.r#type, &data);
-        transcript::update_meta(chat, &event.r#type, &data, event.ts);
+        replay_at(chat, &event.r#type, &data, event.ts);
     }
 }
-fn replay(chat: &mut Chat, kind: &str, v: &Value) {
-    transcript::update_meta(chat, kind, v, transcript::now());
+fn replay(chat: &mut Chat, kind: &str, v: &Value) { replay_at(chat, kind, v, transcript::now()); }
+fn replay_at(chat: &mut Chat, kind: &str, v: &Value, at: i64) {
+    if kind=="user_prompt" && v["delivery"]["outcome"]=="injected" {
+        // Original older history can carry just the transport steering fact.
+        // Materialize its canonical view without writing/migrating user data.
+        let mut data=v.clone();data["input_kind"]=json!("steering");data["outcome"]=json!("injected");data["active_turn_id"]=v["delivery"]["active_turn_id"].clone();
+        let canonical=json!({"schema":"oma.event.v1","type":"user.message","turn_id":v.get("client_id").or(v.get("turn_id")).cloned().unwrap_or(Value::Null),"occurred_at":chrono::DateTime::from_timestamp_millis(at).map(|t|t.to_rfc3339()),"data":data});
+        replay_at(chat,"openma_event",&canonical,at);return;
+    }
+    transcript::update_meta(chat, kind, v, at);
     if kind == "turn_started"
         && v["turn_id"]
             .as_str()
@@ -3796,7 +3957,8 @@ fn replay(chat: &mut Chat, kind: &str, v: &Value) {
                 );
             }
         } else if v.get("work_item_id").is_none_or(Value::is_null) {
-            let id = v["turn_id"].as_str().unwrap_or(&chat.last_turn).to_string();
+            let injected=v["type"]=="user.message" && v["data"]["input_kind"]=="steering" && v["data"]["outcome"]=="injected";
+            let id=if injected {v["data"]["active_turn_id"].as_str().or(v["turn_id"].as_str())} else {v["turn_id"].as_str()}.unwrap_or(&chat.last_turn).to_owned();
             project(chat, &id, v.clone());
         }
     } else {
@@ -3825,6 +3987,34 @@ fn attachment_block(data: &Value, image_capability: bool) -> Value {
 #[cfg(test)]
 mod replay_compat_tests {
     use super::*;
+    #[::core::prelude::v1::test]
+    fn injected_input_replays_into_parent_with_own_identity_and_preserves_parent_clock() {
+        use backchat_core::storage::PersistedEvent;
+        let make=|id:&str,kind:&str,turn:&str,data:Value,at:i64| ("openma_event",json!({"schema":"oma.event.v1","event_id":id,"session_id":"session","type":kind,"turn_id":turn,"occurred_at":chrono::DateTime::from_timestamp_millis(at).unwrap().to_rfc3339(),"data":data}),at);
+        for shape in ["original","checkpoint","legacy","both"] {
+            let mut rows=vec![make("prompt","user.message","parent",json!({"text":"Original question","input_kind":"prompt"}),1000),make("thought","agent.thinking","parent",json!({"text":"Thinking before interruption"}),1500)];
+            let metadata=json!({"text":"Injected 中文🙂","client_id":"steer","attachments":[{"path":"/tmp/steered.txt"}],"annotations":[{"id":"annotation"}],"delivery":{"outcome":"injected","active_turn_id":"parent"}});
+            if matches!(shape,"legacy"|"both") {rows.push(("user_prompt",metadata.clone(),2500));}
+            if shape!="legacy" {
+                let mut data=metadata.clone();data["input_kind"]=json!("steering");data["outcome"]=json!("injected");data["active_turn_id"]=json!("parent");
+                if shape=="original" || shape=="both" {data.as_object_mut().unwrap().remove("client_id");}
+                rows.push(make("steering","user.message",if shape=="checkpoint" {"parent"}else{"steer"},data,2500));
+            }
+            rows.push(make("answer","agent.message_chunk","parent",json!({"text":"Continued answer","phase":"final_answer"}),3500));
+            rows.push(make("done","turn.completed","parent",json!({"stop_reason":"end_turn"}),5000));
+            let rows=rows.into_iter().enumerate().map(|(seq,(kind,v,at))|PersistedEvent{seq:seq as i64,session_id:"session".into(),r#type:kind.into(),data:v.to_string(),ts:at}).collect::<Vec<_>>();
+            let mut chat=Chat::default();replay_history(&mut chat,&rows);
+            assert_eq!(chat.messages.iter().filter(|m|m.kind=="user").count(),1,"{shape}");
+            assert_eq!(chat.turn_meta.len(),1,"{shape}");assert_eq!(chat.turn_meta["parent"].started,1000,"{shape}");
+            assert_eq!(chat.turn_meta["parent"].thoughts.seconds("",Some(5000)),1,"{shape}");
+            assert_eq!(chat.projectors.len(),1,"{shape}");
+            let projection=&chat.messages.iter().find(|m|m.kind=="projection").unwrap().detail;
+            let inputs=projection["timeline"].as_array().unwrap().iter().filter(|v|v["kind"]=="user_input").collect::<Vec<_>>();
+            assert_eq!(inputs.len(),1,"{shape}");assert_eq!(inputs[0]["clientId"],"steer","{shape}");
+            assert_eq!(inputs[0]["text"],"Injected 中文🙂");assert_eq!(inputs[0]["attachments"],metadata["attachments"]);
+            assert_eq!(projection["assistantText"],"Continued answer");
+        }
+    }
     fn hydration_rows() -> Vec<backchat_core::storage::PersistedEvent> {
         let canonical = |event_id: &str, kind: &str, data: Value| json!({"schema":"oma.event.v1","event_id":event_id,"type":kind,"session_id":"session","turn_id":"old","data":data});
         vec![
@@ -3880,6 +4070,23 @@ mod replay_compat_tests {
             "saved answer"
         );
         assert_eq!(chat.turn_meta["old"].status, "complete");
+    }
+    #[::core::prelude::v1::test]
+    fn prepending_a_partial_turn_preserves_live_text_and_durable_timestamps() {
+        let mut rows=hydration_rows();let mut chat=Chat::default();
+        let mut prompt:Value=serde_json::from_str(&rows[1].data).unwrap();
+        prompt["data"]["input_kind"]=json!("prompt");rows[1].data=prompt.to_string();
+        hydrate_history(&mut chat,&rows[2..]);
+        assert_eq!(chat.turn_meta["old"].started,rows[2].ts);
+        let live=json!({"schema":"oma.event.v1","event_id":"during-paging","type":"agent.message_chunk","turn_id":"old","data":{"text":" live during paging"}});
+        project(&mut chat,"old",live.clone());
+        chat.history_loaded=false;hydrate_history(&mut chat,&rows);
+        assert_eq!(chat.turn_meta["old"].started,rows[1].ts);
+        assert_eq!(chat.messages.iter().filter(|m|m.kind=="user").count(),1);
+        assert_eq!(chat.messages.iter().filter(|m|m.kind=="control").count(),0);
+        assert_eq!(chat.messages.iter().find(|m|m.kind=="projection").unwrap().detail["assistantText"],"saved answer live during paging");
+        project(&mut chat,"old",live);
+        assert_eq!(chat.messages.iter().find(|m|m.kind=="projection").unwrap().detail["assistantText"],"saved answer live during paging");
     }
     #[::core::prelude::v1::test]
     fn hydration_merges_live_canonical_events_and_queue_without_duplicate_or_reordering() {

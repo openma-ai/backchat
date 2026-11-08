@@ -1,0 +1,12382 @@
+[
+  {
+    "input": "",
+    "expected": ""
+  },
+  {
+    "input": "![](shot.png)",
+    "expected": "![](shot.png)"
+  },
+  {
+    "input": "<<b>script>",
+    "expected": "bscript"
+  },
+  {
+    "input": "[<script](1)",
+    "expected": "script"
+  },
+  {
+    "input": "snake_case_name",
+    "expected": "snake_case_name"
+  },
+  {
+    "input": "2 * 3 * 4",
+    "expected": "2 * 3 * 4"
+  },
+  {
+    "input": "[TODO] finish this",
+    "expected": "[TODO] finish this"
+  },
+  {
+    "input": "hello",
+    "expected": "hello"
+  },
+  {
+    "input": "ahellob",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中hello文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "hello",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿hello﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\nhello\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\rhello\r",
+    "expected": "hello"
+  },
+  {
+    "input": " hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "*hello*",
+    "expected": "hello"
+  },
+  {
+    "input": "_hello_",
+    "expected": "hello"
+  },
+  {
+    "input": "**hello**",
+    "expected": "hello"
+  },
+  {
+    "input": "a**hello**b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中**hello**文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " **hello** ",
+    "expected": "hello"
+  },
+  {
+    "input": "**hello**",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿**hello**﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n**hello**\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r**hello**\r",
+    "expected": "hello"
+  },
+  {
+    "input": " **hello** ",
+    "expected": "hello"
+  },
+  {
+    "input": "***hello***",
+    "expected": "hello"
+  },
+  {
+    "input": "_**hello**_",
+    "expected": "hello"
+  },
+  {
+    "input": "a*hello*b",
+    "expected": "a*hello*b"
+  },
+  {
+    "input": "中*hello*文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " *hello* ",
+    "expected": "hello"
+  },
+  {
+    "input": "*hello*",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿*hello*﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n*hello*\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r*hello*\r",
+    "expected": "hello"
+  },
+  {
+    "input": " *hello* ",
+    "expected": "hello"
+  },
+  {
+    "input": "_*hello*_",
+    "expected": "*hello*"
+  },
+  {
+    "input": "a_hello_b",
+    "expected": "a_hello_b"
+  },
+  {
+    "input": "中_hello_文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " _hello_ ",
+    "expected": "hello"
+  },
+  {
+    "input": "_hello_",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿_hello_﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n_hello_\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r_hello_\r",
+    "expected": "hello"
+  },
+  {
+    "input": " _hello_ ",
+    "expected": "hello"
+  },
+  {
+    "input": "*_hello_*",
+    "expected": "hello"
+  },
+  {
+    "input": "__hello__",
+    "expected": "hello"
+  },
+  {
+    "input": "a__hello__b",
+    "expected": "a__hello__b"
+  },
+  {
+    "input": "中__hello__文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " __hello__ ",
+    "expected": "hello"
+  },
+  {
+    "input": "__hello__",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿__hello__﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n__hello__\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r__hello__\r",
+    "expected": "hello"
+  },
+  {
+    "input": " __hello__ ",
+    "expected": "hello"
+  },
+  {
+    "input": "*__hello__*",
+    "expected": "hello"
+  },
+  {
+    "input": "___hello___",
+    "expected": "___hello___"
+  },
+  {
+    "input": "a***hello***b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中***hello***文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " ***hello*** ",
+    "expected": "hello"
+  },
+  {
+    "input": "***hello***",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿***hello***﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n***hello***\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r***hello***\r",
+    "expected": "hello"
+  },
+  {
+    "input": " ***hello*** ",
+    "expected": "hello"
+  },
+  {
+    "input": "****hello****",
+    "expected": "hello"
+  },
+  {
+    "input": "_***hello***_",
+    "expected": "hello"
+  },
+  {
+    "input": "~~hello~~",
+    "expected": "hello"
+  },
+  {
+    "input": "a~~hello~~b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中~~hello~~文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " ~~hello~~ ",
+    "expected": "hello"
+  },
+  {
+    "input": "~~hello~~",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿~~hello~~﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n~~hello~~\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r~~hello~~\r",
+    "expected": "hello"
+  },
+  {
+    "input": " ~~hello~~ ",
+    "expected": "hello"
+  },
+  {
+    "input": "*~~hello~~*",
+    "expected": "hello"
+  },
+  {
+    "input": "_~~hello~~_",
+    "expected": "hello"
+  },
+  {
+    "input": "[hello](url)",
+    "expected": "hello"
+  },
+  {
+    "input": "a[hello](url)b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中[hello](url)文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " [hello](url) ",
+    "expected": "hello"
+  },
+  {
+    "input": "[hello](url)",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿[hello](url)﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n[hello](url)\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r[hello](url)\r",
+    "expected": "hello"
+  },
+  {
+    "input": " [hello](url) ",
+    "expected": "hello"
+  },
+  {
+    "input": "*[hello](url)*",
+    "expected": "hello"
+  },
+  {
+    "input": "_[hello](url)_",
+    "expected": "hello"
+  },
+  {
+    "input": "![hello](shot.png)",
+    "expected": "hello"
+  },
+  {
+    "input": "a![hello](shot.png)b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中![hello](shot.png)文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " ![hello](shot.png) ",
+    "expected": "hello"
+  },
+  {
+    "input": "![hello](shot.png)",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿![hello](shot.png)﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n![hello](shot.png)\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r![hello](shot.png)\r",
+    "expected": "hello"
+  },
+  {
+    "input": " ![hello](shot.png) ",
+    "expected": "hello"
+  },
+  {
+    "input": "*![hello](shot.png)*",
+    "expected": "hello"
+  },
+  {
+    "input": "_![hello](shot.png)_",
+    "expected": "hello"
+  },
+  {
+    "input": "[hello][ref]",
+    "expected": "hello"
+  },
+  {
+    "input": "a[hello][ref]b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中[hello][ref]文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " [hello][ref] ",
+    "expected": "hello"
+  },
+  {
+    "input": "[hello][ref]",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿[hello][ref]﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n[hello][ref]\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r[hello][ref]\r",
+    "expected": "hello"
+  },
+  {
+    "input": " [hello][ref] ",
+    "expected": "hello"
+  },
+  {
+    "input": "*[hello][ref]*",
+    "expected": "hello"
+  },
+  {
+    "input": "_[hello][ref]_",
+    "expected": "hello"
+  },
+  {
+    "input": "`hello`",
+    "expected": "hello"
+  },
+  {
+    "input": "a`hello`b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中`hello`文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " `hello` ",
+    "expected": "hello"
+  },
+  {
+    "input": "`hello`",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿`hello`﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n`hello`\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r`hello`\r",
+    "expected": "hello"
+  },
+  {
+    "input": " `hello` ",
+    "expected": "hello"
+  },
+  {
+    "input": "*`hello`*",
+    "expected": "hello"
+  },
+  {
+    "input": "_`hello`_",
+    "expected": "hello"
+  },
+  {
+    "input": "# hello",
+    "expected": "hello"
+  },
+  {
+    "input": "a# hellob",
+    "expected": "a# hellob"
+  },
+  {
+    "input": "中# hello文",
+    "expected": "中# hello文"
+  },
+  {
+    "input": " # hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "# hello",
+    "expected": "# hello"
+  },
+  {
+    "input": "﻿# hello﻿",
+    "expected": "# hello"
+  },
+  {
+    "input": "\n# hello\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r# hello\r",
+    "expected": "hello"
+  },
+  {
+    "input": " # hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "*# hello*",
+    "expected": "# hello"
+  },
+  {
+    "input": "_# hello_",
+    "expected": "# hello"
+  },
+  {
+    "input": "> hello",
+    "expected": "hello"
+  },
+  {
+    "input": "a> hellob",
+    "expected": "a hellob"
+  },
+  {
+    "input": "中> hello文",
+    "expected": "中 hello文"
+  },
+  {
+    "input": " > hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "> hello",
+    "expected": " hello"
+  },
+  {
+    "input": "﻿> hello﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n> hello\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r> hello\r",
+    "expected": "hello"
+  },
+  {
+    "input": " > hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "*> hello*",
+    "expected": "hello"
+  },
+  {
+    "input": "_> hello_",
+    "expected": "hello"
+  },
+  {
+    "input": "- hello",
+    "expected": "hello"
+  },
+  {
+    "input": "a- hellob",
+    "expected": "a- hellob"
+  },
+  {
+    "input": "中- hello文",
+    "expected": "中- hello文"
+  },
+  {
+    "input": " - hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "- hello",
+    "expected": "- hello"
+  },
+  {
+    "input": "﻿- hello﻿",
+    "expected": "- hello"
+  },
+  {
+    "input": "\n- hello\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r- hello\r",
+    "expected": "hello"
+  },
+  {
+    "input": " - hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "*- hello*",
+    "expected": "- hello"
+  },
+  {
+    "input": "_- hello_",
+    "expected": "- hello"
+  },
+  {
+    "input": "1. hello",
+    "expected": "hello"
+  },
+  {
+    "input": "a1. hellob",
+    "expected": "a1. hellob"
+  },
+  {
+    "input": "中1. hello文",
+    "expected": "中1. hello文"
+  },
+  {
+    "input": " 1. hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "1. hello",
+    "expected": "1. hello"
+  },
+  {
+    "input": "﻿1. hello﻿",
+    "expected": "1. hello"
+  },
+  {
+    "input": "\n1. hello\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r1. hello\r",
+    "expected": "hello"
+  },
+  {
+    "input": " 1. hello ",
+    "expected": "hello"
+  },
+  {
+    "input": "*1. hello*",
+    "expected": "1. hello"
+  },
+  {
+    "input": "_1. hello_",
+    "expected": "1. hello"
+  },
+  {
+    "input": "<b>hello</b>",
+    "expected": "hello"
+  },
+  {
+    "input": "a<b>hello</b>b",
+    "expected": "ahellob"
+  },
+  {
+    "input": "中<b>hello</b>文",
+    "expected": "中hello文"
+  },
+  {
+    "input": " <b>hello</b> ",
+    "expected": "hello"
+  },
+  {
+    "input": "<b>hello</b>",
+    "expected": "hello"
+  },
+  {
+    "input": "﻿<b>hello</b>﻿",
+    "expected": "hello"
+  },
+  {
+    "input": "\n<b>hello</b>\n",
+    "expected": "hello"
+  },
+  {
+    "input": "\r<b>hello</b>\r",
+    "expected": "hello"
+  },
+  {
+    "input": " <b>hello</b> ",
+    "expected": "hello"
+  },
+  {
+    "input": "*<b>hello</b>*",
+    "expected": "hello"
+  },
+  {
+    "input": "_<b>hello</b>_",
+    "expected": "hello"
+  },
+  {
+    "input": "中文🙂",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a中文🙂b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中中文🙂文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "中文🙂",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿中文🙂﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n中文🙂\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r中文🙂\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*中文🙂*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_中文🙂_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "**中文🙂**",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a**中文🙂**b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中**中文🙂**文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " **中文🙂** ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "**中文🙂**",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿**中文🙂**﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n**中文🙂**\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r**中文🙂**\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " **中文🙂** ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "***中文🙂***",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_**中文🙂**_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a*中文🙂*b",
+    "expected": "a*中文🙂*b"
+  },
+  {
+    "input": "中*中文🙂*文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " *中文🙂* ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*中文🙂*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿*中文🙂*﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n*中文🙂*\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r*中文🙂*\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " *中文🙂* ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_*中文🙂*_",
+    "expected": "*中文🙂*"
+  },
+  {
+    "input": "a_中文🙂_b",
+    "expected": "a_中文🙂_b"
+  },
+  {
+    "input": "中_中文🙂_文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " _中文🙂_ ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_中文🙂_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿_中文🙂_﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n_中文🙂_\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r_中文🙂_\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " _中文🙂_ ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*_中文🙂_*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "__中文🙂__",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a__中文🙂__b",
+    "expected": "a__中文🙂__b"
+  },
+  {
+    "input": "中__中文🙂__文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " __中文🙂__ ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "__中文🙂__",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿__中文🙂__﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n__中文🙂__\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r__中文🙂__\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " __中文🙂__ ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*__中文🙂__*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "___中文🙂___",
+    "expected": "___中文🙂___"
+  },
+  {
+    "input": "a***中文🙂***b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中***中文🙂***文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " ***中文🙂*** ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "***中文🙂***",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿***中文🙂***﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n***中文🙂***\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r***中文🙂***\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " ***中文🙂*** ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "****中文🙂****",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_***中文🙂***_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "~~中文🙂~~",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a~~中文🙂~~b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中~~中文🙂~~文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " ~~中文🙂~~ ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "~~中文🙂~~",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿~~中文🙂~~﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n~~中文🙂~~\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r~~中文🙂~~\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " ~~中文🙂~~ ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*~~中文🙂~~*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_~~中文🙂~~_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "[中文🙂](url)",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a[中文🙂](url)b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中[中文🙂](url)文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " [中文🙂](url) ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "[中文🙂](url)",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿[中文🙂](url)﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n[中文🙂](url)\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r[中文🙂](url)\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " [中文🙂](url) ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*[中文🙂](url)*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_[中文🙂](url)_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "![中文🙂](shot.png)",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a![中文🙂](shot.png)b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中![中文🙂](shot.png)文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " ![中文🙂](shot.png) ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "![中文🙂](shot.png)",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿![中文🙂](shot.png)﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n![中文🙂](shot.png)\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r![中文🙂](shot.png)\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " ![中文🙂](shot.png) ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*![中文🙂](shot.png)*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_![中文🙂](shot.png)_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "[中文🙂][ref]",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a[中文🙂][ref]b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中[中文🙂][ref]文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " [中文🙂][ref] ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "[中文🙂][ref]",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿[中文🙂][ref]﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n[中文🙂][ref]\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r[中文🙂][ref]\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " [中文🙂][ref] ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*[中文🙂][ref]*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_[中文🙂][ref]_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "`中文🙂`",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a`中文🙂`b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中`中文🙂`文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " `中文🙂` ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "`中文🙂`",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿`中文🙂`﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n`中文🙂`\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r`中文🙂`\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " `中文🙂` ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*`中文🙂`*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_`中文🙂`_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "# 中文🙂",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a# 中文🙂b",
+    "expected": "a# 中文🙂b"
+  },
+  {
+    "input": "中# 中文🙂文",
+    "expected": "中# 中文🙂文"
+  },
+  {
+    "input": " # 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "# 中文🙂",
+    "expected": "# 中文🙂"
+  },
+  {
+    "input": "﻿# 中文🙂﻿",
+    "expected": "# 中文🙂"
+  },
+  {
+    "input": "\n# 中文🙂\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r# 中文🙂\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " # 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*# 中文🙂*",
+    "expected": "# 中文🙂"
+  },
+  {
+    "input": "_# 中文🙂_",
+    "expected": "# 中文🙂"
+  },
+  {
+    "input": "> 中文🙂",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a> 中文🙂b",
+    "expected": "a 中文🙂b"
+  },
+  {
+    "input": "中> 中文🙂文",
+    "expected": "中 中文🙂文"
+  },
+  {
+    "input": " > 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "> 中文🙂",
+    "expected": " 中文🙂"
+  },
+  {
+    "input": "﻿> 中文🙂﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n> 中文🙂\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r> 中文🙂\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " > 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*> 中文🙂*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_> 中文🙂_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "- 中文🙂",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a- 中文🙂b",
+    "expected": "a- 中文🙂b"
+  },
+  {
+    "input": "中- 中文🙂文",
+    "expected": "中- 中文🙂文"
+  },
+  {
+    "input": " - 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "- 中文🙂",
+    "expected": "- 中文🙂"
+  },
+  {
+    "input": "﻿- 中文🙂﻿",
+    "expected": "- 中文🙂"
+  },
+  {
+    "input": "\n- 中文🙂\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r- 中文🙂\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " - 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*- 中文🙂*",
+    "expected": "- 中文🙂"
+  },
+  {
+    "input": "_- 中文🙂_",
+    "expected": "- 中文🙂"
+  },
+  {
+    "input": "1. 中文🙂",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a1. 中文🙂b",
+    "expected": "a1. 中文🙂b"
+  },
+  {
+    "input": "中1. 中文🙂文",
+    "expected": "中1. 中文🙂文"
+  },
+  {
+    "input": " 1. 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "1. 中文🙂",
+    "expected": "1. 中文🙂"
+  },
+  {
+    "input": "﻿1. 中文🙂﻿",
+    "expected": "1. 中文🙂"
+  },
+  {
+    "input": "\n1. 中文🙂\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r1. 中文🙂\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " 1. 中文🙂 ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*1. 中文🙂*",
+    "expected": "1. 中文🙂"
+  },
+  {
+    "input": "_1. 中文🙂_",
+    "expected": "1. 中文🙂"
+  },
+  {
+    "input": "<b>中文🙂</b>",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "a<b>中文🙂</b>b",
+    "expected": "a中文🙂b"
+  },
+  {
+    "input": "中<b>中文🙂</b>文",
+    "expected": "中中文🙂文"
+  },
+  {
+    "input": " <b>中文🙂</b> ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "<b>中文🙂</b>",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "﻿<b>中文🙂</b>﻿",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\n<b>中文🙂</b>\n",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "\r<b>中文🙂</b>\r",
+    "expected": "中文🙂"
+  },
+  {
+    "input": " <b>中文🙂</b> ",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "*<b>中文🙂</b>*",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "_<b>中文🙂</b>_",
+    "expected": "中文🙂"
+  },
+  {
+    "input": "x_y",
+    "expected": "x_y"
+  },
+  {
+    "input": "ax_yb",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中x_y文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "x_y",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿x_y﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\nx_y\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\rx_y\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*x_y*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_x_y_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "**x_y**",
+    "expected": "x_y"
+  },
+  {
+    "input": "a**x_y**b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中**x_y**文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " **x_y** ",
+    "expected": "x_y"
+  },
+  {
+    "input": "**x_y**",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿**x_y**﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n**x_y**\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r**x_y**\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " **x_y** ",
+    "expected": "x_y"
+  },
+  {
+    "input": "***x_y***",
+    "expected": "x_y"
+  },
+  {
+    "input": "_**x_y**_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "a*x_y*b",
+    "expected": "a*x_y*b"
+  },
+  {
+    "input": "中*x_y*文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " *x_y* ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*x_y*",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿*x_y*﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n*x_y*\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r*x_y*\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " *x_y* ",
+    "expected": "x_y"
+  },
+  {
+    "input": "_*x_y*_",
+    "expected": "_*x_y*_"
+  },
+  {
+    "input": "a_x_y_b",
+    "expected": "a_x_y_b"
+  },
+  {
+    "input": "中_x_y_文",
+    "expected": "中_x_y_文"
+  },
+  {
+    "input": " _x_y_ ",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "_x_y_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "﻿_x_y_﻿",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "\n_x_y_\n",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "\r_x_y_\r",
+    "expected": "_x_y_"
+  },
+  {
+    "input": " _x_y_ ",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "*_x_y_*",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "__x_y__",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "a__x_y__b",
+    "expected": "a__x_y__b"
+  },
+  {
+    "input": "中__x_y__文",
+    "expected": "中__x_y__文"
+  },
+  {
+    "input": " __x_y__ ",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "__x_y__",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "﻿__x_y__﻿",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "\n__x_y__\n",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "\r__x_y__\r",
+    "expected": "__x_y__"
+  },
+  {
+    "input": " __x_y__ ",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "*__x_y__*",
+    "expected": "__x_y__"
+  },
+  {
+    "input": "___x_y___",
+    "expected": "___x_y___"
+  },
+  {
+    "input": "a***x_y***b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中***x_y***文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " ***x_y*** ",
+    "expected": "x_y"
+  },
+  {
+    "input": "***x_y***",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿***x_y***﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n***x_y***\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r***x_y***\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " ***x_y*** ",
+    "expected": "x_y"
+  },
+  {
+    "input": "****x_y****",
+    "expected": "x_y"
+  },
+  {
+    "input": "_***x_y***_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "~~x_y~~",
+    "expected": "x_y"
+  },
+  {
+    "input": "a~~x_y~~b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中~~x_y~~文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " ~~x_y~~ ",
+    "expected": "x_y"
+  },
+  {
+    "input": "~~x_y~~",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿~~x_y~~﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n~~x_y~~\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r~~x_y~~\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " ~~x_y~~ ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*~~x_y~~*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_~~x_y~~_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "[x_y](url)",
+    "expected": "x_y"
+  },
+  {
+    "input": "a[x_y](url)b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中[x_y](url)文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " [x_y](url) ",
+    "expected": "x_y"
+  },
+  {
+    "input": "[x_y](url)",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿[x_y](url)﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n[x_y](url)\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r[x_y](url)\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " [x_y](url) ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*[x_y](url)*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_[x_y](url)_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "![x_y](shot.png)",
+    "expected": "x_y"
+  },
+  {
+    "input": "a![x_y](shot.png)b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中![x_y](shot.png)文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " ![x_y](shot.png) ",
+    "expected": "x_y"
+  },
+  {
+    "input": "![x_y](shot.png)",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿![x_y](shot.png)﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n![x_y](shot.png)\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r![x_y](shot.png)\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " ![x_y](shot.png) ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*![x_y](shot.png)*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_![x_y](shot.png)_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "[x_y][ref]",
+    "expected": "x_y"
+  },
+  {
+    "input": "a[x_y][ref]b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中[x_y][ref]文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " [x_y][ref] ",
+    "expected": "x_y"
+  },
+  {
+    "input": "[x_y][ref]",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿[x_y][ref]﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n[x_y][ref]\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r[x_y][ref]\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " [x_y][ref] ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*[x_y][ref]*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_[x_y][ref]_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "`x_y`",
+    "expected": "x_y"
+  },
+  {
+    "input": "a`x_y`b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中`x_y`文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " `x_y` ",
+    "expected": "x_y"
+  },
+  {
+    "input": "`x_y`",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿`x_y`﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n`x_y`\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r`x_y`\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " `x_y` ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*`x_y`*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_`x_y`_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "# x_y",
+    "expected": "x_y"
+  },
+  {
+    "input": "a# x_yb",
+    "expected": "a# x_yb"
+  },
+  {
+    "input": "中# x_y文",
+    "expected": "中# x_y文"
+  },
+  {
+    "input": " # x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "# x_y",
+    "expected": "# x_y"
+  },
+  {
+    "input": "﻿# x_y﻿",
+    "expected": "# x_y"
+  },
+  {
+    "input": "\n# x_y\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r# x_y\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " # x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*# x_y*",
+    "expected": "# x_y"
+  },
+  {
+    "input": "_# x_y_",
+    "expected": "_# x_y_"
+  },
+  {
+    "input": "> x_y",
+    "expected": "x_y"
+  },
+  {
+    "input": "a> x_yb",
+    "expected": "a x_yb"
+  },
+  {
+    "input": "中> x_y文",
+    "expected": "中 x_y文"
+  },
+  {
+    "input": " > x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "> x_y",
+    "expected": " x_y"
+  },
+  {
+    "input": "﻿> x_y﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n> x_y\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r> x_y\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " > x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*> x_y*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_> x_y_",
+    "expected": "_ x_y_"
+  },
+  {
+    "input": "- x_y",
+    "expected": "x_y"
+  },
+  {
+    "input": "a- x_yb",
+    "expected": "a- x_yb"
+  },
+  {
+    "input": "中- x_y文",
+    "expected": "中- x_y文"
+  },
+  {
+    "input": " - x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "- x_y",
+    "expected": "- x_y"
+  },
+  {
+    "input": "﻿- x_y﻿",
+    "expected": "- x_y"
+  },
+  {
+    "input": "\n- x_y\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r- x_y\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " - x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*- x_y*",
+    "expected": "- x_y"
+  },
+  {
+    "input": "_- x_y_",
+    "expected": "_- x_y_"
+  },
+  {
+    "input": "1. x_y",
+    "expected": "x_y"
+  },
+  {
+    "input": "a1. x_yb",
+    "expected": "a1. x_yb"
+  },
+  {
+    "input": "中1. x_y文",
+    "expected": "中1. x_y文"
+  },
+  {
+    "input": " 1. x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "1. x_y",
+    "expected": "1. x_y"
+  },
+  {
+    "input": "﻿1. x_y﻿",
+    "expected": "1. x_y"
+  },
+  {
+    "input": "\n1. x_y\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r1. x_y\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " 1. x_y ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*1. x_y*",
+    "expected": "1. x_y"
+  },
+  {
+    "input": "_1. x_y_",
+    "expected": "_1. x_y_"
+  },
+  {
+    "input": "<b>x_y</b>",
+    "expected": "x_y"
+  },
+  {
+    "input": "a<b>x_y</b>b",
+    "expected": "ax_yb"
+  },
+  {
+    "input": "中<b>x_y</b>文",
+    "expected": "中x_y文"
+  },
+  {
+    "input": " <b>x_y</b> ",
+    "expected": "x_y"
+  },
+  {
+    "input": "<b>x_y</b>",
+    "expected": "x_y"
+  },
+  {
+    "input": "﻿<b>x_y</b>﻿",
+    "expected": "x_y"
+  },
+  {
+    "input": "\n<b>x_y</b>\n",
+    "expected": "x_y"
+  },
+  {
+    "input": "\r<b>x_y</b>\r",
+    "expected": "x_y"
+  },
+  {
+    "input": " <b>x_y</b> ",
+    "expected": "x_y"
+  },
+  {
+    "input": "*<b>x_y</b>*",
+    "expected": "x_y"
+  },
+  {
+    "input": "_<b>x_y</b>_",
+    "expected": "_x_y_"
+  },
+  {
+    "input": "a*b",
+    "expected": "a*b"
+  },
+  {
+    "input": "aa*bb",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中a*b文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "a*b",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿a*b﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\na*b\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\ra*b\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*a*b*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_a*b_",
+    "expected": "a*b"
+  },
+  {
+    "input": "**a*b**",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "a**a*b**b",
+    "expected": "a**a*b**b"
+  },
+  {
+    "input": "中**a*b**文",
+    "expected": "中**a*b**文"
+  },
+  {
+    "input": " **a*b** ",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "**a*b**",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "﻿**a*b**﻿",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "\n**a*b**\n",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "\r**a*b**\r",
+    "expected": "**a*b**"
+  },
+  {
+    "input": " **a*b** ",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "***a*b***",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "_**a*b**_",
+    "expected": "**a*b**"
+  },
+  {
+    "input": "a*a*b*b",
+    "expected": "a*a*b*b"
+  },
+  {
+    "input": "中*a*b*文",
+    "expected": "中*a*b*文"
+  },
+  {
+    "input": " *a*b* ",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "*a*b*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "﻿*a*b*﻿",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "\n*a*b*\n",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "\r*a*b*\r",
+    "expected": "*a*b*"
+  },
+  {
+    "input": " *a*b* ",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_*a*b*_",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "a_a*b_b",
+    "expected": "a_a*b_b"
+  },
+  {
+    "input": "中_a*b_文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " _a*b_ ",
+    "expected": "a*b"
+  },
+  {
+    "input": "_a*b_",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿_a*b_﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n_a*b_\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r_a*b_\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " _a*b_ ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*_a*b_*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "__a*b__",
+    "expected": "a*b"
+  },
+  {
+    "input": "a__a*b__b",
+    "expected": "a__a*b__b"
+  },
+  {
+    "input": "中__a*b__文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " __a*b__ ",
+    "expected": "a*b"
+  },
+  {
+    "input": "__a*b__",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿__a*b__﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n__a*b__\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r__a*b__\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " __a*b__ ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*__a*b__*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "___a*b___",
+    "expected": "___a*b___"
+  },
+  {
+    "input": "a***a*b***b",
+    "expected": "a***a*b***b"
+  },
+  {
+    "input": "中***a*b***文",
+    "expected": "中***a*b***文"
+  },
+  {
+    "input": " ***a*b*** ",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "***a*b***",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "﻿***a*b***﻿",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "\n***a*b***\n",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "\r***a*b***\r",
+    "expected": "***a*b***"
+  },
+  {
+    "input": " ***a*b*** ",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "****a*b****",
+    "expected": "****a*b****"
+  },
+  {
+    "input": "_***a*b***_",
+    "expected": "***a*b***"
+  },
+  {
+    "input": "~~a*b~~",
+    "expected": "a*b"
+  },
+  {
+    "input": "a~~a*b~~b",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中~~a*b~~文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " ~~a*b~~ ",
+    "expected": "a*b"
+  },
+  {
+    "input": "~~a*b~~",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿~~a*b~~﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n~~a*b~~\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r~~a*b~~\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " ~~a*b~~ ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*~~a*b~~*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_~~a*b~~_",
+    "expected": "a*b"
+  },
+  {
+    "input": "[a*b](url)",
+    "expected": "a*b"
+  },
+  {
+    "input": "a[a*b](url)b",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中[a*b](url)文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " [a*b](url) ",
+    "expected": "a*b"
+  },
+  {
+    "input": "[a*b](url)",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿[a*b](url)﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n[a*b](url)\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r[a*b](url)\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " [a*b](url) ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*[a*b](url)*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_[a*b](url)_",
+    "expected": "a*b"
+  },
+  {
+    "input": "![a*b](shot.png)",
+    "expected": "a*b"
+  },
+  {
+    "input": "a![a*b](shot.png)b",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中![a*b](shot.png)文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " ![a*b](shot.png) ",
+    "expected": "a*b"
+  },
+  {
+    "input": "![a*b](shot.png)",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿![a*b](shot.png)﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n![a*b](shot.png)\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r![a*b](shot.png)\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " ![a*b](shot.png) ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*![a*b](shot.png)*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_![a*b](shot.png)_",
+    "expected": "a*b"
+  },
+  {
+    "input": "[a*b][ref]",
+    "expected": "a*b"
+  },
+  {
+    "input": "a[a*b][ref]b",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中[a*b][ref]文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " [a*b][ref] ",
+    "expected": "a*b"
+  },
+  {
+    "input": "[a*b][ref]",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿[a*b][ref]﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n[a*b][ref]\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r[a*b][ref]\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " [a*b][ref] ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*[a*b][ref]*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_[a*b][ref]_",
+    "expected": "a*b"
+  },
+  {
+    "input": "`a*b`",
+    "expected": "a*b"
+  },
+  {
+    "input": "a`a*b`b",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中`a*b`文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " `a*b` ",
+    "expected": "a*b"
+  },
+  {
+    "input": "`a*b`",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿`a*b`﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n`a*b`\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r`a*b`\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " `a*b` ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*`a*b`*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_`a*b`_",
+    "expected": "a*b"
+  },
+  {
+    "input": "# a*b",
+    "expected": "a*b"
+  },
+  {
+    "input": "a# a*bb",
+    "expected": "a# a*bb"
+  },
+  {
+    "input": "中# a*b文",
+    "expected": "中# a*b文"
+  },
+  {
+    "input": " # a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "# a*b",
+    "expected": "# a*b"
+  },
+  {
+    "input": "﻿# a*b﻿",
+    "expected": "# a*b"
+  },
+  {
+    "input": "\n# a*b\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r# a*b\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " # a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*# a*b*",
+    "expected": "*# a*b*"
+  },
+  {
+    "input": "_# a*b_",
+    "expected": "# a*b"
+  },
+  {
+    "input": "> a*b",
+    "expected": "a*b"
+  },
+  {
+    "input": "a> a*bb",
+    "expected": "a a*bb"
+  },
+  {
+    "input": "中> a*b文",
+    "expected": "中 a*b文"
+  },
+  {
+    "input": " > a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "> a*b",
+    "expected": " a*b"
+  },
+  {
+    "input": "﻿> a*b﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n> a*b\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r> a*b\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " > a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*> a*b*",
+    "expected": "* a*b*"
+  },
+  {
+    "input": "_> a*b_",
+    "expected": "a*b"
+  },
+  {
+    "input": "- a*b",
+    "expected": "a*b"
+  },
+  {
+    "input": "a- a*bb",
+    "expected": "a- a*bb"
+  },
+  {
+    "input": "中- a*b文",
+    "expected": "中- a*b文"
+  },
+  {
+    "input": " - a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "- a*b",
+    "expected": "- a*b"
+  },
+  {
+    "input": "﻿- a*b﻿",
+    "expected": "- a*b"
+  },
+  {
+    "input": "\n- a*b\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r- a*b\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " - a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*- a*b*",
+    "expected": "*- a*b*"
+  },
+  {
+    "input": "_- a*b_",
+    "expected": "- a*b"
+  },
+  {
+    "input": "1. a*b",
+    "expected": "a*b"
+  },
+  {
+    "input": "a1. a*bb",
+    "expected": "a1. a*bb"
+  },
+  {
+    "input": "中1. a*b文",
+    "expected": "中1. a*b文"
+  },
+  {
+    "input": " 1. a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "1. a*b",
+    "expected": "1. a*b"
+  },
+  {
+    "input": "﻿1. a*b﻿",
+    "expected": "1. a*b"
+  },
+  {
+    "input": "\n1. a*b\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r1. a*b\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " 1. a*b ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*1. a*b*",
+    "expected": "*1. a*b*"
+  },
+  {
+    "input": "_1. a*b_",
+    "expected": "1. a*b"
+  },
+  {
+    "input": "<b>a*b</b>",
+    "expected": "a*b"
+  },
+  {
+    "input": "a<b>a*b</b>b",
+    "expected": "aa*bb"
+  },
+  {
+    "input": "中<b>a*b</b>文",
+    "expected": "中a*b文"
+  },
+  {
+    "input": " <b>a*b</b> ",
+    "expected": "a*b"
+  },
+  {
+    "input": "<b>a*b</b>",
+    "expected": "a*b"
+  },
+  {
+    "input": "﻿<b>a*b</b>﻿",
+    "expected": "a*b"
+  },
+  {
+    "input": "\n<b>a*b</b>\n",
+    "expected": "a*b"
+  },
+  {
+    "input": "\r<b>a*b</b>\r",
+    "expected": "a*b"
+  },
+  {
+    "input": " <b>a*b</b> ",
+    "expected": "a*b"
+  },
+  {
+    "input": "*<b>a*b</b>*",
+    "expected": "*a*b*"
+  },
+  {
+    "input": "_<b>a*b</b>_",
+    "expected": "a*b"
+  },
+  {
+    "input": "x\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "ax\nyb",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中x\ny文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "x\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿x\ny﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\nx\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\rx\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x\ny*",
+    "expected": "x y"
+  },
+  {
+    "input": "_x\ny_",
+    "expected": "x y"
+  },
+  {
+    "input": "**x\ny**",
+    "expected": "x y"
+  },
+  {
+    "input": "a**x\ny**b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中**x\ny**文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " **x\ny** ",
+    "expected": "x y"
+  },
+  {
+    "input": "**x\ny**",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿**x\ny**﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n**x\ny**\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r**x\ny**\r",
+    "expected": "x y"
+  },
+  {
+    "input": " **x\ny** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x\ny***",
+    "expected": "x y"
+  },
+  {
+    "input": "_**x\ny**_",
+    "expected": "x y"
+  },
+  {
+    "input": "a*x\ny*b",
+    "expected": "a*x y*b"
+  },
+  {
+    "input": "中*x\ny*文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " *x\ny* ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x\ny*",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿*x\ny*﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n*x\ny*\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r*x\ny*\r",
+    "expected": "x y"
+  },
+  {
+    "input": " *x\ny* ",
+    "expected": "x y"
+  },
+  {
+    "input": "_*x\ny*_",
+    "expected": "*x y*"
+  },
+  {
+    "input": "a_x\ny_b",
+    "expected": "a_x y_b"
+  },
+  {
+    "input": "中_x\ny_文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " _x\ny_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "_x\ny_",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿_x\ny_﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n_x\ny_\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r_x\ny_\r",
+    "expected": "x y"
+  },
+  {
+    "input": " _x\ny_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*_x\ny_*",
+    "expected": "x y"
+  },
+  {
+    "input": "__x\ny__",
+    "expected": "x y"
+  },
+  {
+    "input": "a__x\ny__b",
+    "expected": "a__x y__b"
+  },
+  {
+    "input": "中__x\ny__文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " __x\ny__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "__x\ny__",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿__x\ny__﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n__x\ny__\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r__x\ny__\r",
+    "expected": "x y"
+  },
+  {
+    "input": " __x\ny__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*__x\ny__*",
+    "expected": "x y"
+  },
+  {
+    "input": "___x\ny___",
+    "expected": "___x y___"
+  },
+  {
+    "input": "a***x\ny***b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中***x\ny***文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ***x\ny*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x\ny***",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿***x\ny***﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n***x\ny***\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r***x\ny***\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ***x\ny*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "****x\ny****",
+    "expected": "x y"
+  },
+  {
+    "input": "_***x\ny***_",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x\ny~~",
+    "expected": "x y"
+  },
+  {
+    "input": "a~~x\ny~~b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中~~x\ny~~文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ~~x\ny~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x\ny~~",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿~~x\ny~~﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n~~x\ny~~\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r~~x\ny~~\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ~~x\ny~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*~~x\ny~~*",
+    "expected": "x y"
+  },
+  {
+    "input": "_~~x\ny~~_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ny](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x\ny](url)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x\ny](url)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x\ny](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ny](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x\ny](url)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x\ny](url)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x\ny](url)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x\ny](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x\ny](url)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x\ny](url)_",
+    "expected": "x y"
+  },
+  {
+    "input": "![x\ny](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "a![x\ny](shot.png)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中![x\ny](shot.png)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ![x\ny](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "![x\ny](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿![x\ny](shot.png)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n![x\ny](shot.png)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r![x\ny](shot.png)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ![x\ny](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*![x\ny](shot.png)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_![x\ny](shot.png)_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ny][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x\ny][ref]b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x\ny][ref]文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x\ny][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ny][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x\ny][ref]﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x\ny][ref]\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x\ny][ref]\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x\ny][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x\ny][ref]*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x\ny][ref]_",
+    "expected": "x y"
+  },
+  {
+    "input": "`x\ny`",
+    "expected": "x y"
+  },
+  {
+    "input": "a`x\ny`b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中`x\ny`文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " `x\ny` ",
+    "expected": "x y"
+  },
+  {
+    "input": "`x\ny`",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿`x\ny`﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n`x\ny`\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r`x\ny`\r",
+    "expected": "x y"
+  },
+  {
+    "input": " `x\ny` ",
+    "expected": "x y"
+  },
+  {
+    "input": "*`x\ny`*",
+    "expected": "x y"
+  },
+  {
+    "input": "_`x\ny`_",
+    "expected": "x y"
+  },
+  {
+    "input": "# x\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a# x\nyb",
+    "expected": "a# x yb"
+  },
+  {
+    "input": "中# x\ny文",
+    "expected": "中# x y文"
+  },
+  {
+    "input": " # x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "# x\ny",
+    "expected": "# x y"
+  },
+  {
+    "input": "﻿# x\ny﻿",
+    "expected": "# x y"
+  },
+  {
+    "input": "\n# x\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r# x\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " # x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*# x\ny*",
+    "expected": "# x y"
+  },
+  {
+    "input": "_# x\ny_",
+    "expected": "# x y"
+  },
+  {
+    "input": "> x\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a> x\nyb",
+    "expected": "a x yb"
+  },
+  {
+    "input": "中> x\ny文",
+    "expected": "中 x y文"
+  },
+  {
+    "input": " > x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "> x\ny",
+    "expected": " x y"
+  },
+  {
+    "input": "﻿> x\ny﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n> x\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r> x\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " > x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*> x\ny*",
+    "expected": "x y"
+  },
+  {
+    "input": "_> x\ny_",
+    "expected": "x y"
+  },
+  {
+    "input": "- x\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a- x\nyb",
+    "expected": "a- x yb"
+  },
+  {
+    "input": "中- x\ny文",
+    "expected": "中- x y文"
+  },
+  {
+    "input": " - x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "- x\ny",
+    "expected": "- x y"
+  },
+  {
+    "input": "﻿- x\ny﻿",
+    "expected": "- x y"
+  },
+  {
+    "input": "\n- x\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r- x\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " - x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*- x\ny*",
+    "expected": "- x y"
+  },
+  {
+    "input": "_- x\ny_",
+    "expected": "- x y"
+  },
+  {
+    "input": "1. x\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a1. x\nyb",
+    "expected": "a1. x yb"
+  },
+  {
+    "input": "中1. x\ny文",
+    "expected": "中1. x y文"
+  },
+  {
+    "input": " 1. x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "1. x\ny",
+    "expected": "1. x y"
+  },
+  {
+    "input": "﻿1. x\ny﻿",
+    "expected": "1. x y"
+  },
+  {
+    "input": "\n1. x\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r1. x\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " 1. x\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*1. x\ny*",
+    "expected": "1. x y"
+  },
+  {
+    "input": "_1. x\ny_",
+    "expected": "1. x y"
+  },
+  {
+    "input": "<b>x\ny</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "a<b>x\ny</b>b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中<b>x\ny</b>文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " <b>x\ny</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "<b>x\ny</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿<b>x\ny</b>﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n<b>x\ny</b>\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r<b>x\ny</b>\r",
+    "expected": "x y"
+  },
+  {
+    "input": " <b>x\ny</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "*<b>x\ny</b>*",
+    "expected": "x y"
+  },
+  {
+    "input": "_<b>x\ny</b>_",
+    "expected": "x y"
+  },
+  {
+    "input": "x\ry",
+    "expected": "x y"
+  },
+  {
+    "input": "ax\ryb",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中x\ry文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "x\ry",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿x\ry﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\nx\ry\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\rx\ry\r",
+    "expected": "x y"
+  },
+  {
+    "input": " x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x\ry*",
+    "expected": "x y"
+  },
+  {
+    "input": "_x\ry_",
+    "expected": "x y"
+  },
+  {
+    "input": "**x\ry**",
+    "expected": "x y"
+  },
+  {
+    "input": "a**x\ry**b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中**x\ry**文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " **x\ry** ",
+    "expected": "x y"
+  },
+  {
+    "input": "**x\ry**",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿**x\ry**﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n**x\ry**\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r**x\ry**\r",
+    "expected": "x y"
+  },
+  {
+    "input": " **x\ry** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x\ry***",
+    "expected": "x y"
+  },
+  {
+    "input": "_**x\ry**_",
+    "expected": "x y"
+  },
+  {
+    "input": "a*x\ry*b",
+    "expected": "a*x y*b"
+  },
+  {
+    "input": "中*x\ry*文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " *x\ry* ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x\ry*",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿*x\ry*﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n*x\ry*\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r*x\ry*\r",
+    "expected": "x y"
+  },
+  {
+    "input": " *x\ry* ",
+    "expected": "x y"
+  },
+  {
+    "input": "_*x\ry*_",
+    "expected": "*x y*"
+  },
+  {
+    "input": "a_x\ry_b",
+    "expected": "a_x y_b"
+  },
+  {
+    "input": "中_x\ry_文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " _x\ry_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "_x\ry_",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿_x\ry_﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n_x\ry_\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r_x\ry_\r",
+    "expected": "x y"
+  },
+  {
+    "input": " _x\ry_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*_x\ry_*",
+    "expected": "x y"
+  },
+  {
+    "input": "__x\ry__",
+    "expected": "x y"
+  },
+  {
+    "input": "a__x\ry__b",
+    "expected": "a__x y__b"
+  },
+  {
+    "input": "中__x\ry__文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " __x\ry__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "__x\ry__",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿__x\ry__﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n__x\ry__\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r__x\ry__\r",
+    "expected": "x y"
+  },
+  {
+    "input": " __x\ry__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*__x\ry__*",
+    "expected": "x y"
+  },
+  {
+    "input": "___x\ry___",
+    "expected": "___x y___"
+  },
+  {
+    "input": "a***x\ry***b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中***x\ry***文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ***x\ry*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x\ry***",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿***x\ry***﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n***x\ry***\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r***x\ry***\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ***x\ry*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "****x\ry****",
+    "expected": "x y"
+  },
+  {
+    "input": "_***x\ry***_",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x\ry~~",
+    "expected": "x y"
+  },
+  {
+    "input": "a~~x\ry~~b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中~~x\ry~~文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ~~x\ry~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x\ry~~",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿~~x\ry~~﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n~~x\ry~~\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r~~x\ry~~\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ~~x\ry~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*~~x\ry~~*",
+    "expected": "x y"
+  },
+  {
+    "input": "_~~x\ry~~_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ry](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x\ry](url)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x\ry](url)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x\ry](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ry](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x\ry](url)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x\ry](url)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x\ry](url)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x\ry](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x\ry](url)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x\ry](url)_",
+    "expected": "x y"
+  },
+  {
+    "input": "![x\ry](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "a![x\ry](shot.png)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中![x\ry](shot.png)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ![x\ry](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "![x\ry](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿![x\ry](shot.png)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n![x\ry](shot.png)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r![x\ry](shot.png)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ![x\ry](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*![x\ry](shot.png)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_![x\ry](shot.png)_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ry][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x\ry][ref]b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x\ry][ref]文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x\ry][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\ry][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x\ry][ref]﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x\ry][ref]\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x\ry][ref]\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x\ry][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x\ry][ref]*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x\ry][ref]_",
+    "expected": "x y"
+  },
+  {
+    "input": "`x\ry`",
+    "expected": "x y"
+  },
+  {
+    "input": "a`x\ry`b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中`x\ry`文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " `x\ry` ",
+    "expected": "x y"
+  },
+  {
+    "input": "`x\ry`",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿`x\ry`﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n`x\ry`\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r`x\ry`\r",
+    "expected": "x y"
+  },
+  {
+    "input": " `x\ry` ",
+    "expected": "x y"
+  },
+  {
+    "input": "*`x\ry`*",
+    "expected": "x y"
+  },
+  {
+    "input": "_`x\ry`_",
+    "expected": "x y"
+  },
+  {
+    "input": "# x\ry",
+    "expected": "x y"
+  },
+  {
+    "input": "a# x\ryb",
+    "expected": "a# x yb"
+  },
+  {
+    "input": "中# x\ry文",
+    "expected": "中# x y文"
+  },
+  {
+    "input": " # x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "# x\ry",
+    "expected": "# x y"
+  },
+  {
+    "input": "﻿# x\ry﻿",
+    "expected": "# x y"
+  },
+  {
+    "input": "\n# x\ry\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r# x\ry\r",
+    "expected": "x y"
+  },
+  {
+    "input": " # x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "*# x\ry*",
+    "expected": "# x y"
+  },
+  {
+    "input": "_# x\ry_",
+    "expected": "# x y"
+  },
+  {
+    "input": "> x\ry",
+    "expected": "x y"
+  },
+  {
+    "input": "a> x\ryb",
+    "expected": "a x yb"
+  },
+  {
+    "input": "中> x\ry文",
+    "expected": "中 x y文"
+  },
+  {
+    "input": " > x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "> x\ry",
+    "expected": " x y"
+  },
+  {
+    "input": "﻿> x\ry﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n> x\ry\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r> x\ry\r",
+    "expected": "x y"
+  },
+  {
+    "input": " > x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "*> x\ry*",
+    "expected": "x y"
+  },
+  {
+    "input": "_> x\ry_",
+    "expected": "x y"
+  },
+  {
+    "input": "- x\ry",
+    "expected": "x y"
+  },
+  {
+    "input": "a- x\ryb",
+    "expected": "a- x yb"
+  },
+  {
+    "input": "中- x\ry文",
+    "expected": "中- x y文"
+  },
+  {
+    "input": " - x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "- x\ry",
+    "expected": "- x y"
+  },
+  {
+    "input": "﻿- x\ry﻿",
+    "expected": "- x y"
+  },
+  {
+    "input": "\n- x\ry\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r- x\ry\r",
+    "expected": "x y"
+  },
+  {
+    "input": " - x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "*- x\ry*",
+    "expected": "- x y"
+  },
+  {
+    "input": "_- x\ry_",
+    "expected": "- x y"
+  },
+  {
+    "input": "1. x\ry",
+    "expected": "x y"
+  },
+  {
+    "input": "a1. x\ryb",
+    "expected": "a1. x yb"
+  },
+  {
+    "input": "中1. x\ry文",
+    "expected": "中1. x y文"
+  },
+  {
+    "input": " 1. x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "1. x\ry",
+    "expected": "1. x y"
+  },
+  {
+    "input": "﻿1. x\ry﻿",
+    "expected": "1. x y"
+  },
+  {
+    "input": "\n1. x\ry\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r1. x\ry\r",
+    "expected": "x y"
+  },
+  {
+    "input": " 1. x\ry ",
+    "expected": "x y"
+  },
+  {
+    "input": "*1. x\ry*",
+    "expected": "1. x y"
+  },
+  {
+    "input": "_1. x\ry_",
+    "expected": "1. x y"
+  },
+  {
+    "input": "<b>x\ry</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "a<b>x\ry</b>b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中<b>x\ry</b>文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " <b>x\ry</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "<b>x\ry</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿<b>x\ry</b>﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n<b>x\ry</b>\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r<b>x\ry</b>\r",
+    "expected": "x y"
+  },
+  {
+    "input": " <b>x\ry</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "*<b>x\ry</b>*",
+    "expected": "x y"
+  },
+  {
+    "input": "_<b>x\ry</b>_",
+    "expected": "x y"
+  },
+  {
+    "input": "x\r\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "ax\r\nyb",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中x\r\ny文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "x\r\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿x\r\ny﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\nx\r\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\rx\r\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x\r\ny*",
+    "expected": "x y"
+  },
+  {
+    "input": "_x\r\ny_",
+    "expected": "x y"
+  },
+  {
+    "input": "**x\r\ny**",
+    "expected": "x y"
+  },
+  {
+    "input": "a**x\r\ny**b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中**x\r\ny**文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " **x\r\ny** ",
+    "expected": "x y"
+  },
+  {
+    "input": "**x\r\ny**",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿**x\r\ny**﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n**x\r\ny**\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r**x\r\ny**\r",
+    "expected": "x y"
+  },
+  {
+    "input": " **x\r\ny** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x\r\ny***",
+    "expected": "x y"
+  },
+  {
+    "input": "_**x\r\ny**_",
+    "expected": "x y"
+  },
+  {
+    "input": "a*x\r\ny*b",
+    "expected": "a*x y*b"
+  },
+  {
+    "input": "中*x\r\ny*文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " *x\r\ny* ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x\r\ny*",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿*x\r\ny*﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n*x\r\ny*\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r*x\r\ny*\r",
+    "expected": "x y"
+  },
+  {
+    "input": " *x\r\ny* ",
+    "expected": "x y"
+  },
+  {
+    "input": "_*x\r\ny*_",
+    "expected": "*x y*"
+  },
+  {
+    "input": "a_x\r\ny_b",
+    "expected": "a_x y_b"
+  },
+  {
+    "input": "中_x\r\ny_文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " _x\r\ny_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "_x\r\ny_",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿_x\r\ny_﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n_x\r\ny_\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r_x\r\ny_\r",
+    "expected": "x y"
+  },
+  {
+    "input": " _x\r\ny_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*_x\r\ny_*",
+    "expected": "x y"
+  },
+  {
+    "input": "__x\r\ny__",
+    "expected": "x y"
+  },
+  {
+    "input": "a__x\r\ny__b",
+    "expected": "a__x y__b"
+  },
+  {
+    "input": "中__x\r\ny__文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " __x\r\ny__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "__x\r\ny__",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿__x\r\ny__﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n__x\r\ny__\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r__x\r\ny__\r",
+    "expected": "x y"
+  },
+  {
+    "input": " __x\r\ny__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*__x\r\ny__*",
+    "expected": "x y"
+  },
+  {
+    "input": "___x\r\ny___",
+    "expected": "___x y___"
+  },
+  {
+    "input": "a***x\r\ny***b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中***x\r\ny***文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ***x\r\ny*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x\r\ny***",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿***x\r\ny***﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n***x\r\ny***\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r***x\r\ny***\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ***x\r\ny*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "****x\r\ny****",
+    "expected": "x y"
+  },
+  {
+    "input": "_***x\r\ny***_",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x\r\ny~~",
+    "expected": "x y"
+  },
+  {
+    "input": "a~~x\r\ny~~b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中~~x\r\ny~~文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ~~x\r\ny~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x\r\ny~~",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿~~x\r\ny~~﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n~~x\r\ny~~\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r~~x\r\ny~~\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ~~x\r\ny~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*~~x\r\ny~~*",
+    "expected": "x y"
+  },
+  {
+    "input": "_~~x\r\ny~~_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\r\ny](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x\r\ny](url)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x\r\ny](url)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x\r\ny](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\r\ny](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x\r\ny](url)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x\r\ny](url)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x\r\ny](url)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x\r\ny](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x\r\ny](url)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x\r\ny](url)_",
+    "expected": "x y"
+  },
+  {
+    "input": "![x\r\ny](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "a![x\r\ny](shot.png)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中![x\r\ny](shot.png)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ![x\r\ny](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "![x\r\ny](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿![x\r\ny](shot.png)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n![x\r\ny](shot.png)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r![x\r\ny](shot.png)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ![x\r\ny](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*![x\r\ny](shot.png)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_![x\r\ny](shot.png)_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\r\ny][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x\r\ny][ref]b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x\r\ny][ref]文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x\r\ny][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x\r\ny][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x\r\ny][ref]﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x\r\ny][ref]\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x\r\ny][ref]\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x\r\ny][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x\r\ny][ref]*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x\r\ny][ref]_",
+    "expected": "x y"
+  },
+  {
+    "input": "`x\r\ny`",
+    "expected": "x y"
+  },
+  {
+    "input": "a`x\r\ny`b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中`x\r\ny`文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " `x\r\ny` ",
+    "expected": "x y"
+  },
+  {
+    "input": "`x\r\ny`",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿`x\r\ny`﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n`x\r\ny`\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r`x\r\ny`\r",
+    "expected": "x y"
+  },
+  {
+    "input": " `x\r\ny` ",
+    "expected": "x y"
+  },
+  {
+    "input": "*`x\r\ny`*",
+    "expected": "x y"
+  },
+  {
+    "input": "_`x\r\ny`_",
+    "expected": "x y"
+  },
+  {
+    "input": "# x\r\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a# x\r\nyb",
+    "expected": "a# x yb"
+  },
+  {
+    "input": "中# x\r\ny文",
+    "expected": "中# x y文"
+  },
+  {
+    "input": " # x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "# x\r\ny",
+    "expected": "# x y"
+  },
+  {
+    "input": "﻿# x\r\ny﻿",
+    "expected": "# x y"
+  },
+  {
+    "input": "\n# x\r\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r# x\r\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " # x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*# x\r\ny*",
+    "expected": "# x y"
+  },
+  {
+    "input": "_# x\r\ny_",
+    "expected": "# x y"
+  },
+  {
+    "input": "> x\r\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a> x\r\nyb",
+    "expected": "a x yb"
+  },
+  {
+    "input": "中> x\r\ny文",
+    "expected": "中 x y文"
+  },
+  {
+    "input": " > x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "> x\r\ny",
+    "expected": " x y"
+  },
+  {
+    "input": "﻿> x\r\ny﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n> x\r\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r> x\r\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " > x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*> x\r\ny*",
+    "expected": "x y"
+  },
+  {
+    "input": "_> x\r\ny_",
+    "expected": "x y"
+  },
+  {
+    "input": "- x\r\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a- x\r\nyb",
+    "expected": "a- x yb"
+  },
+  {
+    "input": "中- x\r\ny文",
+    "expected": "中- x y文"
+  },
+  {
+    "input": " - x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "- x\r\ny",
+    "expected": "- x y"
+  },
+  {
+    "input": "﻿- x\r\ny﻿",
+    "expected": "- x y"
+  },
+  {
+    "input": "\n- x\r\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r- x\r\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " - x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*- x\r\ny*",
+    "expected": "- x y"
+  },
+  {
+    "input": "_- x\r\ny_",
+    "expected": "- x y"
+  },
+  {
+    "input": "1. x\r\ny",
+    "expected": "x y"
+  },
+  {
+    "input": "a1. x\r\nyb",
+    "expected": "a1. x yb"
+  },
+  {
+    "input": "中1. x\r\ny文",
+    "expected": "中1. x y文"
+  },
+  {
+    "input": " 1. x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "1. x\r\ny",
+    "expected": "1. x y"
+  },
+  {
+    "input": "﻿1. x\r\ny﻿",
+    "expected": "1. x y"
+  },
+  {
+    "input": "\n1. x\r\ny\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r1. x\r\ny\r",
+    "expected": "x y"
+  },
+  {
+    "input": " 1. x\r\ny ",
+    "expected": "x y"
+  },
+  {
+    "input": "*1. x\r\ny*",
+    "expected": "1. x y"
+  },
+  {
+    "input": "_1. x\r\ny_",
+    "expected": "1. x y"
+  },
+  {
+    "input": "<b>x\r\ny</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "a<b>x\r\ny</b>b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中<b>x\r\ny</b>文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " <b>x\r\ny</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "<b>x\r\ny</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿<b>x\r\ny</b>﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n<b>x\r\ny</b>\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r<b>x\r\ny</b>\r",
+    "expected": "x y"
+  },
+  {
+    "input": " <b>x\r\ny</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "*<b>x\r\ny</b>*",
+    "expected": "x y"
+  },
+  {
+    "input": "_<b>x\r\ny</b>_",
+    "expected": "x y"
+  },
+  {
+    "input": "x y",
+    "expected": "x y"
+  },
+  {
+    "input": "ax yb",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中x y文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "x y",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿x y﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\nx y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\rx y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x y*",
+    "expected": "x y"
+  },
+  {
+    "input": "_x y_",
+    "expected": "x y"
+  },
+  {
+    "input": "**x y**",
+    "expected": "x y"
+  },
+  {
+    "input": "a**x y**b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中**x y**文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " **x y** ",
+    "expected": "x y"
+  },
+  {
+    "input": "**x y**",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿**x y**﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n**x y**\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r**x y**\r",
+    "expected": "x y"
+  },
+  {
+    "input": " **x y** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x y***",
+    "expected": "x y"
+  },
+  {
+    "input": "_**x y**_",
+    "expected": "x y"
+  },
+  {
+    "input": "a*x y*b",
+    "expected": "a*x y*b"
+  },
+  {
+    "input": "中*x y*文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " *x y* ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x y*",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿*x y*﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n*x y*\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r*x y*\r",
+    "expected": "x y"
+  },
+  {
+    "input": " *x y* ",
+    "expected": "x y"
+  },
+  {
+    "input": "_*x y*_",
+    "expected": "*x y*"
+  },
+  {
+    "input": "a_x y_b",
+    "expected": "a_x y_b"
+  },
+  {
+    "input": "中_x y_文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " _x y_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "_x y_",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿_x y_﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n_x y_\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r_x y_\r",
+    "expected": "x y"
+  },
+  {
+    "input": " _x y_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*_x y_*",
+    "expected": "x y"
+  },
+  {
+    "input": "__x y__",
+    "expected": "x y"
+  },
+  {
+    "input": "a__x y__b",
+    "expected": "a__x y__b"
+  },
+  {
+    "input": "中__x y__文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " __x y__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "__x y__",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿__x y__﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n__x y__\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r__x y__\r",
+    "expected": "x y"
+  },
+  {
+    "input": " __x y__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*__x y__*",
+    "expected": "x y"
+  },
+  {
+    "input": "___x y___",
+    "expected": "___x y___"
+  },
+  {
+    "input": "a***x y***b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中***x y***文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ***x y*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x y***",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿***x y***﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n***x y***\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r***x y***\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ***x y*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "****x y****",
+    "expected": "x y"
+  },
+  {
+    "input": "_***x y***_",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x y~~",
+    "expected": "x y"
+  },
+  {
+    "input": "a~~x y~~b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中~~x y~~文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ~~x y~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x y~~",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿~~x y~~﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n~~x y~~\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r~~x y~~\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ~~x y~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*~~x y~~*",
+    "expected": "x y"
+  },
+  {
+    "input": "_~~x y~~_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x y](url)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x y](url)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x y](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x y](url)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x y](url)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x y](url)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x y](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x y](url)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x y](url)_",
+    "expected": "x y"
+  },
+  {
+    "input": "![x y](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "a![x y](shot.png)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中![x y](shot.png)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ![x y](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "![x y](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿![x y](shot.png)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n![x y](shot.png)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r![x y](shot.png)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ![x y](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*![x y](shot.png)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_![x y](shot.png)_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x y][ref]b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x y][ref]文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x y][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x y][ref]﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x y][ref]\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x y][ref]\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x y][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x y][ref]*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x y][ref]_",
+    "expected": "x y"
+  },
+  {
+    "input": "`x y`",
+    "expected": "x y"
+  },
+  {
+    "input": "a`x y`b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中`x y`文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " `x y` ",
+    "expected": "x y"
+  },
+  {
+    "input": "`x y`",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿`x y`﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n`x y`\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r`x y`\r",
+    "expected": "x y"
+  },
+  {
+    "input": " `x y` ",
+    "expected": "x y"
+  },
+  {
+    "input": "*`x y`*",
+    "expected": "x y"
+  },
+  {
+    "input": "_`x y`_",
+    "expected": "x y"
+  },
+  {
+    "input": "# x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a# x yb",
+    "expected": "a# x yb"
+  },
+  {
+    "input": "中# x y文",
+    "expected": "中# x y文"
+  },
+  {
+    "input": " # x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "# x y",
+    "expected": "# x y"
+  },
+  {
+    "input": "﻿# x y﻿",
+    "expected": "# x y"
+  },
+  {
+    "input": "\n# x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r# x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " # x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*# x y*",
+    "expected": "# x y"
+  },
+  {
+    "input": "_# x y_",
+    "expected": "# x y"
+  },
+  {
+    "input": "> x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a> x yb",
+    "expected": "a x yb"
+  },
+  {
+    "input": "中> x y文",
+    "expected": "中 x y文"
+  },
+  {
+    "input": " > x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "> x y",
+    "expected": " x y"
+  },
+  {
+    "input": "﻿> x y﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n> x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r> x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " > x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*> x y*",
+    "expected": "x y"
+  },
+  {
+    "input": "_> x y_",
+    "expected": "x y"
+  },
+  {
+    "input": "- x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a- x yb",
+    "expected": "a- x yb"
+  },
+  {
+    "input": "中- x y文",
+    "expected": "中- x y文"
+  },
+  {
+    "input": " - x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "- x y",
+    "expected": "- x y"
+  },
+  {
+    "input": "﻿- x y﻿",
+    "expected": "- x y"
+  },
+  {
+    "input": "\n- x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r- x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " - x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*- x y*",
+    "expected": "- x y"
+  },
+  {
+    "input": "_- x y_",
+    "expected": "- x y"
+  },
+  {
+    "input": "1. x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a1. x yb",
+    "expected": "a1. x yb"
+  },
+  {
+    "input": "中1. x y文",
+    "expected": "中1. x y文"
+  },
+  {
+    "input": " 1. x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "1. x y",
+    "expected": "1. x y"
+  },
+  {
+    "input": "﻿1. x y﻿",
+    "expected": "1. x y"
+  },
+  {
+    "input": "\n1. x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r1. x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " 1. x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*1. x y*",
+    "expected": "1. x y"
+  },
+  {
+    "input": "_1. x y_",
+    "expected": "1. x y"
+  },
+  {
+    "input": "<b>x y</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "a<b>x y</b>b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中<b>x y</b>文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " <b>x y</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "<b>x y</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿<b>x y</b>﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n<b>x y</b>\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r<b>x y</b>\r",
+    "expected": "x y"
+  },
+  {
+    "input": " <b>x y</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "*<b>x y</b>*",
+    "expected": "x y"
+  },
+  {
+    "input": "_<b>x y</b>_",
+    "expected": "x y"
+  },
+  {
+    "input": "x y",
+    "expected": "x y"
+  },
+  {
+    "input": "ax yb",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中x y文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "x y",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿x y﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\nx y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\rx y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x y*",
+    "expected": "x y"
+  },
+  {
+    "input": "_x y_",
+    "expected": "x y"
+  },
+  {
+    "input": "**x y**",
+    "expected": "x y"
+  },
+  {
+    "input": "a**x y**b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中**x y**文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " **x y** ",
+    "expected": "x y"
+  },
+  {
+    "input": "**x y**",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿**x y**﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n**x y**\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r**x y**\r",
+    "expected": "x y"
+  },
+  {
+    "input": " **x y** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x y***",
+    "expected": "x y"
+  },
+  {
+    "input": "_**x y**_",
+    "expected": "x y"
+  },
+  {
+    "input": "a*x y*b",
+    "expected": "a*x y*b"
+  },
+  {
+    "input": "中*x y*文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " *x y* ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x y*",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿*x y*﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n*x y*\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r*x y*\r",
+    "expected": "x y"
+  },
+  {
+    "input": " *x y* ",
+    "expected": "x y"
+  },
+  {
+    "input": "_*x y*_",
+    "expected": "*x y*"
+  },
+  {
+    "input": "a_x y_b",
+    "expected": "a_x y_b"
+  },
+  {
+    "input": "中_x y_文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " _x y_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "_x y_",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿_x y_﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n_x y_\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r_x y_\r",
+    "expected": "x y"
+  },
+  {
+    "input": " _x y_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*_x y_*",
+    "expected": "x y"
+  },
+  {
+    "input": "__x y__",
+    "expected": "x y"
+  },
+  {
+    "input": "a__x y__b",
+    "expected": "a__x y__b"
+  },
+  {
+    "input": "中__x y__文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " __x y__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "__x y__",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿__x y__﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n__x y__\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r__x y__\r",
+    "expected": "x y"
+  },
+  {
+    "input": " __x y__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*__x y__*",
+    "expected": "x y"
+  },
+  {
+    "input": "___x y___",
+    "expected": "___x y___"
+  },
+  {
+    "input": "a***x y***b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中***x y***文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ***x y*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x y***",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿***x y***﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n***x y***\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r***x y***\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ***x y*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "****x y****",
+    "expected": "x y"
+  },
+  {
+    "input": "_***x y***_",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x y~~",
+    "expected": "x y"
+  },
+  {
+    "input": "a~~x y~~b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中~~x y~~文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ~~x y~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x y~~",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿~~x y~~﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n~~x y~~\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r~~x y~~\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ~~x y~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*~~x y~~*",
+    "expected": "x y"
+  },
+  {
+    "input": "_~~x y~~_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x y](url)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x y](url)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x y](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x y](url)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x y](url)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x y](url)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x y](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x y](url)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x y](url)_",
+    "expected": "x y"
+  },
+  {
+    "input": "![x y](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "a![x y](shot.png)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中![x y](shot.png)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ![x y](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "![x y](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿![x y](shot.png)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n![x y](shot.png)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r![x y](shot.png)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ![x y](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*![x y](shot.png)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_![x y](shot.png)_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x y][ref]b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x y][ref]文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x y][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x y][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x y][ref]﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x y][ref]\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x y][ref]\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x y][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x y][ref]*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x y][ref]_",
+    "expected": "x y"
+  },
+  {
+    "input": "`x y`",
+    "expected": "x y"
+  },
+  {
+    "input": "a`x y`b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中`x y`文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " `x y` ",
+    "expected": "x y"
+  },
+  {
+    "input": "`x y`",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿`x y`﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n`x y`\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r`x y`\r",
+    "expected": "x y"
+  },
+  {
+    "input": " `x y` ",
+    "expected": "x y"
+  },
+  {
+    "input": "*`x y`*",
+    "expected": "x y"
+  },
+  {
+    "input": "_`x y`_",
+    "expected": "x y"
+  },
+  {
+    "input": "# x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a# x yb",
+    "expected": "a# x yb"
+  },
+  {
+    "input": "中# x y文",
+    "expected": "中# x y文"
+  },
+  {
+    "input": " # x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "# x y",
+    "expected": "# x y"
+  },
+  {
+    "input": "﻿# x y﻿",
+    "expected": "# x y"
+  },
+  {
+    "input": "\n# x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r# x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " # x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*# x y*",
+    "expected": "# x y"
+  },
+  {
+    "input": "_# x y_",
+    "expected": "# x y"
+  },
+  {
+    "input": "> x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a> x yb",
+    "expected": "a x yb"
+  },
+  {
+    "input": "中> x y文",
+    "expected": "中 x y文"
+  },
+  {
+    "input": " > x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "> x y",
+    "expected": " x y"
+  },
+  {
+    "input": "﻿> x y﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n> x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r> x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " > x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*> x y*",
+    "expected": "x y"
+  },
+  {
+    "input": "_> x y_",
+    "expected": "x y"
+  },
+  {
+    "input": "- x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a- x yb",
+    "expected": "a- x yb"
+  },
+  {
+    "input": "中- x y文",
+    "expected": "中- x y文"
+  },
+  {
+    "input": " - x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "- x y",
+    "expected": "- x y"
+  },
+  {
+    "input": "﻿- x y﻿",
+    "expected": "- x y"
+  },
+  {
+    "input": "\n- x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r- x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " - x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*- x y*",
+    "expected": "- x y"
+  },
+  {
+    "input": "_- x y_",
+    "expected": "- x y"
+  },
+  {
+    "input": "1. x y",
+    "expected": "x y"
+  },
+  {
+    "input": "a1. x yb",
+    "expected": "a1. x yb"
+  },
+  {
+    "input": "中1. x y文",
+    "expected": "中1. x y文"
+  },
+  {
+    "input": " 1. x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "1. x y",
+    "expected": "1. x y"
+  },
+  {
+    "input": "﻿1. x y﻿",
+    "expected": "1. x y"
+  },
+  {
+    "input": "\n1. x y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r1. x y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " 1. x y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*1. x y*",
+    "expected": "1. x y"
+  },
+  {
+    "input": "_1. x y_",
+    "expected": "1. x y"
+  },
+  {
+    "input": "<b>x y</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "a<b>x y</b>b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中<b>x y</b>文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " <b>x y</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "<b>x y</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿<b>x y</b>﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n<b>x y</b>\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r<b>x y</b>\r",
+    "expected": "x y"
+  },
+  {
+    "input": " <b>x y</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "*<b>x y</b>*",
+    "expected": "x y"
+  },
+  {
+    "input": "_<b>x y</b>_",
+    "expected": "x y"
+  },
+  {
+    "input": "xy",
+    "expected": "xy"
+  },
+  {
+    "input": "axyb",
+    "expected": "axyb"
+  },
+  {
+    "input": "中xy文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "xy",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿xy﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\nxy\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\rxy\r",
+    "expected": "xy"
+  },
+  {
+    "input": " xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "*xy*",
+    "expected": "xy"
+  },
+  {
+    "input": "_xy_",
+    "expected": "xy"
+  },
+  {
+    "input": "**xy**",
+    "expected": "xy"
+  },
+  {
+    "input": "a**xy**b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中**xy**文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " **xy** ",
+    "expected": "xy"
+  },
+  {
+    "input": "**xy**",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿**xy**﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n**xy**\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r**xy**\r",
+    "expected": "xy"
+  },
+  {
+    "input": " **xy** ",
+    "expected": "xy"
+  },
+  {
+    "input": "***xy***",
+    "expected": "xy"
+  },
+  {
+    "input": "_**xy**_",
+    "expected": "xy"
+  },
+  {
+    "input": "a*xy*b",
+    "expected": "a*xy*b"
+  },
+  {
+    "input": "中*xy*文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " *xy* ",
+    "expected": "xy"
+  },
+  {
+    "input": "*xy*",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿*xy*﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n*xy*\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r*xy*\r",
+    "expected": "xy"
+  },
+  {
+    "input": " *xy* ",
+    "expected": "xy"
+  },
+  {
+    "input": "_*xy*_",
+    "expected": "*xy*"
+  },
+  {
+    "input": "a_xy_b",
+    "expected": "a_xy_b"
+  },
+  {
+    "input": "中_xy_文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " _xy_ ",
+    "expected": "xy"
+  },
+  {
+    "input": "_xy_",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿_xy_﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n_xy_\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r_xy_\r",
+    "expected": "xy"
+  },
+  {
+    "input": " _xy_ ",
+    "expected": "xy"
+  },
+  {
+    "input": "*_xy_*",
+    "expected": "xy"
+  },
+  {
+    "input": "__xy__",
+    "expected": "xy"
+  },
+  {
+    "input": "a__xy__b",
+    "expected": "a__xy__b"
+  },
+  {
+    "input": "中__xy__文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " __xy__ ",
+    "expected": "xy"
+  },
+  {
+    "input": "__xy__",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿__xy__﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n__xy__\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r__xy__\r",
+    "expected": "xy"
+  },
+  {
+    "input": " __xy__ ",
+    "expected": "xy"
+  },
+  {
+    "input": "*__xy__*",
+    "expected": "xy"
+  },
+  {
+    "input": "___xy___",
+    "expected": "___xy___"
+  },
+  {
+    "input": "a***xy***b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中***xy***文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " ***xy*** ",
+    "expected": "xy"
+  },
+  {
+    "input": "***xy***",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿***xy***﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n***xy***\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r***xy***\r",
+    "expected": "xy"
+  },
+  {
+    "input": " ***xy*** ",
+    "expected": "xy"
+  },
+  {
+    "input": "****xy****",
+    "expected": "xy"
+  },
+  {
+    "input": "_***xy***_",
+    "expected": "xy"
+  },
+  {
+    "input": "~~xy~~",
+    "expected": "xy"
+  },
+  {
+    "input": "a~~xy~~b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中~~xy~~文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " ~~xy~~ ",
+    "expected": "xy"
+  },
+  {
+    "input": "~~xy~~",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿~~xy~~﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n~~xy~~\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r~~xy~~\r",
+    "expected": "xy"
+  },
+  {
+    "input": " ~~xy~~ ",
+    "expected": "xy"
+  },
+  {
+    "input": "*~~xy~~*",
+    "expected": "xy"
+  },
+  {
+    "input": "_~~xy~~_",
+    "expected": "xy"
+  },
+  {
+    "input": "[xy](url)",
+    "expected": "xy"
+  },
+  {
+    "input": "a[xy](url)b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中[xy](url)文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " [xy](url) ",
+    "expected": "xy"
+  },
+  {
+    "input": "[xy](url)",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿[xy](url)﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n[xy](url)\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r[xy](url)\r",
+    "expected": "xy"
+  },
+  {
+    "input": " [xy](url) ",
+    "expected": "xy"
+  },
+  {
+    "input": "*[xy](url)*",
+    "expected": "xy"
+  },
+  {
+    "input": "_[xy](url)_",
+    "expected": "xy"
+  },
+  {
+    "input": "![xy](shot.png)",
+    "expected": "xy"
+  },
+  {
+    "input": "a![xy](shot.png)b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中![xy](shot.png)文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " ![xy](shot.png) ",
+    "expected": "xy"
+  },
+  {
+    "input": "![xy](shot.png)",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿![xy](shot.png)﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n![xy](shot.png)\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r![xy](shot.png)\r",
+    "expected": "xy"
+  },
+  {
+    "input": " ![xy](shot.png) ",
+    "expected": "xy"
+  },
+  {
+    "input": "*![xy](shot.png)*",
+    "expected": "xy"
+  },
+  {
+    "input": "_![xy](shot.png)_",
+    "expected": "xy"
+  },
+  {
+    "input": "[xy][ref]",
+    "expected": "xy"
+  },
+  {
+    "input": "a[xy][ref]b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中[xy][ref]文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " [xy][ref] ",
+    "expected": "xy"
+  },
+  {
+    "input": "[xy][ref]",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿[xy][ref]﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n[xy][ref]\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r[xy][ref]\r",
+    "expected": "xy"
+  },
+  {
+    "input": " [xy][ref] ",
+    "expected": "xy"
+  },
+  {
+    "input": "*[xy][ref]*",
+    "expected": "xy"
+  },
+  {
+    "input": "_[xy][ref]_",
+    "expected": "xy"
+  },
+  {
+    "input": "`xy`",
+    "expected": "xy"
+  },
+  {
+    "input": "a`xy`b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中`xy`文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " `xy` ",
+    "expected": "xy"
+  },
+  {
+    "input": "`xy`",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿`xy`﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n`xy`\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r`xy`\r",
+    "expected": "xy"
+  },
+  {
+    "input": " `xy` ",
+    "expected": "xy"
+  },
+  {
+    "input": "*`xy`*",
+    "expected": "xy"
+  },
+  {
+    "input": "_`xy`_",
+    "expected": "xy"
+  },
+  {
+    "input": "# xy",
+    "expected": "xy"
+  },
+  {
+    "input": "a# xyb",
+    "expected": "a# xyb"
+  },
+  {
+    "input": "中# xy文",
+    "expected": "中# xy文"
+  },
+  {
+    "input": " # xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "# xy",
+    "expected": "# xy"
+  },
+  {
+    "input": "﻿# xy﻿",
+    "expected": "# xy"
+  },
+  {
+    "input": "\n# xy\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r# xy\r",
+    "expected": "xy"
+  },
+  {
+    "input": " # xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "*# xy*",
+    "expected": "# xy"
+  },
+  {
+    "input": "_# xy_",
+    "expected": "# xy"
+  },
+  {
+    "input": "> xy",
+    "expected": "xy"
+  },
+  {
+    "input": "a> xyb",
+    "expected": "a xyb"
+  },
+  {
+    "input": "中> xy文",
+    "expected": "中 xy文"
+  },
+  {
+    "input": " > xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "> xy",
+    "expected": " xy"
+  },
+  {
+    "input": "﻿> xy﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n> xy\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r> xy\r",
+    "expected": "xy"
+  },
+  {
+    "input": " > xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "*> xy*",
+    "expected": "xy"
+  },
+  {
+    "input": "_> xy_",
+    "expected": "xy"
+  },
+  {
+    "input": "- xy",
+    "expected": "xy"
+  },
+  {
+    "input": "a- xyb",
+    "expected": "a- xyb"
+  },
+  {
+    "input": "中- xy文",
+    "expected": "中- xy文"
+  },
+  {
+    "input": " - xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "- xy",
+    "expected": "- xy"
+  },
+  {
+    "input": "﻿- xy﻿",
+    "expected": "- xy"
+  },
+  {
+    "input": "\n- xy\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r- xy\r",
+    "expected": "xy"
+  },
+  {
+    "input": " - xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "*- xy*",
+    "expected": "- xy"
+  },
+  {
+    "input": "_- xy_",
+    "expected": "- xy"
+  },
+  {
+    "input": "1. xy",
+    "expected": "xy"
+  },
+  {
+    "input": "a1. xyb",
+    "expected": "a1. xyb"
+  },
+  {
+    "input": "中1. xy文",
+    "expected": "中1. xy文"
+  },
+  {
+    "input": " 1. xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "1. xy",
+    "expected": "1. xy"
+  },
+  {
+    "input": "﻿1. xy﻿",
+    "expected": "1. xy"
+  },
+  {
+    "input": "\n1. xy\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r1. xy\r",
+    "expected": "xy"
+  },
+  {
+    "input": " 1. xy ",
+    "expected": "xy"
+  },
+  {
+    "input": "*1. xy*",
+    "expected": "1. xy"
+  },
+  {
+    "input": "_1. xy_",
+    "expected": "1. xy"
+  },
+  {
+    "input": "<b>xy</b>",
+    "expected": "xy"
+  },
+  {
+    "input": "a<b>xy</b>b",
+    "expected": "axyb"
+  },
+  {
+    "input": "中<b>xy</b>文",
+    "expected": "中xy文"
+  },
+  {
+    "input": " <b>xy</b> ",
+    "expected": "xy"
+  },
+  {
+    "input": "<b>xy</b>",
+    "expected": "xy"
+  },
+  {
+    "input": "﻿<b>xy</b>﻿",
+    "expected": "xy"
+  },
+  {
+    "input": "\n<b>xy</b>\n",
+    "expected": "xy"
+  },
+  {
+    "input": "\r<b>xy</b>\r",
+    "expected": "xy"
+  },
+  {
+    "input": " <b>xy</b> ",
+    "expected": "xy"
+  },
+  {
+    "input": "*<b>xy</b>*",
+    "expected": "xy"
+  },
+  {
+    "input": "_<b>xy</b>_",
+    "expected": "xy"
+  },
+  {
+    "input": "x﻿y",
+    "expected": "x y"
+  },
+  {
+    "input": "ax﻿yb",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中x﻿y文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "x﻿y",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿x﻿y﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\nx﻿y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\rx﻿y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x﻿y*",
+    "expected": "x y"
+  },
+  {
+    "input": "_x﻿y_",
+    "expected": "x y"
+  },
+  {
+    "input": "**x﻿y**",
+    "expected": "x y"
+  },
+  {
+    "input": "a**x﻿y**b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中**x﻿y**文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " **x﻿y** ",
+    "expected": "x y"
+  },
+  {
+    "input": "**x﻿y**",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿**x﻿y**﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n**x﻿y**\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r**x﻿y**\r",
+    "expected": "x y"
+  },
+  {
+    "input": " **x﻿y** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x﻿y***",
+    "expected": "x y"
+  },
+  {
+    "input": "_**x﻿y**_",
+    "expected": "x y"
+  },
+  {
+    "input": "a*x﻿y*b",
+    "expected": "a*x y*b"
+  },
+  {
+    "input": "中*x﻿y*文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " *x﻿y* ",
+    "expected": "x y"
+  },
+  {
+    "input": "*x﻿y*",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿*x﻿y*﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n*x﻿y*\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r*x﻿y*\r",
+    "expected": "x y"
+  },
+  {
+    "input": " *x﻿y* ",
+    "expected": "x y"
+  },
+  {
+    "input": "_*x﻿y*_",
+    "expected": "*x y*"
+  },
+  {
+    "input": "a_x﻿y_b",
+    "expected": "a_x y_b"
+  },
+  {
+    "input": "中_x﻿y_文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " _x﻿y_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "_x﻿y_",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿_x﻿y_﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n_x﻿y_\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r_x﻿y_\r",
+    "expected": "x y"
+  },
+  {
+    "input": " _x﻿y_ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*_x﻿y_*",
+    "expected": "x y"
+  },
+  {
+    "input": "__x﻿y__",
+    "expected": "x y"
+  },
+  {
+    "input": "a__x﻿y__b",
+    "expected": "a__x y__b"
+  },
+  {
+    "input": "中__x﻿y__文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " __x﻿y__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "__x﻿y__",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿__x﻿y__﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n__x﻿y__\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r__x﻿y__\r",
+    "expected": "x y"
+  },
+  {
+    "input": " __x﻿y__ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*__x﻿y__*",
+    "expected": "x y"
+  },
+  {
+    "input": "___x﻿y___",
+    "expected": "___x y___"
+  },
+  {
+    "input": "a***x﻿y***b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中***x﻿y***文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ***x﻿y*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "***x﻿y***",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿***x﻿y***﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n***x﻿y***\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r***x﻿y***\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ***x﻿y*** ",
+    "expected": "x y"
+  },
+  {
+    "input": "****x﻿y****",
+    "expected": "x y"
+  },
+  {
+    "input": "_***x﻿y***_",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x﻿y~~",
+    "expected": "x y"
+  },
+  {
+    "input": "a~~x﻿y~~b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中~~x﻿y~~文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ~~x﻿y~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "~~x﻿y~~",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿~~x﻿y~~﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n~~x﻿y~~\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r~~x﻿y~~\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ~~x﻿y~~ ",
+    "expected": "x y"
+  },
+  {
+    "input": "*~~x﻿y~~*",
+    "expected": "x y"
+  },
+  {
+    "input": "_~~x﻿y~~_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x﻿y](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x﻿y](url)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x﻿y](url)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x﻿y](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x﻿y](url)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x﻿y](url)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x﻿y](url)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x﻿y](url)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x﻿y](url) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x﻿y](url)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x﻿y](url)_",
+    "expected": "x y"
+  },
+  {
+    "input": "![x﻿y](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "a![x﻿y](shot.png)b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中![x﻿y](shot.png)文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " ![x﻿y](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "![x﻿y](shot.png)",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿![x﻿y](shot.png)﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n![x﻿y](shot.png)\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r![x﻿y](shot.png)\r",
+    "expected": "x y"
+  },
+  {
+    "input": " ![x﻿y](shot.png) ",
+    "expected": "x y"
+  },
+  {
+    "input": "*![x﻿y](shot.png)*",
+    "expected": "x y"
+  },
+  {
+    "input": "_![x﻿y](shot.png)_",
+    "expected": "x y"
+  },
+  {
+    "input": "[x﻿y][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "a[x﻿y][ref]b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中[x﻿y][ref]文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " [x﻿y][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "[x﻿y][ref]",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿[x﻿y][ref]﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n[x﻿y][ref]\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r[x﻿y][ref]\r",
+    "expected": "x y"
+  },
+  {
+    "input": " [x﻿y][ref] ",
+    "expected": "x y"
+  },
+  {
+    "input": "*[x﻿y][ref]*",
+    "expected": "x y"
+  },
+  {
+    "input": "_[x﻿y][ref]_",
+    "expected": "x y"
+  },
+  {
+    "input": "`x﻿y`",
+    "expected": "x y"
+  },
+  {
+    "input": "a`x﻿y`b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中`x﻿y`文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " `x﻿y` ",
+    "expected": "x y"
+  },
+  {
+    "input": "`x﻿y`",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿`x﻿y`﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n`x﻿y`\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r`x﻿y`\r",
+    "expected": "x y"
+  },
+  {
+    "input": " `x﻿y` ",
+    "expected": "x y"
+  },
+  {
+    "input": "*`x﻿y`*",
+    "expected": "x y"
+  },
+  {
+    "input": "_`x﻿y`_",
+    "expected": "x y"
+  },
+  {
+    "input": "# x﻿y",
+    "expected": "x y"
+  },
+  {
+    "input": "a# x﻿yb",
+    "expected": "a# x yb"
+  },
+  {
+    "input": "中# x﻿y文",
+    "expected": "中# x y文"
+  },
+  {
+    "input": " # x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "# x﻿y",
+    "expected": "# x y"
+  },
+  {
+    "input": "﻿# x﻿y﻿",
+    "expected": "# x y"
+  },
+  {
+    "input": "\n# x﻿y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r# x﻿y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " # x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*# x﻿y*",
+    "expected": "# x y"
+  },
+  {
+    "input": "_# x﻿y_",
+    "expected": "# x y"
+  },
+  {
+    "input": "> x﻿y",
+    "expected": "x y"
+  },
+  {
+    "input": "a> x﻿yb",
+    "expected": "a x yb"
+  },
+  {
+    "input": "中> x﻿y文",
+    "expected": "中 x y文"
+  },
+  {
+    "input": " > x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "> x﻿y",
+    "expected": " x y"
+  },
+  {
+    "input": "﻿> x﻿y﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n> x﻿y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r> x﻿y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " > x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*> x﻿y*",
+    "expected": "x y"
+  },
+  {
+    "input": "_> x﻿y_",
+    "expected": "x y"
+  },
+  {
+    "input": "- x﻿y",
+    "expected": "x y"
+  },
+  {
+    "input": "a- x﻿yb",
+    "expected": "a- x yb"
+  },
+  {
+    "input": "中- x﻿y文",
+    "expected": "中- x y文"
+  },
+  {
+    "input": " - x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "- x﻿y",
+    "expected": "- x y"
+  },
+  {
+    "input": "﻿- x﻿y﻿",
+    "expected": "- x y"
+  },
+  {
+    "input": "\n- x﻿y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r- x﻿y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " - x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*- x﻿y*",
+    "expected": "- x y"
+  },
+  {
+    "input": "_- x﻿y_",
+    "expected": "- x y"
+  },
+  {
+    "input": "1. x﻿y",
+    "expected": "x y"
+  },
+  {
+    "input": "a1. x﻿yb",
+    "expected": "a1. x yb"
+  },
+  {
+    "input": "中1. x﻿y文",
+    "expected": "中1. x y文"
+  },
+  {
+    "input": " 1. x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "1. x﻿y",
+    "expected": "1. x y"
+  },
+  {
+    "input": "﻿1. x﻿y﻿",
+    "expected": "1. x y"
+  },
+  {
+    "input": "\n1. x﻿y\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r1. x﻿y\r",
+    "expected": "x y"
+  },
+  {
+    "input": " 1. x﻿y ",
+    "expected": "x y"
+  },
+  {
+    "input": "*1. x﻿y*",
+    "expected": "1. x y"
+  },
+  {
+    "input": "_1. x﻿y_",
+    "expected": "1. x y"
+  },
+  {
+    "input": "<b>x﻿y</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "a<b>x﻿y</b>b",
+    "expected": "ax yb"
+  },
+  {
+    "input": "中<b>x﻿y</b>文",
+    "expected": "中x y文"
+  },
+  {
+    "input": " <b>x﻿y</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "<b>x﻿y</b>",
+    "expected": "x y"
+  },
+  {
+    "input": "﻿<b>x﻿y</b>﻿",
+    "expected": "x y"
+  },
+  {
+    "input": "\n<b>x﻿y</b>\n",
+    "expected": "x y"
+  },
+  {
+    "input": "\r<b>x﻿y</b>\r",
+    "expected": "x y"
+  },
+  {
+    "input": " <b>x﻿y</b> ",
+    "expected": "x y"
+  },
+  {
+    "input": "*<b>x﻿y</b>*",
+    "expected": "x y"
+  },
+  {
+    "input": "_<b>x﻿y</b>_",
+    "expected": "x y"
+  },
+  {
+    "input": "<scr<b>ipt>",
+    "expected": "ipt"
+  },
+  {
+    "input": "a<scr<b>ipt>b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中<scr<b>ipt>文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "<scr<b>ipt>",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿<scr<b>ipt>﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n<scr<b>ipt>\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r<scr<b>ipt>\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*<scr<b>ipt>*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_<scr<b>ipt>_",
+    "expected": "ipt"
+  },
+  {
+    "input": "**<scr<b>ipt>**",
+    "expected": "ipt"
+  },
+  {
+    "input": "a**<scr<b>ipt>**b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中**<scr<b>ipt>**文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " **<scr<b>ipt>** ",
+    "expected": "ipt"
+  },
+  {
+    "input": "**<scr<b>ipt>**",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿**<scr<b>ipt>**﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n**<scr<b>ipt>**\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r**<scr<b>ipt>**\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " **<scr<b>ipt>** ",
+    "expected": "ipt"
+  },
+  {
+    "input": "***<scr<b>ipt>***",
+    "expected": "ipt"
+  },
+  {
+    "input": "_**<scr<b>ipt>**_",
+    "expected": "ipt"
+  },
+  {
+    "input": "a*<scr<b>ipt>*b",
+    "expected": "a*ipt*b"
+  },
+  {
+    "input": "中*<scr<b>ipt>*文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " *<scr<b>ipt>* ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*<scr<b>ipt>*",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿*<scr<b>ipt>*﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n*<scr<b>ipt>*\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r*<scr<b>ipt>*\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " *<scr<b>ipt>* ",
+    "expected": "ipt"
+  },
+  {
+    "input": "_*<scr<b>ipt>*_",
+    "expected": "*ipt*"
+  },
+  {
+    "input": "a_<scr<b>ipt>_b",
+    "expected": "a_ipt_b"
+  },
+  {
+    "input": "中_<scr<b>ipt>_文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " _<scr<b>ipt>_ ",
+    "expected": "ipt"
+  },
+  {
+    "input": "_<scr<b>ipt>_",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿_<scr<b>ipt>_﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n_<scr<b>ipt>_\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r_<scr<b>ipt>_\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " _<scr<b>ipt>_ ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*_<scr<b>ipt>_*",
+    "expected": "ipt"
+  },
+  {
+    "input": "__<scr<b>ipt>__",
+    "expected": "ipt"
+  },
+  {
+    "input": "a__<scr<b>ipt>__b",
+    "expected": "a__ipt__b"
+  },
+  {
+    "input": "中__<scr<b>ipt>__文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " __<scr<b>ipt>__ ",
+    "expected": "ipt"
+  },
+  {
+    "input": "__<scr<b>ipt>__",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿__<scr<b>ipt>__﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n__<scr<b>ipt>__\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r__<scr<b>ipt>__\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " __<scr<b>ipt>__ ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*__<scr<b>ipt>__*",
+    "expected": "ipt"
+  },
+  {
+    "input": "___<scr<b>ipt>___",
+    "expected": "___ipt___"
+  },
+  {
+    "input": "a***<scr<b>ipt>***b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中***<scr<b>ipt>***文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " ***<scr<b>ipt>*** ",
+    "expected": "ipt"
+  },
+  {
+    "input": "***<scr<b>ipt>***",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿***<scr<b>ipt>***﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n***<scr<b>ipt>***\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r***<scr<b>ipt>***\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " ***<scr<b>ipt>*** ",
+    "expected": "ipt"
+  },
+  {
+    "input": "****<scr<b>ipt>****",
+    "expected": "ipt"
+  },
+  {
+    "input": "_***<scr<b>ipt>***_",
+    "expected": "ipt"
+  },
+  {
+    "input": "~~<scr<b>ipt>~~",
+    "expected": "ipt"
+  },
+  {
+    "input": "a~~<scr<b>ipt>~~b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中~~<scr<b>ipt>~~文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " ~~<scr<b>ipt>~~ ",
+    "expected": "ipt"
+  },
+  {
+    "input": "~~<scr<b>ipt>~~",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿~~<scr<b>ipt>~~﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n~~<scr<b>ipt>~~\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r~~<scr<b>ipt>~~\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " ~~<scr<b>ipt>~~ ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*~~<scr<b>ipt>~~*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_~~<scr<b>ipt>~~_",
+    "expected": "ipt"
+  },
+  {
+    "input": "[<scr<b>ipt>](url)",
+    "expected": "ipt"
+  },
+  {
+    "input": "a[<scr<b>ipt>](url)b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中[<scr<b>ipt>](url)文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " [<scr<b>ipt>](url) ",
+    "expected": "ipt"
+  },
+  {
+    "input": "[<scr<b>ipt>](url)",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿[<scr<b>ipt>](url)﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n[<scr<b>ipt>](url)\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r[<scr<b>ipt>](url)\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " [<scr<b>ipt>](url) ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*[<scr<b>ipt>](url)*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_[<scr<b>ipt>](url)_",
+    "expected": "ipt"
+  },
+  {
+    "input": "![<scr<b>ipt>](shot.png)",
+    "expected": "ipt"
+  },
+  {
+    "input": "a![<scr<b>ipt>](shot.png)b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中![<scr<b>ipt>](shot.png)文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " ![<scr<b>ipt>](shot.png) ",
+    "expected": "ipt"
+  },
+  {
+    "input": "![<scr<b>ipt>](shot.png)",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿![<scr<b>ipt>](shot.png)﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n![<scr<b>ipt>](shot.png)\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r![<scr<b>ipt>](shot.png)\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " ![<scr<b>ipt>](shot.png) ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*![<scr<b>ipt>](shot.png)*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_![<scr<b>ipt>](shot.png)_",
+    "expected": "ipt"
+  },
+  {
+    "input": "[<scr<b>ipt>][ref]",
+    "expected": "ipt"
+  },
+  {
+    "input": "a[<scr<b>ipt>][ref]b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中[<scr<b>ipt>][ref]文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " [<scr<b>ipt>][ref] ",
+    "expected": "ipt"
+  },
+  {
+    "input": "[<scr<b>ipt>][ref]",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿[<scr<b>ipt>][ref]﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n[<scr<b>ipt>][ref]\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r[<scr<b>ipt>][ref]\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " [<scr<b>ipt>][ref] ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*[<scr<b>ipt>][ref]*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_[<scr<b>ipt>][ref]_",
+    "expected": "ipt"
+  },
+  {
+    "input": "`<scr<b>ipt>`",
+    "expected": "ipt"
+  },
+  {
+    "input": "a`<scr<b>ipt>`b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中`<scr<b>ipt>`文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " `<scr<b>ipt>` ",
+    "expected": "ipt"
+  },
+  {
+    "input": "`<scr<b>ipt>`",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿`<scr<b>ipt>`﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n`<scr<b>ipt>`\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r`<scr<b>ipt>`\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " `<scr<b>ipt>` ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*`<scr<b>ipt>`*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_`<scr<b>ipt>`_",
+    "expected": "ipt"
+  },
+  {
+    "input": "# <scr<b>ipt>",
+    "expected": "ipt"
+  },
+  {
+    "input": "a# <scr<b>ipt>b",
+    "expected": "a# iptb"
+  },
+  {
+    "input": "中# <scr<b>ipt>文",
+    "expected": "中# ipt文"
+  },
+  {
+    "input": " # <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "# <scr<b>ipt>",
+    "expected": "# ipt"
+  },
+  {
+    "input": "﻿# <scr<b>ipt>﻿",
+    "expected": "# ipt"
+  },
+  {
+    "input": "\n# <scr<b>ipt>\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r# <scr<b>ipt>\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " # <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*# <scr<b>ipt>*",
+    "expected": "# ipt"
+  },
+  {
+    "input": "_# <scr<b>ipt>_",
+    "expected": "# ipt"
+  },
+  {
+    "input": "> <scr<b>ipt>",
+    "expected": "ipt"
+  },
+  {
+    "input": "a> <scr<b>ipt>b",
+    "expected": "a iptb"
+  },
+  {
+    "input": "中> <scr<b>ipt>文",
+    "expected": "中 ipt文"
+  },
+  {
+    "input": " > <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "> <scr<b>ipt>",
+    "expected": " ipt"
+  },
+  {
+    "input": "﻿> <scr<b>ipt>﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n> <scr<b>ipt>\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r> <scr<b>ipt>\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " > <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*> <scr<b>ipt>*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_> <scr<b>ipt>_",
+    "expected": "ipt"
+  },
+  {
+    "input": "- <scr<b>ipt>",
+    "expected": "ipt"
+  },
+  {
+    "input": "a- <scr<b>ipt>b",
+    "expected": "a- iptb"
+  },
+  {
+    "input": "中- <scr<b>ipt>文",
+    "expected": "中- ipt文"
+  },
+  {
+    "input": " - <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "- <scr<b>ipt>",
+    "expected": "- ipt"
+  },
+  {
+    "input": "﻿- <scr<b>ipt>﻿",
+    "expected": "- ipt"
+  },
+  {
+    "input": "\n- <scr<b>ipt>\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r- <scr<b>ipt>\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " - <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*- <scr<b>ipt>*",
+    "expected": "- ipt"
+  },
+  {
+    "input": "_- <scr<b>ipt>_",
+    "expected": "- ipt"
+  },
+  {
+    "input": "1. <scr<b>ipt>",
+    "expected": "ipt"
+  },
+  {
+    "input": "a1. <scr<b>ipt>b",
+    "expected": "a1. iptb"
+  },
+  {
+    "input": "中1. <scr<b>ipt>文",
+    "expected": "中1. ipt文"
+  },
+  {
+    "input": " 1. <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "1. <scr<b>ipt>",
+    "expected": "1. ipt"
+  },
+  {
+    "input": "﻿1. <scr<b>ipt>﻿",
+    "expected": "1. ipt"
+  },
+  {
+    "input": "\n1. <scr<b>ipt>\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r1. <scr<b>ipt>\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " 1. <scr<b>ipt> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*1. <scr<b>ipt>*",
+    "expected": "1. ipt"
+  },
+  {
+    "input": "_1. <scr<b>ipt>_",
+    "expected": "1. ipt"
+  },
+  {
+    "input": "<b><scr<b>ipt></b>",
+    "expected": "ipt"
+  },
+  {
+    "input": "a<b><scr<b>ipt></b>b",
+    "expected": "aiptb"
+  },
+  {
+    "input": "中<b><scr<b>ipt></b>文",
+    "expected": "中ipt文"
+  },
+  {
+    "input": " <b><scr<b>ipt></b> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "<b><scr<b>ipt></b>",
+    "expected": "ipt"
+  },
+  {
+    "input": "﻿<b><scr<b>ipt></b>﻿",
+    "expected": "ipt"
+  },
+  {
+    "input": "\n<b><scr<b>ipt></b>\n",
+    "expected": "ipt"
+  },
+  {
+    "input": "\r<b><scr<b>ipt></b>\r",
+    "expected": "ipt"
+  },
+  {
+    "input": " <b><scr<b>ipt></b> ",
+    "expected": "ipt"
+  },
+  {
+    "input": "*<b><scr<b>ipt></b>*",
+    "expected": "ipt"
+  },
+  {
+    "input": "_<b><scr<b>ipt></b>_",
+    "expected": "ipt"
+  },
+  {
+    "input": "[a](b)",
+    "expected": "a"
+  },
+  {
+    "input": "a[a](b)b",
+    "expected": "aab"
+  },
+  {
+    "input": "中[a](b)文",
+    "expected": "中a文"
+  },
+  {
+    "input": " [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "[a](b)",
+    "expected": "a"
+  },
+  {
+    "input": "﻿[a](b)﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n[a](b)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r[a](b)\r",
+    "expected": "a"
+  },
+  {
+    "input": " [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "*[a](b)*",
+    "expected": "a"
+  },
+  {
+    "input": "_[a](b)_",
+    "expected": "a"
+  },
+  {
+    "input": "**[a](b)**",
+    "expected": "a"
+  },
+  {
+    "input": "a**[a](b)**b",
+    "expected": "aab"
+  },
+  {
+    "input": "中**[a](b)**文",
+    "expected": "中a文"
+  },
+  {
+    "input": " **[a](b)** ",
+    "expected": "a"
+  },
+  {
+    "input": "**[a](b)**",
+    "expected": "a"
+  },
+  {
+    "input": "﻿**[a](b)**﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n**[a](b)**\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r**[a](b)**\r",
+    "expected": "a"
+  },
+  {
+    "input": " **[a](b)** ",
+    "expected": "a"
+  },
+  {
+    "input": "***[a](b)***",
+    "expected": "a"
+  },
+  {
+    "input": "_**[a](b)**_",
+    "expected": "a"
+  },
+  {
+    "input": "a*[a](b)*b",
+    "expected": "a*a*b"
+  },
+  {
+    "input": "中*[a](b)*文",
+    "expected": "中a文"
+  },
+  {
+    "input": " *[a](b)* ",
+    "expected": "a"
+  },
+  {
+    "input": "*[a](b)*",
+    "expected": "a"
+  },
+  {
+    "input": "﻿*[a](b)*﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n*[a](b)*\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r*[a](b)*\r",
+    "expected": "a"
+  },
+  {
+    "input": " *[a](b)* ",
+    "expected": "a"
+  },
+  {
+    "input": "_*[a](b)*_",
+    "expected": "*a*"
+  },
+  {
+    "input": "a_[a](b)_b",
+    "expected": "a_a_b"
+  },
+  {
+    "input": "中_[a](b)_文",
+    "expected": "中a文"
+  },
+  {
+    "input": " _[a](b)_ ",
+    "expected": "a"
+  },
+  {
+    "input": "_[a](b)_",
+    "expected": "a"
+  },
+  {
+    "input": "﻿_[a](b)_﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n_[a](b)_\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r_[a](b)_\r",
+    "expected": "a"
+  },
+  {
+    "input": " _[a](b)_ ",
+    "expected": "a"
+  },
+  {
+    "input": "*_[a](b)_*",
+    "expected": "a"
+  },
+  {
+    "input": "__[a](b)__",
+    "expected": "a"
+  },
+  {
+    "input": "a__[a](b)__b",
+    "expected": "a__a__b"
+  },
+  {
+    "input": "中__[a](b)__文",
+    "expected": "中a文"
+  },
+  {
+    "input": " __[a](b)__ ",
+    "expected": "a"
+  },
+  {
+    "input": "__[a](b)__",
+    "expected": "a"
+  },
+  {
+    "input": "﻿__[a](b)__﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n__[a](b)__\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r__[a](b)__\r",
+    "expected": "a"
+  },
+  {
+    "input": " __[a](b)__ ",
+    "expected": "a"
+  },
+  {
+    "input": "*__[a](b)__*",
+    "expected": "a"
+  },
+  {
+    "input": "___[a](b)___",
+    "expected": "___a___"
+  },
+  {
+    "input": "a***[a](b)***b",
+    "expected": "aab"
+  },
+  {
+    "input": "中***[a](b)***文",
+    "expected": "中a文"
+  },
+  {
+    "input": " ***[a](b)*** ",
+    "expected": "a"
+  },
+  {
+    "input": "***[a](b)***",
+    "expected": "a"
+  },
+  {
+    "input": "﻿***[a](b)***﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n***[a](b)***\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r***[a](b)***\r",
+    "expected": "a"
+  },
+  {
+    "input": " ***[a](b)*** ",
+    "expected": "a"
+  },
+  {
+    "input": "****[a](b)****",
+    "expected": "a"
+  },
+  {
+    "input": "_***[a](b)***_",
+    "expected": "a"
+  },
+  {
+    "input": "~~[a](b)~~",
+    "expected": "a"
+  },
+  {
+    "input": "a~~[a](b)~~b",
+    "expected": "aab"
+  },
+  {
+    "input": "中~~[a](b)~~文",
+    "expected": "中a文"
+  },
+  {
+    "input": " ~~[a](b)~~ ",
+    "expected": "a"
+  },
+  {
+    "input": "~~[a](b)~~",
+    "expected": "a"
+  },
+  {
+    "input": "﻿~~[a](b)~~﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n~~[a](b)~~\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r~~[a](b)~~\r",
+    "expected": "a"
+  },
+  {
+    "input": " ~~[a](b)~~ ",
+    "expected": "a"
+  },
+  {
+    "input": "*~~[a](b)~~*",
+    "expected": "a"
+  },
+  {
+    "input": "_~~[a](b)~~_",
+    "expected": "a"
+  },
+  {
+    "input": "[[a](b)](url)",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "a[[a](b)](url)b",
+    "expected": "a[a](url)b"
+  },
+  {
+    "input": "中[[a](b)](url)文",
+    "expected": "中[a](url)文"
+  },
+  {
+    "input": " [[a](b)](url) ",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "[[a](b)](url)",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "﻿[[a](b)](url)﻿",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "\n[[a](b)](url)\n",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "\r[[a](b)](url)\r",
+    "expected": "[a](url)"
+  },
+  {
+    "input": " [[a](b)](url) ",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "*[[a](b)](url)*",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "_[[a](b)](url)_",
+    "expected": "[a](url)"
+  },
+  {
+    "input": "![[a](b)](shot.png)",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "a![[a](b)](shot.png)b",
+    "expected": "a[a](shot.png)b"
+  },
+  {
+    "input": "中![[a](b)](shot.png)文",
+    "expected": "中[a](shot.png)文"
+  },
+  {
+    "input": " ![[a](b)](shot.png) ",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "![[a](b)](shot.png)",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "﻿![[a](b)](shot.png)﻿",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "\n![[a](b)](shot.png)\n",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "\r![[a](b)](shot.png)\r",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": " ![[a](b)](shot.png) ",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "*![[a](b)](shot.png)*",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "_![[a](b)](shot.png)_",
+    "expected": "[a](shot.png)"
+  },
+  {
+    "input": "[[a](b)][ref]",
+    "expected": "a"
+  },
+  {
+    "input": "a[[a](b)][ref]b",
+    "expected": "aab"
+  },
+  {
+    "input": "中[[a](b)][ref]文",
+    "expected": "中a文"
+  },
+  {
+    "input": " [[a](b)][ref] ",
+    "expected": "a"
+  },
+  {
+    "input": "[[a](b)][ref]",
+    "expected": "a"
+  },
+  {
+    "input": "﻿[[a](b)][ref]﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n[[a](b)][ref]\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r[[a](b)][ref]\r",
+    "expected": "a"
+  },
+  {
+    "input": " [[a](b)][ref] ",
+    "expected": "a"
+  },
+  {
+    "input": "*[[a](b)][ref]*",
+    "expected": "a"
+  },
+  {
+    "input": "_[[a](b)][ref]_",
+    "expected": "a"
+  },
+  {
+    "input": "`[a](b)`",
+    "expected": "a"
+  },
+  {
+    "input": "a`[a](b)`b",
+    "expected": "aab"
+  },
+  {
+    "input": "中`[a](b)`文",
+    "expected": "中a文"
+  },
+  {
+    "input": " `[a](b)` ",
+    "expected": "a"
+  },
+  {
+    "input": "`[a](b)`",
+    "expected": "a"
+  },
+  {
+    "input": "﻿`[a](b)`﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n`[a](b)`\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r`[a](b)`\r",
+    "expected": "a"
+  },
+  {
+    "input": " `[a](b)` ",
+    "expected": "a"
+  },
+  {
+    "input": "*`[a](b)`*",
+    "expected": "a"
+  },
+  {
+    "input": "_`[a](b)`_",
+    "expected": "a"
+  },
+  {
+    "input": "# [a](b)",
+    "expected": "a"
+  },
+  {
+    "input": "a# [a](b)b",
+    "expected": "a# ab"
+  },
+  {
+    "input": "中# [a](b)文",
+    "expected": "中# a文"
+  },
+  {
+    "input": " # [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "# [a](b)",
+    "expected": "# a"
+  },
+  {
+    "input": "﻿# [a](b)﻿",
+    "expected": "# a"
+  },
+  {
+    "input": "\n# [a](b)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r# [a](b)\r",
+    "expected": "a"
+  },
+  {
+    "input": " # [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "*# [a](b)*",
+    "expected": "# a"
+  },
+  {
+    "input": "_# [a](b)_",
+    "expected": "# a"
+  },
+  {
+    "input": "> [a](b)",
+    "expected": "a"
+  },
+  {
+    "input": "a> [a](b)b",
+    "expected": "a ab"
+  },
+  {
+    "input": "中> [a](b)文",
+    "expected": "中 a文"
+  },
+  {
+    "input": " > [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "> [a](b)",
+    "expected": " a"
+  },
+  {
+    "input": "﻿> [a](b)﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n> [a](b)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r> [a](b)\r",
+    "expected": "a"
+  },
+  {
+    "input": " > [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "*> [a](b)*",
+    "expected": "a"
+  },
+  {
+    "input": "_> [a](b)_",
+    "expected": "a"
+  },
+  {
+    "input": "- [a](b)",
+    "expected": "a"
+  },
+  {
+    "input": "a- [a](b)b",
+    "expected": "a- ab"
+  },
+  {
+    "input": "中- [a](b)文",
+    "expected": "中- a文"
+  },
+  {
+    "input": " - [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "- [a](b)",
+    "expected": "- a"
+  },
+  {
+    "input": "﻿- [a](b)﻿",
+    "expected": "- a"
+  },
+  {
+    "input": "\n- [a](b)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r- [a](b)\r",
+    "expected": "a"
+  },
+  {
+    "input": " - [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "*- [a](b)*",
+    "expected": "- a"
+  },
+  {
+    "input": "_- [a](b)_",
+    "expected": "- a"
+  },
+  {
+    "input": "1. [a](b)",
+    "expected": "a"
+  },
+  {
+    "input": "a1. [a](b)b",
+    "expected": "a1. ab"
+  },
+  {
+    "input": "中1. [a](b)文",
+    "expected": "中1. a文"
+  },
+  {
+    "input": " 1. [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "1. [a](b)",
+    "expected": "1. a"
+  },
+  {
+    "input": "﻿1. [a](b)﻿",
+    "expected": "1. a"
+  },
+  {
+    "input": "\n1. [a](b)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r1. [a](b)\r",
+    "expected": "a"
+  },
+  {
+    "input": " 1. [a](b) ",
+    "expected": "a"
+  },
+  {
+    "input": "*1. [a](b)*",
+    "expected": "1. a"
+  },
+  {
+    "input": "_1. [a](b)_",
+    "expected": "1. a"
+  },
+  {
+    "input": "<b>[a](b)</b>",
+    "expected": "a"
+  },
+  {
+    "input": "a<b>[a](b)</b>b",
+    "expected": "aab"
+  },
+  {
+    "input": "中<b>[a](b)</b>文",
+    "expected": "中a文"
+  },
+  {
+    "input": " <b>[a](b)</b> ",
+    "expected": "a"
+  },
+  {
+    "input": "<b>[a](b)</b>",
+    "expected": "a"
+  },
+  {
+    "input": "﻿<b>[a](b)</b>﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n<b>[a](b)</b>\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r<b>[a](b)</b>\r",
+    "expected": "a"
+  },
+  {
+    "input": " <b>[a](b)</b> ",
+    "expected": "a"
+  },
+  {
+    "input": "*<b>[a](b)</b>*",
+    "expected": "a"
+  },
+  {
+    "input": "_<b>[a](b)</b>_",
+    "expected": "a"
+  },
+  {
+    "input": "`a`",
+    "expected": "a"
+  },
+  {
+    "input": "a`a`b",
+    "expected": "aab"
+  },
+  {
+    "input": "中`a`文",
+    "expected": "中a文"
+  },
+  {
+    "input": " `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "`a`",
+    "expected": "a"
+  },
+  {
+    "input": "﻿`a`﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n`a`\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r`a`\r",
+    "expected": "a"
+  },
+  {
+    "input": " `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "*`a`*",
+    "expected": "a"
+  },
+  {
+    "input": "_`a`_",
+    "expected": "a"
+  },
+  {
+    "input": "**`a`**",
+    "expected": "a"
+  },
+  {
+    "input": "a**`a`**b",
+    "expected": "aab"
+  },
+  {
+    "input": "中**`a`**文",
+    "expected": "中a文"
+  },
+  {
+    "input": " **`a`** ",
+    "expected": "a"
+  },
+  {
+    "input": "**`a`**",
+    "expected": "a"
+  },
+  {
+    "input": "﻿**`a`**﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n**`a`**\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r**`a`**\r",
+    "expected": "a"
+  },
+  {
+    "input": " **`a`** ",
+    "expected": "a"
+  },
+  {
+    "input": "***`a`***",
+    "expected": "a"
+  },
+  {
+    "input": "_**`a`**_",
+    "expected": "a"
+  },
+  {
+    "input": "a*`a`*b",
+    "expected": "a*a*b"
+  },
+  {
+    "input": "中*`a`*文",
+    "expected": "中a文"
+  },
+  {
+    "input": " *`a`* ",
+    "expected": "a"
+  },
+  {
+    "input": "*`a`*",
+    "expected": "a"
+  },
+  {
+    "input": "﻿*`a`*﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n*`a`*\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r*`a`*\r",
+    "expected": "a"
+  },
+  {
+    "input": " *`a`* ",
+    "expected": "a"
+  },
+  {
+    "input": "_*`a`*_",
+    "expected": "*a*"
+  },
+  {
+    "input": "a_`a`_b",
+    "expected": "a_a_b"
+  },
+  {
+    "input": "中_`a`_文",
+    "expected": "中a文"
+  },
+  {
+    "input": " _`a`_ ",
+    "expected": "a"
+  },
+  {
+    "input": "_`a`_",
+    "expected": "a"
+  },
+  {
+    "input": "﻿_`a`_﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n_`a`_\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r_`a`_\r",
+    "expected": "a"
+  },
+  {
+    "input": " _`a`_ ",
+    "expected": "a"
+  },
+  {
+    "input": "*_`a`_*",
+    "expected": "a"
+  },
+  {
+    "input": "__`a`__",
+    "expected": "a"
+  },
+  {
+    "input": "a__`a`__b",
+    "expected": "a__a__b"
+  },
+  {
+    "input": "中__`a`__文",
+    "expected": "中a文"
+  },
+  {
+    "input": " __`a`__ ",
+    "expected": "a"
+  },
+  {
+    "input": "__`a`__",
+    "expected": "a"
+  },
+  {
+    "input": "﻿__`a`__﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n__`a`__\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r__`a`__\r",
+    "expected": "a"
+  },
+  {
+    "input": " __`a`__ ",
+    "expected": "a"
+  },
+  {
+    "input": "*__`a`__*",
+    "expected": "a"
+  },
+  {
+    "input": "___`a`___",
+    "expected": "___a___"
+  },
+  {
+    "input": "a***`a`***b",
+    "expected": "aab"
+  },
+  {
+    "input": "中***`a`***文",
+    "expected": "中a文"
+  },
+  {
+    "input": " ***`a`*** ",
+    "expected": "a"
+  },
+  {
+    "input": "***`a`***",
+    "expected": "a"
+  },
+  {
+    "input": "﻿***`a`***﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n***`a`***\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r***`a`***\r",
+    "expected": "a"
+  },
+  {
+    "input": " ***`a`*** ",
+    "expected": "a"
+  },
+  {
+    "input": "****`a`****",
+    "expected": "a"
+  },
+  {
+    "input": "_***`a`***_",
+    "expected": "a"
+  },
+  {
+    "input": "~~`a`~~",
+    "expected": "a"
+  },
+  {
+    "input": "a~~`a`~~b",
+    "expected": "aab"
+  },
+  {
+    "input": "中~~`a`~~文",
+    "expected": "中a文"
+  },
+  {
+    "input": " ~~`a`~~ ",
+    "expected": "a"
+  },
+  {
+    "input": "~~`a`~~",
+    "expected": "a"
+  },
+  {
+    "input": "﻿~~`a`~~﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n~~`a`~~\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r~~`a`~~\r",
+    "expected": "a"
+  },
+  {
+    "input": " ~~`a`~~ ",
+    "expected": "a"
+  },
+  {
+    "input": "*~~`a`~~*",
+    "expected": "a"
+  },
+  {
+    "input": "_~~`a`~~_",
+    "expected": "a"
+  },
+  {
+    "input": "[`a`](url)",
+    "expected": "a"
+  },
+  {
+    "input": "a[`a`](url)b",
+    "expected": "aab"
+  },
+  {
+    "input": "中[`a`](url)文",
+    "expected": "中a文"
+  },
+  {
+    "input": " [`a`](url) ",
+    "expected": "a"
+  },
+  {
+    "input": "[`a`](url)",
+    "expected": "a"
+  },
+  {
+    "input": "﻿[`a`](url)﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n[`a`](url)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r[`a`](url)\r",
+    "expected": "a"
+  },
+  {
+    "input": " [`a`](url) ",
+    "expected": "a"
+  },
+  {
+    "input": "*[`a`](url)*",
+    "expected": "a"
+  },
+  {
+    "input": "_[`a`](url)_",
+    "expected": "a"
+  },
+  {
+    "input": "![`a`](shot.png)",
+    "expected": "a"
+  },
+  {
+    "input": "a![`a`](shot.png)b",
+    "expected": "aab"
+  },
+  {
+    "input": "中![`a`](shot.png)文",
+    "expected": "中a文"
+  },
+  {
+    "input": " ![`a`](shot.png) ",
+    "expected": "a"
+  },
+  {
+    "input": "![`a`](shot.png)",
+    "expected": "a"
+  },
+  {
+    "input": "﻿![`a`](shot.png)﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n![`a`](shot.png)\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r![`a`](shot.png)\r",
+    "expected": "a"
+  },
+  {
+    "input": " ![`a`](shot.png) ",
+    "expected": "a"
+  },
+  {
+    "input": "*![`a`](shot.png)*",
+    "expected": "a"
+  },
+  {
+    "input": "_![`a`](shot.png)_",
+    "expected": "a"
+  },
+  {
+    "input": "[`a`][ref]",
+    "expected": "a"
+  },
+  {
+    "input": "a[`a`][ref]b",
+    "expected": "aab"
+  },
+  {
+    "input": "中[`a`][ref]文",
+    "expected": "中a文"
+  },
+  {
+    "input": " [`a`][ref] ",
+    "expected": "a"
+  },
+  {
+    "input": "[`a`][ref]",
+    "expected": "a"
+  },
+  {
+    "input": "﻿[`a`][ref]﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n[`a`][ref]\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r[`a`][ref]\r",
+    "expected": "a"
+  },
+  {
+    "input": " [`a`][ref] ",
+    "expected": "a"
+  },
+  {
+    "input": "*[`a`][ref]*",
+    "expected": "a"
+  },
+  {
+    "input": "_[`a`][ref]_",
+    "expected": "a"
+  },
+  {
+    "input": "``a``",
+    "expected": "a"
+  },
+  {
+    "input": "a``a``b",
+    "expected": "aab"
+  },
+  {
+    "input": "中``a``文",
+    "expected": "中a文"
+  },
+  {
+    "input": " ``a`` ",
+    "expected": "a"
+  },
+  {
+    "input": "``a``",
+    "expected": "a"
+  },
+  {
+    "input": "﻿``a``﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n``a``\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r``a``\r",
+    "expected": "a"
+  },
+  {
+    "input": " ``a`` ",
+    "expected": "a"
+  },
+  {
+    "input": "*``a``*",
+    "expected": "a"
+  },
+  {
+    "input": "_``a``_",
+    "expected": "a"
+  },
+  {
+    "input": "# `a`",
+    "expected": "a"
+  },
+  {
+    "input": "a# `a`b",
+    "expected": "a# ab"
+  },
+  {
+    "input": "中# `a`文",
+    "expected": "中# a文"
+  },
+  {
+    "input": " # `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "# `a`",
+    "expected": "# a"
+  },
+  {
+    "input": "﻿# `a`﻿",
+    "expected": "# a"
+  },
+  {
+    "input": "\n# `a`\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r# `a`\r",
+    "expected": "a"
+  },
+  {
+    "input": " # `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "*# `a`*",
+    "expected": "# a"
+  },
+  {
+    "input": "_# `a`_",
+    "expected": "# a"
+  },
+  {
+    "input": "> `a`",
+    "expected": "a"
+  },
+  {
+    "input": "a> `a`b",
+    "expected": "a ab"
+  },
+  {
+    "input": "中> `a`文",
+    "expected": "中 a文"
+  },
+  {
+    "input": " > `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "> `a`",
+    "expected": " a"
+  },
+  {
+    "input": "﻿> `a`﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n> `a`\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r> `a`\r",
+    "expected": "a"
+  },
+  {
+    "input": " > `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "*> `a`*",
+    "expected": "a"
+  },
+  {
+    "input": "_> `a`_",
+    "expected": "a"
+  },
+  {
+    "input": "- `a`",
+    "expected": "a"
+  },
+  {
+    "input": "a- `a`b",
+    "expected": "a- ab"
+  },
+  {
+    "input": "中- `a`文",
+    "expected": "中- a文"
+  },
+  {
+    "input": " - `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "- `a`",
+    "expected": "- a"
+  },
+  {
+    "input": "﻿- `a`﻿",
+    "expected": "- a"
+  },
+  {
+    "input": "\n- `a`\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r- `a`\r",
+    "expected": "a"
+  },
+  {
+    "input": " - `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "*- `a`*",
+    "expected": "- a"
+  },
+  {
+    "input": "_- `a`_",
+    "expected": "- a"
+  },
+  {
+    "input": "1. `a`",
+    "expected": "a"
+  },
+  {
+    "input": "a1. `a`b",
+    "expected": "a1. ab"
+  },
+  {
+    "input": "中1. `a`文",
+    "expected": "中1. a文"
+  },
+  {
+    "input": " 1. `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "1. `a`",
+    "expected": "1. a"
+  },
+  {
+    "input": "﻿1. `a`﻿",
+    "expected": "1. a"
+  },
+  {
+    "input": "\n1. `a`\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r1. `a`\r",
+    "expected": "a"
+  },
+  {
+    "input": " 1. `a` ",
+    "expected": "a"
+  },
+  {
+    "input": "*1. `a`*",
+    "expected": "1. a"
+  },
+  {
+    "input": "_1. `a`_",
+    "expected": "1. a"
+  },
+  {
+    "input": "<b>`a`</b>",
+    "expected": "a"
+  },
+  {
+    "input": "a<b>`a`</b>b",
+    "expected": "aab"
+  },
+  {
+    "input": "中<b>`a`</b>文",
+    "expected": "中a文"
+  },
+  {
+    "input": " <b>`a`</b> ",
+    "expected": "a"
+  },
+  {
+    "input": "<b>`a`</b>",
+    "expected": "a"
+  },
+  {
+    "input": "﻿<b>`a`</b>﻿",
+    "expected": "a"
+  },
+  {
+    "input": "\n<b>`a`</b>\n",
+    "expected": "a"
+  },
+  {
+    "input": "\r<b>`a`</b>\r",
+    "expected": "a"
+  },
+  {
+    "input": " <b>`a`</b> ",
+    "expected": "a"
+  },
+  {
+    "input": "*<b>`a`</b>*",
+    "expected": "a"
+  },
+  {
+    "input": "_<b>`a`</b>_",
+    "expected": "a"
+  },
+  {
+    "input": " foo ",
+    "expected": "foo"
+  },
+  {
+    "input": "a foo b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中 foo 文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": "  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": " foo ",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿ foo ﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n foo \n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r foo \r",
+    "expected": "foo"
+  },
+  {
+    "input": "  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "* foo *",
+    "expected": "foo *"
+  },
+  {
+    "input": "_ foo _",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "** foo **",
+    "expected": "foo"
+  },
+  {
+    "input": "a** foo **b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中** foo **文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " ** foo ** ",
+    "expected": "foo"
+  },
+  {
+    "input": "** foo **",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿** foo **﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n** foo **\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r** foo **\r",
+    "expected": "foo"
+  },
+  {
+    "input": " ** foo ** ",
+    "expected": "foo"
+  },
+  {
+    "input": "*** foo ***",
+    "expected": "foo"
+  },
+  {
+    "input": "_** foo **_",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "a* foo *b",
+    "expected": "a* foo *b"
+  },
+  {
+    "input": "中* foo *文",
+    "expected": "中* foo *文"
+  },
+  {
+    "input": " * foo * ",
+    "expected": "foo *"
+  },
+  {
+    "input": "* foo *",
+    "expected": "* foo *"
+  },
+  {
+    "input": "﻿* foo *﻿",
+    "expected": "* foo *"
+  },
+  {
+    "input": "\n* foo *\n",
+    "expected": "foo *"
+  },
+  {
+    "input": "\r* foo *\r",
+    "expected": "foo *"
+  },
+  {
+    "input": " * foo * ",
+    "expected": "foo *"
+  },
+  {
+    "input": "_* foo *_",
+    "expected": "* foo *"
+  },
+  {
+    "input": "a_ foo _b",
+    "expected": "a_ foo _b"
+  },
+  {
+    "input": "中_ foo _文",
+    "expected": "中_ foo _文"
+  },
+  {
+    "input": " _ foo _ ",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "_ foo _",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "﻿_ foo _﻿",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "\n_ foo _\n",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "\r_ foo _\r",
+    "expected": "_ foo _"
+  },
+  {
+    "input": " _ foo _ ",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "*_ foo _*",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "__ foo __",
+    "expected": "foo"
+  },
+  {
+    "input": "a__ foo __b",
+    "expected": "a__ foo __b"
+  },
+  {
+    "input": "中__ foo __文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " __ foo __ ",
+    "expected": "foo"
+  },
+  {
+    "input": "__ foo __",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿__ foo __﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n__ foo __\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r__ foo __\r",
+    "expected": "foo"
+  },
+  {
+    "input": " __ foo __ ",
+    "expected": "foo"
+  },
+  {
+    "input": "*__ foo __*",
+    "expected": "foo"
+  },
+  {
+    "input": "___ foo ___",
+    "expected": "___ foo ___"
+  },
+  {
+    "input": "a*** foo ***b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中*** foo ***文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " *** foo *** ",
+    "expected": "foo"
+  },
+  {
+    "input": "*** foo ***",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿*** foo ***﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n*** foo ***\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r*** foo ***\r",
+    "expected": "foo"
+  },
+  {
+    "input": " *** foo *** ",
+    "expected": "foo"
+  },
+  {
+    "input": "**** foo ****",
+    "expected": "* foo *"
+  },
+  {
+    "input": "_*** foo ***_",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "~~ foo ~~",
+    "expected": "foo"
+  },
+  {
+    "input": "a~~ foo ~~b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中~~ foo ~~文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " ~~ foo ~~ ",
+    "expected": "foo"
+  },
+  {
+    "input": "~~ foo ~~",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿~~ foo ~~﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n~~ foo ~~\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r~~ foo ~~\r",
+    "expected": "foo"
+  },
+  {
+    "input": " ~~ foo ~~ ",
+    "expected": "foo"
+  },
+  {
+    "input": "*~~ foo ~~*",
+    "expected": "foo"
+  },
+  {
+    "input": "_~~ foo ~~_",
+    "expected": "foo"
+  },
+  {
+    "input": "[ foo ](url)",
+    "expected": "foo"
+  },
+  {
+    "input": "a[ foo ](url)b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中[ foo ](url)文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " [ foo ](url) ",
+    "expected": "foo"
+  },
+  {
+    "input": "[ foo ](url)",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿[ foo ](url)﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n[ foo ](url)\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r[ foo ](url)\r",
+    "expected": "foo"
+  },
+  {
+    "input": " [ foo ](url) ",
+    "expected": "foo"
+  },
+  {
+    "input": "*[ foo ](url)*",
+    "expected": "* foo *"
+  },
+  {
+    "input": "_[ foo ](url)_",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "![ foo ](shot.png)",
+    "expected": "foo"
+  },
+  {
+    "input": "a![ foo ](shot.png)b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中![ foo ](shot.png)文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " ![ foo ](shot.png) ",
+    "expected": "foo"
+  },
+  {
+    "input": "![ foo ](shot.png)",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿![ foo ](shot.png)﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n![ foo ](shot.png)\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r![ foo ](shot.png)\r",
+    "expected": "foo"
+  },
+  {
+    "input": " ![ foo ](shot.png) ",
+    "expected": "foo"
+  },
+  {
+    "input": "*![ foo ](shot.png)*",
+    "expected": "* foo *"
+  },
+  {
+    "input": "_![ foo ](shot.png)_",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "[ foo ][ref]",
+    "expected": "foo"
+  },
+  {
+    "input": "a[ foo ][ref]b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中[ foo ][ref]文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " [ foo ][ref] ",
+    "expected": "foo"
+  },
+  {
+    "input": "[ foo ][ref]",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿[ foo ][ref]﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n[ foo ][ref]\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r[ foo ][ref]\r",
+    "expected": "foo"
+  },
+  {
+    "input": " [ foo ][ref] ",
+    "expected": "foo"
+  },
+  {
+    "input": "*[ foo ][ref]*",
+    "expected": "* foo *"
+  },
+  {
+    "input": "_[ foo ][ref]_",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "` foo `",
+    "expected": "foo"
+  },
+  {
+    "input": "a` foo `b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中` foo `文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " ` foo ` ",
+    "expected": "foo"
+  },
+  {
+    "input": "` foo `",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿` foo `﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n` foo `\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r` foo `\r",
+    "expected": "foo"
+  },
+  {
+    "input": " ` foo ` ",
+    "expected": "foo"
+  },
+  {
+    "input": "*` foo `*",
+    "expected": "* foo *"
+  },
+  {
+    "input": "_` foo `_",
+    "expected": "_ foo _"
+  },
+  {
+    "input": "#  foo ",
+    "expected": "foo"
+  },
+  {
+    "input": "a#  foo b",
+    "expected": "a# foo b"
+  },
+  {
+    "input": "中#  foo 文",
+    "expected": "中# foo 文"
+  },
+  {
+    "input": " #  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "#  foo ",
+    "expected": "# foo "
+  },
+  {
+    "input": "﻿#  foo ﻿",
+    "expected": "# foo"
+  },
+  {
+    "input": "\n#  foo \n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r#  foo \r",
+    "expected": "foo"
+  },
+  {
+    "input": " #  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "*#  foo *",
+    "expected": "# foo"
+  },
+  {
+    "input": "_#  foo _",
+    "expected": "# foo"
+  },
+  {
+    "input": ">  foo ",
+    "expected": "foo"
+  },
+  {
+    "input": "a>  foo b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中>  foo 文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " >  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": ">  foo ",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿>  foo ﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n>  foo \n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r>  foo \r",
+    "expected": "foo"
+  },
+  {
+    "input": " >  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "*>  foo *",
+    "expected": "foo"
+  },
+  {
+    "input": "_>  foo _",
+    "expected": "foo"
+  },
+  {
+    "input": "-  foo ",
+    "expected": "foo"
+  },
+  {
+    "input": "a-  foo b",
+    "expected": "a- foo b"
+  },
+  {
+    "input": "中-  foo 文",
+    "expected": "中- foo 文"
+  },
+  {
+    "input": " -  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "-  foo ",
+    "expected": "- foo "
+  },
+  {
+    "input": "﻿-  foo ﻿",
+    "expected": "- foo"
+  },
+  {
+    "input": "\n-  foo \n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r-  foo \r",
+    "expected": "foo"
+  },
+  {
+    "input": " -  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "*-  foo *",
+    "expected": "- foo"
+  },
+  {
+    "input": "_-  foo _",
+    "expected": "- foo"
+  },
+  {
+    "input": "1.  foo ",
+    "expected": "foo"
+  },
+  {
+    "input": "a1.  foo b",
+    "expected": "a1. foo b"
+  },
+  {
+    "input": "中1.  foo 文",
+    "expected": "中1. foo 文"
+  },
+  {
+    "input": " 1.  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "1.  foo ",
+    "expected": "1. foo "
+  },
+  {
+    "input": "﻿1.  foo ﻿",
+    "expected": "1. foo"
+  },
+  {
+    "input": "\n1.  foo \n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r1.  foo \r",
+    "expected": "foo"
+  },
+  {
+    "input": " 1.  foo  ",
+    "expected": "foo"
+  },
+  {
+    "input": "*1.  foo *",
+    "expected": "1. foo"
+  },
+  {
+    "input": "_1.  foo _",
+    "expected": "1. foo"
+  },
+  {
+    "input": "<b> foo </b>",
+    "expected": "foo"
+  },
+  {
+    "input": "a<b> foo </b>b",
+    "expected": "a foo b"
+  },
+  {
+    "input": "中<b> foo </b>文",
+    "expected": "中 foo 文"
+  },
+  {
+    "input": " <b> foo </b> ",
+    "expected": "foo"
+  },
+  {
+    "input": "<b> foo </b>",
+    "expected": " foo "
+  },
+  {
+    "input": "﻿<b> foo </b>﻿",
+    "expected": "foo"
+  },
+  {
+    "input": "\n<b> foo </b>\n",
+    "expected": "foo"
+  },
+  {
+    "input": "\r<b> foo </b>\r",
+    "expected": "foo"
+  },
+  {
+    "input": " <b> foo </b> ",
+    "expected": "foo"
+  },
+  {
+    "input": "*<b> foo </b>*",
+    "expected": "foo"
+  },
+  {
+    "input": "_<b> foo </b>_",
+    "expected": "foo"
+  },
+  {
+    "input": "ab",
+    "expected": "ab"
+  },
+  {
+    "input": "中文",
+    "expected": "中文"
+  },
+  {
+    "input": "  ",
+    "expected": ""
+  },
+  {
+    "input": "",
+    "expected": ""
+  },
+  {
+    "input": "﻿﻿",
+    "expected": ""
+  },
+  {
+    "input": "\n\n",
+    "expected": ""
+  },
+  {
+    "input": "\r\r",
+    "expected": ""
+  },
+  {
+    "input": "  ",
+    "expected": ""
+  },
+  {
+    "input": "**",
+    "expected": "**"
+  },
+  {
+    "input": "__",
+    "expected": "__"
+  },
+  {
+    "input": "****",
+    "expected": "****"
+  },
+  {
+    "input": "a****b",
+    "expected": "a****b"
+  },
+  {
+    "input": "中****文",
+    "expected": "中****文"
+  },
+  {
+    "input": " **** ",
+    "expected": "****"
+  },
+  {
+    "input": "****",
+    "expected": "****"
+  },
+  {
+    "input": "﻿****﻿",
+    "expected": "****"
+  },
+  {
+    "input": "\n****\n",
+    "expected": "****"
+  },
+  {
+    "input": "\r****\r",
+    "expected": "****"
+  },
+  {
+    "input": " **** ",
+    "expected": "****"
+  },
+  {
+    "input": "******",
+    "expected": "******"
+  },
+  {
+    "input": "_****_",
+    "expected": "****"
+  },
+  {
+    "input": "a**b",
+    "expected": "a**b"
+  },
+  {
+    "input": "中**文",
+    "expected": "中**文"
+  },
+  {
+    "input": " ** ",
+    "expected": "**"
+  },
+  {
+    "input": "**",
+    "expected": "**"
+  },
+  {
+    "input": "﻿**﻿",
+    "expected": "**"
+  },
+  {
+    "input": "\n**\n",
+    "expected": "**"
+  },
+  {
+    "input": "\r**\r",
+    "expected": "**"
+  },
+  {
+    "input": " ** ",
+    "expected": "**"
+  },
+  {
+    "input": "_**_",
+    "expected": "**"
+  },
+  {
+    "input": "a__b",
+    "expected": "a__b"
+  },
+  {
+    "input": "中__文",
+    "expected": "中__文"
+  },
+  {
+    "input": " __ ",
+    "expected": "__"
+  },
+  {
+    "input": "__",
+    "expected": "__"
+  },
+  {
+    "input": "﻿__﻿",
+    "expected": "__"
+  },
+  {
+    "input": "\n__\n",
+    "expected": "__"
+  },
+  {
+    "input": "\r__\r",
+    "expected": "__"
+  },
+  {
+    "input": " __ ",
+    "expected": "__"
+  },
+  {
+    "input": "*__*",
+    "expected": "__"
+  },
+  {
+    "input": "____",
+    "expected": "____"
+  },
+  {
+    "input": "a____b",
+    "expected": "a____b"
+  },
+  {
+    "input": "中____文",
+    "expected": "中____文"
+  },
+  {
+    "input": " ____ ",
+    "expected": "____"
+  },
+  {
+    "input": "____",
+    "expected": "____"
+  },
+  {
+    "input": "﻿____﻿",
+    "expected": "____"
+  },
+  {
+    "input": "\n____\n",
+    "expected": "____"
+  },
+  {
+    "input": "\r____\r",
+    "expected": "____"
+  },
+  {
+    "input": " ____ ",
+    "expected": "____"
+  },
+  {
+    "input": "*____*",
+    "expected": "____"
+  },
+  {
+    "input": "______",
+    "expected": "______"
+  },
+  {
+    "input": "a******b",
+    "expected": "a******b"
+  },
+  {
+    "input": "中******文",
+    "expected": "中******文"
+  },
+  {
+    "input": " ****** ",
+    "expected": "******"
+  },
+  {
+    "input": "******",
+    "expected": "******"
+  },
+  {
+    "input": "﻿******﻿",
+    "expected": "******"
+  },
+  {
+    "input": "\n******\n",
+    "expected": "******"
+  },
+  {
+    "input": "\r******\r",
+    "expected": "******"
+  },
+  {
+    "input": " ****** ",
+    "expected": "******"
+  },
+  {
+    "input": "********",
+    "expected": "********"
+  },
+  {
+    "input": "_******_",
+    "expected": "******"
+  },
+  {
+    "input": "~~~~",
+    "expected": "~~~~"
+  },
+  {
+    "input": "a~~~~b",
+    "expected": "a~~~~b"
+  },
+  {
+    "input": "中~~~~文",
+    "expected": "中~~~~文"
+  },
+  {
+    "input": " ~~~~ ",
+    "expected": "~~~~"
+  },
+  {
+    "input": "~~~~",
+    "expected": "~~~~"
+  },
+  {
+    "input": "﻿~~~~﻿",
+    "expected": "~~~~"
+  },
+  {
+    "input": "\n~~~~\n",
+    "expected": "~~~~"
+  },
+  {
+    "input": "\r~~~~\r",
+    "expected": "~~~~"
+  },
+  {
+    "input": " ~~~~ ",
+    "expected": "~~~~"
+  },
+  {
+    "input": "*~~~~*",
+    "expected": "~~~~"
+  },
+  {
+    "input": "_~~~~_",
+    "expected": "~~~~"
+  },
+  {
+    "input": "[](url)",
+    "expected": "[](url)"
+  },
+  {
+    "input": "a[](url)b",
+    "expected": "ab"
+  },
+  {
+    "input": "中[](url)文",
+    "expected": "中文"
+  },
+  {
+    "input": " [](url) ",
+    "expected": "[](url)"
+  },
+  {
+    "input": "[](url)",
+    "expected": ""
+  },
+  {
+    "input": "﻿[](url)﻿",
+    "expected": "[](url)"
+  },
+  {
+    "input": "\n[](url)\n",
+    "expected": "[](url)"
+  },
+  {
+    "input": "\r[](url)\r",
+    "expected": "[](url)"
+  },
+  {
+    "input": " [](url) ",
+    "expected": "[](url)"
+  },
+  {
+    "input": "*[](url)*",
+    "expected": "**"
+  },
+  {
+    "input": "_[](url)_",
+    "expected": "__"
+  },
+  {
+    "input": "a![](shot.png)b",
+    "expected": "ab"
+  },
+  {
+    "input": "中![](shot.png)文",
+    "expected": "中文"
+  },
+  {
+    "input": " ![](shot.png) ",
+    "expected": "![](shot.png)"
+  },
+  {
+    "input": "![](shot.png)",
+    "expected": ""
+  },
+  {
+    "input": "﻿![](shot.png)﻿",
+    "expected": "![](shot.png)"
+  },
+  {
+    "input": "\n![](shot.png)\n",
+    "expected": "![](shot.png)"
+  },
+  {
+    "input": "\r![](shot.png)\r",
+    "expected": "![](shot.png)"
+  },
+  {
+    "input": " ![](shot.png) ",
+    "expected": "![](shot.png)"
+  },
+  {
+    "input": "*![](shot.png)*",
+    "expected": "**"
+  },
+  {
+    "input": "_![](shot.png)_",
+    "expected": "__"
+  },
+  {
+    "input": "[][ref]",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "a[][ref]b",
+    "expected": "a[][ref]b"
+  },
+  {
+    "input": "中[][ref]文",
+    "expected": "中[][ref]文"
+  },
+  {
+    "input": " [][ref] ",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "[][ref]",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "﻿[][ref]﻿",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "\n[][ref]\n",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "\r[][ref]\r",
+    "expected": "[][ref]"
+  },
+  {
+    "input": " [][ref] ",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "*[][ref]*",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "_[][ref]_",
+    "expected": "[][ref]"
+  },
+  {
+    "input": "``",
+    "expected": "``"
+  },
+  {
+    "input": "a``b",
+    "expected": "ab"
+  },
+  {
+    "input": "中``文",
+    "expected": "中文"
+  },
+  {
+    "input": " `` ",
+    "expected": "``"
+  },
+  {
+    "input": "``",
+    "expected": ""
+  },
+  {
+    "input": "﻿``﻿",
+    "expected": "``"
+  },
+  {
+    "input": "\n``\n",
+    "expected": "``"
+  },
+  {
+    "input": "\r``\r",
+    "expected": "``"
+  },
+  {
+    "input": " `` ",
+    "expected": "``"
+  },
+  {
+    "input": "*``*",
+    "expected": "**"
+  },
+  {
+    "input": "_``_",
+    "expected": "__"
+  },
+  {
+    "input": "# ",
+    "expected": "#"
+  },
+  {
+    "input": "a# b",
+    "expected": "a# b"
+  },
+  {
+    "input": "中# 文",
+    "expected": "中# 文"
+  },
+  {
+    "input": " #  ",
+    "expected": "#"
+  },
+  {
+    "input": "# ",
+    "expected": "# "
+  },
+  {
+    "input": "﻿# ﻿",
+    "expected": "#"
+  },
+  {
+    "input": "\n# \n",
+    "expected": "#"
+  },
+  {
+    "input": "\r# \r",
+    "expected": "#"
+  },
+  {
+    "input": " #  ",
+    "expected": "#"
+  },
+  {
+    "input": "*# *",
+    "expected": "#"
+  },
+  {
+    "input": "_# _",
+    "expected": "#"
+  },
+  {
+    "input": "> ",
+    "expected": ""
+  },
+  {
+    "input": "a> b",
+    "expected": "a b"
+  },
+  {
+    "input": "中> 文",
+    "expected": "中 文"
+  },
+  {
+    "input": " >  ",
+    "expected": ""
+  },
+  {
+    "input": "> ",
+    "expected": " "
+  },
+  {
+    "input": "﻿> ﻿",
+    "expected": ""
+  },
+  {
+    "input": "\n> \n",
+    "expected": ""
+  },
+  {
+    "input": "\r> \r",
+    "expected": ""
+  },
+  {
+    "input": " >  ",
+    "expected": ""
+  },
+  {
+    "input": "*> *",
+    "expected": "* *"
+  },
+  {
+    "input": "_> _",
+    "expected": "_ _"
+  },
+  {
+    "input": "- ",
+    "expected": "-"
+  },
+  {
+    "input": "a- b",
+    "expected": "a- b"
+  },
+  {
+    "input": "中- 文",
+    "expected": "中- 文"
+  },
+  {
+    "input": " -  ",
+    "expected": "-"
+  },
+  {
+    "input": "- ",
+    "expected": "- "
+  },
+  {
+    "input": "﻿- ﻿",
+    "expected": "-"
+  },
+  {
+    "input": "\n- \n",
+    "expected": "-"
+  },
+  {
+    "input": "\r- \r",
+    "expected": "-"
+  },
+  {
+    "input": " -  ",
+    "expected": "-"
+  },
+  {
+    "input": "*- *",
+    "expected": "-"
+  },
+  {
+    "input": "_- _",
+    "expected": "-"
+  },
+  {
+    "input": "1. ",
+    "expected": "1."
+  },
+  {
+    "input": "a1. b",
+    "expected": "a1. b"
+  },
+  {
+    "input": "中1. 文",
+    "expected": "中1. 文"
+  },
+  {
+    "input": " 1.  ",
+    "expected": "1."
+  },
+  {
+    "input": "1. ",
+    "expected": "1. "
+  },
+  {
+    "input": "﻿1. ﻿",
+    "expected": "1."
+  },
+  {
+    "input": "\n1. \n",
+    "expected": "1."
+  },
+  {
+    "input": "\r1. \r",
+    "expected": "1."
+  },
+  {
+    "input": " 1.  ",
+    "expected": "1."
+  },
+  {
+    "input": "*1. *",
+    "expected": "1."
+  },
+  {
+    "input": "_1. _",
+    "expected": "1."
+  },
+  {
+    "input": "<b></b>",
+    "expected": "b/b"
+  },
+  {
+    "input": "a<b></b>b",
+    "expected": "ab"
+  },
+  {
+    "input": "中<b></b>文",
+    "expected": "中文"
+  },
+  {
+    "input": " <b></b> ",
+    "expected": "b/b"
+  },
+  {
+    "input": "<b></b>",
+    "expected": ""
+  },
+  {
+    "input": "﻿<b></b>﻿",
+    "expected": "b/b"
+  },
+  {
+    "input": "\n<b></b>\n",
+    "expected": "b/b"
+  },
+  {
+    "input": "\r<b></b>\r",
+    "expected": "b/b"
+  },
+  {
+    "input": " <b></b> ",
+    "expected": "b/b"
+  },
+  {
+    "input": "*<b></b>*",
+    "expected": "*b/b*"
+  },
+  {
+    "input": "_<b></b>_",
+    "expected": "_b/b_"
+  },
+  {
+    "input": "***",
+    "expected": "***"
+  },
+  {
+    "input": "a***b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中***文",
+    "expected": "中***文"
+  },
+  {
+    "input": " *** ",
+    "expected": "***"
+  },
+  {
+    "input": "***",
+    "expected": "***"
+  },
+  {
+    "input": "﻿***﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n***\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r***\r",
+    "expected": "***"
+  },
+  {
+    "input": " *** ",
+    "expected": "***"
+  },
+  {
+    "input": "*****",
+    "expected": "*****"
+  },
+  {
+    "input": "_***_",
+    "expected": "***"
+  },
+  {
+    "input": "*******",
+    "expected": "*******"
+  },
+  {
+    "input": "a*******b",
+    "expected": "a*******b"
+  },
+  {
+    "input": "中*******文",
+    "expected": "中*******文"
+  },
+  {
+    "input": " ******* ",
+    "expected": "*******"
+  },
+  {
+    "input": "*******",
+    "expected": "*******"
+  },
+  {
+    "input": "﻿*******﻿",
+    "expected": "*******"
+  },
+  {
+    "input": "\n*******\n",
+    "expected": "*******"
+  },
+  {
+    "input": "\r*******\r",
+    "expected": "*******"
+  },
+  {
+    "input": " ******* ",
+    "expected": "*******"
+  },
+  {
+    "input": "*********",
+    "expected": "*********"
+  },
+  {
+    "input": "_*******_",
+    "expected": "*******"
+  },
+  {
+    "input": "a*****b",
+    "expected": "a*****b"
+  },
+  {
+    "input": "中*****文",
+    "expected": "中*****文"
+  },
+  {
+    "input": " ***** ",
+    "expected": "*****"
+  },
+  {
+    "input": "*****",
+    "expected": "*****"
+  },
+  {
+    "input": "﻿*****﻿",
+    "expected": "*****"
+  },
+  {
+    "input": "\n*****\n",
+    "expected": "*****"
+  },
+  {
+    "input": "\r*****\r",
+    "expected": "*****"
+  },
+  {
+    "input": " ***** ",
+    "expected": "*****"
+  },
+  {
+    "input": "_*****_",
+    "expected": "*****"
+  },
+  {
+    "input": "a_***_b",
+    "expected": "a_***_b"
+  },
+  {
+    "input": "中_***_文",
+    "expected": "中***文"
+  },
+  {
+    "input": " _***_ ",
+    "expected": "***"
+  },
+  {
+    "input": "_***_",
+    "expected": "***"
+  },
+  {
+    "input": "﻿_***_﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n_***_\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r_***_\r",
+    "expected": "***"
+  },
+  {
+    "input": " _***_ ",
+    "expected": "***"
+  },
+  {
+    "input": "*_***_*",
+    "expected": "*****"
+  },
+  {
+    "input": "__***__",
+    "expected": "***"
+  },
+  {
+    "input": "a__***__b",
+    "expected": "a__***__b"
+  },
+  {
+    "input": "中__***__文",
+    "expected": "中***文"
+  },
+  {
+    "input": " __***__ ",
+    "expected": "***"
+  },
+  {
+    "input": "__***__",
+    "expected": "***"
+  },
+  {
+    "input": "﻿__***__﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n__***__\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r__***__\r",
+    "expected": "***"
+  },
+  {
+    "input": " __***__ ",
+    "expected": "***"
+  },
+  {
+    "input": "*__***__*",
+    "expected": "*****"
+  },
+  {
+    "input": "___***___",
+    "expected": "___***___"
+  },
+  {
+    "input": "a*********b",
+    "expected": "a*********b"
+  },
+  {
+    "input": "中*********文",
+    "expected": "中*********文"
+  },
+  {
+    "input": " ********* ",
+    "expected": "*********"
+  },
+  {
+    "input": "*********",
+    "expected": "*********"
+  },
+  {
+    "input": "﻿*********﻿",
+    "expected": "*********"
+  },
+  {
+    "input": "\n*********\n",
+    "expected": "*********"
+  },
+  {
+    "input": "\r*********\r",
+    "expected": "*********"
+  },
+  {
+    "input": " ********* ",
+    "expected": "*********"
+  },
+  {
+    "input": "***********",
+    "expected": "***********"
+  },
+  {
+    "input": "_*********_",
+    "expected": "*********"
+  },
+  {
+    "input": "~~***~~",
+    "expected": "***"
+  },
+  {
+    "input": "a~~***~~b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中~~***~~文",
+    "expected": "中***文"
+  },
+  {
+    "input": " ~~***~~ ",
+    "expected": "***"
+  },
+  {
+    "input": "~~***~~",
+    "expected": "***"
+  },
+  {
+    "input": "﻿~~***~~﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n~~***~~\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r~~***~~\r",
+    "expected": "***"
+  },
+  {
+    "input": " ~~***~~ ",
+    "expected": "***"
+  },
+  {
+    "input": "*~~***~~*",
+    "expected": "*****"
+  },
+  {
+    "input": "_~~***~~_",
+    "expected": "***"
+  },
+  {
+    "input": "[***](url)",
+    "expected": "***"
+  },
+  {
+    "input": "a[***](url)b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中[***](url)文",
+    "expected": "中***文"
+  },
+  {
+    "input": " [***](url) ",
+    "expected": "***"
+  },
+  {
+    "input": "[***](url)",
+    "expected": "***"
+  },
+  {
+    "input": "﻿[***](url)﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n[***](url)\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r[***](url)\r",
+    "expected": "***"
+  },
+  {
+    "input": " [***](url) ",
+    "expected": "***"
+  },
+  {
+    "input": "*[***](url)*",
+    "expected": "*****"
+  },
+  {
+    "input": "_[***](url)_",
+    "expected": "***"
+  },
+  {
+    "input": "![***](shot.png)",
+    "expected": "***"
+  },
+  {
+    "input": "a![***](shot.png)b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中![***](shot.png)文",
+    "expected": "中***文"
+  },
+  {
+    "input": " ![***](shot.png) ",
+    "expected": "***"
+  },
+  {
+    "input": "![***](shot.png)",
+    "expected": "***"
+  },
+  {
+    "input": "﻿![***](shot.png)﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n![***](shot.png)\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r![***](shot.png)\r",
+    "expected": "***"
+  },
+  {
+    "input": " ![***](shot.png) ",
+    "expected": "***"
+  },
+  {
+    "input": "*![***](shot.png)*",
+    "expected": "*****"
+  },
+  {
+    "input": "_![***](shot.png)_",
+    "expected": "***"
+  },
+  {
+    "input": "[***][ref]",
+    "expected": "***"
+  },
+  {
+    "input": "a[***][ref]b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中[***][ref]文",
+    "expected": "中***文"
+  },
+  {
+    "input": " [***][ref] ",
+    "expected": "***"
+  },
+  {
+    "input": "[***][ref]",
+    "expected": "***"
+  },
+  {
+    "input": "﻿[***][ref]﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n[***][ref]\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r[***][ref]\r",
+    "expected": "***"
+  },
+  {
+    "input": " [***][ref] ",
+    "expected": "***"
+  },
+  {
+    "input": "*[***][ref]*",
+    "expected": "*****"
+  },
+  {
+    "input": "_[***][ref]_",
+    "expected": "***"
+  },
+  {
+    "input": "`***`",
+    "expected": "***"
+  },
+  {
+    "input": "a`***`b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中`***`文",
+    "expected": "中***文"
+  },
+  {
+    "input": " `***` ",
+    "expected": "***"
+  },
+  {
+    "input": "`***`",
+    "expected": "***"
+  },
+  {
+    "input": "﻿`***`﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n`***`\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r`***`\r",
+    "expected": "***"
+  },
+  {
+    "input": " `***` ",
+    "expected": "***"
+  },
+  {
+    "input": "*`***`*",
+    "expected": "*****"
+  },
+  {
+    "input": "_`***`_",
+    "expected": "***"
+  },
+  {
+    "input": "# ***",
+    "expected": "***"
+  },
+  {
+    "input": "a# ***b",
+    "expected": "a# ***b"
+  },
+  {
+    "input": "中# ***文",
+    "expected": "中# ***文"
+  },
+  {
+    "input": " # *** ",
+    "expected": "***"
+  },
+  {
+    "input": "# ***",
+    "expected": "# ***"
+  },
+  {
+    "input": "﻿# ***﻿",
+    "expected": "# ***"
+  },
+  {
+    "input": "\n# ***\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r# ***\r",
+    "expected": "***"
+  },
+  {
+    "input": " # *** ",
+    "expected": "***"
+  },
+  {
+    "input": "*# ****",
+    "expected": "*# ****"
+  },
+  {
+    "input": "_# ***_",
+    "expected": "# ***"
+  },
+  {
+    "input": "> ***",
+    "expected": "***"
+  },
+  {
+    "input": "a> ***b",
+    "expected": "a ***b"
+  },
+  {
+    "input": "中> ***文",
+    "expected": "中 ***文"
+  },
+  {
+    "input": " > *** ",
+    "expected": "***"
+  },
+  {
+    "input": "> ***",
+    "expected": " ***"
+  },
+  {
+    "input": "﻿> ***﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n> ***\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r> ***\r",
+    "expected": "***"
+  },
+  {
+    "input": " > *** ",
+    "expected": "***"
+  },
+  {
+    "input": "*> ****",
+    "expected": "* ****"
+  },
+  {
+    "input": "_> ***_",
+    "expected": "***"
+  },
+  {
+    "input": "- ***",
+    "expected": "***"
+  },
+  {
+    "input": "a- ***b",
+    "expected": "a- ***b"
+  },
+  {
+    "input": "中- ***文",
+    "expected": "中- ***文"
+  },
+  {
+    "input": " - *** ",
+    "expected": "***"
+  },
+  {
+    "input": "- ***",
+    "expected": "- ***"
+  },
+  {
+    "input": "﻿- ***﻿",
+    "expected": "- ***"
+  },
+  {
+    "input": "\n- ***\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r- ***\r",
+    "expected": "***"
+  },
+  {
+    "input": " - *** ",
+    "expected": "***"
+  },
+  {
+    "input": "*- ****",
+    "expected": "*- ****"
+  },
+  {
+    "input": "_- ***_",
+    "expected": "- ***"
+  },
+  {
+    "input": "1. ***",
+    "expected": "***"
+  },
+  {
+    "input": "a1. ***b",
+    "expected": "a1. ***b"
+  },
+  {
+    "input": "中1. ***文",
+    "expected": "中1. ***文"
+  },
+  {
+    "input": " 1. *** ",
+    "expected": "***"
+  },
+  {
+    "input": "1. ***",
+    "expected": "1. ***"
+  },
+  {
+    "input": "﻿1. ***﻿",
+    "expected": "1. ***"
+  },
+  {
+    "input": "\n1. ***\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r1. ***\r",
+    "expected": "***"
+  },
+  {
+    "input": " 1. *** ",
+    "expected": "***"
+  },
+  {
+    "input": "*1. ****",
+    "expected": "*1. ****"
+  },
+  {
+    "input": "_1. ***_",
+    "expected": "1. ***"
+  },
+  {
+    "input": "<b>***</b>",
+    "expected": "***"
+  },
+  {
+    "input": "a<b>***</b>b",
+    "expected": "a***b"
+  },
+  {
+    "input": "中<b>***</b>文",
+    "expected": "中***文"
+  },
+  {
+    "input": " <b>***</b> ",
+    "expected": "***"
+  },
+  {
+    "input": "<b>***</b>",
+    "expected": "***"
+  },
+  {
+    "input": "﻿<b>***</b>﻿",
+    "expected": "***"
+  },
+  {
+    "input": "\n<b>***</b>\n",
+    "expected": "***"
+  },
+  {
+    "input": "\r<b>***</b>\r",
+    "expected": "***"
+  },
+  {
+    "input": " <b>***</b> ",
+    "expected": "***"
+  },
+  {
+    "input": "*<b>***</b>*",
+    "expected": "*****"
+  },
+  {
+    "input": "_<b>***</b>_",
+    "expected": "***"
+  },
+  {
+    "input": "---",
+    "expected": "---"
+  },
+  {
+    "input": "--- ",
+    "expected": "---"
+  },
+  {
+    "input": "---\r",
+    "expected": "---"
+  },
+  {
+    "input": "---\r\n",
+    "expected": "---"
+  },
+  {
+    "input": "--- ",
+    "expected": "---"
+  },
+  {
+    "input": " ---",
+    "expected": "---"
+  },
+  {
+    "input": " --- ",
+    "expected": "---"
+  },
+  {
+    "input": " ---\r",
+    "expected": "---"
+  },
+  {
+    "input": " ---\r\n",
+    "expected": "---"
+  },
+  {
+    "input": " --- ",
+    "expected": "---"
+  },
+  {
+    "input": "   ---",
+    "expected": "---"
+  },
+  {
+    "input": "   --- ",
+    "expected": "---"
+  },
+  {
+    "input": "   ---\r",
+    "expected": "---"
+  },
+  {
+    "input": "   ---\r\n",
+    "expected": "---"
+  },
+  {
+    "input": "   --- ",
+    "expected": "---"
+  },
+  {
+    "input": "    ---",
+    "expected": "---"
+  },
+  {
+    "input": "    --- ",
+    "expected": "---"
+  },
+  {
+    "input": "    ---\r",
+    "expected": "---"
+  },
+  {
+    "input": "    ---\r\n",
+    "expected": "---"
+  },
+  {
+    "input": "    --- ",
+    "expected": "---"
+  },
+  {
+    "input": "- - -",
+    "expected": "- - -"
+  },
+  {
+    "input": "- - - ",
+    "expected": "- - -"
+  },
+  {
+    "input": "- - -\r",
+    "expected": "- - -"
+  },
+  {
+    "input": "- - -\r\n",
+    "expected": "- - -"
+  },
+  {
+    "input": "- - - ",
+    "expected": "- - -"
+  },
+  {
+    "input": " - - -",
+    "expected": "- - -"
+  },
+  {
+    "input": " - - - ",
+    "expected": "- - -"
+  },
+  {
+    "input": " - - -\r",
+    "expected": "- - -"
+  },
+  {
+    "input": " - - -\r\n",
+    "expected": "- - -"
+  },
+  {
+    "input": " - - - ",
+    "expected": "- - -"
+  },
+  {
+    "input": "   - - -",
+    "expected": "- - -"
+  },
+  {
+    "input": "   - - - ",
+    "expected": "- - -"
+  },
+  {
+    "input": "   - - -\r",
+    "expected": "- - -"
+  },
+  {
+    "input": "   - - -\r\n",
+    "expected": "- - -"
+  },
+  {
+    "input": "   - - - ",
+    "expected": "- - -"
+  },
+  {
+    "input": "    - - -",
+    "expected": "- -"
+  },
+  {
+    "input": "    - - - ",
+    "expected": "- -"
+  },
+  {
+    "input": "    - - -\r",
+    "expected": "- -"
+  },
+  {
+    "input": "    - - -\r\n",
+    "expected": "- -"
+  },
+  {
+    "input": "    - - - ",
+    "expected": "- -"
+  },
+  {
+    "input": "-\t-\t-",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "-\t-\t- ",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "-\t-\t-\r",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "-\t-\t-\r\n",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "-\t-\t- ",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": " -\t-\t-",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": " -\t-\t- ",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": " -\t-\t-\r",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": " -\t-\t-\r\n",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": " -\t-\t- ",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "   -\t-\t-",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "   -\t-\t- ",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "   -\t-\t-\r",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "   -\t-\t-\r\n",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "   -\t-\t- ",
+    "expected": "-\t-\t-"
+  },
+  {
+    "input": "    -\t-\t-",
+    "expected": "- -"
+  },
+  {
+    "input": "    -\t-\t- ",
+    "expected": "- -"
+  },
+  {
+    "input": "    -\t-\t-\r",
+    "expected": "- -"
+  },
+  {
+    "input": "    -\t-\t-\r\n",
+    "expected": "- -"
+  },
+  {
+    "input": "    -\t-\t- ",
+    "expected": "- -"
+  },
+  {
+    "input": "*** ",
+    "expected": "***"
+  },
+  {
+    "input": "***\r",
+    "expected": "***"
+  },
+  {
+    "input": "***\r\n",
+    "expected": "***"
+  },
+  {
+    "input": "*** ",
+    "expected": "***"
+  },
+  {
+    "input": " ***",
+    "expected": "***"
+  },
+  {
+    "input": " ***\r",
+    "expected": "***"
+  },
+  {
+    "input": " ***\r\n",
+    "expected": "***"
+  },
+  {
+    "input": " *** ",
+    "expected": "***"
+  },
+  {
+    "input": "   ***",
+    "expected": "***"
+  },
+  {
+    "input": "   *** ",
+    "expected": "***"
+  },
+  {
+    "input": "   ***\r",
+    "expected": "***"
+  },
+  {
+    "input": "   ***\r\n",
+    "expected": "***"
+  },
+  {
+    "input": "   *** ",
+    "expected": "***"
+  },
+  {
+    "input": "    ***",
+    "expected": "***"
+  },
+  {
+    "input": "    *** ",
+    "expected": "***"
+  },
+  {
+    "input": "    ***\r",
+    "expected": "***"
+  },
+  {
+    "input": "    ***\r\n",
+    "expected": "***"
+  },
+  {
+    "input": "    *** ",
+    "expected": "***"
+  },
+  {
+    "input": "* * *",
+    "expected": "* * *"
+  },
+  {
+    "input": "* * * ",
+    "expected": "* * *"
+  },
+  {
+    "input": "* * *\r",
+    "expected": "* * *"
+  },
+  {
+    "input": "* * *\r\n",
+    "expected": "* * *"
+  },
+  {
+    "input": "* * * ",
+    "expected": "* * *"
+  },
+  {
+    "input": " * * *",
+    "expected": "* * *"
+  },
+  {
+    "input": " * * * ",
+    "expected": "* * *"
+  },
+  {
+    "input": " * * *\r",
+    "expected": "* * *"
+  },
+  {
+    "input": " * * *\r\n",
+    "expected": "* * *"
+  },
+  {
+    "input": " * * * ",
+    "expected": "* * *"
+  },
+  {
+    "input": "   * * *",
+    "expected": "* * *"
+  },
+  {
+    "input": "   * * * ",
+    "expected": "* * *"
+  },
+  {
+    "input": "   * * *\r",
+    "expected": "* * *"
+  },
+  {
+    "input": "   * * *\r\n",
+    "expected": "* * *"
+  },
+  {
+    "input": "   * * * ",
+    "expected": "* * *"
+  },
+  {
+    "input": "    * * *",
+    "expected": "* *"
+  },
+  {
+    "input": "    * * * ",
+    "expected": "* *"
+  },
+  {
+    "input": "    * * *\r",
+    "expected": "* *"
+  },
+  {
+    "input": "    * * *\r\n",
+    "expected": "* *"
+  },
+  {
+    "input": "    * * * ",
+    "expected": "* *"
+  },
+  {
+    "input": "*\t*\t*",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "*\t*\t* ",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "*\t*\t*\r",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "*\t*\t*\r\n",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "*\t*\t* ",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": " *\t*\t*",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": " *\t*\t* ",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": " *\t*\t*\r",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": " *\t*\t*\r\n",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": " *\t*\t* ",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "   *\t*\t*",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "   *\t*\t* ",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "   *\t*\t*\r",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "   *\t*\t*\r\n",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "   *\t*\t* ",
+    "expected": "*\t*\t*"
+  },
+  {
+    "input": "    *\t*\t*",
+    "expected": "* *"
+  },
+  {
+    "input": "    *\t*\t* ",
+    "expected": "* *"
+  },
+  {
+    "input": "    *\t*\t*\r",
+    "expected": "* *"
+  },
+  {
+    "input": "    *\t*\t*\r\n",
+    "expected": "* *"
+  },
+  {
+    "input": "    *\t*\t* ",
+    "expected": "* *"
+  },
+  {
+    "input": "___",
+    "expected": "___"
+  },
+  {
+    "input": "___ ",
+    "expected": "___"
+  },
+  {
+    "input": "___\r",
+    "expected": "___"
+  },
+  {
+    "input": "___\r\n",
+    "expected": "___"
+  },
+  {
+    "input": "___ ",
+    "expected": "___"
+  },
+  {
+    "input": " ___",
+    "expected": "___"
+  },
+  {
+    "input": " ___ ",
+    "expected": "___"
+  },
+  {
+    "input": " ___\r",
+    "expected": "___"
+  },
+  {
+    "input": " ___\r\n",
+    "expected": "___"
+  },
+  {
+    "input": " ___ ",
+    "expected": "___"
+  },
+  {
+    "input": "   ___",
+    "expected": "___"
+  },
+  {
+    "input": "   ___ ",
+    "expected": "___"
+  },
+  {
+    "input": "   ___\r",
+    "expected": "___"
+  },
+  {
+    "input": "   ___\r\n",
+    "expected": "___"
+  },
+  {
+    "input": "   ___ ",
+    "expected": "___"
+  },
+  {
+    "input": "    ___",
+    "expected": "___"
+  },
+  {
+    "input": "    ___ ",
+    "expected": "___"
+  },
+  {
+    "input": "    ___\r",
+    "expected": "___"
+  },
+  {
+    "input": "    ___\r\n",
+    "expected": "___"
+  },
+  {
+    "input": "    ___ ",
+    "expected": "___"
+  },
+  {
+    "input": "_ _ _",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "_ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "_ _ _\r",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "_ _ _\r\n",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "_ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": " _ _ _",
+    "expected": "_ _ _"
+  },
+  {
+    "input": " _ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": " _ _ _\r",
+    "expected": "_ _ _"
+  },
+  {
+    "input": " _ _ _\r\n",
+    "expected": "_ _ _"
+  },
+  {
+    "input": " _ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "   _ _ _",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "   _ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "   _ _ _\r",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "   _ _ _\r\n",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "   _ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _ _ _",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _ _ _\r",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _ _ _\r\n",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _ _ _ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "_\t_\t_",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "_\t_\t_ ",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "_\t_\t_\r",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "_\t_\t_\r\n",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "_\t_\t_ ",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": " _\t_\t_",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": " _\t_\t_ ",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": " _\t_\t_\r",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": " _\t_\t_\r\n",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": " _\t_\t_ ",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "   _\t_\t_",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "   _\t_\t_ ",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "   _\t_\t_\r",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "   _\t_\t_\r\n",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "   _\t_\t_ ",
+    "expected": "_\t_\t_"
+  },
+  {
+    "input": "    _\t_\t_",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _\t_\t_ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _\t_\t_\r",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _\t_\t_\r\n",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "    _\t_\t_ ",
+    "expected": "_ _ _"
+  },
+  {
+    "input": "```ts\nconst x = 1\n```",
+    "expected": "const x = 1"
+  },
+  {
+    "input": "```ts\rconst x = 1\r```",
+    "expected": "```ts\rconst x = 1\r```"
+  },
+  {
+    "input": "```ts\r\nconst x = 1\r\n```",
+    "expected": "const x = 1"
+  },
+  {
+    "input": "```ts const x = 1 ```",
+    "expected": "```ts const x = 1 ```"
+  },
+  {
+    "input": "```ts const x = 1 ```",
+    "expected": "```ts const x = 1 ```"
+  }
+]

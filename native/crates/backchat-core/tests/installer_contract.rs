@@ -184,3 +184,22 @@ fn cached_setup_preserves_original_format_and_invalidates_changed_auth_inputs() 
     assert_eq!(changed.auth["status"], "unknown");
     assert_eq!(changed.config_options[0]["id"], "model");
 }
+
+#[test]
+fn observed_live_logout_preserves_normalized_methods_and_config_without_probe() {
+    let root = tempfile::tempdir().unwrap();
+    let service = SetupService::new(root.path().into());
+    let mut entry = agent("env");
+    let capture = root.path().join("wire.jsonl");
+    entry
+        .env
+        .insert("FIXTURE_CAPTURE".into(), capture.display().to_string());
+    let initial = service.inspect(&entry, root.path()).unwrap();
+    let before = std::fs::read(&capture).unwrap();
+    service.observe_auth(&entry,root.path(),&serde_json::json!({"status":"needs-auth","message":"Logged out. Sign in again to continue.","supportsLogout":true})).unwrap();
+    let after = service.cached_inspection(&entry, root.path()).unwrap();
+    assert_eq!(after.status, "blocked-auth");
+    assert_eq!(after.auth["methods"], initial.auth["methods"]);
+    assert_eq!(after.config_options, initial.config_options);
+    assert_eq!(std::fs::read(capture).unwrap(), before);
+}

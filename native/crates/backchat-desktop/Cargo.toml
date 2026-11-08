@@ -23,13 +23,21 @@ reqwest = { version = "0.12", features = ["blocking"] }
 url = "2.5"
 schemars = "1"
 image = "0.25"
-syntect = {version="5.3",default-features=false,features=["default-fancy"]}
+irosashi = {version="=0.3.0",default-features=false}
 raw-window-handle = "0.6"
+accesskit = { version = "=0.25.1", features = ["serde"] }
 
 regex = "1.12"
+regress = "=0.11.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block = "0.1"
 core-text = "=21.0.0"
 objc = "0.2.7"
 core-graphics = "0.24"
+accesskit_macos = "=0.27.1"
 
+
+# Native HTML tree normalization for the source Markdown raw/sanitize pipeline.
+[target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))'.dependencies]
+scraper = "=0.24.0"

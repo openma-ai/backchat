@@ -10,6 +10,8 @@ use std::sync::Arc;
 /// Set the text decoration for a run of text.
 #[derive(Debug, Clone)]
 pub struct DecorationRun {
+    /// Optional native inline background geometry.
+    pub inline_box: Option<crate::InlineTextBox>,
     /// The length of the run in utf-8 bytes.
     pub len: u32,
 
@@ -210,6 +212,7 @@ fn paint_line(
         let mut wraps = wrap_boundaries.iter().peekable();
         let mut run_end = 0;
         let mut color = black();
+        let mut run_baseline = px(0.);
         let mut current_underline: Option<(Point<Pixels>, UnderlineStyle)> = None;
         let mut current_strikethrough: Option<(Point<Pixels>, StrikethroughStyle)> = None;
         let text_system = cx.text_system().clone();
@@ -228,7 +231,7 @@ fn paint_line(
         let mut max_glyph_size = size(px(0.), px(0.));
         let mut first_glyph_x = origin.x;
         for (run_ix, run) in layout.runs.iter().enumerate() {
-            max_glyph_size = text_system.bounding_box(run.font_id, layout.font_size).size;
+            max_glyph_size = text_system.bounding_box(run.font_id, run.font_size.unwrap_or(layout.font_size)).size;
 
             for (glyph_ix, glyph) in run.glyphs.iter().enumerate() {
                 glyph_origin.x += glyph.position.x - prev_glyph_position.x;
@@ -330,6 +333,7 @@ fn paint_line(
                         }
 
                         run_end += style_run.len as usize;
+                        run_baseline = style_run.inline_box.map(|style| style.baseline_offset).unwrap_or(px(0.));
                         color = style_run.color;
                     } else {
                         run_end = layout.len;
@@ -371,17 +375,17 @@ fn paint_line(
                 if max_glyph_bounds.intersects(&content_mask.bounds) {
                     if glyph.is_emoji {
                         window.paint_emoji(
-                            glyph_origin + baseline_offset,
+                            glyph_origin + baseline_offset + point(px(0.), run_baseline),
                             run.font_id,
                             glyph.id,
-                            layout.font_size,
+                            run.font_size.unwrap_or(layout.font_size),
                         )?;
                     } else {
                         window.paint_glyph(
-                            glyph_origin + baseline_offset,
+                            glyph_origin + baseline_offset + point(px(0.), run_baseline),
                             run.font_id,
                             glyph.id,
-                            layout.font_size,
+                            run.font_size.unwrap_or(layout.font_size),
                             color,
                         )?;
                     }
@@ -389,7 +393,10 @@ fn paint_line(
             }
         }
 
-        let mut last_line_end_x = first_glyph_x + layout.width;
+        // first_glyph_x includes leading inline-box padding, while
+        // layout.width already includes that same advance.
+        let leading_inset = layout.runs.first().and_then(|r|r.glyphs.first()).map(|g|g.position.x).unwrap_or(px(0.));
+        let mut last_line_end_x = first_glyph_x - leading_inset + layout.width;
         if let Some(boundary) = wrap_boundaries.last() {
             let run = &layout.runs[boundary.run_ix];
             let glyph = &run.glyphs[boundary.glyph_ix];
@@ -441,6 +448,7 @@ fn paint_line_background(
         ),
     );
     window.paint_layer(line_bounds, |window| {
+        paint_inline_boxes(origin, layout, line_height, align.clone(), align_width, decoration_runs, wrap_boundaries, window);
         let mut decoration_runs = decoration_runs.iter();
         let mut wraps = wrap_boundaries.iter().peekable();
         let mut run_end = 0;
@@ -460,7 +468,7 @@ fn paint_line_background(
         let mut prev_glyph_position = Point::default();
         let mut max_glyph_size = size(px(0.), px(0.));
         for (run_ix, run) in layout.runs.iter().enumerate() {
-            max_glyph_size = text_system.bounding_box(run.font_id, layout.font_size).size;
+            max_glyph_size = text_system.bounding_box(run.font_id, run.font_size.unwrap_or(layout.font_size)).size;
 
             for (glyph_ix, glyph) in run.glyphs.iter().enumerate() {
                 glyph_origin.x += glyph.position.x - prev_glyph_position.x;
@@ -510,11 +518,11 @@ fn paint_line_background(
 
                     if let Some(style_run) = style_run {
                         if let Some((_, background_color)) = &mut current_background
-                            && style_run.background_color.as_ref() != Some(background_color)
+                            && (style_run.background_color.as_ref() != Some(background_color) || style_run.inline_box.is_some())
                         {
                             finished_background = current_background.take();
                         }
-                        if let Some(run_background) = style_run.background_color {
+                        if let Some(run_background) = style_run.background_color.filter(|_| style_run.inline_box.is_none()) {
                             current_background.get_or_insert((
                                 point(glyph_origin.x, glyph_origin.y),
                                 run_background,
@@ -565,6 +573,41 @@ fn paint_line_background(
 
         Ok(())
     })
+}
+
+fn paint_inline_boxes(
+    origin: Point<Pixels>, layout: &LineLayout, line_height: Pixels,
+    align: TextAlign, align_width: Option<Pixels>, runs: &[DecorationRun],
+    wraps: &[WrapBoundary], window: &mut Window,
+) {
+    let mut cuts = vec![0];
+    cuts.extend(wraps.iter().map(|b| layout.runs[b.run_ix].glyphs[b.glyph_ix].index));
+    cuts.push(layout.len);
+    let mut start = 0;
+    for (index, run) in runs.iter().enumerate() {
+        let end = start + run.len as usize;
+        if let (Some(box_style), Some(color)) = (run.inline_box, run.background_color) {
+            for (line, span) in cuts.windows(2).enumerate() {
+                let a = start.max(span[0]);
+                let b = end.min(span[1]);
+                if a >= b { continue; }
+                let base = if line == 0 { px(0.) } else { layout.x_for_index(span[0]) };
+                let line_end = layout.x_for_index(span[1]);
+                let line_width = line_end - base;
+                let width = align_width.unwrap_or(layout.width);
+                let shift = match align { TextAlign::Left => px(0.), TextAlign::Center => (width-line_width)/2., TextAlign::Right => width-line_width };
+                let left = layout.x_for_index(a) - if a == start { box_style.padding_left } else { px(0.) };
+                // The next box's leading inset belongs to that box, not this one.
+                let next_inset = if b == end { runs.get(index+1).and_then(|r|r.inline_box).map(|s|s.padding_left).unwrap_or(px(0.)) } else { px(0.) };
+                let right = layout.x_for_index(b) - next_inset;
+                let bounds = Bounds::new(point(origin.x+shift+left-base, origin.y+line_height*line as f32+(line_height-box_style.background_height)/2.),size((right-left).max(px(0.)),box_style.background_height));
+                let mut background = fill(bounds,color);
+                background.corner_radii = box_style.corner_radius.into();
+                window.paint_quad(background);
+            }
+        }
+        start=end;
+    }
 }
 
 fn aligned_origin_x(

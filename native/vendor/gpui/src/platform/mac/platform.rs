@@ -95,6 +95,10 @@ unsafe fn build_classes() {
                 should_handle_reopen as extern "C" fn(&mut Object, Sel, id, bool),
             );
             decl.add_method(
+                sel!(applicationShouldTerminate:),
+                should_terminate as extern "C" fn(&mut Object, Sel, id) -> NSUInteger,
+            );
+            decl.add_method(
                 sel!(applicationWillTerminate:),
                 will_terminate as extern "C" fn(&mut Object, Sel, id),
             );
@@ -168,6 +172,8 @@ pub(crate) struct MacPlatformState {
     reopen: Option<Box<dyn FnMut()>>,
     on_keyboard_layout_change: Option<Box<dyn FnMut()>>,
     quit: Option<Box<dyn FnMut()>>,
+    quit_requested: Option<Box<dyn FnMut()>>,
+    quit_approved: bool,
     menu_command: Option<Box<dyn FnMut(&dyn Action)>>,
     validate_menu_command: Option<Box<dyn FnMut(&dyn Action) -> bool>>,
     will_open_menu: Option<Box<dyn FnMut()>>,
@@ -209,6 +215,8 @@ impl MacPlatform {
             metadata_pasteboard_type: unsafe { ns_string("zed-metadata") },
             reopen: None,
             quit: None,
+            quit_requested: None,
+            quit_approved: false,
             menu_command: None,
             validate_menu_command: None,
             will_open_menu: None,
@@ -501,6 +509,7 @@ impl Platform for MacPlatform {
     }
 
     fn quit(&self) {
+        self.0.lock().quit_approved = true;
         // Quitting the app causes us to close windows, which invokes `Window::on_close` callbacks
         // synchronously before this method terminates. If we call `Platform::quit` while holding a
         // borrow of the app state (which most of the time we will do), we will end up
@@ -869,6 +878,10 @@ impl Platform for MacPlatform {
                 }
             })
             .detach();
+    }
+
+    fn on_quit_requested(&self, callback: Box<dyn FnMut()>) {
+        self.0.lock().quit_requested = Some(callback);
     }
 
     fn on_quit(&self, callback: Box<dyn FnMut()>) {
@@ -1415,6 +1428,23 @@ extern "C" fn should_handle_reopen(this: &mut Object, _: Sel, _: id, has_open_wi
             callback();
             platform.0.lock().reopen.get_or_insert(callback);
         }
+    }
+}
+
+// AppKit calls this for Dock Quit, the Quit Apple event and system logout.
+// Cancel this attempt while the app displays its own async confirmation. An
+// explicit App::quit approves the follow-up attempt without recursive prompts.
+extern "C" fn should_terminate(this: &mut Object, _: Sel, _: id) -> NSUInteger {
+    let platform = unsafe { get_mac_platform(this) };
+    let mut lock = platform.0.lock();
+    if lock.quit_approved { return 1; } // NSTerminateNow
+    if let Some(mut callback) = lock.quit_requested.take() {
+        drop(lock);
+        callback();
+        platform.0.lock().quit_requested.get_or_insert(callback);
+        0 // NSTerminateCancel: keep processing normal events until approved.
+    } else {
+        1 // Preserve behavior for applications without an interception hook.
     }
 }
 

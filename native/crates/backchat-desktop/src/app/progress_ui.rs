@@ -1,10 +1,13 @@
 //! ComposerProgress/GoalEditDialog: confirmed ACP state and queue operations.
 use super::*;
+struct QueueEditor {
+    input: Entity<TextInput>,
+    source: String,
+}
 pub(super) struct ProgressUi {
     editor: Entity<TextInput>,
-    queue_editor: Entity<TextInput>,
+    queue_editors: HashMap<(String, String), QueueEditor>,
     editing_goal: Option<(String, String)>,
-    editing_queue: Option<(String, String)>,
     dismissed: HashMap<String, String>,
     plan_open: bool,
 }
@@ -17,20 +20,16 @@ impl ProgressUi {
                 input.min_height = 126.;
                 input
             }),
-            queue_editor: cx.new(|cx| {
-                let mut input = TextInput::new("", false, cx);
-                input.font_size = 12.;
-                input.min_height = 24.;
-                input
-            }),
+            queue_editors: HashMap::new(),
             editing_goal: None,
-            editing_queue: None,
             dismissed: HashMap::new(),
             plan_open: false,
         }
     }
     pub fn apply_theme(&self, t: Theme, cx: &mut Context<Backchat>) {
-        for input in [&self.editor, &self.queue_editor] {
+        for input in
+            std::iter::once(&self.editor).chain(self.queue_editors.values().map(|e| &e.input))
+        {
             input.update(cx, |i, cx| {
                 i.foreground = t.fg;
                 i.hint = t.subtle;
@@ -102,10 +101,7 @@ fn goal_key(goal: &Value) -> String {
 }
 impl Backchat {
     pub(super) fn progress_escape(&mut self) -> bool {
-        if self.progress_ui.editing_goal.take().is_some()
-            || self.progress_ui.editing_queue.take().is_some()
-            || self.progress_ui.plan_open
-        {
+        if self.progress_ui.editing_goal.take().is_some() || self.progress_ui.plan_open {
             self.progress_ui.plan_open = false;
             true
         } else {
@@ -139,19 +135,89 @@ impl Backchat {
             },
         )
         .detach();
-        cx.subscribe_in(
-            &self.progress_ui.queue_editor,
-            w,
-            |s, _, event, _, cx| match event {
-                InputEvent::Submit { .. } => s.save_queued(cx),
-                InputEvent::Escape => {
-                    s.progress_ui.editing_queue = None;
-                    cx.notify()
-                }
-                _ => {}
-            },
-        )
+    }
+    fn open_queue_editor(
+        &mut self,
+        session: &str,
+        turn: &str,
+        index: usize,
+        text: &str,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let theme = self.theme;
+        let input = cx.new(|cx| {
+            let mut i = TextInput::new("", false, cx);
+            i.font_size = 12.;
+            i.line_height = 16.;
+            i.min_height = 26.;
+            i.max_height = 26.;
+            i.center_single_line = true;
+            i.foreground = theme.fg;
+            i.hint = theme.subtle;
+            i.accessible_label = Some(format!("Queued message {}", index + 1).into());
+            i.set_text(text.to_string(), cx);
+            i
+        });
+        let owner = session.to_string();
+        let turn_id = turn.to_string();
+        cx.subscribe_in(&input, w, move |s, _, event, _, cx| match event {
+            InputEvent::Submit { .. } => s.save_queued_for(&owner, &turn_id, cx),
+            InputEvent::Changed(_) => cx.notify(),
+            _ => {}
+        })
         .detach();
+        w.focus(&input.read(cx).focus);
+        self.progress_ui.queue_editors.insert(
+            (session.into(), turn.into()),
+            QueueEditor {
+                input,
+                source: text.into(),
+            },
+        );
+        cx.notify();
+    }
+    pub(super) fn poll_progress(&mut self, cx: &mut Context<Self>) {
+        self.progress_ui.queue_editors.retain(|(session, turn), _| {
+            self.chats
+                .get(session)
+                .is_some_and(|chat| chat.queued_ids.contains(turn))
+        });
+        for ((session, turn), editor) in self.progress_ui.queue_editors.iter_mut() {
+            if let Some(chat) = self.chats.get(session) {
+                let text = chat
+                    .messages
+                    .iter()
+                    .find(|m| m.kind == "user" && m.key == *turn)
+                    .map(|m| m.text.clone())
+                    .unwrap_or_default();
+                let label = format!(
+                    "Queued message {}",
+                    chat.queued_ids
+                        .iter()
+                        .position(|id| id == turn)
+                        .unwrap_or(0)
+                        + 1
+                );
+                if text != editor.source {
+                    editor.source = text.clone();
+                    editor.input.update(cx, |i, cx| i.set_text(text, cx));
+                }
+                if editor
+                    .input
+                    .read(cx)
+                    .accessible_label
+                    .as_ref()
+                    .map(|s| s.as_ref())
+                    != Some(label.as_str())
+                {
+                    editor.input.update(cx, |i, cx| {
+                        i.accessible_label = Some(label.into());
+                        cx.notify()
+                    });
+                }
+            }
+        }
     }
     fn latest_tasks_for(&self, session: &str) -> Vec<Value> {
         self.chats
@@ -296,106 +362,203 @@ impl Backchat {
                 .find(|m| m.kind == "user" && m.key == *id)
                 .map(|m| m.text.clone())
                 .unwrap_or_default();
-            let editing = self
+            let editor = self
                 .progress_ui
-                .editing_queue
-                .as_ref()
-                .is_some_and(|(s, t)| s == session && t == id);
+                .queue_editors
+                .get(&(session.to_string(), id.clone()));
             let mut row = div()
                 .h(px(36.))
+                .flex_shrink_0()
+                .min_w_0()
                 .flex()
                 .items_center()
                 .gap(px(10.))
-                .px_4()
+                .px(px(16.))
                 .text_size(px(12.))
-                .child(icon("grip-vertical.svg", 16.).text_color(self.theme.subtle));
-            if editing {
-                row = row
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .px_2()
-                            .border_1()
-                            .border_color(self.theme.border)
-                            .rounded_md()
-                            .bg(self.theme.bg)
-                            .child(self.progress_ui.queue_editor.clone()),
-                    )
-                    .child(
-                        self.button("queue-edit-save", "Save")
-                            .on_click(cx.listener(|s, _, _, cx| s.save_queued(cx))),
-                    );
-            } else {
-                let turn = id.clone();
+                .line_height(px(16.))
+                .child(
+                    icon("grip-vertical.svg", 16.)
+                        .flex_shrink_0()
+                        .text_color(self.theme.subtle),
+                );
+            if let Some(editor) = editor {
                 let owner = session.to_string();
-                row = row
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(self.theme.muted)
-                            .child(text.clone()),
-                    )
-                    .child(
-                        self.button(format!("queue-edit-{index}"), "")
-                            .child(icon("pencil.svg", 14.))
-                            .on_click(cx.listener(move |s, _, w, cx| {
-                                s.progress_ui.editing_queue = Some((owner.clone(), turn.clone()));
-                                s.progress_ui
-                                    .queue_editor
-                                    .update(cx, |i, cx| i.set_text(text.clone(), cx));
-                                w.focus(&s.progress_ui.queue_editor.read(cx).focus);
-                                cx.notify()
-                            })),
-                    );
-                for (offset, glyph) in [(-1_i32, "arrow-up.svg"), (1, "arrow-down.svg")] {
+                let turn = id.clone();
+                let disabled = editor.input.read(cx).text().trim().is_empty();
+                row = row.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .items_center()
+                        .gap(px(4.))
+                        .child(
+                            div()
+                                .id(ElementId::Name(format!("queue-{session}-{id}-input-frame").into()))
+                                .track_focus(&editor.input.read(cx).focus)
+                                .h(px(28.))
+                                .flex_1()
+                                .min_w_0()
+                                .px(px(8.))
+                                .border_1()
+                                .border_color(self.theme.border)
+                                .rounded(px(6.))
+                                .bg(self.theme.bg)
+                                .focus(|style| style.border_color(self.theme.control.focus_ring))
+                                .child(editor.input.clone()),
+                        )
+                        .child(
+                            self.named_button(
+                                format!("queue-{session}-{id}-save"),
+                                "Save",
+                                "Save",
+                                disabled,
+                            )
+                            .h(px(24.))
+                            .min_w(px(0.))
+                            .px(px(8.))
+                            .rounded(px(8.))
+                            .border_1()
+                            .border_color(transparent_black())
+                            .text_size(px(12.))
+                            .line_height(px(16.))
+                            .when(disabled, |d| d.opacity(0.5))
+                            .on_click(cx.listener(
+                                move |s, _, _, cx| {
+                                    if !disabled {
+                                        s.save_queued_for(&owner, &turn, cx)
+                                    }
+                                },
+                            )),
+                        ),
+                );
+            } else {
+                row = row.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(self.theme.muted)
+                        .child(text.clone()),
+                );
+                for (offset, glyph, direction) in [
+                    (-1_i32, "arrow-up.svg", "up"),
+                    (1, "arrow-down.svg", "down"),
+                ] {
                     let target = index as i32 + offset;
                     if target < 0 || target >= chat.queued_ids.len() as i32 {
                         continue;
                     }
-                    let turn = id.clone();
                     let owner = session.to_string();
+                    let turn = id.clone();
                     row = row.child(
-                        self.button(format!("queue-move-{index}-{offset}"), "")
-                            .child(icon(glyph, 14.))
-                            .on_click(cx.listener(move |s, _, _, cx| {
-                                s.command(Command::MoveQueued {
-                                    local_id: owner.clone(),
-                                    turn_id: turn.clone(),
-                                    index: target as usize,
-                                });
-                                cx.notify()
-                            })),
+                        self.named_button(
+                            format!("queue-{session}-{id}-{direction}"),
+                            "",
+                            format!("Move queued message {} {direction}", index + 1),
+                            false,
+                        )
+                        .size(px(28.))
+                        .min_w(px(28.))
+                        .px_0()
+                        .rounded(px(8.))
+                        .border_1()
+                        .border_color(transparent_black())
+                        .child(icon(glyph, 14.))
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.command(Command::MoveQueued {
+                                local_id: owner.clone(),
+                                turn_id: turn.clone(),
+                                index: target as usize,
+                            });
+                            cx.notify()
+                        })),
                     );
                 }
                 if chat.initialized.pointer("/_meta/steering/supported") == Some(&json!(true)) {
-                    let turn = id.clone();
                     let owner = session.to_string();
+                    let turn = id.clone();
                     row = row.child(
-                        self.button(format!("queue-send-{index}"), "")
-                            .child(icon("send.svg", 14.))
-                            .on_click(cx.listener(move |s, _, _, cx| {
-                                s.command(Command::SteerQueued {
-                                    local_id: owner.clone(),
-                                    turn_id: turn.clone(),
-                                });
-                                cx.notify()
-                            })),
+                        self.named_button(
+                            format!("queue-{session}-{id}-steer"),
+                            "",
+                            format!("{} {}", self.translated("chat.steerQueued"), index + 1),
+                            false,
+                        )
+                        .h(px(24.))
+                        .min_w(px(0.))
+                        .px(px(8.))
+                        .gap(px(4.))
+                        .rounded(px(8.))
+                        .border_1()
+                        .border_color(transparent_black())
+                        .text_size(px(12.))
+                        .line_height(px(16.))
+                        .text_color(self.theme.muted)
+                        .child(icon("send-horizontal.svg", 14.))
+                        .child(self.translated("chat.steer"))
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.command(Command::SteerQueued {
+                                local_id: owner.clone(),
+                                turn_id: turn.clone(),
+                            });
+                            cx.notify()
+                        })),
                     );
                 }
-            }
-            let turn = id.clone();
-            let owner = session.to_string();
-            row = row.child(
-                self.button(format!("queue-delete-{index}"), "")
+                let owner = session.to_string();
+                let turn = id.clone();
+                row = row.child(
+                    self.named_button(
+                        format!("queue-{session}-{id}-edit"),
+                        "",
+                        format!("Edit queued message {}", index + 1),
+                        false,
+                    )
+                    .size(px(28.))
+                    .min_w(px(28.))
+                    .px_0()
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(transparent_black())
+                    .child(icon("pencil.svg", 14.))
+                    .on_click(cx.listener(move |s, _, w, cx| {
+                        s.open_queue_editor(&owner, &turn, index, &text, w, cx)
+                    })),
+                );
+                let owner = session.to_string();
+                let turn = id.clone();
+                row = row.child(
+                    div()
+                    .id(ElementId::Name(format!("queue-{session}-{id}-remove").into()))
+                    .focusable()
+                    .tab_stop(true)
+                    .child(crate::accessibility::marker(
+                        format!("queue-{session}-{id}-remove"),
+                        accesskit::Role::Button,
+                        format!("Remove queued message {}", index + 1),
+                        None,
+                        false,
+                    ))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .size(px(28.))
+                    .min_w(px(28.))
+                    .px_0()
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(transparent_black())
+                    .text_color(self.theme.subtle)
+                    .hover(|d| d.bg(self.theme.control.hover).text_color(self.theme.danger))
                     .child(icon("trash.svg", 14.))
                     .on_click(
                         cx.listener(move |s, _, _, cx| s.remove_queued_for(&owner, &turn, cx)),
                     ),
-            );
+                );
+            }
             cap = cap.child(row);
         }
         if show_goal {
@@ -688,18 +851,17 @@ impl Backchat {
         }
         cx.notify();
     }
-    fn save_queued(&mut self, cx: &mut Context<Self>) {
-        let text = self
-            .progress_ui
-            .queue_editor
-            .read(cx)
-            .text()
-            .trim()
-            .to_string();
+    fn save_queued_for(&mut self, session: &str, turn: &str, cx: &mut Context<Self>) {
+        let key = (session.to_string(), turn.to_string());
+        let Some(editor) = self.progress_ui.queue_editors.get(&key) else {
+            return;
+        };
+        let text = editor.input.read(cx).text().trim().to_string();
         if text.is_empty() {
             return;
         }
-        if let Some((session, turn)) = self.progress_ui.editing_queue.take() {
+        if self.progress_ui.queue_editors.remove(&key).is_some() {
+            let (session, turn) = key;
             let mut prompt = None;
             if let Some(chat) = self.chats.get_mut(&session) {
                 if let Some(user) = chat

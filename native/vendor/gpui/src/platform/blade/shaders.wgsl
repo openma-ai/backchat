@@ -1153,6 +1153,10 @@ struct MonochromeSprite {
     color: Hsla,
     tile: AtlasTile,
     transformation: TransformationMatrix,
+    gradient_color: Hsla,
+    gradient_center: f32,
+    gradient_half_width: f32,
+    gradient_padding: vec2<f32>,
 }
 var<storage, read> b_mono_sprites: array<MonochromeSprite>;
 
@@ -1161,6 +1165,7 @@ struct MonoSpriteVarying {
     @location(0) tile_position: vec2<f32>,
     @location(1) @interpolate(flat) color: vec4<f32>,
     @location(3) clip_distances: vec4<f32>,
+    @location(4) @interpolate(flat) sprite_id: u32,
 }
 
 @vertex
@@ -1173,6 +1178,7 @@ fn vs_mono_sprite(@builtin(vertex_index) vertex_id: u32, @builtin(instance_index
 
     out.tile_position = to_tile_position(unit_vertex, sprite.tile);
     out.color = hsla_to_rgba(sprite.color);
+    out.sprite_id = instance_id;
     out.clip_distances = distance_from_clip_rect_transformed(unit_vertex, sprite.bounds, sprite.content_mask, sprite.transformation);
     return out;
 }
@@ -1180,7 +1186,16 @@ fn vs_mono_sprite(@builtin(vertex_index) vertex_id: u32, @builtin(instance_index
 @fragment
 fn fs_mono_sprite(input: MonoSpriteVarying) -> @location(0) vec4<f32> {
     let sample = textureSample(t_sprite, s_sprite, input.tile_position).r;
-    let alpha_corrected = apply_contrast_and_gamma_correction(sample, input.color.rgb, grayscale_enhanced_contrast, gamma_ratios);
+    let sprite = b_mono_sprites[input.sprite_id];
+    var color = input.color;
+    if (sprite.gradient_half_width > 0.0) {
+        let amount = saturate(1.0 - abs(input.position.x - sprite.gradient_center) / sprite.gradient_half_width);
+        let highlight = hsla_to_rgba(sprite.gradient_color);
+        let alpha = mix(color.a, highlight.a, amount);
+        let premultiplied = mix(color.rgb * color.a, highlight.rgb * highlight.a, amount);
+        color = vec4<f32>(premultiplied / max(alpha, 0.000001), alpha);
+    }
+    let alpha_corrected = apply_contrast_and_gamma_correction(sample, color.rgb, grayscale_enhanced_contrast, gamma_ratios);
 
     // Alpha clip after using the derivatives.
     if (any(input.clip_distances < vec4<f32>(0.0))) {
@@ -1188,7 +1203,7 @@ fn fs_mono_sprite(input: MonoSpriteVarying) -> @location(0) vec4<f32> {
     }
 
     // convert to srgb space as the rest of the code (output swapchain) expects that
-    return blend_color(input.color, alpha_corrected);
+    return blend_color(color, alpha_corrected);
 }
 
 // --- polychrome sprites --- //

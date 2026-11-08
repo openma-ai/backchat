@@ -258,6 +258,11 @@ fn project_canonical(event: &Value) -> Value {
     }
     event.clone()
 }
+/// Shared thought clock uses the same ACP parsing as transcript projection.
+pub fn thought_message_id(event: &Value) -> Option<String> {
+    let parsed=parse(&project_canonical(event));
+    (parsed["kind"]=="thought").then(||parsed["messageId"].as_str().unwrap_or("").to_owned())
+}
 fn parse(event: &Value) -> Value {
     let v = inner(event);
     let ty = v["type"].as_str().unwrap_or("");
@@ -273,7 +278,9 @@ fn parse(event: &Value) -> Value {
     {
         let d = &event["data"];
         out = json!({"kind":"user_input","text":s(&d["text"]).map(String::from).or_else(||blocks(&d["content"])).unwrap_or_default()});
-        putstr(&mut out, "clientId", s(&event["turn_id"]));
+        // The checkpoint accidentally stored the parent turn ID here. Read
+        // its explicit client_id first while preserving original canonical IDs.
+        putstr(&mut out, "clientId", s(&d["client_id"]).or_else(||s(&event["turn_id"])));
         putstr(&mut out, "startedAt", s(&event["occurred_at"]));
         for k in ["attachments", "annotations"] {
             put(&mut out, k, d.get(k).filter(|v| v.is_array()))
@@ -405,6 +412,7 @@ fn parse(event: &Value) -> Value {
 }
 #[derive(Default)]
 pub struct TurnProjector {
+    raw_protocol_events: Vec<Value>,
     timeline: Vec<Value>,
     tools: Vec<Value>,
     tool_indices: HashMap<String, usize>,
@@ -426,7 +434,9 @@ impl TurnProjector {
     pub fn new() -> Self {
         Self::default()
     }
+    pub fn raw_protocol_events(&self)->&[Value]{&self.raw_protocol_events}
     pub fn apply(&mut self, event: Value) {
+        if let Some(raw)=crate::protocol_inspector::inspect_raw_payload(&event){self.raw_protocol_events.push(raw);}
         self.apply_plan_lifecycle(&event);
         let mut payload = project_canonical(&event);
         if canonical(&event)

@@ -12,8 +12,18 @@ use std::{
     time::Duration,
 };
 mod downloads;
+#[path = "../../backchat-core/src/browser_metadata.rs"]
+mod page_metadata;
+use page_metadata as browser_metadata;
+#[path = "../../backchat-core/src/browser_downloads.rs"]
+mod download_paths;
+mod device_toolbar;
+#[path = "../../backchat-desktop/src/native_testing.rs"]
+mod native_testing;
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(target_os = "macos")]
+mod mac_save;
 fn emit(v: Value) {
     let out = std::io::stdout();
     let mut out = out.lock();
@@ -30,13 +40,14 @@ struct State {
     path: PathBuf,
     width: Cell<i32>,
     height: Cell<i32>,
+    emulation_size: Cell<Option<(i32,i32)>>,
     sequence: Cell<u64>,
 }
 wrap_render_handler! {
  struct Renderer{state:Shared<State>}
  impl RenderHandler{
   fn on_ime_composition_range_changed(&self,_browser:Option<&mut Browser>,_range:Option<&Range>,bounds:Option<&[Rect]>){emit(json!({"event":"imeBounds","tab":self.state.id,"bounds":bounds.unwrap_or(&[]).iter().map(|r|json!({"x":r.x,"y":r.y,"width":r.width,"height":r.height})).collect::<Vec<_>>()}));}
-  fn view_rect(&self,_browser:Option<&mut Browser>,rect:Option<&mut Rect>){if let Some(r)=rect{r.width=self.state.width.get();r.height=self.state.height.get();}}
+  fn view_rect(&self,_browser:Option<&mut Browser>,rect:Option<&mut Rect>){if let Some(r)=rect{let (width,height)=self.state.emulation_size.get().unwrap_or((self.state.width.get(),self.state.height.get()));r.width=width;r.height=height;}}
   fn on_paint(&self,_browser:Option<&mut Browser>,kind:PaintElementType,_dirty:Option<&[Rect]>,buffer:*const u8,width:i32,height:i32){
    if kind!=PaintElementType::VIEW||buffer.is_null()||width<=0||height<=0||width>16384||height>16384{return}
    let bytes=unsafe{std::slice::from_raw_parts(buffer,width as usize*height as usize*4)};
@@ -52,13 +63,15 @@ wrap_display_handler! {
  impl DisplayHandler{
   fn on_address_change(&self,_browser:Option<&mut Browser>,frame:Option<&mut Frame>,url:Option<&CefString>){if frame.is_some_and(|f|f.is_main()==1){emit(json!({"event":"url","tab":self.state.id,"url":url.map(ToString::to_string)}));}}
   fn on_console_message(&self,_browser:Option<&mut Browser>,level:LogSeverity,message:Option<&CefString>,source:Option<&CefString>,_line:i32)->i32{let level=if level==LogSeverity::ERROR{"error"}else if level==LogSeverity::WARNING{"warn"}else if level==LogSeverity::INFO{"info"}else if level==LogSeverity::VERBOSE{"debug"}else{"log"};emit(json!({"event":"console","tab":self.state.id,"entry":{"level":level,"message":message.map(ToString::to_string).unwrap_or_default(),"timestamp":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true),"url":source.map(ToString::to_string).unwrap_or_default()}}));1}
-  fn on_title_change(&self,_browser:Option<&mut Browser>,title:Option<&CefString>){emit(json!({"event":"title","tab":self.state.id,"title":title.map(ToString::to_string)}));}
+  fn on_title_change(&self,_browser:Option<&mut Browser>,title:Option<&CefString>){if let Some(raw)=title.map(ToString::to_string){if let Some(title)=page_metadata::title(&raw){emit(json!({"event":"title","tab":self.state.id,"title":title}));}}}
+  fn on_favicon_urlchange(&self,_browser:Option<&mut Browser>,urls:Option<&mut CefStringList>){if let Some(urls)=urls {let urls=std::mem::take(urls).into_iter().collect::<Vec<_>>();if let Some(url)=page_metadata::first_favicon(&urls){emit(json!({"event":"faviconCandidate","tab":self.state.id,"url":url}));}}}
  }
 }
 wrap_load_handler! {
  struct Loading{state:Shared<State>}
  impl LoadHandler{
   fn on_loading_state_change(&self,_browser:Option<&mut Browser>,loading:i32,back:i32,forward:i32){emit(json!({"event":"loading","tab":self.state.id,"loading":loading!=0,"canBack":back!=0,"canForward":forward!=0}));}
+  fn on_load_end(&self,_browser:Option<&mut Browser>,frame:Option<&mut Frame>,_status:i32){if frame.is_some_and(|f|f.is_main()==1){emit(json!({"event":"domReady","tab":self.state.id}));}}
   fn on_load_error(&self,_browser:Option<&mut Browser>,frame:Option<&mut Frame>,code:Errorcode,text:Option<&CefString>,url:Option<&CefString>){if code!=Errorcode::ABORTED&&frame.is_some_and(|f|f.is_main()==1){emit(json!({"event":"loadError","tab":self.state.id,"code":format!("{code:?}"),"message":text.map(ToString::to_string),"url":url.map(ToString::to_string)}));}}
  }
 }
@@ -100,9 +113,23 @@ wrap_request_handler! {
   fn on_render_process_responsive(&self,_browser:Option<&mut Browser>){self.state.unresponsive.set(false);emit(json!({"event":"rendererResponsive","tab":self.state.id}));}
  }
 }
+// Retain CEF defaults for upload/file APIs; use the source-compatible macOS
+// native Save panel only for Backchat-managed downloads. Tracing is test-only.
+wrap_dialog_handler! {
+ struct FileDialogTrace{state:Shared<State>}
+ impl DialogHandler {
+  fn on_file_dialog(&self,_browser:Option<&mut Browser>,mode:FileDialogMode,title:Option<&CefString>,default_file_path:Option<&CefString>,_filters:Option<&mut CefStringList>,_extensions:Option<&mut CefStringList>,_descriptions:Option<&mut CefStringList>,callback:Option<&mut FileDialogCallback>)->i32 {
+   if std::env::var("BACKCHAT_TEST_HOOKS").as_deref()==Ok("1")&&std::env::var_os("BACKCHAT_HOME").is_some(){emit(json!({"event":"nativeFileDialogDefaults","tab":self.state.id,"title":title.map(ToString::to_string),"defaultPath":default_file_path.map(ToString::to_string)}));}
+   #[cfg(target_os="macos")]
+   if mode==FileDialogMode::SAVE {if let (Some(path),Some(callback))=(default_file_path.map(ToString::to_string),callback){if self.state.downloads.borrow().rows.values().any(|row|row["savePath"].as_str()==Some(path.as_str())){mac_save::show(std::path::Path::new(&path),title.map(ToString::to_string).as_deref(),callback.clone());return 1}}}
+   0
+  }
+ }
+}
 wrap_client! {
  struct PageClient{state:Shared<State>}
  impl Client{
+  fn dialog_handler(&self)->Option<DialogHandler>{Some(FileDialogTrace::new(self.state.clone()))}
   fn request_handler(&self)->Option<RequestHandler>{Some(ProcessEvents::new(self.state.clone()))}
   fn render_handler(&self)->Option<RenderHandler>{Some(Renderer::new(self.state.clone()))}
   fn display_handler(&self)->Option<DisplayHandler>{Some(Display::new(self.state.clone()))}
@@ -112,43 +139,85 @@ wrap_client! {
   fn download_handler(&self)->Option<DownloadHandler>{Some(downloads::DownloadEvents::new(self.state.clone()))}
  }
 }
-thread_local! {static DEVICE_KEYS:RefCell<Vec<(std::time::Instant,BrowserHost)>>=RefCell::new(vec![]);}
-fn dispatch_device_keys() {
-    DEVICE_KEYS.with(|pending| {
-        let mut pending = pending.borrow_mut();
-        let now = std::time::Instant::now();
-        let mut i = 0;
-        while i < pending.len() {
-            if pending[i].0 <= now {
-                let (_, host) = pending.remove(i);
-                host.set_focus(1);
-                for kind in [KeyEventType::RAWKEYDOWN, KeyEventType::KEYUP] {
-                    host.send_key_event(Some(&KeyEvent {
-                        type_: kind,
-                        windows_key_code: 77,
-                        native_key_code: 46,
-                        modifiers: 128 | 2,
-                        ..Default::default()
-                    }));
-                }
-            } else {
-                i += 1
-            }
-        }
-    });
-}
-wrap_load_handler! {
- struct DeviceToolsLoading{}
- impl LoadHandler{
-  fn on_load_end(&self,browser:Option<&mut Browser>,frame:Option<&mut Frame>,_status:i32){
-   if !frame.is_some_and(|f|f.is_main()==1){return}
-   if let Some(host)=browser.and_then(|b|b.host()){
-    DEVICE_KEYS.with(|pending|pending.borrow_mut().push((std::time::Instant::now()+Duration::from_millis(160),host)));
+// Chromium gates the real device-mode UI on can_dock, even for detached CEF
+// windows. DecorateFrontendURL's official --devtools-flags option enables it.
+wrap_app! {
+ struct BrowserApp{}
+ impl App {
+  fn on_before_command_line_processing(&self,process_type:Option<&CefString>,command_line:Option<&mut CommandLine>){
+   if process_type.is_none_or(|p|p.to_string().is_empty()) {
+    if let Some(command)=command_line { command.append_switch_with_value(Some(&"devtools-flags".into()),Some(&"can_dock=true".into())); }
    }
   }
  }
 }
-wrap_client! {struct DeviceToolsClient{} impl Client{fn load_handler(&self)->Option<LoadHandler>{Some(DeviceToolsLoading::new())}}}
+thread_local! {static DEVICE_TOOLS:RefCell<HashMap<String,(BrowserHost,Registration,i32)>>=RefCell::new(HashMap::new());static DEVICE_KEYS:RefCell<Vec<(std::time::Instant,String)>>=RefCell::new(vec![]);}
+fn dispatch_device_keys() {
+ let ready=DEVICE_KEYS.with(|pending|{let mut pending=pending.borrow_mut();let now=std::time::Instant::now();let mut ready=vec![];let mut i=0;while i<pending.len(){if pending[i].0<=now{ready.push(pending.remove(i).1);}else{i+=1}}ready});
+ for id in ready { DEVICE_TOOLS.with(|tools| { if let Some((host,_,_))=tools.borrow().get(&id) {
+   host.set_focus(1);
+   for (number,kind) in [(1,"rawKeyDown"),(2,"keyUp")] { let message=json!({"id":number,"method":"Input.dispatchKeyEvent","params":{"type":kind,"key":"M","code":"KeyM","windowsVirtualKeyCode":77,"nativeVirtualKeyCode":46,"modifiers":12}}).to_string(); host.send_dev_tools_message(Some(message.as_bytes())); }
+ } }); }
+}
+fn request_device_toolbar(id:&str) {
+ DEVICE_TOOLS.with(|tools| {if let Some((host,_,_))=tools.borrow().get(id){
+  // CEF's native window is detached but its frontend defaults to "right".
+  // Configure the pinned real frontend to the same detach state as Electron.
+  let message=json!({"id":1000,"method":"Runtime.evaluate","params":{"expression":device_toolbar::PREPARE,"awaitPromise":true,"returnByValue":true}}).to_string();
+  host.send_dev_tools_message(Some(message.as_bytes()));
+ }});
+}
+wrap_dev_tools_message_observer! {
+ struct DeviceToolsObserver{id:String}
+ impl DevToolsMessageObserver {
+  fn on_dev_tools_message(&self,_browser:Option<&mut Browser>,message:Option<&[u8]>)->i32 {
+   if let Some(value)=message.and_then(|m|serde_json::from_slice::<Value>(m).ok()) {
+    if value["id"]==1000 && value["result"]["result"]["value"]==true {
+     DEVICE_KEYS.with(|pending|pending.borrow_mut().push((std::time::Instant::now()+Duration::from_millis(160),self.id.clone())));
+    }
+   }
+   1
+  }
+ }
+}
+wrap_load_handler! {
+ struct DeviceToolsLoading{id:String}
+ impl LoadHandler{
+  fn on_load_end(&self,browser:Option<&mut Browser>,frame:Option<&mut Frame>,_status:i32){
+   if !frame.is_some_and(|f|f.is_main()==1 && CefString::from(&f.url()).to_string().contains("/devtools_app.html")){return}
+   let identifier=browser.as_ref().map(|b|b.identifier()).unwrap_or(-1);
+   if let Some(host)=browser.and_then(|b|b.host()){
+    let first=DEVICE_TOOLS.with(|tools|tools.borrow().get(&self.id).is_none_or(|(_,_,old)|*old!=identifier));
+    if first {if let Some(observer)=host.add_dev_tools_message_observer(Some(&mut DeviceToolsObserver::new(self.id.clone()))) {
+     DEVICE_TOOLS.with(|tools|{tools.borrow_mut().insert(self.id.clone(),(host,observer,identifier));});
+     request_device_toolbar(&self.id);
+    }}
+   }
+  }
+ }
+}
+wrap_life_span_handler! {
+ struct DeviceToolsLifetime{id:String,state:Shared<State>,page:BrowserHost}
+ impl LifeSpanHandler {
+  fn on_before_close(&self,browser:Option<&mut Browser>){let closing=browser.map(|b|b.identifier());let owns=DEVICE_TOOLS.with(|tools|tools.borrow().get(&self.id).is_some_and(|(_,_,id)|Some(*id)==closing));if !owns{return}if self.state.emulation_size.take().is_some(){self.page.was_resized();emit(json!({"event":"deviceViewport","tab":self.id,"width":null,"height":null}));}DEVICE_TOOLS.with(|tools|{tools.borrow_mut().remove(&self.id);});DEVICE_KEYS.with(|keys|keys.borrow_mut().retain(|(_,id)|id!=&self.id));}
+ }
+}
+// Only the trusted DevTools frontend has this display handler. Page console
+// messages are handled by Display and cannot resize their embedding surface.
+wrap_display_handler! {
+ struct DeviceToolsDisplay{state:Shared<State>,page:BrowserHost}
+ impl DisplayHandler {
+  fn on_console_message(&self,_browser:Option<&mut Browser>,_level:LogSeverity,message:Option<&CefString>,_source:Option<&CefString>,_line:i32)->i32 {
+   let text=message.map(ToString::to_string).unwrap_or_default();
+   let Some(payload)=text.strip_prefix("__BACKCHAT_DEVICE_VIEWPORT__") else{return 0};
+   let Ok(value)=serde_json::from_str::<Value>(payload) else{return 1};
+   let size=if value["enabled"]==true {match(value["width"].as_f64(),value["height"].as_f64()) { (Some(w),Some(h)) if w.is_finite()&&h.is_finite()&&w>0.&&h>0.=>Some((w.round().clamp(1.,16384.) as i32,h.round().clamp(1.,16384.) as i32)),_=>return 1 }} else{None};
+   if self.state.emulation_size.replace(size)!=size {self.page.was_resized();}emit(json!({"event":"deviceViewport","tab":self.state.id,"width":size.map(|s|s.0),"height":size.map(|s|s.1),"cssWidth":value["cssWidth"],"cssHeight":value["cssHeight"]}));
+   1
+  }
+ }
+}
+wrap_client! {struct DeviceToolsClient{id:String,state:Shared<State>,page:BrowserHost} impl Client{fn load_handler(&self)->Option<LoadHandler>{Some(DeviceToolsLoading::new(self.id.clone()))} fn life_span_handler(&self)->Option<LifeSpanHandler>{Some(DeviceToolsLifetime::new(self.id.clone(),self.state.clone(),self.page.clone()))} fn display_handler(&self)->Option<DisplayHandler>{Some(DeviceToolsDisplay::new(self.state.clone(),self.page.clone()))}}}
 struct Tab {
     browser: Browser,
     state: Shared<State>,
@@ -190,6 +259,7 @@ fn main() -> anyhow::Result<()> {
             .ok_or_else(|| anyhow::anyhow!("BACKCHAT_BROWSER_ROOT is required"))?,
     );
     std::fs::create_dir_all(&root)?;
+    native_testing::install(&root);
     let child = exe
         .parent()
         .unwrap()
@@ -217,7 +287,7 @@ fn main() -> anyhow::Result<()> {
         initialize(
             Some(args.as_main_args()),
             Some(&settings),
-            None,
+            Some(&mut BrowserApp::new()),
             std::ptr::null_mut()
         ) == 1,
         "Chromium initialization failed"
@@ -287,6 +357,7 @@ fn main() -> anyhow::Result<()> {
                     path: root.join(format!("{id}.bgra")),
                     width: Cell::new(v["width"].as_i64().unwrap_or(800).clamp(1, 16384) as i32),
                     height: Cell::new(v["height"].as_i64().unwrap_or(600).clamp(1, 16384) as i32),
+                    emulation_size: Cell::new(None),
                     sequence: Cell::new(0),
                 });
                 let info = WindowInfo {
@@ -364,7 +435,9 @@ fn main() -> anyhow::Result<()> {
                     host.was_resized();
                 }
                 "print" => host.print(),
-                "deviceToolbar" => host.show_dev_tools(
+                "deviceToolbar" => {
+                    let was_open=host.has_dev_tools()!=0;
+                    host.show_dev_tools(
                     Some(&WindowInfo {
                         window_name: "Backchat Developer Tools".into(),
                         bounds: Rect {
@@ -375,10 +448,12 @@ fn main() -> anyhow::Result<()> {
                         },
                         ..Default::default()
                     }),
-                    Some(&mut DeviceToolsClient::new()),
+                    Some(&mut DeviceToolsClient::new(id.clone(),tab.state.clone(),host.clone())),
                     Some(&BrowserSettings::default()),
                     None,
-                ),
+                );
+                    if was_open { request_device_toolbar(&id); }
+                },
                 "find" => host.find(
                     Some(&text(&v, "text").as_str().into()),
                     v["forward"].as_bool().unwrap_or(true) as i32,

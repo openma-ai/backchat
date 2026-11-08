@@ -1,5 +1,6 @@
 //! Original settings/Agents.tsx setup lifecycle backed by managed native installs and ACP probes.
 use super::*;
+mod auth_presentation;
 use crate::terminal::TerminalView;
 use backchat_core::installer::{AuthEvent, AuthHandle, AuthLaunch, Inspection, SetupService};
 use std::{collections::BTreeMap, sync::mpsc};
@@ -33,6 +34,8 @@ pub(super) struct AgentSetup {
     pub(super) inspections: HashMap<String, Inspection>,
     errors: HashMap<String, String>,
     search: Entity<TextInput>,
+    auth_search: Entity<TextInput>,
+    auth_scroll: ScrollHandle,
     selected: Option<String>,
     methods: HashMap<String, String>,
     credentials: HashMap<String, Entity<TextInput>>,
@@ -49,6 +52,28 @@ impl AgentSetup {
     pub fn new(cx: &mut Context<Backchat>) -> Self {
         let (tx, rx) = mpsc::channel();
         let search = cx.new(|cx| TextInput::new("Search agents…", false, cx));
+        let auth_search = cx.new(|cx| {
+            let mut input = TextInput::new("Search sign-in methods…", false, cx);
+            input.completion_active = true;
+            input.menu_navigation = true;
+            input.accessible_role = Some(accesskit::Role::EditableComboBox);
+            input.accessible_expanded = Some(true);
+            input.font_size = 12.;
+            input.line_height = 16.;
+            input.min_height = 28.;
+            input.max_height = 28.;
+            input
+        });
+        cx.subscribe(&auth_search, |s, _, event, cx| match event {
+            InputEvent::Navigate(delta) => s.navigate_auth_methods(*delta, None, cx),
+            InputEvent::NavigateEdge(end) => s.navigate_auth_methods(0, Some(*end), cx),
+            InputEvent::Escape => {
+                s.composer_auth_ui.close_requested = true;
+                cx.notify();
+            }
+            _ => cx.notify(),
+        })
+        .detach();
         let custom_id = cx.new(|cx| TextInput::new("studio", false, cx));
         let custom_label = cx.new(|cx| TextInput::new("Studio ACP", false, cx));
         let custom_command = cx.new(|cx| TextInput::new("/usr/local/bin/studio-acp", false, cx));
@@ -75,6 +100,8 @@ impl AgentSetup {
             inspections: HashMap::new(),
             errors: HashMap::new(),
             search,
+            auth_search,
+            auth_scroll: ScrollHandle::new(),
             selected: None,
             methods: HashMap::new(),
             credentials: HashMap::new(),
@@ -152,13 +179,27 @@ impl Backchat {
         }
     }
     fn agent_operation(&mut self, id: String, operation: &'static str, cx: &mut Context<Self>) {
-        if self.agent_setup.busy.contains_key(&id) {
+        if self
+            .agent_setup
+            .busy
+            .get(&id)
+            .is_some_and(|v| v != "inspect" || operation != "logout")
+        {
             return;
         }
         let root = self.root.clone();
         let tx = self.agent_setup.tx.clone();
         let agent = self.agents.iter().find(|a| a.id == id).cloned();
         let cwd = self.cwd.clone();
+        let live_logout = if operation == "logout" {
+            self.composer_auth_ui
+                .session
+                .clone()
+                .filter(|s| !s.starts_with("draft"))
+                .and_then(|id| self.runtime.as_ref().map(|runtime| (runtime.sender(), id)))
+        } else {
+            None
+        };
         self.agent_setup.busy.insert(id.clone(), operation.into());
         self.agent_setup.errors.remove(&id);
         std::thread::spawn(move || {
@@ -175,11 +216,13 @@ impl Backchat {
                         service.uninstall(&id)?;
                     }
                     "logout" => {
-                        service.logout(
-                            &agent
-                                .ok_or_else(|| anyhow::anyhow!("Agent is no longer available"))?,
-                            &cwd,
-                        )?;
+                        let agent=agent.ok_or_else(||anyhow::anyhow!("Agent is no longer available"))?;
+                        let live=if let Some((runtime,session))=live_logout {
+                            runtime.logout_session(session)?.recv_timeout(std::time::Duration::from_secs(20)).map_err(|e|anyhow::anyhow!("Agent logout did not complete: {e}"))?.map_err(|e|anyhow::anyhow!(e["message"].as_str().unwrap_or("Agent logout failed").to_owned()))?
+                        }else{false};
+                        if live {let _=service.observe_auth(&agent,&cwd,&json!({"status":"needs-auth","message":"Logged out. Sign in again to continue.","supportsLogout":true}));}
+                        else {service.logout(&agent,&cwd)?;}
+
                     }
                     _ => {}
                 }
@@ -256,11 +299,14 @@ impl Backchat {
                     self.agent_setup.busy.remove(&agent);
                     match result {
                         Ok(()) => {
+                            if matches!(operation.as_str(),"install"|"upgrade"|"uninstall") {self.invalidate_agent_updates();}
                             self.agents = discover_agents(&self.root, &self.config);
                             if operation == "install" {
                                 self.set_agent_enabled(&agent, true, cx)
                             }
-                            if operation != "uninstall" {
+                            if operation == "logout" {
+                                self.load_agent_cache();
+                            } else if operation != "uninstall" {
                                 self.inspect_agent(agent, cx)
                             }
                         }
@@ -270,9 +316,17 @@ impl Backchat {
                     }
                 }
                 SetupResult::Inspection { agent, result } => {
-                    self.agent_setup.busy.remove(&agent);
+                    if self
+                        .agent_setup
+                        .busy
+                        .get(&agent)
+                        .is_some_and(|v| v == "inspect")
+                    {
+                        self.agent_setup.busy.remove(&agent);
+                    }
                     match result {
                         Ok(inspection) => {
+                            self.composer_auth_inspection(&agent, Ok(&inspection.auth), cx);
                             if let Some(error) = &inspection.error {
                                 self.agent_setup.errors.insert(agent.clone(), error.clone());
                             } else {
@@ -286,6 +340,7 @@ impl Backchat {
                             }
                         }
                         Err(e) => {
+                            self.composer_auth_inspection(&agent, Err(&e), cx);
                             self.agent_setup.errors.insert(agent, e);
                         }
                     }
@@ -295,6 +350,8 @@ impl Backchat {
                         self.agent_setup.auth.insert(agent, handle);
                     }
                     Err(e) => {
+                        self.composer_auth_ui.authentication_sessions.remove(&agent);
+                        self.composer_auth_ui.waiting = false;
                         self.agent_setup.busy.remove(&agent);
                         self.agent_setup.errors.insert(agent, e);
                     }
@@ -302,7 +359,7 @@ impl Backchat {
                 SetupResult::Registry(result) => {
                     self.agent_setup.busy.remove("registry");
                     match result {
-                        Ok(()) => self.agents = discover_agents(&self.root, &self.config),
+                        Ok(()) => {self.agents = discover_agents(&self.root, &self.config);self.invalidate_agent_updates();},
                         Err(e) => {
                             self.notice = Some(format!("Registry could not be refreshed: {e}"))
                         }
@@ -351,6 +408,7 @@ impl Backchat {
                     self.patch(json!({"agents":agents}), cx);
                 }
                 AuthEvent::Completed { .. } => {
+                    self.composer_auth_completed(&agent);
                     self.agent_setup.auth.remove(&agent);
                     self.agent_setup.busy.remove(&agent);
                     self.agent_setup
@@ -359,6 +417,8 @@ impl Backchat {
                     self.inspect_agent(agent, cx);
                 }
                 AuthEvent::Error { error } => {
+                    self.composer_auth_ui.authentication_sessions.remove(&agent);
+                    self.composer_auth_ui.waiting = false;
                     self.agent_setup.auth.remove(&agent);
                     self.agent_setup.busy.remove(&agent);
                     self.agent_setup.errors.insert(
@@ -397,22 +457,47 @@ impl Backchat {
             self.inspect_agent(agent, cx);
             cx.notify();
         }
+        for (key, input) in &self.agent_setup.credentials {
+            let agent = key.split('/').next().unwrap_or("");
+            let disabled = self
+                .agent_setup
+                .busy
+                .get(agent)
+                .is_some_and(|v| v != "inspect")
+                || (self.composer_auth_ui.agent.as_deref() == Some(agent)
+                    && self.composer_auth_ui.reconnecting);
+            if input.read(cx).disabled != disabled {
+                input.update(cx, |i, cx| {
+                    i.disabled = disabled;
+                    cx.notify();
+                });
+            }
+        }
     }
-    fn open_agent_auth(&mut self, id: String, cx: &mut Context<Self>) {
+    pub(super) fn open_agent_auth(&mut self, id: String, cx: &mut Context<Self>) {
+        self.agent_setup
+            .credentials
+            .retain(|key, _| !key.starts_with(&format!("{id}/")));
+        let placeholder = self.translated("auth.search");
+        let accessible_label = self.translated("auth.searchLabel");
+        self.agent_setup.auth_search.update(cx, |i, cx| {
+            i.placeholder = placeholder.into();
+            i.accessible_label = Some(accessible_label.into());
+            i.set_text("", cx);
+        });
         self.agent_setup.selected = Some(id.clone());
         self.prepare_auth_fields(&id, cx);
         self.inspect_agent(id, cx);
         cx.notify();
     }
     fn prepare_auth_fields(&mut self, id: &str, cx: &mut Context<Self>) {
-        let methods = self
+        let methods = self.auth_methods(id);
+        if !self
             .agent_setup
-            .inspections
+            .methods
             .get(id)
-            .and_then(|i| i.auth["methods"].as_array())
-            .cloned()
-            .unwrap_or_default();
-        if !self.agent_setup.methods.contains_key(id) {
+            .is_some_and(|selected| methods.iter().any(|m| m["id"] == *selected))
+        {
             if let Some(method) = methods
                 .iter()
                 .min_by_key(|m| auth_method_order(m))
@@ -441,24 +526,51 @@ impl Backchat {
                 } else {
                     String::new()
                 };
-                let secret = variable["secret"].as_bool().unwrap_or(false);
+                let secret = if method["type"] == "env_var" {
+                    variable["secret"] != false
+                } else {
+                    variable["secret"] == true
+                };
                 let theme = self.theme;
                 let input = cx.new(|cx| {
-                    let mut i = TextInput::new(name.to_string(), false, cx);
+                    let mut i = TextInput::new(
+                        variable["label"].as_str().unwrap_or(name).to_string(),
+                        false,
+                        cx,
+                    );
                     i.foreground = theme.fg;
                     i.hint = theme.subtle;
                     i.font_size = 12.;
+                    i.line_height = 16.;
+                    i.min_height = 16.;
+                    i.max_height = 16.;
                     i.masked = secret;
                     i.set_text(default, cx);
                     i
                 });
-                cx.subscribe(&input, |_, _, _, cx| cx.notify()).detach();
+                let agent = id.to_owned();
+                cx.subscribe(&input, move |s, _, event, cx| {
+                    match event {
+                        InputEvent::Escape if s.has_agent_auth_dialog() => {
+                            s.composer_auth_ui.close_requested = true
+                        }
+                        InputEvent::Submit { .. } => s.submit_auth_panel(agent.clone(), cx),
+                        _ => {}
+                    }
+                    cx.notify();
+                })
+                .detach();
                 self.agent_setup.credentials.insert(key, input);
             }
         }
     }
     fn authenticate_agent(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.agent_setup.busy.contains_key(&id) {
+        if self
+            .agent_setup
+            .busy
+            .get(&id)
+            .is_some_and(|v| v != "inspect")
+        {
             return;
         }
         let Some(agent) = self.agents.iter().find(|a| a.id == id).cloned() else {
@@ -850,11 +962,6 @@ impl Backchat {
             .as_bool()
             .unwrap_or(true);
         content=content.child(div().child(self.section("Prompt queue")).child(div().p_4().rounded_lg().bg(self.theme.panel).flex().items_center().gap_4().child(div().flex_1().text_size(px(12.)).child("Prompt queue").child(div().mt_1().text_size(px(11.)).text_color(self.theme.muted).child("When enabled, follow-up prompts wait for the current turn to finish. Turning this off sends them immediately only for ACP agents that support Steering; other agents still use a visible queue."))).child(self.button("queue-preference",if enabled{"☑"}else{"☐"}).on_click(cx.listener(move|s,_,_,cx|s.setting("default","prompt_queue_enabled",json!(!enabled),cx))))));
-        if let Some(id) = &s.selected {
-            if let Some(agent) = self.agents.iter().find(|a| &a.id == id) {
-                content = content.child(self.agent_auth_panel(agent, cx));
-            }
-        }
         div().flex_1().min_w_0().h_full().pt_6().child(
             div()
                 .id("agents-scroll")
@@ -1019,160 +1126,8 @@ impl Backchat {
         }
         row
     }
-    fn agent_auth_panel(&self, agent: &AgentInfo, cx: &Context<Self>) -> Div {
-        let s = &self.agent_setup;
-        let id = agent.id.clone();
-        let methods = s
-            .inspections
-            .get(&id)
-            .and_then(|i| i.auth["methods"].as_array())
-            .cloned()
-            .unwrap_or_default();
-        let selected = s.methods.get(&id).map(String::as_str).unwrap_or("");
-        let method = methods.iter().find(|m| m["id"] == selected);
-        let busy = s.busy.contains_key(&id);
-        let mut panel = div()
-            .p_5()
-            .rounded_xl()
-            .border_1()
-            .border_color(self.theme.border)
-            .bg(self.theme.panel)
-            .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .child(format!("{} · Sign in", agent.label))
-                    .child(
-                        self.button("auth-close", "×")
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.agent_setup.selected = None;
-                                cx.notify()
-                            })),
-                    ),
-            );
-        let mut choices = div().flex().flex_wrap().gap_2().my_3();
-        for (i, method) in methods.iter().enumerate() {
-            let agent = id.clone();
-            let mid = method["id"].as_str().unwrap_or("").to_string();
-            choices = choices.child(
-                self.button(
-                    format!("auth-method-{i}"),
-                    method["name"].as_str().unwrap_or(&mid).to_string(),
-                )
-                .when(selected == mid, |d| d.bg(self.theme.bubble))
-                .on_click(cx.listener(move |s, _, _, cx| {
-                    if let Some(previous) = s.agent_setup.methods.insert(agent.clone(), mid.clone())
-                    {
-                        let prefix = format!("{agent}/{previous}/");
-                        s.agent_setup
-                            .credentials
-                            .retain(|key, _| !key.starts_with(&prefix));
-                    }
-                    s.prepare_auth_fields(&agent, cx);
-                    cx.notify()
-                })),
-            );
-        }
-        panel = panel.child(choices);
-        if let Some(method) = method {
-            if let Some(description) = method["description"].as_str() {
-                panel = panel.child(
-                    div()
-                        .my_2()
-                        .text_size(px(12.))
-                        .text_color(self.theme.muted)
-                        .child(description.to_string()),
-                );
-            }
-            for variable in method["vars"].as_array().into_iter().flatten() {
-                let name = variable["name"].as_str().unwrap_or("");
-                if let Some(input) = s.credentials.get(&format!("{id}/{selected}/{name}")) {
-                    panel = panel.child(
-                        self.agent_field(variable["label"].as_str().unwrap_or(name), input.clone()),
-                    );
-                }
-            }
-        }
-        for (terminal_id, terminal) in &s.terminals {
-            if terminal.agent == id {
-                panel = panel.child(
-                    div()
-                        .id(ElementId::Name(
-                            format!("auth-terminal-{terminal_id}").into(),
-                        ))
-                        .h(px(240.))
-                        .my_3()
-                        .child(terminal.view.clone()),
-                );
-            }
-        }
-        if let Some(error) = s.errors.get(&id) {
-            panel = panel.child(
-                div()
-                    .my_2()
-                    .text_color(self.theme.danger)
-                    .text_size(px(12.))
-                    .child(error.clone()),
-            );
-        }
-        let auth = id.clone();
-        let inspect = id.clone();
-        let logout = id.clone();
-        let cancel = id.clone();
-        let primary = if busy {
-            "Opening…"
-        } else if method.is_some_and(|m| m["type"] == "env_var" || m["form"] == "fields") {
-            "Save and continue"
-        } else if method.is_some_and(|m| m["type"] == "terminal") {
-            "Open terminal"
-        } else {
-            "Sign in"
-        };
-        panel.child(
-            div()
-                .mt_4()
-                .flex()
-                .justify_end()
-                .gap_2()
-                .when(
-                    s.inspections
-                        .get(&id)
-                        .is_some_and(|i| i.auth["supportsLogout"] == true),
-                    |d| {
-                        d.child(self.button("auth-logout", "Sign out").on_click(cx.listener(
-                            move |s, _, _, cx| s.agent_operation(logout.clone(), "logout", cx),
-                        )))
-                    },
-                )
-                .child(
-                    self.button("auth-check", "Check again").on_click(
-                        cx.listener(move |s, _, _, cx| s.inspect_agent(inspect.clone(), cx)),
-                    ),
-                )
-                .when(busy, |d| {
-                    d.child(self.button("auth-cancel", "Cancel").on_click(cx.listener(
-                        move |s, _, _, cx| {
-                            if let Some(handle) = s.agent_setup.auth.remove(&cancel) {
-                                handle.cancel();
-                            }
-                            s.agent_setup.busy.remove(&cancel);
-                            cx.notify()
-                        },
-                    )))
-                })
-                .child(
-                    self.button("auth-start", primary)
-                        .bg(self.theme.fg)
-                        .text_color(self.theme.bg)
-                        .when(busy, |d| d.opacity(0.4))
-                        .on_click(cx.listener(move |s, _, _, cx| {
-                            if !busy {
-                                s.authenticate_agent(auth.clone(), cx)
-                            }
-                        })),
-                ),
-        )
+    pub(super) fn agent_auth_panel(&self, agent: &AgentInfo, cx: &Context<Self>) -> Div {
+        self.render_auth_setup_panel(agent, cx)
     }
     fn agent_field(&self, label: &str, input: Entity<TextInput>) -> Div {
         div()
@@ -1252,5 +1207,59 @@ fn auth_method_order(method: &Value) -> usize {
         1
     } else {
         0
+    }
+}
+
+impl Backchat {
+    pub(super) fn composer_live_probe_pending(&self, agent: &str) -> bool {
+        self.agent_setup
+            .busy
+            .get(agent)
+            .is_some_and(|value| value == "inspect")
+            && !self.agent_setup.inspections.contains_key(agent)
+    }
+}
+
+impl Backchat {
+    pub(super) fn composer_auth_operation_busy(&self) -> bool {
+        self.agent_setup.selected.as_ref().is_some_and(|id| {
+            self.agent_setup
+                .busy
+                .get(id)
+                .is_some_and(|value| value != "inspect")
+        })
+    }
+    pub(super) fn auth_dialog_agent(&self) -> Option<&String> {
+        self.agent_setup.selected.as_ref()
+    }
+    pub(super) fn has_agent_auth_dialog(&self) -> bool {
+        self.agent_setup.selected.is_some()
+    }
+    pub(super) fn composer_auth_dialog_selected(&self, id: &str) -> bool {
+        self.agent_setup.selected.as_deref() == Some(id)
+    }
+    pub(super) fn close_agent_auth(&mut self) {
+        self.agent_setup.selected = None;
+    }
+}
+
+impl Backchat {
+    pub(super) fn composer_auth_initial_focus(&self, cx: &App) -> Option<FocusHandle> {
+        let id = self.agent_setup.selected.as_ref()?;
+        let methods = self.auth_methods(id);
+        if methods.len() > 1 {
+            return Some(self.agent_setup.auth_search.read(cx).focus.clone());
+        }
+        let mid = self.agent_setup.methods.get(id)?;
+        let method = methods.iter().find(|m| m["id"] == *mid)?;
+        let name = method["vars"].as_array()?.first()?["name"].as_str()?;
+        Some(
+            self.agent_setup
+                .credentials
+                .get(&format!("{id}/{mid}/{name}"))?
+                .read(cx)
+                .focus
+                .clone(),
+        )
     }
 }

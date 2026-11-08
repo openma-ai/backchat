@@ -272,7 +272,7 @@ impl Backchat {
                                         if let Some(store) = &self.store {
                                             for row in store.load_history(&id).unwrap_or_default() {
                                                 if let Ok(data) = serde_json::from_str(&row.data) {
-                                                    replay(&mut c, &row.r#type, &data)
+                                                    replay_at(&mut c, &row.r#type, &data, row.ts)
                                                 }
                                             }
                                         }

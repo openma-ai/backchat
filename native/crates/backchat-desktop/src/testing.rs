@@ -10,28 +10,25 @@ pub fn install(handle: AnyWindowHandle, cx: &mut App) {
     let Some(root) = std::env::var_os("BACKCHAT_HOME").map(PathBuf::from) else {
         return;
     };
+    crate::native_testing::install(&root);
     let input = root.join("native-test-input.jsonl");
     let output = root.join("native-test-output.jsonl");
     // A new process must not replay a prior run's input events.
     let mut consumed = std::fs::metadata(&input)
         .map(|m| m.len() as usize)
         .unwrap_or(0);
+    let _ = std::fs::write(root.join("native-test-ready.json"), json!({"pid":std::process::id(),"windowId":handle.window_id().as_u64()}).to_string());
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor()
                 .timer(Duration::from_millis(35))
                 .await;
             // macOS suspends the display link while locked; use the real render pipeline.
-            if handle
-                .update(cx, |_, w, cx| {
-                    w.refresh();
-                    w.draw(cx).clear();
-                    w.present();
-                })
-                .is_err()
-            {
-                break;
-            }
+            let _ = handle.update(cx, |_, w, cx| {
+                w.refresh();
+                w.draw(cx).clear();
+                w.present();
+            });
             let Ok(bytes) = std::fs::read(&input) else {
                 continue;
             };
@@ -52,10 +49,10 @@ pub fn install(handle: AnyWindowHandle, cx: &mut App) {
                 let Ok(value) = serde_json::from_slice::<Value>(line) else {
                     continue;
                 };
-                let result = handle.update(cx, |_, window, cx| dispatch(&value, window, cx));
+                if crate::native_testing::is_native(&value) { continue; }
+                let result = handle.update(cx, |_, window, cx| dispatch(&value, window, cx)).and_then(|v|v);
                 let reply = match result {
-                    Ok(Ok(data)) => json!({"id":value["id"],"ok":true,"data":data}),
-                    Ok(Err(e)) => json!({"id":value["id"],"error":e.to_string()}),
+                    Ok(data) => json!({"id":value["id"],"ok":true,"data":data}),
                     Err(e) => json!({"id":value["id"],"error":e.to_string()}),
                 };
                 if let Ok(mut file) = std::fs::OpenOptions::new()
@@ -72,6 +69,25 @@ pub fn install(handle: AnyWindowHandle, cx: &mut App) {
     .detach();
 }
 fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
+    if v["op"]=="archiveSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).archive_test_snapshot()).unwrap_or(Value::Null));}
+    if v["op"]=="renameSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).rename_test_snapshot(cx)).unwrap_or(Value::Null));}
+    if v["op"]=="transcriptLayoutSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).transcript_layout_test_snapshot()).unwrap_or(Value::Null));}
+    if v["op"]=="composerAuthSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).composer_auth_test_snapshot(cx)).unwrap_or(Value::Null));}
+    if v["op"] == "composerMenuSnapshot" { return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).composer_menu_test_snapshot(w,cx)).unwrap_or(Value::Null)); }
+    if v["op"] == "accessibilitySnapshot" { return Ok(crate::accessibility::test_snapshot(w)); }
+    if v["op"] == "accessibilityNative" { return crate::accessibility::test_native(w, v); }
+    if v["op"] == "disclosureSnapshot" { return Ok(crate::disclosure::snapshot()); }
+    if v["op"] == "openmaSnapshot" { return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).openma_test_snapshot(cx)).unwrap_or(Value::Null)); }
+    if v["op"] == "timelineSnapshot" {
+        return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).conversation_timeline_test_snapshot()).unwrap_or(Value::Null));
+    }
+    if v["op"] == "streamSnapshot" {
+        return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).stream_test_snapshot()).unwrap_or(Value::Null));
+    }
+    if v["op"] == "historySnapshot" {
+        return Ok(w.root::<crate::app::Backchat>().flatten()
+            .map(|view| view.read(cx).history_test_snapshot()).unwrap_or(Value::Null));
+    }
     if v["op"] == "settingsSnapshot" {
         return Ok(w
             .root::<crate::app::Backchat>()
@@ -135,6 +151,8 @@ fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
             .map(|view| view.read(cx).chat_test_snapshot(cx))
             .unwrap_or(Value::Null));
     }
+    if v["op"]=="runtimeUpdateSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).runtime_update_snapshot()).unwrap_or(Value::Null));}
+    if v["op"]=="agentUpdateSnapshot" {return Ok(w.root::<crate::app::Backchat>().flatten().map(|view|view.read(cx).agent_update_snapshot()).unwrap_or(Value::Null));}
     if v["op"] == "sideSnapshot" {
         return Ok(w
             .root::<crate::app::Backchat>()
@@ -194,6 +212,14 @@ fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
         MouseButton::Left
     };
     match v["op"].as_str().unwrap_or("") {
+        "wheel" => {
+            w.dispatch_event(PlatformInput::ScrollWheel(ScrollWheelEvent {
+                position:p, modifiers:m,
+                delta:ScrollDelta::Pixels(point(px(v["dx"].as_f64().unwrap_or(0.) as f32),px(v["dy"].as_f64().unwrap_or(0.) as f32))),
+                touch_phase:TouchPhase::Moved,
+            }),cx);
+        }
+        "resize" => w.resize(size(px(v["width"].as_f64().unwrap_or(1280.) as f32),px(v["height"].as_f64().unwrap_or(820.) as f32))),
         "click" => {
             w.dispatch_event(
                 PlatformInput::MouseMove(MouseMoveEvent {
@@ -260,6 +286,7 @@ fn dispatch(v: &Value, w: &mut Window, cx: &mut App) -> anyhow::Result<Value> {
                 cx,
             );
         }
+        "keyUp" => { w.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke:Keystroke::parse(v["key"].as_str().unwrap_or(""))? }), cx); }
         "key" => {
             w.dispatch_keystroke(Keystroke::parse(v["key"].as_str().unwrap_or(""))?, cx);
         }

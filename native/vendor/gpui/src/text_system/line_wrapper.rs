@@ -215,7 +215,7 @@ impl LineWrapper {
             .layout_line(
                 buffer,
                 self.font_size,
-                &[FontRun { letter_spacing: Pixels::ZERO,
+                &[FontRun { font_size: None, inline_box: None, letter_spacing: Pixels::ZERO,
                     len: buffer.len(),
                     font_id: self.font_id,
                 }],
@@ -331,7 +331,7 @@ mod tests {
     fn generate_test_runs(input_run_len: &[usize]) -> Vec<TextRun> {
         input_run_len
             .iter()
-            .map(|run_len| TextRun { letter_spacing: Pixels::ZERO,
+            .map(|run_len| TextRun { inline_box: None, font_size: None, letter_spacing: Pixels::ZERO,
                 len: *run_len,
                 font: Font {
                     family: "Dummy".into(),
@@ -687,7 +687,7 @@ mod tests {
         cx.update(|cx| {
             let text_system = WindowTextSystem::new(cx.text_system().clone());
 
-            let normal = TextRun { letter_spacing: Pixels::ZERO,
+            let normal = TextRun { inline_box: None, font_size: None, letter_spacing: Pixels::ZERO,
                 len: 0,
                 font: font("Helvetica"),
                 color: Default::default(),
@@ -695,7 +695,7 @@ mod tests {
                 strikethrough: None,
                 background_color: None,
             };
-            let bold = TextRun { letter_spacing: Pixels::ZERO,
+            let bold = TextRun { inline_box: None, font_size: None, letter_spacing: Pixels::ZERO,
                 len: 0,
                 font: font("Helvetica").bold(),
                 color: Default::default(),

@@ -21,6 +21,25 @@ impl Backchat {
             self.about.state = state;
             cx.notify();
         }
+        if !crate::quit_coordinator::pending(cx) && self.about.state["status"] == "ready" {
+            if let Some(handle) = cx.active_window().or_else(|| cx.windows().first().copied()) {
+                if self.about.service.claim_prompt(true) {
+                    let service = self.about.service.clone();
+                    let zh = self.zh();
+                    cx.defer(move |cx| {
+                        let fallback = service.clone();
+                        if cx
+                            .update_window(handle, move |_, window, cx| {
+                                prompt_update(service, zh, window, cx)
+                            })
+                            .is_err()
+                        {
+                            fallback.finish_prompt();
+                        }
+                    });
+                }
+            }
+        }
     }
     fn check_app_update(&mut self, cx: &mut Context<Self>) {
         let updater = self.about.service.clone();
@@ -160,6 +179,34 @@ impl Backchat {
                                 s.check_app_update(cx)
                             }
                         })),
+                    )
+                    .when(
+                        state["status"] == "ready" && state["canInstall"] == true,
+                        |d| {
+                            d.child(
+                                self.button(
+                                    "app-update-install",
+                                    self.translated("update.restart"),
+                                )
+                                .h(px(l.px(28.)))
+                                .bg(self.theme.fg)
+                                .text_color(self.theme.bg)
+                                .on_click(cx.listener(
+                                    |s, _, window, cx| {
+                                        if !crate::quit_coordinator::pending(cx)
+                                            && s.about.service.claim_prompt(false)
+                                        {
+                                            prompt_update(
+                                                s.about.service.clone(),
+                                                s.zh(),
+                                                window,
+                                                cx,
+                                            );
+                                        }
+                                    },
+                                )),
+                            )
+                        },
                     ),
             )
             .child(
@@ -235,4 +282,72 @@ impl Backchat {
         }
         text
     }
+}
+
+fn prompt_update(
+    service: backchat_core::app_update::AppUpdater,
+    zh: bool,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if crate::quit_coordinator::pending(cx) {
+        service.finish_prompt();
+        return;
+    }
+    let state = service.snapshot();
+    let version = state["available"]["version"]
+        .as_str()
+        .or(state["version"].as_str())
+        .unwrap_or("");
+    let message = if zh {
+        format!("更新到 {version}？")
+    } else {
+        format!("Update to {version}?")
+    };
+    let detail = if zh {
+        "Backchat 会退出，并由系统安装程序替换 /Applications 里的 Backchat.app。正在运行的 Agent 会停止，本地控制服务会关闭。"
+    } else {
+        "Backchat will quit and the system updater will replace Backchat.app in /Applications. Running agents will stop, and the local control socket will close."
+    };
+    let auto = std::env::var("BACKCHAT_UPDATE_E2E").as_deref() == Ok("1")
+        && std::env::var("BACKCHAT_UPDATE_ACCEPT").as_deref() == Ok("1");
+    let answer = if auto {
+        None
+    } else {
+        Some(window.prompt(
+            PromptLevel::Info,
+            &message,
+            Some(detail),
+            &[
+                PromptButton::cancel(if zh { "稍后" } else { "Later" }),
+                PromptButton::ok(if zh {
+                    "重启并更新"
+                } else {
+                    "Restart and update"
+                }),
+            ],
+            cx,
+        ))
+    };
+    cx.spawn(async move |cx| {
+        let approved = if let Some(answer) = answer {
+            answer.await.ok() == Some(1)
+        } else {
+            true
+        };
+        if !approved {
+            service.finish_prompt();
+            return;
+        }
+        let install = service.clone();
+        let result = cx
+            .background_executor()
+            .spawn(async move { install.install_confirmed() })
+            .await;
+        service.finish_prompt();
+        if result.is_ok() {
+            let _ = cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
 }

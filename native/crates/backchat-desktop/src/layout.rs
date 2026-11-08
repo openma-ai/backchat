@@ -55,6 +55,8 @@ pub struct Sidebar {
     pub action_size: f32,
     pub action_radius: f32,
     pub row_gap: f32,
+    /// CSS --row-gap-y; outer content inset, distinct from 2px sibling rows.
+    pub outer_gap: f32,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Composer {
@@ -103,6 +105,31 @@ pub struct Home {
     pub subtitle_gap: f32,
     pub suggestions_top: f32,
 }
+/// Shared source DropdownMenu sizing. Distinct menu widths retain their role;
+/// spacing and radii reuse the same base units as the sidebar and composer.
+#[derive(Clone, Copy, Debug)]
+pub struct Menu {
+    pub provider_context_min_width: f32,
+    pub padding: f32,
+    pub item_padding_inline: f32,
+    pub item_padding_block: f32,
+    pub item_gap: f32,
+    pub separator_gap: f32,
+    pub adjacent_gap: f32,
+    pub viewport_margin: f32,
+}
+/// Source ui/dialog default surface and form controls, before class overrides.
+#[derive(Clone, Copy, Debug)]
+pub struct Dialog {
+    pub width: f32,
+    pub padding: f32,
+    pub gap: f32,
+    pub radius: f32,
+    pub input_height: f32,
+    pub input_padding: f32,
+    pub button_height: f32,
+    pub button_padding: f32,
+}
 #[derive(Clone, Copy, Debug)]
 pub struct LayoutTokens {
     pub scale: f32,
@@ -111,6 +138,8 @@ pub struct LayoutTokens {
     pub type_scale: Typography,
     pub sidebar: Sidebar,
     pub composer: Composer,
+    pub menu: Menu,
+    pub dialog: Dialog,
     pub transcript: Transcript,
     pub home: Home,
 }
@@ -185,6 +214,26 @@ impl LayoutTokens {
             control,
             type_scale,
             composer,
+            menu: Menu {
+                provider_context_min_width: s(164.),
+                padding: 2. * unit,
+                item_padding_inline: stage,
+                item_padding_block: stage,
+                item_gap: stage,
+                separator_gap: 2. * unit,
+                adjacent_gap: stage,
+                viewport_margin: radius,
+            },
+            dialog: Dialog {
+                width: s(384.),
+                padding: 2. * radius,
+                gap: 2. * radius,
+                radius: 2. * stage,
+                input_height: 18. * unit,
+                input_padding: 2. * stage,
+                button_height: 16. * unit,
+                button_padding: padding,
+            },
             transcript: Transcript {
                 width: s(768.),
                 inset: content_inset,
@@ -227,6 +276,7 @@ impl LayoutTokens {
                 action_size: panel_radius,
                 action_radius: stage - hairline,
                 row_gap: unit,
+                outer_gap: radius,
             },
             home: Home {
                 suggestions_width: s(672.),

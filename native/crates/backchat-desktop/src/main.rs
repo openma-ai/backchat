@@ -1,3 +1,4 @@
+mod frame_observation;
 mod app;
 mod assets;
 mod browser;
@@ -7,12 +8,22 @@ mod input;
 mod layout;
 mod markdown;
 mod native_chrome;
+mod native_testing;
+mod quit_coordinator;
+mod accessibility;
+mod disclosure;
+mod chat_animation;
+mod i18n;
+mod startup_loader;
+mod openma_services;
 mod selection;
 mod syntax;
 mod terminal;
 mod testing;
 mod theme;
 mod tool_presentation;
+mod title_text;
+mod backdrop;
 use gpui::prelude::*;
 use gpui::*;
 use std::path::PathBuf;
@@ -54,6 +65,30 @@ fn open_window(cx: &mut App, root: PathBuf) {
     }
     cx.activate(true);
 }
+fn request_application_quit(root: &std::path::Path, cx: &mut App) {
+    let mut windows = cx.windows();
+    if let Some(active) = cx.active_window() {
+        windows.retain(|handle| *handle != active);
+        windows.insert(0, active);
+    }
+    for handle in windows {
+        if handle.update(cx, |_, window, cx| {
+            if let Some(view) = window.root::<app::Backchat>().flatten() {
+                view.update(cx, |s, cx| s.request_quit(window, cx));
+                true
+            } else { false }
+        }).unwrap_or(false) { return; }
+    }
+    let needs_confirmation = backchat_core::runtime::Runtime::shared(root)
+        .is_ok_and(|runtime| runtime.sender().has_local_processes())
+        || openma_services::hosted_runner_active(root);
+    let language = backchat_core::settings::SettingsStore::open(root).ok()
+        .map(|settings| settings.current()["appearance"]["language"].as_str().unwrap_or("system").to_owned())
+        .unwrap_or_else(|| "system".into());
+    let zh = i18n::is_chinese(&language);
+    quit_coordinator::request(needs_confirmation, zh, None, cx);
+}
+
 fn main() {
     let root = backchat_core::settings::storage_root();
     let diagnostics = backchat_core::diagnostics::install(&root);
@@ -67,6 +102,8 @@ fn main() {
         .with_assets(assets::Assets)
         .with_http_client(std::sync::Arc::new(http::MediaHttpClient))
         .run(move |cx| {
+            let request_root = root.clone();
+            cx.on_quit_requested(move |cx| request_application_quit(&request_root, cx));
             let quit_root = root.clone();
             cx.on_app_quit(move |cx| {
                 for handle in cx.windows() {
@@ -79,6 +116,7 @@ fn main() {
                 let root = quit_root.clone();
                 cx.background_executor().spawn(async move {
                     backchat_core::control_server::ControlServer::close_root(&root);
+                    openma_services::stop_process_services(&root);
                     if let Ok(runtime) = backchat_core::runtime::Runtime::shared(&root) {
                         if let Err(error) =
                             runtime.sender().shutdown(std::time::Duration::from_secs(7))
@@ -110,7 +148,8 @@ fn main() {
                 KeyBinding::new("cmd--", ZoomOut, None),
                 KeyBinding::new("cmd-0", ActualSize, None),
             ]);
-            cx.on_action(|_: &Quit, cx| cx.quit());
+            let action_root = root.clone();
+            cx.on_action(move |_: &Quit, cx| request_application_quit(&action_root, cx));
             let r = root.clone();
             cx.on_action(move |_: &NewWindow, cx| open_window(cx, r.clone()));
             cx.set_menus(vec![

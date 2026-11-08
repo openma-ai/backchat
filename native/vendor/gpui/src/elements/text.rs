@@ -36,7 +36,7 @@ impl Element for &'static str {
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         let mut state = TextLayout::default();
-        let layout_id = state.layout(SharedString::from(*self), None, window, cx);
+        let layout_id = state.layout(SharedString::from(*self), None, true, window, cx);
         (layout_id, state)
     }
 
@@ -102,7 +102,7 @@ impl Element for SharedString {
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         let mut state = TextLayout::default();
-        let layout_id = state.layout(self.clone(), None, window, cx);
+        let layout_id = state.layout(self.clone(), None, true, window, cx);
         (layout_id, state)
     }
 
@@ -149,6 +149,7 @@ pub struct StyledText {
     text: SharedString,
     runs: Option<Vec<TextRun>>,
     delayed_highlights: Option<Vec<(Range<usize>, HighlightStyle)>>,
+    break_long_words: bool,
     layout: TextLayout,
 }
 
@@ -159,8 +160,16 @@ impl StyledText {
             text: text.into(),
             runs: None,
             delayed_highlights: None,
+            break_long_words: true,
             layout: TextLayout::default(),
         }
+    }
+
+    /// Preserve unbroken words beyond the available width, matching CSS pre-wrap.
+    /// The default remains true, retaining the existing GPUI emergency wrapping.
+    pub fn break_long_words(mut self, enabled: bool) -> Self {
+        self.break_long_words = enabled;
+        self
     }
 
     /// Get the layout for this element. This can be used to map indices to pixels and vice versa.
@@ -269,7 +278,7 @@ impl Element for StyledText {
             })
         });
 
-        let layout_id = self.layout.layout(self.text.clone(), runs, window, cx);
+        let layout_id = self.layout.layout(self.text.clone(), runs, self.break_long_words, window, cx);
         (layout_id, ())
     }
 
@@ -316,6 +325,7 @@ struct TextLayoutInner {
     lines: SmallVec<[WrappedLine; 1]>,
     line_height: Pixels,
     wrap_width: Option<Pixels>,
+    break_long_words: bool,
     size: Option<Size<Pixels>>,
     bounds: Option<Bounds<Pixels>>,
 }
@@ -325,6 +335,7 @@ impl TextLayout {
         &self,
         text: SharedString,
         runs: Option<Vec<TextRun>>,
+        break_long_words: bool,
         window: &mut Window,
         _: &mut App,
     ) -> LayoutId {
@@ -372,6 +383,7 @@ impl TextLayout {
 
                 if let Some(text_layout) = element_state.0.borrow().as_ref()
                     && text_layout.size.is_some()
+                    && break_long_words == text_layout.break_long_words
                     && (wrap_width.is_none() || wrap_width == text_layout.wrap_width)
                 {
                     return text_layout.size.unwrap();
@@ -392,12 +404,13 @@ impl TextLayout {
 
                 let Some(lines) = window
                     .text_system()
-                    .shape_text(
+                    .shape_text_with_wrap_policy(
                         text,
                         font_size,
                         &runs,
                         wrap_width,            // Wrap if we know the width.
                         text_style.line_clamp, // Limit the number of lines if line_clamp is set.
+                        break_long_words,
                     )
                     .log_err()
                 else {
@@ -406,6 +419,7 @@ impl TextLayout {
                         len: 0,
                         line_height,
                         wrap_width,
+                        break_long_words,
                         size: Some(Size::default()),
                         bounds: None,
                     });
@@ -424,6 +438,7 @@ impl TextLayout {
                     len,
                     line_height,
                     wrap_width,
+                    break_long_words,
                     size: Some(size),
                     bounds: None,
                 });
@@ -785,44 +800,30 @@ impl Element for InteractiveText {
 
                     let text_layout = text_layout.clone();
                     let mouse_down = interactive_state.mouse_down_index.clone();
-                    if let Some(mouse_down_index) = mouse_down.get() {
-                        let hitbox = hitbox.clone();
-                        let clickable_ranges = mem::take(&mut self.clickable_ranges);
-                        window.on_mouse_event(
-                            move |event: &MouseUpEvent, phase, window: &mut Window, cx| {
-                                if phase == DispatchPhase::Bubble && hitbox.is_hovered(window) {
-                                    if let Ok(mouse_up_index) =
-                                        text_layout.index_for_position(event.position)
-                                    {
-                                        click_listener(
-                                            &clickable_ranges,
-                                            InteractiveTextClickEvent {
-                                                mouse_down_index,
-                                                mouse_up_index,
-                                            },
-                                            window,
-                                            cx,
-                                        )
-                                    }
-
-                                    mouse_down.take();
-                                    window.refresh();
-                                }
-                            },
-                        );
-                    } else {
-                        let hitbox = hitbox.clone();
-                        window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
-                            if phase == DispatchPhase::Bubble
-                                && hitbox.is_hovered(window)
-                                && let Ok(mouse_down_index) =
-                                    text_layout.index_for_position(event.position)
-                            {
-                                mouse_down.set(Some(mouse_down_index));
-                                window.refresh();
-                            }
-                        });
-                    }
+                    // Install both handlers in the same frame: AppKit can deliver
+                    // a complete click before the next display-link repaint.
+                    // Requiring a repaint between down/up loses fast link clicks.
+                    let down = mouse_down.clone();
+                    let down_layout = text_layout.clone();
+                    let down_hitbox = hitbox.clone();
+                    window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
+                        if phase == DispatchPhase::Bubble && event.button == crate::MouseButton::Left
+                            && down_hitbox.is_hovered(window)
+                            && let Ok(index) = down_layout.index_for_position(event.position) {
+                            down.set(Some(index)); window.refresh();
+                        }
+                    });
+                    let hitbox = hitbox.clone();
+                    let clickable_ranges = mem::take(&mut self.clickable_ranges);
+                    window.on_mouse_event(move |event: &MouseUpEvent, phase, window: &mut Window, cx| {
+                        if phase != DispatchPhase::Bubble || event.button != crate::MouseButton::Left { return; }
+                        let Some(mouse_down_index) = mouse_down.take() else { return; };
+                        if hitbox.is_hovered(window)
+                            && let Ok(mouse_up_index) = text_layout.index_for_position(event.position) {
+                            click_listener(&clickable_ranges, InteractiveTextClickEvent {mouse_down_index,mouse_up_index},window,cx);
+                        }
+                        window.refresh();
+                    });
                 }
 
                 window.on_mouse_event({

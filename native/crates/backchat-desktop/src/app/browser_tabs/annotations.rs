@@ -208,11 +208,7 @@ impl Backchat {
         .detach();
     }
     fn annotation_point(&self, position: Point<Pixels>, cx: &App) -> Point<Pixels> {
-        position
-            - self
-                .browser_tab()
-                .map(|t| t.view.read(cx).page_bounds().origin)
-                .unwrap_or_default()
+        self.browser_tab().map(|t| t.view.read(cx).view_to_document(position)).unwrap_or(position)
     }
     fn commit_browser_annotation(&mut self, end: Point<Pixels>, cx: &mut Context<Self>) {
         let state = &mut self.browser_panel.annotation;
@@ -372,6 +368,13 @@ impl Backchat {
         }
         let color = rgb(0x3b82f6).into();
         let mut layer = div().absolute().inset_0();
+        let view = tab.view.read(cx);
+        let paint_rect = |rect: &Value| {
+            let rect = view.document_rect_in_surface(Bounds::new(
+                point(px(n(&rect["x"])),px(n(&rect["y"]))),
+                size(px(n(&rect["width"])),px(n(&rect["height"])))));
+            json!({"x":f32::from(rect.origin.x),"y":f32::from(rect.origin.y),"width":f32::from(rect.size.width),"height":f32::from(rect.size.height)})
+        };
         if picking {
             let mut overlay = div()
                 .id("browser-annotation-canvas")
@@ -404,7 +407,8 @@ impl Backchat {
                     }),
                 );
             if let Some(snapshot) = &state.snapshot {
-                overlay = overlay.child(img(snapshot.clone()).absolute().inset_0().size_full());
+                let rect = view.page_bounds_in_surface();
+                overlay = overlay.child(img(snapshot.clone()).absolute().left(rect.left()).top(rect.top()).w(rect.size.width).h(rect.size.height));
             }
             let rect = if let (Some(start), Some(end)) = (state.start, state.point) {
                 model::gesture(
@@ -424,7 +428,7 @@ impl Backchat {
             };
             if rect.is_object() {
                 overlay = overlay.child(
-                    rect_box(&rect, color)
+                    rect_box(&paint_rect(&rect), color)
                         .when(region, |d| d.border_dashed())
                         .child(
                             div()
@@ -466,7 +470,7 @@ impl Backchat {
             let rect = marker["rect"].clone();
             let index = marker["index"].as_u64().unwrap_or(1);
             layer = layer.child(
-                rect_box(&rect, color)
+                rect_box(&paint_rect(&rect), color)
                     .when(marker["kind"] == "region", |d| d.border_dashed())
                     .child(
                         self.button(format!("browser-annotation-marker-{id}"), "")
@@ -531,17 +535,11 @@ impl Backchat {
             .get("browser")
             .or(value.get("browser_region"))
             .unwrap_or(&Value::Null);
-        let origin = self
-            .browser_tab()
-            .map(|t| t.view.read(cx).page_bounds().origin)
-            .unwrap_or_default();
         let rect = Bounds::new(
-            origin + point(px(n(&details["rect"]["x"])), px(n(&details["rect"]["y"]))),
-            size(
-                px(n(&details["rect"]["width"])),
-                px(n(&details["rect"]["height"])),
-            ),
+            point(px(n(&details["rect"]["x"])), px(n(&details["rect"]["y"]))),
+            size(px(n(&details["rect"]["width"])),px(n(&details["rect"]["height"]))),
         );
+        let rect = self.browser_tab().map(|t| t.view.read(cx).document_rect_to_view(rect)).unwrap_or(rect);
         self.open_annotation_editor(self.active.clone(), id, value, rect, w, cx);
     }
     fn open_annotation_editor(

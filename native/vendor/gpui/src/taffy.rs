@@ -231,6 +231,11 @@ impl TaffyLayoutEngine {
             .expect(EXPECT_MESSAGE);
     }
 
+    pub fn layout_content_size(&self, id: LayoutId, scale_factor: f32) -> Size<Pixels> {
+        let layout=self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
+        crate::size(Pixels(layout.content_size.width/scale_factor),Pixels(layout.content_size.height/scale_factor))
+    }
+
     pub fn layout_bounds(&mut self, id: LayoutId, scale_factor: f32) -> Bounds<Pixels> {
         if let Some(layout) = self.absolute_layout_bounds.get(&id).cloned() {
             return layout;

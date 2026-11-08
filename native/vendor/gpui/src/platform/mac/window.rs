@@ -1185,9 +1185,25 @@ impl PlatformWindow for MacWindow {
                 let _: () = msg_send![button, setTag: ix as NSInteger];
             }
 
+            let default_index = answers.iter().position(|answer| matches!(answer, PromptButton::Ok(_))).unwrap_or(0);
+            let cancel_index = answers.iter().position(PromptButton::is_cancel);
+            let buttons: id = msg_send![alert, buttons];
+            let count: NSUInteger = msg_send![buttons, count];
+            let mut default_button: id = nil;
+            let mut cancel_button: id = nil;
+            for index in 0..count {
+                let button: id = msg_send![buttons, objectAtIndex:index];
+                let tag: NSInteger = msg_send![button, tag];
+                if tag == default_index as NSInteger { default_button = button; }
+                if cancel_index == Some(tag as usize) { cancel_button = button; }
+            }
+            let monitor = Rc::new(Cell::new(nil));
+            let completed_monitor = monitor.clone();
             let (done_tx, done_rx) = oneshot::channel();
             let done_tx = Cell::new(Some(done_tx));
             let block = ConcreteBlock::new(move |answer: NSInteger| {
+                let token = completed_monitor.replace(nil);
+                if token != nil { let _: () = msg_send![class!(NSEvent), removeMonitor:token]; }
                 if let Some(done_tx) = done_tx.take() {
                     let _ = done_tx.send(answer.try_into().unwrap());
                 }
@@ -1202,6 +1218,28 @@ impl PlatformWindow for MacWindow {
                         beginSheetModalForWindow: native_window
                         completionHandler: block
                     ];
+                    if default_button != nil {
+                        // NSAlert clears its initial default when that button's
+                        // key equivalent is changed to Escape. Restore Return
+                        // separately; Cancel must keep working on Escape too.
+                        let alert_window: id = msg_send![alert, window];
+                        let cell: id = msg_send![default_button, cell];
+                        let _: () = msg_send![alert_window, setDefaultButtonCell:cell];
+                        let _: BOOL = msg_send![alert_window, makeFirstResponder:default_button];
+                    }
+                    if cancel_button != nil {
+                        let alert_window: id = msg_send![alert, window];
+                        let keys = ConcreteBlock::new(move |event: id| -> id {
+                            let window: id = msg_send![event, window];
+                            let key: u16 = msg_send![event, keyCode];
+                            if window == alert_window && key == 53 {
+                                let _: () = msg_send![cancel_button, performClick:nil];
+                                nil
+                            } else { event }
+                        }).copy();
+                        let token: id = msg_send![class!(NSEvent), addLocalMonitorForEventsMatchingMask:(1u64 << 10) handler:keys];
+                        monitor.set(token);
+                    }
                 })
                 .detach();
 

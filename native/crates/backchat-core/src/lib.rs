@@ -14,6 +14,7 @@ pub mod openma_cloud;
 pub mod openma_store;
 pub mod schedules;
 pub mod turn;
+pub mod thought_timing;
 
 pub mod terminal;
 
@@ -102,3 +103,17 @@ pub mod telemetry;
 pub mod app_update;
 
 pub mod repository_image;
+
+pub mod app_update_installer;
+
+pub mod session_auth;
+
+pub mod browser_metadata;
+
+pub mod browser_downloads;
+
+pub mod agent_updates;
+
+pub mod protocol_inspector;
+
+pub mod sidebar_removal;

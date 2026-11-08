@@ -1,0 +1,2911 @@
+[
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 49.5
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 0,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 49.5
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 49.5
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 99.999,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": null
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 49.5
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 49.5
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.49,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 100,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 49.5
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 100.5,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 101,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 49.5
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 120,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 120,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 0
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 0,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 0,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 0,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 49.5
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 49.5,
+      "scripts": []
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 49.5,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 50,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 190.6
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0,
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 190.6,
+      "scripts": []
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 0
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 20,
+          "invokerType": "event-listener",
+          "invoker": "BUTTON.onclick"
+        },
+        {
+          "duration": 200,
+          "invokerType": "user-callback",
+          "invoker": "FrameRequestCallback",
+          "sourceFunctionName": "pinDuringSettle"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker_type": "user-callback",
+      "backchat.ui.frame.invoker": "FrameRequestCallback",
+      "code.function.name": "pinDuringSettle",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 100,
+          "invoker": "first"
+        },
+        {
+          "duration": 100,
+          "invoker": "second"
+        }
+      ]
+    },
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 2,
+      "backchat.ui.frame.invoker": "first"
+    }
+  },
+  {
+    "entry": {
+      "startTime": 1000,
+      "duration": 240.4,
+      "blockingDuration": 190.6,
+      "scripts": [
+        {
+          "duration": 200,
+          "invokerType": "native",
+          "invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sourceFunctionName": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂"
+        }
+      ]
+    },
+    "route": "/chat/$sessionId",
+    "expected": {
+      "backchat.ui.frame.duration_ms": 240,
+      "backchat.ui.frame.blocking_ms": 191,
+      "backchat.ui.frame.scripts": 1,
+      "backchat.ui.frame.invoker_type": "native",
+      "backchat.ui.frame.invoker": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "code.function.name": "世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂世界🙂",
+      "backchat.ui.route": "/chat/$sessionId"
+    }
+  }
+]

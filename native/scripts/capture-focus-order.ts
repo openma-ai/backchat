@@ -1,0 +1,7 @@
+import {launchApp} from '../../e2e/helpers';import{writeFile}from'node:fs/promises';
+const a=await launchApp({language:'en'});try{
+ const settings=await a.page.evaluate(()=>window.backchat.settingsGet());
+ const focus=()=>a.page.evaluate(()=>{const e=document.activeElement;return e?{tag:e.tagName,role:e.getAttribute('role'),label:e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.textContent?.trim(),tab:e.getAttribute('tabindex'),focusVisible:e.matches(':focus-visible'),rect:e.getBoundingClientRect().toJSON(),style:{outline:getComputedStyle(e).outline,outlineOffset:getComputedStyle(e).outlineOffset,borderRadius:getComputedStyle(e).borderRadius,background:getComputedStyle(e).backgroundColor,fg:getComputedStyle(e).color},before:{outline:getComputedStyle(e,'::before').outline,outlineOffset:getComputedStyle(e,'::before').outlineOffset,borderRadius:getComputedStyle(e,'::before').borderRadius}}:null});
+ const input=a.page.locator('textarea').first();await input.focus();const initial=await focus();const forward=[];for(let i=0;i<25;i++){await a.page.keyboard.press('Tab');forward.push(await focus());}await input.focus();const backward=[];for(let i=0;i<25;i++){await a.page.keyboard.press('Shift+Tab');backward.push(await focus());}
+ await writeFile('../migration/original-focus-order.json',JSON.stringify({settings,initial,forward,backward},null,2));console.log('Captured original native key events and focused DOM elements.');
+}finally{await a.cleanup()}

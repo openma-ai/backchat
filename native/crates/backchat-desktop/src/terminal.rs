@@ -399,7 +399,7 @@ impl Element for TerminalElement {
                         if cell.italic {
                             f.style = FontStyle::Italic
                         }
-                        let run = TextRun {
+                        let run = TextRun { inline_box: None, font_size: None,
                             letter_spacing: px(0.),
                             len: cell.text.len(),
                             font: f,

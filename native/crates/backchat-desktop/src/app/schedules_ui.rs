@@ -14,6 +14,7 @@ pub(super) struct ScheduleState {
     pub active: HashMap<String, (String, ClaimedRun)>,
     last_poll: Instant,
     last_refresh: Instant,
+    last_success: Option<Instant>,
     tab: &'static str,
     expanded: Option<String>,
     editing: Option<String>,
@@ -35,10 +36,9 @@ impl ScheduleState {
             Ok(s) => (Some(s), None),
             Err(e) => (None, Some(format!("Schedules couldn't be loaded: {e:#}"))),
         };
-        let rows = store
-            .as_ref()
-            .and_then(|s| s.list().ok())
-            .unwrap_or_default();
+        let cached=store.as_ref().and_then(|s|s.list().ok());
+        let last_success=cached.as_ref().map(|_|Instant::now());
+        let rows=cached.unwrap_or_default();
         let name = cx.new(|cx| TextInput::new("", false, cx));
         let prompt = cx.new(|cx| TextInput::new("", true, cx));
         let when = cx.new(|cx| TextInput::new("", false, cx));
@@ -53,6 +53,7 @@ impl ScheduleState {
             active: HashMap::new(),
             last_poll: Instant::now(),
             last_refresh: Instant::now(),
+            last_success,
             tab: "all",
             expanded: None,
             editing: None,
@@ -79,11 +80,12 @@ impl ScheduleState {
             });
         }
     }
-    fn refresh(&mut self) {
+    pub(super) fn refresh(&mut self) {
         if let Some(store) = &self.store {
             match store.list() {
                 Ok(rows) => {
                     self.rows = rows;
+                    self.last_success=Some(Instant::now());
                     self.error = None
                 }
                 Err(e) => self.error = Some(format!("Schedules couldn't be loaded: {e:#}")),
@@ -98,7 +100,7 @@ impl Backchat {
             return;
         }
         self.scheduler.last_poll = Instant::now();
-        if self.scheduler.last_refresh.elapsed() > Duration::from_secs(15) {
+        if self.scheduler.last_refresh.elapsed() > Duration::from_secs(4) {
             self.scheduler.refresh();
             if self.page == Page::Scheduled {
                 cx.notify()
@@ -188,7 +190,7 @@ impl Backchat {
             let mut chat = Chat::default();
             for e in store.load_history(&session)? {
                 if let Ok(v) = serde_json::from_str(&e.data) {
-                    replay(&mut chat, &e.r#type, &v)
+                    replay_at(&mut chat, &e.r#type, &v, e.ts)
                 }
             }
             self.chats.insert(session.clone(), chat);
@@ -1263,6 +1265,13 @@ fn schedule_meta(row: &ScheduleInfo, zh: bool) -> String {
     format!("{frequency} · {next}")
 }
 impl ScheduleState {
+    pub(super) fn invalidate_archive_cache(&mut self){self.last_success=None;}
+    pub(super) fn archive_names(&mut self,ids:&[String])->Vec<String> {
+        if super::archive_dialog::probe_due(self.last_success.map(|at|at.elapsed())) {
+            if let Some(Ok(rows))=self.store.as_ref().map(|store|store.list()) {self.rows=rows;self.last_refresh=Instant::now();self.last_success=Some(Instant::now());}
+        }
+        super::archive_dialog::live_names(&self.rows,ids)
+    }
     pub fn has_live(&self, session: &str) -> bool {
         self.rows
             .iter()
@@ -1294,19 +1303,6 @@ impl ScheduleState {
             }
         }
         self.refresh();
-    }
-}
-impl Backchat {
-    pub(super) fn archive_session(&mut self, id: &str) {
-        if let Some(store) = &self.store {
-            if let Err(e) = store.archive_session(id) {
-                self.notice = Some(e.to_string());
-                return;
-            }
-        }
-        self.scheduler.cleanup(id);
-        self.refresh();
-        self.popup = None;
     }
 }
 #[cfg(test)]

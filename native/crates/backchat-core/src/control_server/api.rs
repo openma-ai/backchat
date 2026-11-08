@@ -313,26 +313,12 @@ impl ControlApi {
     async fn stop_sessions(&self, sessions: Vec<PersistedSession>) -> Result<Vec<String>> {
         let mut stopped = vec![];
         for row in sessions {
-            let state = self.snapshot(&row.id).await?;
-            if state.ready {
-                let mut rx = self.runtime.subscribe();
-                self.runtime.send(Command::Cancel {
-                    local_id: row.id.clone(),
-                })?;
-                self.runtime.send(Command::Close {
-                    local_id: row.id.clone(),
-                })?;
-                let id = row.id.clone();
-                tokio::time::timeout(Duration::from_secs(10), async {
-                    while let Some(e) = rx.recv().await {
-                        if matches!(e,Event::Exited{local_id,..} if local_id==id) {
-                            break;
-                        }
-                    }
-                })
-                .await
-                .context("Timed out stopping session before removal")?;
-            }
+            // Original CLI and GUI both use stopForRemoval: cancellation must
+            // settle at its authoritative boundary before process disposal.
+            let response = self.runtime.stop_for_removal(&row.id)?;
+            tokio::task::spawn_blocking(move || response.recv().context("Session removal stopped before disposal")).await??;
+            let runtime = self.runtime.clone();
+            tokio::task::spawn_blocking(move || runtime.flush_persistence(Duration::from_secs(10))).await??;
             self.store()?.archive_session(&row.id)?;
             stopped.push(row.id)
         }

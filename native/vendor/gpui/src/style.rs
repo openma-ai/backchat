@@ -477,7 +477,7 @@ impl TextStyle {
 
     /// Convert this text style into a [`TextRun`], for the given length of the text.
     pub fn to_run(&self, len: usize) -> TextRun {
-        TextRun {
+        TextRun { inline_box: None, font_size: None,
             len,
             letter_spacing: self.letter_spacing,
             font: Font {

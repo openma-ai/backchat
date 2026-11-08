@@ -6,7 +6,7 @@ use backchat_core::storage::PersistedPairGroup;
 pub(super) struct PairUi {
     pub groups: Vec<PersistedPairGroup>,
     pending: HashMap<String, Pending>,
-    scroll: HashMap<String, ScrollHandle>,
+    pub(super) scroll: HashMap<String, ScrollHandle>,
     last_refresh: i64,
     _manager: Option<backchat_core::pair::PairManager>,
 }
@@ -68,6 +68,7 @@ impl Backchat {
             return;
         };
         self.detach_openma();
+        self.history_leave();
         self.active = id;
         self.page = Page::Chat;
         self.popup = None;
@@ -75,9 +76,7 @@ impl Backchat {
         self.project = None;
         for member in pair.members {
             self.pair_ui.scroll.entry(member.id.clone()).or_default();
-            if let Err(error) = self.hydrate_session_history(&member.id) {
-                self.notice = Some(format!("Could not load history: {error:#}"));
-            }
+            self.open_history_window(&member.id,cx);
             if !member.acp_session_id.is_empty() {
                 self.start_pair_member(&member, cx);
             } else {
@@ -322,11 +321,6 @@ impl Backchat {
             }
             cx.notify();
         }
-        for (session, scroll) in &self.pair_ui.scroll {
-            if self.chats.get(session).is_some_and(|c| c.running) {
-                scroll.scroll_to_bottom();
-            }
-        }
     }
     pub(super) fn cancel_pair(&mut self) {
         if let Some(pair) = self
@@ -392,17 +386,26 @@ impl Backchat {
                         .child(icon("bot.svg", 14.))
                         .child(label.to_string()),
                 );
+                let wheel_id=member.id.clone();
+                let key_id=member.id.clone();
                 let mut scroll = div()
                     .id(ElementId::Name(format!("pair-column-{}", member.id).into()))
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .on_scroll_wheel(cx.listener(move |s,_:&ScrollWheelEvent,_,cx|s.auxiliary_history_user_scroll(&wheel_id,cx)))
+                    .on_key_down(cx.listener(move |s,e:&KeyDownEvent,_,cx| {
+                        if matches!(e.keystroke.key.as_str(),"up"|"down"|"pageup"|"pagedown"|"home"|"end"|"space") { s.auxiliary_history_user_scroll(&key_id,cx); }
+                    }))
                     .py_6();
                 if let Some(handle) = self.pair_ui.scroll.get(&member.id) {
                     scroll = scroll.track_scroll(handle);
                 }
                 if let Some(chat) = self.chats.get(&member.id) {
-                    if chat.messages.is_empty() {
+                    if self.history_ui.pages.get(&member.id).is_some_and(|p|p.initial && p.loading) && chat.messages.is_empty() {
+                        scroll=scroll.child(div().min_h(px(120.)).flex().items_center().justify_center()
+                            .child(crate::startup_loader::render(format!("pair-history-startup-{}",member.id),t,true)));
+                    } else if chat.messages.is_empty() {
                         scroll = scroll.child(
                             div()
                                 .min_h(px(160.))
@@ -424,8 +427,11 @@ impl Backchat {
                         scroll =
                             scroll.child(div().p_4().text_color(t.danger).child(error.clone()));
                     }
+                    let mut viewport=div().relative().flex_1().min_h_0().flex().flex_col().child(scroll);
+                    if let Some(status)=self.render_history_status_for(&member.id,cx) { viewport=viewport.child(status); }
+                    if let Some(button)=self.render_auxiliary_scroll_button(&member.id,cx) { viewport=viewport.child(button); }
                     if let Some((id, method, params)) = chat.requests.first() {
-                        pane = pane.child(scroll).child(self.request_panel_for(
+                        pane = pane.child(viewport).child(self.request_panel_for(
                             &member.id,
                             id.clone(),
                             method,
@@ -433,7 +439,7 @@ impl Backchat {
                             cx,
                         ));
                     } else {
-                        pane = pane.child(scroll);
+                        pane = pane.child(viewport);
                     }
                 } else {
                     pane = pane.child(

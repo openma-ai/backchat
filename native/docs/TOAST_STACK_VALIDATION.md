@@ -1,0 +1,42 @@
+# Task-lifecycle notifications
+
+The source is installed Sonner **2.0.7**, not a replacement design. Backchat configures `components/ui/sonner.tsx`, `components/chat/SessionRuntimeUpdateControl.tsx`, `components/shell/AppShell.tsx`, and the `.cn-toast` rules in `styles/index.css`. The captured package is `node_modules/.pnpm/sonner@2.0.7_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/sonner/dist/index.mjs`.
+
+## Implementation
+
+`app/session_runtime_update/toast_stack.rs` owns measured intrinsic heights, source CSS `ease` interpolation, the collapsed/expanded stack, pointer capture and independent remaining-time clocks. `session_runtime_update.rs` keeps the existing actual restart/version lifecycle. Updating an existing toast ID retains its stack position. Every severity retains its original content, action and dismissibility.
+
+- Width356, gap14, three visible cards. Back cards use center-origin scales0.95/0.90 and offsets14/28; expanded offsets sum prior natural heights and gaps. Mobile width/offset follows the original600px breakpoint and16px margin.
+- Transform, opacity and height use400ms CSS ease. Removed nodes remain200ms; swipe uses200ms ease-out. Reduced-motion disables interpolation.
+- Top-right allows right/up swipes. Wrong-direction motion uses `delta / (1.5 + abs(delta)/20)`. Axis locks after1px. Dismissal is45px or0.11px/ms. A short slow drag returns to the existing position.
+- Hover/interaction and hidden native windows pause each toast's remaining lifetime. A success created during hover gets its own2400ms clock. Loading has no dismiss button and does not start a swipe.
+- Alt+T focuses/expands the list. Tab follows the original newest-first list-item/close/action order; Escape collapses without dismissing. The fourth and later opacity-zero cards remain keyboard/AX nodes, matching the source, while pointer hitboxes are suppressed.
+- Native text selection/copy uses the rendered text layout and suppresses swiping. Severity border mixes, inset accents, shadow, original1.75-stroke icons and accessible polite status are preserved.
+
+The scoped GPUI helpers scale painted primitives and hit/AX bounds without reflowing text; they do not replace the native UI with a webview. `without_hitboxes` retains keyboard/accessibility for source `pointer-events:none` states. The application and delivered release artifacts are separate from the isolated probe apps.
+
+## Evidence on 2026-11-06
+
+`validation/toast-original/` runs the real installed React/Sonner package in isolated Electron, using ordinary `sendInputEvent` mouse/key events. `receipt.json`, `collapsed.png`, `expanded.png` record actual computed DOM geometry and animated transforms. A held-left-button60px drag changes the real DOM swipe state, animates and removes the card. `migration/toast-original-capture.log` records this run. The original notice with identical runtime text measures356×91.875 logical pixels; GPUI's rounded Taffy layout measures356×92. This0.125px natural-height difference is recorded rather than called pixel equality.
+
+The first native four-session fixture uses actual ACP child processes and genuine installed/running version mismatch. Actual native hover expansion, collapse,60px swipe, short reverse-direction resistance, single close and non-dismissible loading were observed. Files are under `validation/toast-native-home/`; `migration/toast-native-interaction.log` records the passing hover/swipe run. Earlier failed probes are retained in `process.log`: an invalid empty text run and an animation-frame request from the wrong event phase were found and fixed.
+
+Four focused model tests passed in `migration/toast-stack-tests.log`: CSS easing/resistance, independent hover-paused clock accounting, source scale/offset/visibility, and same-ID updates during removal. The latest full desktop build passed in `migration/toast-native-build.log`.
+
+The final isolated `validation/toast-final-home/` app now has passing actual Cocoa Alt+T, ten Tab presses reaching the invisible fourth list item, focused Escape collapse without dismissal, hover expansion/collapse, rightward swipe, short reverse drag returning to place, single keyboard close, non-dismissible loading, and an independent success clock paused beyond2400ms then expiring after leaving. Receipts are `keyboard-steps.json`, `interaction-steps.json`, `lifetime-steps.json`; logs are `migration/toast-final-{keyboard,interaction,lifetime}.log`. Earlier stale-binary/entering-animation-coordinate failures and the temporary approval-service outage were not counted. The final checks ran after service recovery and a successful rebuild. The additional native same-ID-close/reopen edge is not an acceptance receipt: locating a previously removed toast failed. Its behavior is covered by the actual original package lifecycle capture and focused model test only.
+
+No claim is made here about physical input, VoiceOver speech, or another operating system. Input evidence is actual GPUI mouse dispatch and Cocoa NSEvent down/up on isolated native windows.
+
+## End session lifecycle correction
+
+`Command::EndSession` is separate from cleanup `Close`. It follows `SessionManager.close()` through `#killChild()` into pinned common `acp-runtime/session.js:#disposeOnce()`. The latter **does send `session/close`** before terminating the child. Checking only the manager method would miss this nested call. This agrees with the current official ACP v1 session-setup close capability and request shape.
+
+The native actor capability-gates the operation, remains responsive while waiting for the close reply, tolerates close failure as the source does, stops owned terminal/process groups, and emits the source `session.terminated` event (`reason:"closed"`, event ID`session-terminated:<local-id>`) before `Exited`. The existing canonical persistence path stores this event before publishing it. An explicit end removes a previously scheduled AfterTurn restart so the close response cannot start a replacement child.
+
+Five real-process contracts passed in `migration/runtime-end-session-tests.log`: absent-session error; unsupported capability preserving the live process; supported close RPC, child death, one durable termination event and no queued prompt replay; best-effort close error with pending restart cleared; and a raw agent canonical-event spoof rejected while genuine host termination persists once. Host-authored canonical input is carried in a typed `trusted_canonical` field excluded from deserialization. The persistence bridge derives canonical events from raw ACP updates; it does not accept an agent's `params.openma_event` as authoritative.
+
+## Default application notifications
+
+The separate `main.tsx` Toaster has no toaster ID, is bottom-right with24px desktop/16px mobile offsets, and defaults to4000ms. `show_error_toast` and `show_success_toast` preserve this host instead of adding generic errors to the task-lifecycle host. Generic messages contain the supplied title only, with the original severity icon/border/inset accent; no close or action button is added. The source default bottom/right swipe directions reverse the vertical resistance rule. Its remaining clock, focus and text selection are independent from task-lifecycle notifications.
+
+`validation/toast-generic-original/receipt.json` captures the actual installed Sonner default error using ordinary Electron mouse input: bottom/right24px, absence of action/close, hover beyond4000ms, expiration after leaving, and downward52px dismissal. `migration/toast-generic-original.log` passed. Five focused native stack tests now pass in `migration/toast-stack-tests.log`, including unequal-height bottom anchoring and downward swipe. Actual native remote Archive rejection now passes in `validation/toast-generic-native/receipt.json` and `migration/toast-generic-native.log`: ordinary sidebar/menu clicks reach an awaited SQLite preferences write that the isolated fixture deliberately rejects. The screenshot `error.png` shows the supplied message at bottom/right24px, with no close/action. Actual hover beyond4000ms preserves it; leaving resumes expiry, and a subsequent downward52px drag dismisses it. The earlier unavailable-HTTP test did not reject because original Archive updates local preferences after checking account state; its successful archival was correctly excluded from error-path evidence. No fake network failure or direct toast-injection action is used.

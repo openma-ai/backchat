@@ -745,6 +745,16 @@ impl App {
         subscription
     }
 
+    /// Handle OS/Dock termination before cleanup. The callback must call `quit`
+    /// only after any asynchronous confirmation has succeeded. Ignoring the
+    /// request leaves the application and its work running.
+    pub fn on_quit_requested(&self, mut callback: impl FnMut(&mut App) + 'static) {
+        let app = self.this.clone();
+        self.platform.on_quit_requested(Box::new(move || {
+            if let Some(app) = app.upgrade() { callback(&mut app.borrow_mut()); }
+        }));
+    }
+
     /// Gracefully quit the application via the platform's standard routine.
     pub fn quit(&self) {
         self.platform.quit();

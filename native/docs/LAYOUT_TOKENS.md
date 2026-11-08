@@ -43,3 +43,20 @@ The36px sidebar spacer is independent of the38px general stage header. Row geome
 The window controls remain platform controls. The fixed sidebar/history controls are rendered separately from sidebar contents, so collapsing the sidebar does not move them. The native window spacer supports native move and double-click zoom. Existing generalized settings navigation and incomplete custom chat section behavior are still tracked separately in the parity inventory; matching the grid does not imply all sidebar behaviors are complete.
 
 Settings page top is a separate semantic token: original AppShell without a topbar uses a 36 px drag row plus the 6 px stage inset, then ContentPage adds 8 px. Actual original About heading bounds start at y=50 and the version card at y=114. It must not use the unrelated 38 px `--top-row-h` token.
+
+
+## Further measured behavior
+
+The original Appearance small/medium/large font setting crossed with all three density choices produces no actual renderer font-size scaling in the measured nine combinations. The migration removed its unsupported partial scaling; `migration/original-appearance-effects.json` records that baseline. System language follows `NSLocale.preferredLanguages` with the original any-Chinese-language rule: the actual Mac `[en-US, zh-Hans-US]` chooses Chinese, just as original `navigator.languages` does. Explicit language still wins.
+
+Keyboard focus is distinct from pointer focus. The native marker records the same focus target used for activation; outlines do not change layout or get clipped by a card's own content overflow. At1280px the section primary bounds arex22–188 and its actionx214–230, matching source. The Settings label link starts atx40 and leaves the original4px gap before the empty max-content update host. Actual50 Tab/Shift+Tab destinations, keyboard rings, pointer dismissal, and Settings shortcut/Escape have recorded native receipts. This does not imply every Settings page/popup focus matrix is complete.
+
+### Settings and keyboard continuation (2026-11-06)
+
+The original `--row-gap-y` is8px; it is not the2px sibling-row gap. `Sidebar.outer_gap` retains that semantic distinction while deriving from the shared8px primitive. Settings rows now match the original x14/width224 and y153/183/213/243/309/339/405/435; the search input is x44/y87/width186/height36. Single-line input centering is opt-in so other input controls retain their validated geometry.
+
+Activity uses the original800px maximum content column,32px page insets,24px panel padding and original text line-height ratios. The final month label contributes scrollable visual overflow without widening the grid. Actual source/native keyboard checks match9px scroll extent at1280px and96px at960px, including40px arrow steps and fixed viewport bounds. Root focus collection distinguishes scroll areas from clickable controls.
+
+`prevent_duplicate_keyboard_click` suppresses GPUI's generic Enter/Space key-up click for controls already governed by the application's HTML activation semantics. Enter acts on key-down; button Space acts on key-up; links do not activate on Space. This fixes the observed double-toggle, rather than changing the source timing.
+
+Sources/receipts: `native/scripts/capture-settings-focus.ts`, `migration/original-settings-focus.json`, `validation/native-settings-focus.json`, `validation/native-activity-scroll.json`, `validation/native-compaction-receipt.json`. Measured dimensions have native pixel rounding; these cases are not a declaration of whole-app visual equivalence.

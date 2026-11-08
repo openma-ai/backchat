@@ -2,6 +2,7 @@
 use super::*;
 mod annotations;
 mod chrome;
+mod metadata;
 
 use crate::browser::{BrowserEvent, BrowserView};
 use backchat_core::browser::{BrowserService, normalize_url};
@@ -44,6 +45,7 @@ pub(super) struct BrowserPanel {
     clear_kinds: HashSet<String>,
     history: Vec<Value>,
     pending: HashMap<(String, u64), String>,
+    favicon_images: std::cell::RefCell<HashMap<String, Option<ImageSource>>>,
 }
 impl BrowserPanel {
     pub fn new(root: &std::path::Path) -> Self {
@@ -86,6 +88,7 @@ impl BrowserPanel {
                 .collect(),
             history,
             pending: HashMap::new(),
+            favicon_images: Default::default(),
         }
     }
     pub fn apply_theme(&self, t: Theme, cx: &mut Context<Backchat>) {
@@ -315,6 +318,9 @@ impl Backchat {
             self.browser_panel.plugin_dialogs.remove(id);
             self.browser_panel.page_focus_pending = Some(id.into());
         }
+        if v["event"] == "faviconCandidate" || v["event"] == "domReady" {
+            self.load_browser_favicon(id, v.get("url").and_then(Value::as_str), cx);
+        }
         if v["event"] == "downloads" {
             self.browser_panel.downloads = v["downloads"].as_array().cloned().unwrap_or_default();
         }
@@ -382,7 +388,9 @@ impl Backchat {
         if v["event"] == "cdp" {
             if let Some(request) = v["message"]["id"].as_u64() {
                 if let Some(action) = self.browser_panel.pending.remove(&(id.into(), request)) {
-                    if let Some(error) = v["message"].get("error") {
+                    if action == "favicon" {
+                        if let Some(value) = v["message"]["result"]["result"]["value"].as_str().filter(|s|backchat_core::browser_metadata::image_data_url(s)) { self.publish_browser_favicon(id,value,cx); }
+                    } else if let Some(error) = v["message"].get("error") {
                         self.notice = Some(format!("Browser action failed: {error}"));
                     } else if action == "screenshot" {
                         self.save_browser_screenshot(&v["message"]["result"]);
@@ -391,16 +399,10 @@ impl Backchat {
             }
         }
         if matches!(v["event"].as_str(), Some("title" | "url")) {
-            for row in self.side_tabs_snapshot() {
-                if row["browserTabId"] == id {
-                    let patch = if v["event"] == "title" {
-                        json!({"label":v["title"]})
-                    } else {
-                        json!({"payload":v["url"]})
-                    };
-                    self.patch_side_tool(row["id"].as_str().unwrap_or(""), patch, cx);
-                }
-            }
+            let patch = if v["event"] == "title" {
+                json!({"label":v["title"]})
+            } else { json!({"payload":v["url"],"label":metadata::navigation_label(v["url"].as_str().unwrap_or("")),"faviconUrl":null}) };
+            self.patch_browser_side_metadata(id,patch,cx);
         }
         cx.notify();
     }
@@ -418,19 +420,9 @@ impl Backchat {
                     .as_str()
                     .ok_or_else(|| anyhow::anyhow!("Screenshot response has no data"))?,
             )?;
-            let base = self.config["browser"]["download_path"]
-                .as_str()
-                .filter(|s| !s.trim().is_empty())
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Downloads")
-                });
+            let base=backchat_core::browser_downloads::directory(self.config["browser"]["download_path"].as_str(),&PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Downloads"));
             std::fs::create_dir_all(&base)?;
-            let path = base.join(format!(
-                "{}-{}-page-screenshot.png",
-                chrono::Utc::now().timestamp_millis(),
-                &Uuid::new_v4().to_string()[..8]
-            ));
+            let path=backchat_core::browser_downloads::path(&base,"page-screenshot.png",chrono::Utc::now().timestamp_millis(),&Uuid::new_v4().to_string());
             use std::io::Write;
             std::fs::OpenOptions::new()
                 .write(true)
@@ -558,6 +550,7 @@ impl Backchat {
                     tab.view.read(cx).title().to_owned()
                 };
                 let id = tab.id.clone();
+                let favicon=self.side_tabs_snapshot().into_iter().find(|row|row["browserTabId"]==id).and_then(|row|row["faviconUrl"].as_str().map(str::to_owned));
                 tabs = tabs.child(
                     div()
                         .flex()
@@ -566,7 +559,9 @@ impl Backchat {
                         .rounded_md()
                         .when(bucket.active == index, |d| d.bg(self.theme.panel))
                         .child(
-                            self.button(format!("browser-tab-{index}"), label)
+                            self.button(format!("browser-tab-{index}"), "")
+                                .child(self.browser_favicon(favicon.as_deref(), l.px(14.),bucket.active==index))
+                                .child(label)
                                 .truncate()
                                 .text_size(px(12.))
                                 .on_click(cx.listener(move |s, _, _, cx| {

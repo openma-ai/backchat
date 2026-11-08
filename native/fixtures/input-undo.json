@@ -1,0 +1,1262 @@
+[
+  {
+    "name": "typing",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "typing-pause",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "wait",
+          2200
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "def"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "typing-spaces",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "one two three"
+        ],
+        "text": "one two three",
+        "selection": [
+          13,
+          13
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "move-break",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "ArrowLeft"
+        ],
+        "text": "abc",
+        "selection": [
+          2,
+          2
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "X"
+        ],
+        "text": "abXc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abc",
+        "selection": [
+          2,
+          2
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "abXc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "backspace",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abcdef"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "abcde",
+        "selection": [
+          5,
+          5
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "abcd",
+        "selection": [
+          4,
+          4
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abcdef",
+        "selection": [
+          4,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "abcd",
+        "selection": [
+          4,
+          4
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "forward-delete",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Home"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Delete"
+        ],
+        "text": "nitial 中文🙂",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Delete"
+        ],
+        "text": "itial 中文🙂",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          1
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "itial 中文🙂",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "selected-replace",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abcdef"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Shift+ArrowLeft"
+        ],
+        "text": "abcdef",
+        "selection": [
+          5,
+          6
+        ],
+        "direction": "backward"
+      },
+      {
+        "op": [
+          "key",
+          "Shift+ArrowLeft"
+        ],
+        "text": "abcdef",
+        "selection": [
+          4,
+          6
+        ],
+        "direction": "backward"
+      },
+      {
+        "op": [
+          "type",
+          "XY"
+        ],
+        "text": "abcdXY",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "forward"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abcdef",
+        "selection": [
+          4,
+          6
+        ],
+        "direction": "backward"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "paste",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "paste",
+          "中文🙂"
+        ],
+        "text": "abc中文🙂",
+        "selection": [
+          7,
+          7
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "def"
+        ],
+        "text": "abc中文🙂def",
+        "selection": [
+          10,
+          10
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abc中文🙂",
+        "selection": [
+          7,
+          7
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "cut",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abcdef"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Shift+ArrowLeft"
+        ],
+        "text": "abcdef",
+        "selection": [
+          5,
+          6
+        ],
+        "direction": "backward"
+      },
+      {
+        "op": [
+          "key",
+          "Shift+ArrowLeft"
+        ],
+        "text": "abcdef",
+        "selection": [
+          4,
+          6
+        ],
+        "direction": "backward"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+x"
+        ],
+        "text": "abcd",
+        "selection": [
+          4,
+          4
+        ],
+        "direction": "forward"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abcdef",
+        "selection": [
+          4,
+          6
+        ],
+        "direction": "backward"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+Shift+z"
+        ],
+        "text": "abcd",
+        "selection": [
+          4,
+          4
+        ],
+        "direction": "forward"
+      }
+    ]
+  },
+  {
+    "name": "delete-then-type",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "End"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          12,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "Initial 中文",
+        "selection": [
+          10,
+          10
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "Initial 中",
+        "selection": [
+          9,
+          9
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "Initial 中abc",
+        "selection": [
+          12,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          9,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          9,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "mixed-delete",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Home"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "ArrowRight"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          1,
+          1
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "ArrowRight"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          2,
+          2
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "Iitial 中文🙂",
+        "selection": [
+          1,
+          1
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Delete"
+        ],
+        "text": "Itial 中文🙂",
+        "selection": [
+          1,
+          1
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "X"
+        ],
+        "text": "IXtial 中文🙂",
+        "selection": [
+          2,
+          2
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          1,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          1,
+          3
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "same-position-nav",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "ArrowRight"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "def"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "noop-delete",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Delete"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "def"
+        ],
+        "text": "abcdef",
+        "selection": [
+          6,
+          6
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "typed-backspace-all",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "ab"
+        ],
+        "text": "ab",
+        "selection": [
+          2,
+          2
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "a",
+        "selection": [
+          1,
+          1
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Backspace"
+        ],
+        "text": "",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "X"
+        ],
+        "text": "X",
+        "selection": [
+          1,
+          1
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "",
+        "selection": [
+          0,
+          0
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "ab",
+        "selection": [
+          0,
+          2
+        ],
+        "direction": "none"
+      }
+    ]
+  },
+  {
+    "name": "blur-break",
+    "rows": [
+      {
+        "op": [
+          "initial"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "abc"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Tab"
+        ],
+        "text": "abc",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Shift+Tab"
+        ],
+        "text": "abc",
+        "selection": [
+          0,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "type",
+          "def"
+        ],
+        "text": "def",
+        "selection": [
+          3,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "abc",
+        "selection": [
+          0,
+          3
+        ],
+        "direction": "none"
+      },
+      {
+        "op": [
+          "key",
+          "Meta+z"
+        ],
+        "text": "Initial 中文🙂",
+        "selection": [
+          0,
+          12
+        ],
+        "direction": "none"
+      }
+    ]
+  }
+]

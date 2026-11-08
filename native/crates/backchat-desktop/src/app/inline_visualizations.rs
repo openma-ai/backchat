@@ -215,6 +215,9 @@ impl Backchat {
         scope: Option<&crate::selection::Scope>,
         cx: &Context<Self>,
     ) -> Div {
+        self.render_visualized_markdown_styled(session,surface,text,scope,crate::markdown::MarkdownStyle::Assistant,cx)
+    }
+    pub(super) fn render_visualized_markdown_styled(&self,session:&str,surface:&str,text:&str,scope:Option<&crate::selection::Scope>,style:crate::markdown::MarkdownStyle,cx:&Context<Self>)->Div {
         let cwd = self
             .sessions
             .iter()
@@ -223,7 +226,7 @@ impl Backchat {
             .unwrap_or_else(|| self.cwd.clone());
         let segments = vis::split(text);
         if segments.len() == 1 && segments[0]["kind"] == "markdown" {
-            return crate::markdown::render_selectable(text, self.theme, Some(&cwd), scope);
+            return crate::markdown::render_selectable_styled(text, self.theme, Some(&cwd), scope,style);
         }
         let theme = self.visualization_theme();
         let mut out = div().flex().flex_col().w_full();
@@ -233,11 +236,12 @@ impl Backchat {
                 if let Some(scope) = &mut scope {
                     scope.surface = format!("{}-markdown-{i}", scope.surface)
                 }
-                out = out.child(crate::markdown::render_selectable(
+                out = out.child(crate::markdown::render_selectable_styled(
                     segment["text"].as_str().unwrap_or(""),
                     self.theme,
                     Some(&cwd),
                     scope.as_ref(),
+                    style,
                 ));
                 continue;
             }

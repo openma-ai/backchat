@@ -51,6 +51,19 @@ pub struct SessionOptions {
     pub permission_mode: Option<String>,
 }
 
+/// Authoritative process-owned state, returned to exactly one caller. It does
+/// not replay events or start a session when inspecting persisted history.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuntimeStatus {
+    pub ready: bool,
+    pub active_turn_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestartMode { Now, AfterTurn }
+pub type RestartReply = mpsc::Sender<std::result::Result<Value, Value>>;
+pub type LogoutReply = mpsc::Sender<std::result::Result<bool, Value>>;
+
 #[derive(Debug, Clone)]
 pub enum Command {
     Start(StartSession),
@@ -58,8 +71,23 @@ pub enum Command {
         start: StartSession,
         options: SessionOptions,
     },
+    Restart {
+        start: StartSession,
+        options: SessionOptions,
+        mode: RestartMode,
+        reply: RestartReply,
+    },
     Snapshot {
         local_id: String,
+    },
+    InspectStatus {
+        local_id: String,
+        reply: mpsc::Sender<RuntimeStatus>,
+    },
+    /// A process-owned version/status snapshot; never starts or resumes a session.
+    InspectRuntimeVersion {
+        local_id: String,
+        reply: mpsc::Sender<Option<Value>>,
     },
     SetPermissionPolicy {
         local_id: String,
@@ -108,6 +136,10 @@ pub enum Command {
         local_id: String,
         mode_id: String,
     },
+    Logout {
+        local_id: String,
+        reply: LogoutReply,
+    },
     Authenticate {
         local_id: String,
         method_id: String,
@@ -136,6 +168,14 @@ pub enum Command {
         turn_id: String,
         index: usize,
     },
+    /// User-facing End session; preserves the pinned manager close contract.
+    EndSession {
+        local_id: String,
+    },
+    StopForRemoval {
+        local_id: String,
+        reply: mpsc::Sender<()>,
+    },
     Close {
         local_id: String,
     },
@@ -144,25 +184,30 @@ pub enum Command {
 impl Command {
     fn local_id(&self) -> Option<&str> {
         match self {
-            Self::Start(s) | Self::StartConfigured { start: s, .. } => Some(&s.local_id),
+            Self::Start(s) | Self::StartConfigured { start: s, .. } | Self::Restart { start: s, .. } => Some(&s.local_id),
             Self::Prompt { local_id, .. }
             | Self::Cancel { local_id }
             | Self::CancelTurn { local_id, .. }
             | Self::SetConfig { local_id, .. }
             | Self::SetMode { local_id, .. }
             | Self::Authenticate { local_id, .. }
+            | Self::Logout { local_id, .. }
             | Self::Reply { local_id, .. }
             | Self::Fork { local_id, .. }
             | Self::Call { local_id, .. }
             | Self::RemoveQueued { local_id, .. }
             | Self::MoveQueued { local_id, .. }
+            | Self::EndSession { local_id }
             | Self::Close { local_id }
+            | Self::StopForRemoval { local_id, .. }
             | Self::Steer { local_id, .. }
             | Self::SteerQueued { local_id, .. }
             | Self::UpdateQueued { local_id, .. }
             | Self::ClearQueued { local_id }
             | Self::ForkAtMessage { local_id, .. }
             | Self::Snapshot { local_id }
+            | Self::InspectStatus { local_id, .. }
+            | Self::InspectRuntimeVersion { local_id, .. }
             | Self::SetPermissionPolicy { local_id, .. } => Some(local_id),
             Self::Shutdown => None,
         }
@@ -192,6 +237,9 @@ pub enum Event {
         local_id: String,
         turn_id: Option<String>,
         params: Value,
+        /// Host-authored canonical input. Agent JSON cannot populate this field.
+        #[serde(skip)]
+        trusted_canonical: Option<Value>,
     },
     TurnStarted {
         local_id: String,
@@ -307,7 +355,7 @@ impl Event {
 #[derive(Clone, Default)]
 struct EventSink {
     finished: Arc<(Mutex<bool>, std::sync::Condvar)>,
-    active_processes: Arc<Mutex<std::collections::HashSet<String>>>,
+    active_processes: Arc<Mutex<HashMap<String, usize>>>,
     telemetry: Arc<Mutex<Option<Arc<crate::telemetry::Telemetry>>>>,
     listeners: Arc<Mutex<Vec<EventListener>>>,
     dispatcher: Arc<Mutex<Option<mpsc::Sender<StoreMessage>>>>,
@@ -518,12 +566,13 @@ fn persist_runtime_event(
                 "agent_id":session.agent_id,"cwd":session.cwd,"config_options":response["configOptions"]})
         }
         Event::Update {
-            turn_id, params, ..
+            turn_id, params, trusted_canonical, ..
         } => {
             let mut value = json!({"type":"session.event","session_id":id,"event":params.get("update").unwrap_or(params)});
             if let Some(turn) = turn_id {
                 value["turn_id"] = json!(turn);
             }
+            if let Some(canonical)=trusted_canonical { value["openma_event"]=canonical.clone(); }
             value
         }
         Event::BackgroundProcess {
@@ -643,6 +692,9 @@ fn persist_runtime_event(
                 value["code"] = json!("auth_required");
                 value["agent_id"] = json!(session.agent_id);
             }
+            if let Some(observation) = crate::session_auth::canonical_auth(&error["data"]["auth"]) {
+                value["auth"] = observation;
+            }
             if let Some(details) = details {
                 value["error_details"] = details.clone();
                 *error = details;
@@ -705,8 +757,9 @@ fn persist_runtime_event(
             }
         }
         match event {
-            Event::Update { params, .. } => {
+            Event::Update { params, trusted_canonical, .. } => {
                 params["openma_event"] = canonical.clone();
+                *trusted_canonical = Some(canonical.clone());
             }
             Event::SessionReady { response, .. } => {
                 response["openma_event"] = canonical.clone();
@@ -746,8 +799,31 @@ fn steering_fact(
         .collect::<Vec<_>>()
         .join("\n");
     Some(
-        json!({"schema_version":"oma.event.v1","event_id":uuid::Uuid::new_v4().to_string(),"type":"user.message","session_id":local,"turn_id":active,"occurred_at":chrono::Utc::now().to_rfc3339(),"data":{"input_kind":"steering","outcome":"injected","text":text,"active_turn_id":active,"client_id":turn}}),
+        json!({"schema":"oma.event.v1","schema_version":"oma.event.v1","event_id":format!("user-message:{local}:{turn}"),"type":"user.message","session_id":local,"turn_id":turn,"source":{"kind":"user"},"occurred_at":chrono::Utc::now().to_rfc3339(),"data":{"input_kind":"steering","outcome":"injected","text":text,"active_turn_id":active,"client_id":turn,"requested_delivery":"llm_boundary","effective_delivery":"llm_boundary","delivery_degraded":false}}),
     )
+}
+
+// A closed actor can finish dropping while a replacement with the same local
+// identity is already starting. Count leases instead of deleting the shared key;
+// RAII also releases the count if shutdown aborts a still-running task.
+struct ActiveSessionLease {
+    registry: Arc<Mutex<HashMap<String, usize>>>,
+    id: String,
+}
+impl ActiveSessionLease {
+    fn new(registry: Arc<Mutex<HashMap<String, usize>>>, id: String) -> Self {
+        *registry.lock().unwrap().entry(id.clone()).or_default() += 1;
+        Self { registry, id }
+    }
+}
+impl Drop for ActiveSessionLease {
+    fn drop(&mut self) {
+        let mut registry = self.registry.lock().unwrap();
+        if let Some(count) = registry.get_mut(&self.id) {
+            *count -= 1;
+            if *count == 0 { registry.remove(&self.id); }
+        }
+    }
 }
 
 /// Cloneable command-only handle lets the runner share the existing session host.
@@ -757,6 +833,61 @@ pub struct RuntimeSender {
     event_sink: EventSink,
 }
 impl RuntimeSender {
+    /// Removal owns the stop barrier: cancel the current prompt, allow its
+    /// authoritative response up to three seconds, then dispose the process.
+    pub fn stop_for_removal(&self, local_id: &str) -> Result<mpsc::Receiver<()>> {
+        let (reply, receiver) = mpsc::channel();
+        self.send(Command::StopForRemoval { local_id: local_id.into(), reply })?;
+        Ok(receiver)
+    }
+    pub fn flush_persistence(&self, timeout: Duration) -> Result<()> {
+        if let Some(dispatcher) = self.event_sink.dispatcher.lock().unwrap().as_ref() {
+            let (tx, rx) = mpsc::channel();
+            dispatcher.send(StoreMessage::Flush(tx)).context("Conversation persistence stopped")?;
+            rx.recv_timeout(timeout).context("Conversation persistence flush timed out")?;
+        }
+        Ok(())
+    }
+    /// Use the authenticated live ACP connection. False means there is no actor
+    /// and the caller may use the original agent-setup fallback.
+    pub fn logout_session(&self, local_id: impl Into<String>) -> Result<mpsc::Receiver<std::result::Result<bool, Value>>> {
+        let (reply, receiver) = mpsc::channel();
+        self.send(Command::Logout { local_id: local_id.into(), reply })?;
+        Ok(receiver)
+    }
+    /// Restart the same conversation. The correlated response resolves only
+    /// after setup succeeds, or immediately as `pending` for after-turn mode.
+    pub fn restart_session(&self, start: StartSession, options: SessionOptions, mode: RestartMode) -> Result<mpsc::Receiver<std::result::Result<Value, Value>>> {
+        let (reply, receiver) = mpsc::channel();
+        self.send(Command::Restart { start, options, mode, reply })?;
+        Ok(receiver)
+    }
+    /// Unlike a broadcast SnapshotState, this response cannot be confused with
+    /// a status request made before the caller captured its history turn IDs.
+    pub fn inspect_status(&self, local_id: &str) -> Result<mpsc::Receiver<RuntimeStatus>> {
+        let (reply, receiver) = mpsc::channel();
+        self.send(Command::InspectStatus { local_id: local_id.into(), reply })?;
+        Ok(receiver)
+    }
+    /// Original sessionRuntimeStatus: capture the live process, then resolve the
+    /// currently managed installation without blocking the session actor.
+    pub fn runtime_version_status(&self, local_id: &str, root: PathBuf) -> Result<mpsc::Receiver<std::result::Result<Option<Value>, String>>> {
+        let (reply, process) = mpsc::channel();
+        self.send(Command::InspectRuntimeVersion { local_id: local_id.into(), reply })?;
+        let (reply, receiver) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = (|| -> std::result::Result<Option<Value>, String> {
+                let Some(mut state) = process.recv_timeout(Duration::from_secs(10)).map_err(|e|e.to_string())? else {return Ok(None)};
+                if let Some(entry)=crate::agents::registry_entries(&root).into_iter().find(|e|e["id"]==state["agent_id"]) {
+                    if let Some(version)=crate::agent_updates::read(&root,&entry).installed_version {state["installed_version"]=json!(version);}
+                }
+                state["restart_required"]=json!(state["running_version"].as_str().filter(|v|!v.is_empty()).zip(state["installed_version"].as_str().filter(|v|!v.is_empty())).is_some_and(|(a,b)|a!=b));
+                Ok(Some(state))
+            })();
+            let _=reply.send(result);
+        });
+        Ok(receiver)
+    }
     pub fn has_local_processes(&self) -> bool {
         !self.event_sink.active_processes.lock().unwrap().is_empty()
     }
@@ -902,14 +1033,53 @@ impl Runtime {
                                 sessions.insert(start.local_id.clone(), sender);
                                 let active = events.active_processes.clone();
                                 let id = start.local_id.clone();
-                                active.lock().unwrap().insert(id.clone());
+                                let process = ActiveSessionLease::new(active, id);
                                 let events = events.clone();
                                 tasks.spawn(async move {
-                                    session_loop(start, options, receiver, events).await;
-                                    active.lock().unwrap().remove(&id);
+                                    let _process = process;
+                                    session_loop(start, options, receiver, events, None).await;
                                 });
                             }
+                            Command::Restart { mut start, mut options, mode, reply } => {
+                                events.attach_browser(&mut start, &mut options);
+                                let request = Command::Restart { start: start.clone(), options: options.clone(), mode, reply: reply.clone() };
+                                if sessions.get(&start.local_id).is_some_and(|sender| sender.send(request).is_ok()) { continue; }
+                                let (sender, receiver) = async_mpsc::unbounded_channel();
+                                sessions.insert(start.local_id.clone(), sender);
+                                let active = events.active_processes.clone();
+                                let id = start.local_id.clone();
+                                let process = ActiveSessionLease::new(active, id);
+                                let events = events.clone();
+                                tasks.spawn(async move {
+                                    let _process = process;
+                                    session_loop(start, options, receiver, events, Some(reply)).await;
+                                });
+                            }
+                            Command::StopForRemoval { local_id, reply } => {
+                                let sent = sessions.get(&local_id).is_some_and(|sender| sender.send(Command::StopForRemoval { local_id: local_id.clone(), reply: reply.clone() }).is_ok());
+                                if !sent { let _ = reply.send(()); }
+                            }
+                            Command::EndSession { local_id } => {
+                                let sent=sessions.get(&local_id).is_some_and(|sender|sender.send(Command::EndSession { local_id:local_id.clone() }).is_ok());
+                                if !sent { let _=events.send(Event::Error { local_id,turn_id:None,error:rpc_error(-32001,"no such active session") }); }
+                            }
+                            Command::Logout { local_id, reply } => {
+                                let sent = sessions.get(&local_id).is_some_and(|sender| sender.send(Command::Logout { local_id: local_id.clone(), reply: reply.clone() }).is_ok());
+                                if !sent { let _ = reply.send(Ok(false)); }
+                            }
                             Command::Shutdown => break,
+                            Command::InspectRuntimeVersion { local_id, reply } => {
+                                let sent=sessions.get(&local_id).is_some_and(|sender|sender.send(Command::InspectRuntimeVersion {local_id:local_id.clone(),reply:reply.clone()}).is_ok());
+                                if !sent { let _=reply.send(None); }
+                            }
+                            Command::InspectStatus { local_id, reply } => {
+                                let sent = sessions.get(&local_id).is_some_and(|sender| {
+                                    sender.send(Command::InspectStatus {
+                                        local_id: local_id.clone(), reply: reply.clone(),
+                                    }).is_ok()
+                                });
+                                if !sent { let _ = reply.send(RuntimeStatus::default()); }
+                            }
                             Command::Snapshot { local_id } => {
                                 let sent = sessions.get(&local_id).is_some_and(|sender| {
                                     sender
@@ -1020,10 +1190,21 @@ enum Operation {
     Prompt(String),
     Steer(Prompt, String),
     Authenticate,
+    Logout(PendingLogout),
     SetMode(String),
     CursorMode(String, bool),
     CursorConfig(String, bool),
     Other(String),
+}
+// Correlated calls must settle even if the connection is closed or restarted.
+struct PendingLogout(Option<LogoutReply>);
+impl PendingLogout {
+    fn finish(&mut self, result: std::result::Result<bool, Value>) {
+        if let Some(reply) = self.0.take() { let _ = reply.send(result); }
+    }
+}
+impl Drop for PendingLogout {
+    fn drop(&mut self) { self.finish(Err(rpc_error(-32001, "Agent connection closed before logout completed"))); }
 }
 struct Pending {
     operation: Operation,
@@ -1034,7 +1215,25 @@ struct Ask {
     method: String,
     params: Value,
 }
+struct RestartRequest {
+    start: StartSession,
+    mode: RestartMode,
+    reply: Option<RestartReply>,
+}
+struct RestartPlan {
+    start: StartSession,
+    options: SessionOptions,
+    queue: VecDeque<Prompt>,
+    reply: Option<RestartReply>,
+}
 struct Session {
+    reconnect_reply: Mutex<Option<RestartReply>>,
+    reconnect_failed: std::sync::atomic::AtomicBool,
+    restarting: bool,
+    restart_pending: Option<RestartRequest>,
+    established: bool,
+    auth_error: Option<Value>,
+    auth_model: Option<Value>,
     options: SessionOptions,
     setup_response: Value,
     start: StartSession,
@@ -1063,24 +1262,50 @@ struct Session {
 }
 
 async fn session_loop(
-    start: StartSession,
-    options: SessionOptions,
+    mut start: StartSession,
+    mut options: SessionOptions,
     mut commands: async_mpsc::UnboundedReceiver<Command>,
     events: EventSink,
+    mut reconnect_reply: Option<RestartReply>,
 ) {
+    let mut queue = VecDeque::new();
+    let mut restarting = reconnect_reply.is_some();
+    while let Some(plan) = session_generation(start, options, &mut commands, events.clone(), queue, reconnect_reply, restarting).await {
+        start = plan.start;
+        options = plan.options;
+        queue = plan.queue;
+        reconnect_reply = plan.reply;
+        restarting = true;
+    }
+}
+async fn session_generation(
+    start: StartSession,
+    options: SessionOptions,
+    commands: &mut async_mpsc::UnboundedReceiver<Command>,
+    events: EventSink,
+    queue: VecDeque<Prompt>,
+    reconnect_reply: Option<RestartReply>,
+    restarting: bool,
+) -> Option<RestartPlan> {
     let (connection, mut wire) = match Connection::spawn(&start.agent, &start.cwd) {
         Ok(value) => value,
         Err(error) => {
-            let _ = events.send(Event::Error {
-                local_id: start.local_id,
-                turn_id: None,
-                error: rpc_error(-32001, format!("{error:#}")),
-            });
-            return;
+            let error = rpc_error(-32001, format!("{error:#}"));
+            if let Some(reply) = reconnect_reply { let _ = reply.send(Err(error.clone())); }
+            for prompt in queue { let _ = events.send(Event::Error { local_id: start.local_id.clone(), turn_id: Some(prompt.turn_id), error: error.clone() }); }
+            let _ = events.send(Event::Error { local_id: start.local_id, turn_id: None, error });
+            return None;
         }
     };
     let (callbacks, mut results) = async_mpsc::unbounded_channel();
     let mut session = Session {
+        reconnect_reply: Mutex::new(reconnect_reply),
+        reconnect_failed: std::sync::atomic::AtomicBool::new(false),
+        restarting,
+        restart_pending: None,
+        established: false,
+        auth_error: None,
+        auth_model: None,
         options,
         setup_response: Value::Null,
         session_id: start.acp_session_id.clone(),
@@ -1097,7 +1322,7 @@ async fn session_loop(
         permission_decisions: std::collections::HashSet::new(),
         pending: HashMap::new(),
         asks: HashMap::new(),
-        queue: VecDeque::new(),
+        queue,
         active: None,
         active_content: HashMap::new(),
         terminals: HashMap::new(),
@@ -1116,32 +1341,134 @@ async fn session_loop(
     }
     if let Err(error) = session.request("initialize", initialize, Operation::Initialize) {
         session.fail(None, rpc_error(-32001, error.to_string()));
-        return;
+        session.cancel_queue("Session initialization failed");
+        return None;
     }
     let mut timer = tokio::time::interval(Duration::from_secs(1));
+    let mut end_request:Option<u64>=None;
+    let mut end_finished=false;
+    let mut removal_replies: Vec<mpsc::Sender<()>> = Vec::new();
+    let mut removal_deadline = None;
     loop {
         tokio::select! {
             command = commands.recv() => match command {
+                Some(Command::StopForRemoval { reply, .. }) => {
+                    removal_replies.push(reply);
+                    if removal_deadline.is_none() {
+                        // I1/I5: cancellation still waits for the prompt response.
+                        // No pending prompt may start while its owner is removed.
+                        session.ready=false; session.queue.clear(); session.queue_changed();
+                        if let Some(mut restart)=session.restart_pending.take() { if let Some(reply)=restart.reply.take() { let _=reply.send(Err(rpc_error(-32800,"Session disposed"))); } }
+                        if session.is_busy() { let _=session.command(Command::Cancel { local_id:session.id() }).await; }
+                        session.cancel_asks();
+                        removal_deadline=Some(tokio::time::Instant::now()+Duration::from_secs(3));
+                    }
+                }
+                Some(Command::EndSession {..}) => {
+                    if session.capabilities.pointer("/sessionCapabilities/close").is_none_or(Value::is_null) {
+                        let agent=session.options.agent_id.as_deref().unwrap_or("Agent");
+                        session.fail(None,rpc_error(-32601,format!("{agent} does not support session/close")));
+                        continue;
+                    }
+                    if end_request.is_none() && !end_finished {
+                        session.ready=false;session.cancel_asks();session.queue.clear();session.queue_changed();
+                        if let Some(mut restart)=session.restart_pending.take(){if let Some(reply)=restart.reply.take(){let _=reply.send(Err(rpc_error(-32800,"Session closed")));}}
+                        // Pinned common AcpSession.disposeOnce awaits closeSession before
+                        // killing the child. Keep the actor responsive to shutdown/callbacks.
+                        match session.connection.request("session/close",json!({"sessionId":session.session_id})) {
+                            Ok(id)=>end_request=Some(id),Err(_)=>end_finished=true,
+                        }
+                    }
+                }
                 None | Some(Command::Close {..}) | Some(Command::Shutdown) => {session.cancel_asks();session.cancel_queue("Session closed");session.connection.close();let code=tokio::time::timeout(Duration::from_secs(3),async{while let Some(event)=wire.recv().await{if let WireEvent::Exited(code)=event{return code}}None}).await.ok().flatten();session.emit(Event::Exited{local_id:session.id(),code});break;}
                 Some(command) => if let Err(error) = session.command(command).await { session.fail(None, rpc_error(-32602, format!("{error:#}"))); },
             },
             message = wire.recv() => match message {
+                Some(WireEvent::Message(value)) if end_request.is_some() && value["id"].as_u64()==end_request && value.get("method").is_none() => {end_finished=true;}
                 Some(WireEvent::Message(value)) => if let Err(error) = session.message(value).await { let active=session.active.take();session.fail(active, rpc_error(-32603, format!("{error:#}")));session.cancel_asks();session.cancel_queue("Agent protocol error");session.connection.close();break; },
                 Some(WireEvent::Stderr(text)) => session.emit(Event::Stderr { local_id: session.id(), text }),
+                Some(WireEvent::Error(_)) if end_request.is_some()=>{end_finished=true;}
                 Some(WireEvent::Error(error)) => { let turn = session.active.take(); session.fail(turn, rpc_error(-32001, error)); session.cancel_asks(); session.cancel_queue("Agent connection failed"); session.connection.close(); break; }
+                Some(WireEvent::Exited(_)) if end_request.is_some() => {end_finished=true;}
                 Some(WireEvent::Exited(code)) => { if let Some(turn) = session.active.take() { session.fail(Some(turn), rpc_error(-32001, "Agent exited before answering the prompt")); } session.cancel_asks(); session.cancel_queue("Agent exited"); session.emit(Event::Exited { local_id: session.id(), code }); break; }
+                None if end_request.is_some()=>{end_finished=true;}
                 None => break,
             },
             result = results.recv() => if let Some((id,result)) = result { let _ = session.respond_callback(id,result); },
+            _ = async { if let Some(deadline) = removal_deadline { tokio::time::sleep_until(deadline).await; } else { std::future::pending::<()>().await; } }, if end_request.is_none() => {},
             _ = timer.tick() => {
                 let expired: Vec<_> = session.pending.iter().filter(|(_,p)| matches!(p.operation,Operation::Initialize|Operation::Setup(_)|Operation::CursorMode(..)|Operation::CursorConfig(..)) && p.sent.elapsed()>Duration::from_secs(60)).map(|(id,_)| *id).collect();
                 if !expired.is_empty() { session.fail(None,rpc_error(-32001,"Agent initialization/session setup timed out")); session.cancel_asks(); session.cancel_queue("Session setup timed out"); session.connection.close(); break; }
             }
         }
+        if !removal_replies.is_empty() && end_request.is_none() && !end_finished
+            && (!session.is_busy() || removal_deadline.is_some_and(|at|tokio::time::Instant::now()>=at)) {
+            session.ready=false; session.cancel_asks();
+            if session.session_id.is_some() && session.capabilities.pointer("/sessionCapabilities/close").is_some_and(|v| !v.is_null()) {
+                match session.connection.request("session/close", json!({"sessionId":session.session_id})) {
+                    Ok(id)=>end_request=Some(id), Err(_)=>end_finished=true,
+                }
+            } else { end_finished=true; }
+        }
+        if end_finished {
+                    session.connection.close();
+                    for (_,terminal) in session.terminals.drain() { terminal.lease.stop("session_disposed"); }
+                    let code=tokio::time::timeout(Duration::from_secs(3),async{while let Some(event)=wire.recv().await{if let WireEvent::Exited(code)=event{return code}}None}).await.ok().flatten();
+                    if removal_replies.is_empty() {
+                    let now=chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true);
+                    let canonical=crate::protocol::create_openma_event(&json!({"event_id":format!("session-terminated:{}",session.id()),"type":"session.terminated","session_id":session.id(),"source":{"kind":"harness","harness":session.options.agent_id.as_deref().unwrap_or("unknown"),"adapter":"acp"},"occurred_at":now,"data":{"reason":"closed"}})).expect("valid session termination");
+                    session.emit(Event::Update{local_id:session.id(),turn_id:Some(String::new()),params:json!({"sessionId":session.session_id,"update":{"sessionUpdate":"session_info_update"},"openma_event":canonical}),trusted_canonical:Some(canonical)});
+                    }
+                    session.emit(Event::Exited{local_id:session.id(),code});
+            break;
+        }
+        if session.reconnect_failed.load(std::sync::atomic::Ordering::Acquire) {
+            session.cancel_asks();
+            session.cancel_queue("Session restart failed");
+            session.connection.close();
+            break;
+        }
+        if session.restart_pending.as_ref().is_some_and(|request| request.mode == RestartMode::Now || !session.is_busy()) {
+            let request = session.restart_pending.take().unwrap();
+            session.ready = false;
+            session.cancel_asks();
+            if let Some(turn) = session.active.take() {
+                session.emit(Event::CancelRequested { local_id: session.id(), turn_id: Some(turn.clone()) });
+                session.fail(Some(turn), rpc_error(-32800,"Session restarted"));
+            }
+            if let Some((turn,_,_)) = session.external_turn.take() {
+                session.fail(Some(turn), rpc_error(-32800,"Session restarted"));
+            }
+            for pending in std::mem::take(&mut session.pending).into_values() {
+                if let Operation::Steer(prompt, _) = pending.operation {
+                    session.fail(Some(prompt.turn_id), rpc_error(-32800,"Session restarted"));
+                }
+            }
+            session.connection.close();
+            for (_, terminal) in session.terminals.drain() { terminal.lease.stop("session_disposed"); }
+            let _ = tokio::time::timeout(Duration::from_secs(3), async { while let Some(event)=wire.recv().await { if matches!(event,WireEvent::Exited(_)) {break;} } }).await;
+            let mut start = session.start.clone();
+            start.agent = request.start.agent;
+            start.mcp_servers = request.start.mcp_servers;
+            start.acp_session_id = session.session_id.clone();
+            let mut options = session.options.clone();
+            options.fork_from_session_id = None;
+            options.fork_point = None;
+            return Some(RestartPlan { start, options, queue: std::mem::take(&mut session.queue), reply: request.reply });
+        }
+    }
+    if !removal_replies.is_empty() {
+        session.connection.close();
+        let _=tokio::time::timeout(Duration::from_secs(3),async{while let Some(event)=wire.recv().await { if matches!(event,WireEvent::Exited(_)) { break; } }}).await;
+    }
+    if let Some(reply) = session.reconnect_reply.lock().unwrap().take() {
+        let _ = reply.send(Err(rpc_error(-32001,"Agent exited before session restart completed")));
     }
     for (_, terminal) in session.terminals.drain() {
         terminal.lease.stop("session_disposed");
     }
+    for reply in removal_replies { let _=reply.send(()); }
+    None
 }
 
 impl Session {
@@ -1152,6 +1479,12 @@ impl Session {
         let _ = self.events.send(event);
     }
     fn fail(&self, turn_id: Option<String>, error: Value) {
+        if turn_id.is_none() {
+            if self.restarting && !self.established { self.reconnect_failed.store(true, std::sync::atomic::Ordering::Release); }
+            if let Some(reply) = self.reconnect_reply.lock().unwrap().take() {
+                let _ = reply.send(Err(error.clone()));
+            }
+        }
         self.emit(Event::Error {
             local_id: self.id(),
             turn_id,
@@ -1186,8 +1519,9 @@ impl Session {
         }
         self.queue_changed();
     }
+    fn is_busy(&self) -> bool { self.active.is_some() || self.steering.is_some() || self.external_turn.is_some() }
     fn drain(&mut self) -> Result<()> {
-        if self.ready
+        if self.ready && self.restart_pending.is_none()
             && self.active.is_none()
             && self.steering.is_none()
             && self.external_turn.is_none()
@@ -1299,6 +1633,34 @@ impl Session {
             }
         }
         match command {
+            Command::Restart { start, mode, reply, .. } => {
+                if self.reconnect_reply.lock().unwrap().is_some() {
+                    let _ = reply.send(Err(rpc_error(-32001,"Session restart is already in progress")));
+                    return Ok(());
+                }
+                let pending = mode == RestartMode::AfterTurn && self.is_busy();
+                let reply = if pending {
+                    let result = json!({"session_id":self.id(),"status":"pending"});
+                    let _ = reply.send(Ok(result.clone()));
+                    self.emit(Event::Response { local_id:self.id(),method:"session/restart_pending".into(),result });
+                    None
+                } else { Some(reply) };
+                self.restart_pending = Some(RestartRequest { start, mode, reply });
+            }
+            Command::InspectRuntimeVersion { reply, .. } => {
+                if !self.established {let _=reply.send(None);} else {
+                    let ids=self.active.iter().chain(self.external_turn.iter().map(|(id,_,_)|id)).cloned().collect::<Vec<_>>();
+                    let mut state=json!({"session_id":self.id(),"agent_id":self.options.agent_id.as_deref().unwrap_or_default(),"busy":self.is_busy(),"active_turn_ids":ids,"restart_pending":self.restart_pending.is_some()});
+                    if let Some(version)=self.initialization["agentInfo"]["version"].as_str().filter(|v|!v.is_empty()){state["running_version"]=json!(version);}
+                    let _=reply.send(Some(state));
+                }
+            }
+            Command::InspectStatus { reply, .. } => {
+                let active_turn_ids = self.active.iter()
+                    .chain(self.external_turn.iter().map(|(id, _, _)| id))
+                    .cloned().collect();
+                let _ = reply.send(RuntimeStatus { ready: self.ready, active_turn_ids });
+            }
             Command::Snapshot { .. } => {
                 if !self.initialization.is_null() {
                     self.emit(Event::Initialized {
@@ -1348,6 +1710,10 @@ impl Session {
             } => {
                 if prompt.is_empty() {
                     bail!("Prompt cannot be empty");
+                }
+                if let Some(error) = &self.auth_error {
+                    self.fail(Some(turn_id), error.clone());
+                    return Ok(());
                 }
                 if self.active.as_deref() == Some(&turn_id) {
                     bail!("Turn already submitted");
@@ -1431,6 +1797,14 @@ impl Session {
                 json!({"sessionId":self.sid()?,"modeId":mode_id}),
                 Operation::SetMode(mode_id),
             )?,
+            Command::Logout { reply, .. } => {
+                let mut pending = PendingLogout(Some(reply));
+                if self.capabilities.pointer("/auth/logout").is_none_or(Value::is_null) {
+                    pending.finish(Err(rpc_error(-32601, "This agent does not support ACP logout.")));
+                } else if let Err(error) = self.request("logout", json!({}), Operation::Logout(pending)) {
+                    return Err(error);
+                }
+            }
             Command::Authenticate { method_id, .. } => {
                 let method = self.initialization["authMethods"]
                     .as_array()
@@ -1541,6 +1915,7 @@ impl Session {
                         | "session/prompt"
                         | "session/cancel"
                         | "authenticate"
+                        | "logout"
                 ) {
                     bail!("Use the typed runtime command for {method}");
                 }
@@ -1593,6 +1968,10 @@ impl Session {
             return Ok(());
         };
         if let Some(error) = message.get("error") {
+            if let Operation::Logout(mut reply) = pending.operation {
+                reply.finish(Err(error.clone()));
+                return Ok(());
+            }
             if let Operation::CursorConfig(_, mode_applied) = &pending.operation {
                 if *mode_applied {
                     self.finish_setup()?;
@@ -1634,6 +2013,7 @@ impl Session {
                     }
                 }
             }
+            let prompt_failed = matches!(&pending.operation, Operation::Prompt(_));
             let turn = match pending.operation {
                 Operation::Prompt(turn) => {
                     self.active = None;
@@ -1649,6 +2029,8 @@ impl Session {
                 &self.initialization,
             ) {
                 self.ready = false;
+                self.auth_error = Some(error.clone());
+                self.auth_model = if prompt_failed && self.established { current_model(&self.setup_response["configOptions"]) } else { None };
                 self.cancel_queue("Authentication is required; queued prompts were not sent");
             }
             self.fail(turn, error.clone());
@@ -1743,6 +2125,19 @@ impl Session {
                 let outcome = result["outcome"].as_str().unwrap_or("failed");
                 self.finish_steering(prompt, active, outcome, None)?;
             }
+            Operation::Logout(mut reply) => {
+                let message = "Logged out. Sign in again to continue.";
+                let mut auth = self.setup_response.get("auth").filter(|v| v.is_object()).cloned().unwrap_or_else(|| json!({}));
+                auth["status"] = json!("needs-auth");
+                auth["message"] = json!(message);
+                auth["supportsLogout"] = json!(true);
+                let error = json!({"code":-32000,"message":message,"data":{"auth":auth}});
+                self.auth_error = Some(error.clone());
+                self.auth_model = self.established.then(|| current_model(&self.setup_response["configOptions"])).flatten();
+                self.ready = false;
+                self.fail(None, error);
+                reply.finish(Ok(true));
+            }
             Operation::Authenticate => {
                 self.emit(Event::Response {
                     local_id: self.id(),
@@ -1765,7 +2160,7 @@ impl Session {
             Operation::Other(method) => {
                 if method == "session/set_config_option" {
                     if let Some(options) = result.get("configOptions").filter(|v| v.is_array()) {
-                        self.setup_response["configOptions"] = options.clone();
+                        self.apply_config_options(options.clone());
                     }
                 }
                 self.emit(Event::Response {
@@ -1777,13 +2172,34 @@ impl Session {
         }
         Ok(())
     }
+    fn apply_config_options(&mut self, options: Value) {
+        if self.established && self.auth_error.is_some() {
+            if let (Some(before), Some(after)) = (&self.auth_model, current_model(&options)) {
+                if *before != after {
+                    self.ready = true;
+                    self.auth_error = None;
+                    self.auth_model = None;
+                }
+            }
+        }
+        self.setup_response["configOptions"] = options;
+    }
     fn finish_setup(&mut self) -> Result<()> {
         self.ready = true;
+        self.established = true;
+        self.auth_error = None;
+        self.auth_model = None;
         self.emit(Event::SessionReady {
             local_id: self.id(),
             session_id: self.sid()?.into(),
             response: self.setup_response.clone(),
         });
+        if self.restarting {
+            self.restarting = false;
+            let result = json!({"session_id":self.id(),"status":"restarted"});
+            self.emit(Event::Response { local_id:self.id(), method:"session/restarted".into(), result:result.clone() });
+            if let Some(reply) = self.reconnect_reply.lock().unwrap().take() { let _ = reply.send(Ok(result)); }
+        }
         self.drain()
     }
     fn cursor_gate(&mut self) -> Result<()> {
@@ -1931,6 +2347,9 @@ impl Session {
         self.drain()
     }
     fn receive_update(&mut self, mut params: Value) -> Result<()> {
+        // This is a host enrichment slot, not an ACP notification field.
+        // Strip it before any live consumer, including non-persisted runtimes.
+        if let Some(object) = params.as_object_mut() { object.remove("openma_event"); }
         if params["update"]["sessionUpdate"] == "subagent_update" {
             if let Some(child) = params["update"]["sessionId"]
                 .as_str()
@@ -1951,6 +2370,7 @@ impl Session {
                     local_id: self.id(),
                     turn_id: self.active.clone(),
                     params,
+                    trusted_canonical: None,
                 });
                 return Ok(());
             }
@@ -1961,7 +2381,7 @@ impl Session {
                     .get("configOptions")
                     .filter(|v| v.is_array())
                 {
-                    self.setup_response["configOptions"] = options.clone();
+                    self.apply_config_options(options.clone());
                 }
             }
             Some("current_mode_update") => {
@@ -1996,6 +2416,7 @@ impl Session {
             local_id: self.id(),
             turn_id,
             params: params.clone(),
+            trusted_canonical: None,
         });
         if self.cursor_restricted
             && self.active.is_some()
@@ -2128,6 +2549,7 @@ impl Session {
                 local_id: self.id(),
                 turn_id,
                 params: json!({"sessionId":self.session_id,"update":update}),
+                trusted_canonical: None,
             });
         }
         self.connection.respond(id, result)
@@ -2155,6 +2577,7 @@ impl Session {
             local_id: self.id(),
             turn_id: self.active.clone(),
             params: json!({"sessionId":self.session_id,"update":update}),
+            trusted_canonical: None,
         });
         if let Some(sid) = params["sessionId"].as_str() {
             if self.session_id.as_deref().is_some_and(|known| known != sid)
@@ -2677,4 +3100,9 @@ pub fn should_auto_approve(policy: Option<PermissionPolicy>, tool: &Value) -> bo
         && (read
             || matches!(kind.as_str(), "edit" | "write" | "delete" | "move")
             || edit.is_match(&label))
+}
+
+fn current_model(options: &Value) -> Option<Value> {
+    options.as_array()?.iter().find(|o|o["category"]=="model"||o["id"]=="model")?
+        .get("currentValue").filter(|v|v.as_str().is_some_and(|s|!s.is_empty())).cloned()
 }

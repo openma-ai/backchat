@@ -439,7 +439,7 @@ impl CosmicTextSystemState {
             {
                 last_run.glyphs.push(shaped_glyph);
             } else {
-                runs.push(ShapedRun {
+                runs.push(ShapedRun { font_size: None,
                     font_id,
                     glyphs: vec![shaped_glyph],
                 });

@@ -31,6 +31,8 @@ pub struct LineLayout {
 /// A run of text that has been shaped .
 #[derive(Debug, Clone)]
 pub struct ShapedRun {
+    /// Override used consistently during shaping and glyph rasterization.
+    pub font_size: Option<Pixels>,
     /// The font id for this run
     pub font_id: FontId,
     /// The glyphs that make up this run
@@ -51,6 +53,25 @@ pub struct ShapedGlyph {
 
     /// Whether this glyph is an emoji
     pub is_emoji: bool,
+}
+
+// Browser-compatible printable-ASCII tailoring for CSS normal/pre-wrap.
+// Independently checked against the original Electron character-position oracle.
+// Chromium documents this compatibility rule in platform/text/text_break_iterator.cc.
+fn browser_line_breaks(text: &str) -> std::collections::BTreeSet<usize> {
+    let mut breaks=unicode_linebreak::linebreaks(text).map(|(index,_)|index).collect::<std::collections::BTreeSet<_>>();
+    let mut before='\0'; let mut previous='\0';
+    for (byte,current) in text.char_indices() {
+        if ('!'..='~').contains(&previous) && ('!'..='~').contains(&current) {
+            let allowed=if previous=='-' && current.is_ascii_digit() {before.is_ascii_alphanumeric()}
+            else if previous=='-' { !"!$),./:;?]}".contains(current) }
+            else if previous=='?' { !"!\"'),./:;?]}".contains(current) }
+            else { "!\"#%&)*+,.:;=>\\]|}~".contains(previous) && "(<[{".contains(current) };
+            if allowed{breaks.insert(byte);}else{breaks.remove(&byte);}
+        }
+        before=previous;previous=current;
+    }
+    breaks
 }
 
 impl LineLayout {
@@ -130,8 +151,10 @@ impl LineLayout {
         text: &str,
         wrap_width: Pixels,
         max_lines: Option<usize>,
+        break_long_words: bool,
     ) -> SmallVec<[WrapBoundary; 1]> {
         let mut boundaries = SmallVec::new();
+        let unicode_breaks = (!break_long_words).then(|| browser_line_breaks(text));
         let mut first_non_whitespace_ix = None;
         let mut last_candidate_ix = None;
         let mut last_candidate_x = px(0.);
@@ -152,19 +175,25 @@ impl LineLayout {
                         WrapBoundary { run_ix, glyph_ix },
                         character,
                         glyph.position.x,
+                        glyph.index,
                     )
                 })
             })
             .peekable();
 
-        while let Some((boundary, ch, x)) = glyphs.next() {
+        while let Some((boundary, ch, x, byte)) = glyphs.next() {
             if ch == '\n' {
                 continue;
             }
 
             // Here is very similar to `LineWrapper::wrap_line` to determine text wrapping,
             // but there are some differences, so we have to duplicate the code here.
-            if LineWrapper::is_word_char(ch) {
+            if let Some(breaks) = &unicode_breaks {
+                if breaks.contains(&byte) && boundary > last_boundary {
+                    last_candidate_ix = Some(boundary);
+                    last_candidate_x = x;
+                }
+            } else if LineWrapper::is_word_char(ch) {
                 if prev_ch == ' ' && ch != ' ' && first_non_whitespace_ix.is_some() {
                     last_candidate_ix = Some(boundary);
                     last_candidate_x = x;
@@ -180,10 +209,10 @@ impl LineLayout {
                 first_non_whitespace_ix = Some(boundary);
             }
 
-            let next_x = glyphs.peek().map_or(self.width, |(_, _, x)| *x);
+            let next_x = glyphs.peek().map_or(self.width, |(_, _, x, _)| *x);
             let width = next_x - last_boundary_x;
 
-            if width > wrap_width && boundary > last_boundary {
+            if width > wrap_width && boundary > last_boundary && (break_long_words || ch != ' ') {
                 // When used line_clamp, we should limit the number of lines.
                 if let Some(max_lines) = max_lines
                     && boundaries.len() >= max_lines - 1
@@ -194,9 +223,12 @@ impl LineLayout {
                 if let Some(last_candidate_ix) = last_candidate_ix.take() {
                     last_boundary = last_candidate_ix;
                     last_boundary_x = last_candidate_x;
-                } else {
+                } else if break_long_words {
                     last_boundary = boundary;
                     last_boundary_x = x;
+                } else {
+                    prev_ch = ch;
+                    continue;
                 }
                 boundaries.push(last_boundary);
             }
@@ -218,6 +250,8 @@ pub struct WrappedLineLayout {
 
     /// The width of the line, if it was wrapped
     pub wrap_width: Option<Pixels>,
+    /// Full widest visual line when unbroken words are allowed to overflow.
+    pub overflow_width: Option<Pixels>,
 }
 
 /// A boundary at which a line was wrapped
@@ -238,9 +272,9 @@ impl WrappedLineLayout {
 
     /// The width of this line, in pixels, whether or not it was wrapped.
     pub fn width(&self) -> Pixels {
-        self.wrap_width
+        self.overflow_width.unwrap_or_else(|| self.wrap_width
             .unwrap_or(Pixels::MAX)
-            .min(self.unwrapped_layout.width)
+            .min(self.unwrapped_layout.width))
     }
 
     /// The size of the whole wrapped text, for the given line_height.
@@ -379,7 +413,10 @@ impl WrappedLineLayout {
                 line_start_ix = line_end_ix;
                 continue;
             } else {
-                let line_start_x = self.unwrapped_layout.x_for_index(line_start_ix);
+                // The first painted line starts at x=0, including an inline
+                // box's leading inset. Later wrapped lines start at their
+                // first glyph, matching _index_for_position and glyph paint.
+                let line_start_x = if ix == 0 { Pixels::ZERO } else { self.unwrapped_layout.x_for_index(line_start_ix) };
                 let x = self.unwrapped_layout.x_for_index(index) - line_start_x;
                 return Some(point(x, line_y));
             }
@@ -472,6 +509,7 @@ impl LineLayoutCache {
         runs: &[FontRun],
         wrap_width: Option<Pixels>,
         max_lines: Option<usize>,
+        break_long_words: bool,
     ) -> Arc<WrappedLineLayout>
     where
         Text: AsRef<str>,
@@ -482,6 +520,7 @@ impl LineLayoutCache {
             font_size,
             runs,
             wrap_width,
+            break_long_words,
             force_width: None,
         } as &dyn AsCacheKeyRef;
 
@@ -503,12 +542,23 @@ impl LineLayoutCache {
             let text = SharedString::from(text);
             let unwrapped_layout = self.layout_line::<&SharedString>(&text, font_size, runs, None);
             let wrap_boundaries = if let Some(wrap_width) = wrap_width {
-                unwrapped_layout.compute_wrap_boundaries(text.as_ref(), wrap_width, max_lines)
+                unwrapped_layout.compute_wrap_boundaries(text.as_ref(), wrap_width, max_lines, break_long_words)
             } else {
                 SmallVec::new()
             };
+            let overflow_width = (!break_long_words).then(|| {
+                let mut start = px(0.);
+                let mut widest = px(0.);
+                for boundary in &wrap_boundaries {
+                    let end = unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].position.x;
+                    widest = widest.max(end-start);
+                    start = end;
+                }
+                widest.max(unwrapped_layout.width-start)
+            });
             let layout = Arc::new(WrappedLineLayout {
                 unwrapped_layout,
+                overflow_width,
                 wrap_boundaries,
                 wrap_width,
             });
@@ -517,6 +567,7 @@ impl LineLayoutCache {
                 font_size,
                 runs: SmallVec::from(runs),
                 wrap_width,
+                break_long_words,
                 force_width: None,
             });
 
@@ -546,6 +597,7 @@ impl LineLayoutCache {
             font_size,
             runs,
             wrap_width: None,
+            break_long_words: true,
             force_width,
         } as &dyn AsCacheKeyRef;
 
@@ -565,6 +617,26 @@ impl LineLayoutCache {
                 .platform_text_system
                 .layout_line(&text, font_size, runs);
 
+            // Inline boxes participate in the actual layout: all downstream wrapping,
+            // glyph positions, caret hit testing and selection see the same advances.
+            let mut box_edges = Vec::new();
+            let mut byte = 0;
+            let mut extra = px(0.);
+            for run in runs {
+                if let Some(inline_box) = run.inline_box {
+                    box_edges.push((byte, inline_box.padding_left));
+                    box_edges.push((byte + run.len, inline_box.padding_right));
+                    extra += inline_box.padding_left + inline_box.padding_right;
+                }
+                byte += run.len;
+            }
+            if extra != px(0.) {
+                for glyph in layout.runs.iter_mut().flat_map(|run| &mut run.glyphs) {
+                    glyph.position.x += box_edges.iter().filter(|(index, _)| *index <= glyph.index).fold(px(0.), |sum, (_, width)| sum + *width);
+                }
+                layout.width += extra;
+            }
+
             if let Some(force_width) = force_width {
                 let mut glyph_pos = 0;
                 for run in layout.runs.iter_mut() {
@@ -582,6 +654,7 @@ impl LineLayoutCache {
                 font_size,
                 runs: SmallVec::from(runs),
                 wrap_width: None,
+                break_long_words: true,
                 force_width,
             });
             let layout = Arc::new(layout);
@@ -595,6 +668,8 @@ impl LineLayoutCache {
 /// A run of text with a single font.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 pub struct FontRun {
+    pub(crate) inline_box: Option<crate::InlineTextBox>,
+    pub(crate) font_size: Option<Pixels>,
     pub(crate) len: usize,
     pub(crate) font_id: FontId,
     pub(crate) letter_spacing: Pixels,
@@ -610,6 +685,7 @@ struct CacheKey {
     font_size: Pixels,
     runs: SmallVec<[FontRun; 1]>,
     wrap_width: Option<Pixels>,
+    break_long_words: bool,
     force_width: Option<Pixels>,
 }
 
@@ -619,6 +695,7 @@ struct CacheKeyRef<'a> {
     font_size: Pixels,
     runs: &'a [FontRun],
     wrap_width: Option<Pixels>,
+    break_long_words: bool,
     force_width: Option<Pixels>,
 }
 
@@ -643,6 +720,7 @@ impl AsCacheKeyRef for CacheKey {
             font_size: self.font_size,
             runs: self.runs.as_slice(),
             wrap_width: self.wrap_width,
+            break_long_words: self.break_long_words,
             force_width: self.force_width,
         }
     }

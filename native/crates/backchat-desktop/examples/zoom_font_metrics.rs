@@ -1,0 +1,4 @@
+use gpui::*;
+struct Probe;
+impl Render for Probe {fn render(&mut self,_:&mut Window,_:&mut Context<Self>)->impl IntoElement{div()}}
+fn main(){Application::new().run(|cx|{cx.open_window(WindowOptions::default(),|w,cx|{for size in [11.,12.,13.,14.,16.5,18.,21.]{for text in ["Saved as this Agent's local environment override and passed only when OpenMA starts it.","Cancel","Back to app"]{let mut f=font(".AppleSystemUIFont");f.weight=FontWeight(430.);let run=TextRun{inline_box:None,font_size:None,len:text.len(),font:f,color:rgb(0).into(),background_color:None,underline:None,strikethrough:None,letter_spacing:px(0.)};let l=w.text_system().shape_line(text.to_string().into(),px(size),&[run],None);println!("{}",serde_json::json!({"size":size,"text":text,"width":f32::from(l.width)}));}}cx.new(|_|Probe)}).unwrap();cx.quit();});}

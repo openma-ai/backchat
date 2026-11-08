@@ -1,0 +1,18 @@
+import{launchApp,injectSession,injectEvent}from'../../e2e/helpers';import{writeFile}from'node:fs/promises';
+const a=await launchApp({language:'en'});try{
+ await a.page.evaluate(async()=>{const s=await window.backchat.settingsGet();await window.backchat.settingsPatch({appearance:{...s.appearance,theme:'dark'}})});
+ await a.app.evaluate(({BrowserWindow,ipcMain})=>{BrowserWindow.getAllWindows()[0].setSize(1280,820);ipcMain.removeHandler('session:start');ipcMain.handle('session:start',()=>({}))});
+ const id=await injectSession(a.page,{sessionId:'protocol-original',agentId:'codex-acp'});const turn='protocol-turn';const root=a.page.locator(`[data-turn-id="${turn}"]`);
+ const send=(event:any)=>injectEvent(a.page,{type:'session.event',session_id:id,turn_id:turn,event});
+ await injectEvent(a.page,{type:'session.steering',session_id:id,turn_id:turn,outcome:'startedNewTurn',text:'Inspect protocol and review events',openma_event:{schema_version:'oma.event.v1',event_id:'prompt',session_id:id,turn_id:turn,type:'user.message',data:{text:'Inspect protocol and review events',input_kind:'steering',outcome:'startedNewTurn'}}});
+ for(const [method,params]of [['_fixture/progress',{phase:'working',note:'原始协议 🦀'}],['_fixture/failure',{status:'failed',error:{code:'FIXTURE',message:'Retained failure'},payload:'x'.repeat(120)}]])await send({type:'acp.extension_notification',method,params});
+ const inspector=root.locator('[data-raw-event-inspector]');await inspector.waitFor();
+ const rawOnly=await root.evaluate(e=>({text:e.textContent,tools:[...e.querySelectorAll('[data-raw-event-kind]')].map(e=>({kind:e.getAttribute('data-raw-event-kind'),method:e.getAttribute('data-raw-event-method'),status:e.getAttribute('data-raw-event-status'),error:e.getAttribute('data-raw-event-error')}))}));
+ for(const [name,status]of [['approved','completed'],['failed','failed']])await send({sessionUpdate:'tool_call',toolCallId:name,title:'Structured '+name,kind:'read',status,rawInput:{reviewId:'r',threadId:'t',turnId:'u',review:{status:'approved'},action:{type:'command'}}});
+ await send({sessionUpdate:'tool_call',toolCallId:'ordinary',title:'Guardian Review',kind:'read',status:'completed',rawOutput:'Actual fixture tool output'});
+ await send({sessionUpdate:'agent_message_chunk',content:{type:'text',text:'Final answer stays outside the process.'}});await injectEvent(a.page,{type:'session.complete',session_id:id,turn_id:turn,stop_reason:'end_turn'});await root.locator('[data-chat-reasoning-trigger]').click();await a.page.waitForTimeout(350);
+ const group=root.locator('[data-collapsible-event-count] > button');await group.click();await a.page.waitForTimeout(100);
+ const final=await inspector.evaluate(e=>({bounds:e.getBoundingClientRect().toJSON(),text:e.textContent,rows:[...e.querySelectorAll(':scope > div,article,dt,dd,pre')].map(n=>({tag:n.tagName,text:n.textContent,bounds:n.getBoundingClientRect().toJSON(),font:getComputedStyle(n).font,fontSize:getComputedStyle(n).fontSize,lineHeight:getComputedStyle(n).lineHeight,fontFamily:getComputedStyle(n).fontFamily,fontWeight:getComputedStyle(n).fontWeight,background:getComputedStyle(n).backgroundColor}))}));
+ const text=await root.textContent();if(text?.includes('Structured approved')||!text?.includes('Structured failed')||!text?.includes('Guardian Review'))throw Error('Original visibility assumption failed');
+ await a.page.screenshot({path:'../validation/protocol-inspector/original.png'});await writeFile('../validation/protocol-inspector/original.json',JSON.stringify({rawOnly,final,text},null,2));console.log('Original protocol inspector and review visibility captured');
+}finally{await a.cleanup()}

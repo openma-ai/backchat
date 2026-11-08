@@ -116,6 +116,9 @@ impl FilesUiState {
                 .unwrap_or_else(|e| json!({"kind":"error","message":e.to_string()}));
             let preview = fs::resolve_preview(&path).unwrap_or(Value::Null);
             let language = fs::language_for_path(&path.to_string_lossy());
+            if content["kind"] == "text" {
+                crate::syntax::prepare(content["content"].as_str().unwrap_or(""), &language);
+            }
             let _ = tx.send(Reply::File(
                 path,
                 Loaded {

@@ -1,0 +1,3 @@
+import {defaultJavaScriptRegexConstructor} from 'shiki/engine/javascript';import{readFile,writeFile}from'node:fs/promises';
+const gs=JSON.parse(await readFile('native/crates/backchat-desktop/src/assets/textmate/grammars.json','utf8')).grammars;const out=[];
+for(const[language,index,text]of[['bsl',2,'function main(x) { return x + 42; }\n'],['cmake',1,'// comment 中文 🚀\n']] as const){const g=gs[language].patterns[index],p=g.match??g.begin,re=defaultJavaScriptRegexConstructor(p),samples=[];for(let i=0;i<500;i++){re.lastIndex=0;const m=re.exec(text);if(i<5||!m)samples.push({i,match:m?.[0]??null});if(!m)break}out.push({language,source:re.source,flags:re.flags,samples});}await writeFile('../migration/shiki-hot-regex.json',JSON.stringify(out,null,2));console.log(out);

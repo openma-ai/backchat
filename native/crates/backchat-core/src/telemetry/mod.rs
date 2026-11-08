@@ -1,5 +1,6 @@
 //! Source-compatible local span summaries and explicitly opted-in OTLP export.
 mod observer;
+pub mod frames;
 pub mod wire;
 use serde_json::{Value, json};
 use std::{
