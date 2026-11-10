@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
+import { useFirstSendMotion } from "@/components/chat/useFirstSendMotion";
 import { Composer } from "@/components/chat/Composer";
 import { CursorCloudBinding } from "@/components/chat/CursorCloudBinding";
 import { ComposerAuthSetup } from "@/components/chat/ComposerAuthSetup";
@@ -90,6 +91,11 @@ export function NewChatPage() {
     isNativeSubagent: false,
     isSide: false,
   });
+  const { composerRef, captureFirstSend } = useFirstSendMotion(draft?.id, false);
+  const submitWithMotion: typeof onSubmit = (...args) => {
+    captureFirstSend();
+    return onSubmit(...args);
+  };
   const binding = resolveComposerAgentBinding(draft);
   const draftProjectCwd = pickedCwd || draft?.chosenCwd || "";
   const setDraftProjectCwd = (cwd: string | null) => {
@@ -152,7 +158,7 @@ export function NewChatPage() {
           onClose={() => setAuthSetupOpen(false)}
         />
         <Composer
-
+          motionRef={composerRef}
           sessionId={draft?.id}
           sessionAgentId={binding.sessionAgentId}
           disabled={!draft}
@@ -173,7 +179,7 @@ export function NewChatPage() {
           onResolveAsk={resolveAsk}
           onRequestAuth={() => setAuthSetupOpen(true)}
           placeholder={homeComposerPlaceholder}
-          onSubmit={onSubmit}
+          onSubmit={submitWithMotion}
           onCancel={cancelActiveTurn}
         />
         <CursorCloudBinding session={draft} />

@@ -1,3 +1,4 @@
+import { useFirstSendMotion } from "./useFirstSendMotion";
 import { SessionMessages } from "./SessionMessages";
 import {
   useCallback,
@@ -493,9 +494,19 @@ export function ChatView({
   // of its own, and announced "1 queued…" above no rows at all.
   const queuedTurnCount = queuedPrompts.length;
 
+  const { composerRef, captureFirstSend } = useFirstSendMotion(
+    active?.id,
+    chatSurfaceTurns.length > 0,
+    isSide ? "side" : "main",
+  );
+  const submitWithMotion: typeof onSubmit = (...args) => {
+    captureFirstSend();
+    return onSubmit(...args);
+  };
   const composerAgentBinding = resolveComposerAgentBinding(active);
   const composer = (
     <Composer
+      motionRef={composerRef}
       sessionId={active?.id}
       sessionAgentId={composerAgentBinding.sessionAgentId}
       disabled={
@@ -545,7 +556,7 @@ export function ChatView({
                 : t("chat.reply")
         )
       }
-      onSubmit={onSubmit}
+      onSubmit={submitWithMotion}
       onCancel={cancelActiveTurn}
       canFork={canForkCurrentSession}
       onFork={continueInNewChat}

@@ -1,6 +1,6 @@
 import { configValuesFromOptions } from "@/lib/recent-run-preferences";
 import { ComposerSurface, ComposerInput, ComposerAction } from "./ComposerPrimitives";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import { CornerDownLeftIcon, PlusIcon, SquareIcon } from "@/components/Icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -117,6 +117,7 @@ const armedCommandBySession = new Map<string, AcpAvailableCommand>();
 const DRAFT_ARMED_HANDOFF = "draft:armed-handoff";
 
 export function Composer({
+  motionRef,
   sessionId,
   sessionAgentId,
   agentPickerLabel: providedAgentPickerLabel,
@@ -150,6 +151,8 @@ export function Composer({
   onSubmit,
   onCancel,
 }: {
+  /** Measure/animate the existing card without adding a layout wrapper. */
+  motionRef?: Ref<HTMLDivElement>;
   sessionId?: string;
   sessionAgentId?: string;
   agentPickerLabel?: string;
@@ -1037,6 +1040,7 @@ export function Composer({
 
   return (
     <div
+      ref={motionRef}
       className="composer-stack-card relative w-full"
       data-composer-drop-active={dropActive ? "true" : undefined}
       onDragOver={(event) => {
