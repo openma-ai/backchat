@@ -189,17 +189,16 @@ index ecdd857..63b15aa 100644
          getScrollElement: () => scrollRef.current,
          getItemKey,
 -        estimateSize: () => 240,
-+        // Tighter estimate + overscan: fewer mounted ChatTurn trees during
-+        // scroll/switch under high-load e2e (DOM/CPU/MEMORY). measureElement
-+        // still corrects real heights; 180 matches dense Backchat prose.
++        // Tighter estimate: fewer layout surprises during scroll/switch.
++        // measureElement still corrects real heights; 180 matches dense
++        // Backchat prose. overscan stays at 3 to avoid scroll gaps/jank.
 +        estimateSize: () => 180,
          initialRect: { width: 0, height: 600 },
 -        initialOffset: () => Math.max(0, turns.length * 240 + 48 - 600),
 +        initialOffset: () => Math.max(0, turns.length * 180 + 48 - 600),
          paddingStart: 24,
          paddingEnd: 24,
--        overscan: 3,
-+        overscan: 0,
+         overscan: 3,
          anchorTo: "end",
          followOnAppend: "auto",
          scrollEndThreshold: 48,
