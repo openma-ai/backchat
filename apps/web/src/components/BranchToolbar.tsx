@@ -58,7 +58,11 @@ import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSele
 import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
 import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
 import { BranchToolbarEnvModeSelector } from "./BranchToolbarEnvModeSelector";
-import { MaboxWorkspaceActions } from "./MaboxWorkspaceActions";
+import {
+  MaboxDraftStatusControl,
+  MaboxWorkspaceActions,
+  type MaboxForkedWorktreeInfo,
+} from "./MaboxWorkspaceActions";
 import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
 import { WorktreeRepositoriesControl } from "./WorktreeRepositoriesControl";
 import { useWorktreeBaseBranch } from "../worktreeRepositoryChoiceStore";
@@ -129,6 +133,10 @@ interface BranchToolbarProps {
   trailing?: ReactNode;
   availableEnvironments?: readonly EnvironmentOption[];
   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
+  activeDriverKind?: string | null | undefined;
+  onOpenDiff?: (() => void) | undefined;
+  onOpenPreviewPanel?: (() => void) | undefined;
+  onForkedWorktree?: ((forked: MaboxForkedWorktreeInfo) => void) | undefined;
 }
 
 function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string) {
@@ -686,6 +694,10 @@ export const BranchToolbar = memo(function BranchToolbar({
   onComposerFocusRequest,
   availableEnvironments,
   onEnvironmentChange,
+  activeDriverKind,
+  onOpenDiff,
+  onOpenPreviewPanel,
+  onForkedWorktree,
   trailing,
 }: BranchToolbarProps) {
   const m = useMessages();
@@ -934,7 +946,20 @@ export const BranchToolbar = memo(function BranchToolbar({
         />
       )}
       {activeWorktreePath && isMaboxWorktreePath(activeWorktreePath) ? (
-        <MaboxWorkspaceActions environmentId={environmentId} cwd={activeWorktreePath} />
+        <MaboxWorkspaceActions
+          environmentId={environmentId}
+          threadId={threadId}
+          cwd={activeWorktreePath}
+          activeDriverKind={activeDriverKind}
+          onOpenDiff={onOpenDiff}
+          onOpenPreviewPanel={onOpenPreviewPanel}
+          onForkedWorktree={onForkedWorktree}
+        />
+      ) : effectiveEnvMode === "mabox" ? (
+        <MaboxDraftStatusControl
+          environmentId={environmentId}
+          activeDriverKind={activeDriverKind}
+        />
       ) : null}
       {trailing}
     </ComposerSurface.ContextStrip>

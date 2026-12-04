@@ -504,10 +504,24 @@ import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
 import {
   MaboxDiffResult,
+  MaboxForkFromInput,
+  MaboxForkFromResult,
+  MaboxGuestAgentStatus,
+  MaboxInitInput,
+  MaboxListInput,
+  MaboxListResult,
+  MaboxLogInput,
+  MaboxLogResult,
   MaboxPreviewInput,
+  MaboxPreviewListResult,
   MaboxPreviewResult,
+  MaboxPreviewStopInput,
+  MaboxPreviewStopResult,
+  MaboxProvisionAgentInput,
   MaboxPublishInput,
   MaboxPublishResult,
+  MaboxRemoveInput,
+  MaboxRemoveResult,
   MaboxRollbackInput,
   MaboxRollbackResult,
   MaboxRpcError,
@@ -582,11 +596,19 @@ export const WS_METHODS = {
   vcsInit: "vcs.init",
 
   maboxStatus: "mabox.status",
+  maboxInit: "mabox.init",
+  maboxList: "mabox.list",
+  maboxRemove: "mabox.remove",
   maboxDiff: "mabox.diff",
   maboxStep: "mabox.step",
+  maboxLog: "mabox.log",
   maboxRollback: "mabox.rollback",
+  maboxForkFrom: "mabox.forkFrom",
   maboxPublish: "mabox.publish",
   maboxPreview: "mabox.preview",
+  maboxPreviewList: "mabox.previewList",
+  maboxPreviewStop: "mabox.previewStop",
+  maboxProvisionAgent: "mabox.provisionAgent",
 
   gitRunStackedAction: "git.runStackedAction",
   gitResolvePullRequest: "git.resolvePullRequest",
@@ -2263,6 +2285,24 @@ const WsMaboxStatusRpc = Rpc.make(WS_METHODS.maboxStatus, {
   error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
 });
 
+const WsMaboxInitRpc = Rpc.make(WS_METHODS.maboxInit, {
+  payload: MaboxInitInput,
+  success: MaboxStatusResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxListRpc = Rpc.make(WS_METHODS.maboxList, {
+  payload: MaboxListInput,
+  success: MaboxListResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxRemoveRpc = Rpc.make(WS_METHODS.maboxRemove, {
+  payload: MaboxRemoveInput,
+  success: MaboxRemoveResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
 const WsMaboxDiffRpc = Rpc.make(WS_METHODS.maboxDiff, {
   payload: MaboxWorkspaceInput,
   success: MaboxDiffResult,
@@ -2275,9 +2315,21 @@ const WsMaboxStepRpc = Rpc.make(WS_METHODS.maboxStep, {
   error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
 });
 
+const WsMaboxLogRpc = Rpc.make(WS_METHODS.maboxLog, {
+  payload: MaboxLogInput,
+  success: MaboxLogResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
 const WsMaboxRollbackRpc = Rpc.make(WS_METHODS.maboxRollback, {
   payload: MaboxRollbackInput,
   success: MaboxRollbackResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxForkFromRpc = Rpc.make(WS_METHODS.maboxForkFrom, {
+  payload: MaboxForkFromInput,
+  success: MaboxForkFromResult,
   error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
 });
 
@@ -2290,6 +2342,24 @@ const WsMaboxPublishRpc = Rpc.make(WS_METHODS.maboxPublish, {
 const WsMaboxPreviewRpc = Rpc.make(WS_METHODS.maboxPreview, {
   payload: MaboxPreviewInput,
   success: MaboxPreviewResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxPreviewListRpc = Rpc.make(WS_METHODS.maboxPreviewList, {
+  payload: MaboxWorkspaceInput,
+  success: MaboxPreviewListResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxPreviewStopRpc = Rpc.make(WS_METHODS.maboxPreviewStop, {
+  payload: MaboxPreviewStopInput,
+  success: MaboxPreviewStopResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxProvisionAgentRpc = Rpc.make(WS_METHODS.maboxProvisionAgent, {
+  payload: MaboxProvisionAgentInput,
+  success: MaboxGuestAgentStatus,
   error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
 });
 
@@ -2871,11 +2941,19 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsSwitchRefRpc,
   WsVcsInitRpc,
   WsMaboxStatusRpc,
+  WsMaboxInitRpc,
+  WsMaboxListRpc,
+  WsMaboxRemoveRpc,
   WsMaboxDiffRpc,
   WsMaboxStepRpc,
+  WsMaboxLogRpc,
   WsMaboxRollbackRpc,
+  WsMaboxForkFromRpc,
   WsMaboxPublishRpc,
   WsMaboxPreviewRpc,
+  WsMaboxPreviewListRpc,
+  WsMaboxPreviewStopRpc,
+  WsMaboxProvisionAgentRpc,
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,

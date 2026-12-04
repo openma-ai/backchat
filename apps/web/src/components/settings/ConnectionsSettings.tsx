@@ -58,6 +58,7 @@ import { usePeerLinkHosts } from "~/state/peerLinks";
 import { LoadBalancingSettings } from "./LoadBalancingSettings";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { Input } from "../ui/input";
+import { Badge } from "../ui/badge";
 import {
   Dialog,
   DialogClose,
@@ -1144,28 +1145,59 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
 
   const renderTailscaleRow = () => (
     <SettingsRow
-      title={searchableSetting("tailscale-https").title}
+      title={
+        !hasCloudPublicConfig() ? (
+          <span className="inline-flex items-center gap-2">
+            <span>{searchableSetting("tailscale-https").title}</span>
+            <Badge variant="success" size="sm">
+              <T>Recommended · Direct P2P</T>
+            </Badge>
+          </span>
+        ) : (
+          searchableSetting("tailscale-https").title
+        )
+      }
       description={
         tailscaleHttpsEndpoint
           ? tailscaleHttpsEndpoint.status === "available"
             ? tailscaleHttpsEndpoint.httpBaseUrl
-            : gt`Use Tailscale Serve to expose this backend through a MagicDNS HTTPS URL.`
+            : gt`Use non-global Tailscale Serve for low-latency direct WireGuard HTTPS access.`
           : missingTailscaleEndpointDescription(desktopServerExposureState, m)
       }
       control={
         tailscaleHttpsEndpoint ? (
-          <Switch
-            checked={tailscaleHttpsEndpoint.status === "available"}
-            disabled={isUpdatingTailscaleServe}
-            onCheckedChange={(checked) => {
-              if (checked) {
-                handleStartTailscaleServeSetup(tailscaleHttpsEndpoint);
-                return;
-              }
-              handleStartTailscaleServeDisable(tailscaleHttpsEndpoint);
-            }}
-            aria-label={gt`Enable Tailscale HTTPS`}
-          />
+          <div className="flex items-center gap-2">
+            {tailscaleHttpsEndpoint.status === "available" && tailscaleHttpsEndpoint.httpBaseUrl ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard.writeText(tailscaleHttpsEndpoint.httpBaseUrl ?? "");
+                  toastManager.add(
+                    stackedThreadToast({
+                      type: "success",
+                      title: gt`Copied Tailscale URL`,
+                    }),
+                  );
+                }}
+              >
+                <T>Copy URL</T>
+              </Button>
+            ) : null}
+            <Switch
+              checked={tailscaleHttpsEndpoint.status === "available"}
+              disabled={isUpdatingTailscaleServe}
+              onCheckedChange={(checked) => {
+                if (checked) {
+                  handleStartTailscaleServeSetup(tailscaleHttpsEndpoint);
+                  return;
+                }
+                handleStartTailscaleServeDisable(tailscaleHttpsEndpoint);
+              }}
+              aria-label={gt`Enable Tailscale HTTPS`}
+            />
+          </div>
         ) : null
       }
       managed={tailscaleHttpsEndpoint?.status === "available" ? undefined : remoteClientsDenial}
@@ -1381,9 +1413,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             ) : null}
             {canManageLocalBackend && desktopBridge ? (
               <>
+                {!hasCloudPublicConfig() ? renderTailscaleRow() : null}
                 {renderNetworkAccessRow()}
                 {renderEndpointRows()}
-                {renderTailscaleRow()}
+                {hasCloudPublicConfig() ? renderTailscaleRow() : null}
                 {renderWslRow()}
               </>
             ) : canManageLocalBackend ? (

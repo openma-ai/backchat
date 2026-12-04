@@ -99,6 +99,7 @@ import type {
   ResolvedMcpServer,
   RuntimeMode,
 } from "@t3tools/contracts";
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import * as CodexClient from "effect-codex-app-server/client";
 import * as CodexErrors from "effect-codex-app-server/errors";
 import * as CodexSchema from "effect-codex-app-server/schema";
@@ -2108,9 +2109,15 @@ export const layerAppServerClientFactory: Layer.Layer<
           cwd: yield* HostProcess.WorkingDirectory,
           environment,
         }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+        const workspaceCwd = input.runtimePolicy.cwd;
+        const maboxWorkspaceCwd =
+          typeof workspaceCwd === "string" && MaboxRuntime.isMaboxWorkspaceSync(workspaceCwd)
+            ? workspaceCwd
+            : undefined;
         const { command, unit } = yield* makeCodexAppServerSpawnCommand({
           command: binaryPath,
           args,
+          ...(maboxWorkspaceCwd !== undefined ? { cwd: maboxWorkspaceCwd } : {}),
           env: environment,
           threadId: input.threadId,
         }).pipe(Effect.provideService(AgentScope, agentScope));

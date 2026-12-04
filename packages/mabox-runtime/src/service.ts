@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- mabox CLI orchestration spawns subprocesses with kill timers and inspects local anchor files.
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalFetch:off -- mabox CLI orchestration spawns subprocesses with kill timers, inspects local anchor files, and checks GitHub releases for prebuilt VM artifacts.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
@@ -35,8 +35,10 @@ import {
 import {
   buildDefaultMaboxGuestMounts,
   ensureMaboxGuestAgentInstalled,
+  listMaboxGuestAgentStatuses,
   resolveMaboxGuestAgentsDir,
   type GuestAgentInvocation,
+  type MaboxGuestAgentInstallStatus,
   type MaboxGuestAgentKind,
 } from "./guestAgents.ts";
 
@@ -102,6 +104,8 @@ export class MaboxRuntimeConfig extends Context.Reference<MaboxRuntimeOptions>(
   { defaultValue: () => ({}) },
 ) {}
 
+export type MaboxInitState = "idle" | "running" | "succeeded" | "failed";
+
 export interface MaboxStatusResult {
   readonly available: boolean;
   readonly binaryPath: string;
@@ -109,6 +113,43 @@ export interface MaboxStatusResult {
   readonly daemonHealthy: boolean;
   readonly runtimeBackend: string | null;
   readonly detail: string | null;
+  readonly artifactsReady: boolean;
+  readonly helperReady: boolean;
+  readonly kernelPath: string | null;
+  readonly rootfsPath: string | null;
+  readonly initState: MaboxInitState;
+  readonly initDetail: string | null;
+  readonly guestAgents: ReadonlyArray<MaboxGuestAgentInstallStatus>;
+}
+
+export interface MaboxWorktreeListEntry {
+  readonly repoRoot: string;
+  readonly name: string;
+  readonly state: string;
+  readonly mode: string;
+  readonly sandboxId: string | null;
+  readonly parentWorktree: string | null;
+  readonly baseSpec: string;
+  readonly baseCommit: string;
+  readonly stepCount: number;
+  readonly lastCheckpointId: string | null;
+  readonly createdAtUnixMs: number;
+}
+
+export interface MaboxStepLogEntry {
+  readonly stepIndex: number;
+  readonly commitSha: string;
+  readonly message: string;
+  readonly createdAtUnixMs: number;
+  readonly vmCheckpointId: string | null;
+}
+
+export interface MaboxForkFromResult {
+  readonly anchor: MaboxWorkspaceAnchor;
+  readonly worktreeName: string;
+  readonly worktreePath: string;
+  readonly branch: string;
+  readonly parentWorktree: string;
 }
 
 export interface MaboxForkInput {
@@ -372,6 +413,33 @@ function shellSingleQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
+function safeParseJsonUnknown(raw: string): unknown {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return undefined;
+  }
+}
+
+function shouldAutoInitMaboxOnBoot(): boolean {
+  return (
+    process.env.VITEST === undefined &&
+    process.env.NODE_ENV !== "test" &&
+    process.env.MABOX_AUTO_INIT !== "0"
+  );
+}
+
+function hasLocalMaboxArtifacts(): boolean {
+  const artifactsDir = NodePath.join(NodeOS.homedir(), ".mabox", "artifacts");
+  return (
+    NodeFS.existsSync(NodePath.join(artifactsDir, "vmlinux")) &&
+    NodeFS.existsSync(NodePath.join(artifactsDir, "initramfs.img")) &&
+    NodeFS.existsSync(NodePath.join(artifactsDir, "rootfs.ext4"))
+  );
+}
+
 function safeParseJson(text: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(text);
@@ -398,6 +466,25 @@ export class MaboxRuntime extends Context.Service<
   {
     readonly findAnchor: (cwd: string) => MaboxWorkspaceAnchor | null;
     readonly status: () => Effect.Effect<MaboxStatusResult>;
+    readonly initialize: (options?: {
+      readonly url?: string | undefined;
+      readonly force?: boolean | undefined;
+    }) => Effect.Effect<MaboxStatusResult, MaboxCommandError>;
+    readonly listWorktrees: () => Effect.Effect<
+      ReadonlyArray<MaboxWorktreeListEntry>,
+      MaboxCommandError
+    >;
+    readonly logSteps: (
+      anchor: MaboxWorkspaceAnchor,
+      limit?: number | undefined,
+    ) => Effect.Effect<
+      { readonly worktreeName: string; readonly steps: ReadonlyArray<MaboxStepLogEntry> },
+      MaboxCommandError
+    >;
+    readonly forkFromWorktree: (
+      anchor: MaboxWorkspaceAnchor,
+      options?: { readonly name?: string | undefined },
+    ) => Effect.Effect<MaboxForkFromResult, MaboxCommandError>;
     readonly ensureDaemon: () => Effect.Effect<void, MaboxCommandError>;
     readonly forkWorktree: (
       input: MaboxForkInput,
@@ -465,17 +552,32 @@ export class MaboxRuntime extends Context.Service<
       anchor: MaboxWorkspaceAnchor,
       input: { readonly guestPort: number; readonly hostPort?: number | undefined },
     ) => Effect.Effect<MaboxPreviewResult, MaboxCommandError>;
+    readonly listPreviews: (anchor: MaboxWorkspaceAnchor) => Effect.Effect<{
+      readonly worktreeName: string;
+      readonly forwards: ReadonlyArray<MaboxPreviewResult>;
+    }>;
+    readonly stopPreview: (
+      anchor: MaboxWorkspaceAnchor,
+      guestPort: number,
+    ) => Effect.Effect<boolean>;
     readonly stopPreviews: (worktreeName: string) => Effect.Effect<void>;
     readonly removeWorktree: (
       anchorDir: string,
       options?: { readonly force?: boolean | undefined },
     ) => Effect.Effect<void, MaboxCommandError>;
+    readonly removeWorktreeByName: (input: {
+      readonly repoRoot: string;
+      readonly worktreeName: string;
+      readonly force?: boolean | undefined;
+    }) => Effect.Effect<void, MaboxCommandError>;
     readonly buildShellSpawnSpec: (
       anchor: MaboxWorkspaceAnchor,
       options?: { readonly cwd?: string | undefined },
     ) => MaboxShellSpawnSpec;
+    readonly listGuestAgents: () => ReadonlyArray<MaboxGuestAgentInstallStatus>;
     readonly ensureGuestAgent: (
       kind: MaboxGuestAgentKind,
+      options?: { readonly force?: boolean | undefined },
     ) => Effect.Effect<string, MaboxCommandError>;
     readonly buildPipeSpawnSpec: (
       anchor: MaboxWorkspaceAnchor,
@@ -506,6 +608,9 @@ export const make = Effect.gen(function* () {
   };
 
   let daemonProcess: NodeChildProcess.ChildProcess | null = null;
+  let initState: MaboxInitState = "idle";
+  let initDetail: string | null = null;
+  let initInFlight: Promise<void> | null = null;
   const activePreviews = new Map<
     string,
     Map<number, { hostPort: number; child: NodeChildProcess.ChildProcess }>
@@ -639,9 +744,13 @@ export const make = Effect.gen(function* () {
     });
   });
 
+  const listGuestAgents = (): ReadonlyArray<MaboxGuestAgentInstallStatus> =>
+    listMaboxGuestAgentStatuses(guestAgentsDir);
+
   const status: MaboxRuntime["Service"]["status"] = Effect.fn("MaboxRuntime.status")(function* () {
     const binaryPath = getBinaryPath();
     const daemonHealthy = yield* Effect.promise(() => checkEndpointHealth(endpoint));
+    const guestAgents = listGuestAgents();
     const doctor = yield* runMaboxCli({
       operation: "doctor",
       args: ["doctor", "--json"],
@@ -658,25 +767,326 @@ export const make = Effect.gen(function* () {
         daemonHealthy,
         runtimeBackend: null,
         detail: `Mabox binary '${binaryPath}' is not available.`,
+        artifactsReady: false,
+        helperReady: false,
+        kernelPath: null,
+        rootfsPath: null,
+        initState,
+        initDetail,
+        guestAgents,
       } satisfies MaboxStatusResult;
     }
 
     const parsed = safeParseJson(doctor.value.stdout);
+    const appleVz =
+      parsed?.apple_vz && typeof parsed.apple_vz === "object"
+        ? (parsed.apple_vz as Record<string, unknown>)
+        : null;
+    const linuxNs =
+      parsed?.linux_ns && typeof parsed.linux_ns === "object"
+        ? (parsed.linux_ns as Record<string, unknown>)
+        : null;
     const runtimeBackend =
-      typeof parsed?.selected_backend === "string"
-        ? parsed.selected_backend
-        : typeof parsed?.runtime === "string"
-          ? parsed.runtime
+      typeof parsed?.recommended_local_backend === "string"
+        ? parsed.recommended_local_backend
+        : typeof parsed?.selected_backend === "string"
+          ? parsed.selected_backend
+          : typeof parsed?.runtime === "string"
+            ? parsed.runtime
+            : null;
+    const artifactsReady =
+      typeof appleVz?.artifacts_ready === "boolean"
+        ? appleVz.artifacts_ready
+        : typeof linuxNs?.rootfs_ready === "boolean"
+          ? linuxNs.rootfs_ready
+          : doctor.value.exitCode === 0;
+    const helperReady = typeof appleVz?.helper_ready === "boolean" ? appleVz.helper_ready : true;
+    const kernelPath = typeof appleVz?.kernel_path === "string" ? appleVz.kernel_path : null;
+    const rootfsPath = typeof appleVz?.rootfs_path === "string" ? appleVz.rootfs_path : null;
+    const backendDetail =
+      typeof appleVz?.detail === "string"
+        ? appleVz.detail
+        : typeof linuxNs?.detail === "string"
+          ? linuxNs.detail
           : null;
-    const ok = doctor.value.exitCode === 0;
+    const ok = doctor.value.exitCode === 0 && runtimeBackend !== null;
     return {
       available: ok,
       binaryPath,
       endpoint,
       daemonHealthy,
       runtimeBackend,
-      detail: ok ? null : doctor.value.stderr.trim().slice(0, 400) || null,
+      detail: ok ? backendDetail : doctor.value.stderr.trim().slice(0, 400) || backendDetail,
+      artifactsReady,
+      helperReady,
+      kernelPath,
+      rootfsPath,
+      initState,
+      initDetail,
+      guestAgents,
     } satisfies MaboxStatusResult;
+  });
+
+  const resolveLatestPrebuiltArtifactsUrl = async (): Promise<string | null> => {
+    const envUrl = process.env.MABOX_ARTIFACTS_URL?.trim();
+    if (envUrl && envUrl.length > 0) return envUrl;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4_000);
+    timer.unref();
+    try {
+      const response = await fetch("https://api.github.com/repos/openma-ai/mabox/releases/latest", {
+        headers: { accept: "application/vnd.github+json" },
+        signal: controller.signal,
+      });
+      if (!response.ok) return null;
+      const release = (await response.json()) as {
+        readonly assets?: ReadonlyArray<{
+          readonly name?: string;
+          readonly browser_download_url?: string;
+        }>;
+      };
+      // oxlint-disable-next-line t3code/no-global-process-runtime -- Leaf @t3tools/mabox-runtime package has no HostProcess service dependency; selects host arch for matching GitHub release assets.
+      const archNeedle = NodeOS.arch() === "arm64" ? "arm64" : "x86_64";
+      const match = release.assets?.find(
+        (asset) =>
+          typeof asset.name === "string" &&
+          typeof asset.browser_download_url === "string" &&
+          asset.name.includes("guest-artifacts") &&
+          asset.name.endsWith(".tar.gz") &&
+          (asset.name.includes(archNeedle) || asset.name.includes("aarch64")),
+      );
+      return match?.browser_download_url ?? null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const initialize: MaboxRuntime["Service"]["initialize"] = Effect.fn("MaboxRuntime.initialize")(
+    function* (options) {
+      if (initInFlight !== null) {
+        yield* Effect.tryPromise({
+          try: () => initInFlight!,
+          catch: (cause) =>
+            new MaboxCommandError({
+              operation: "init",
+              detail: cause instanceof Error ? cause.message : "Mabox initialization failed.",
+              cause,
+            }),
+        });
+        return yield* status();
+      }
+
+      const binary = getBinaryPath();
+      const explicitUrl = options?.url?.trim();
+      const force = options?.force === true;
+      initState = "running";
+      initDetail = "Preparing Linux kernel and rootfs artifacts for Mabox microVMs…";
+
+      const runTask = (async () => {
+        const resolvedUrl = explicitUrl || (await resolveLatestPrebuiltArtifactsUrl());
+        const args = ["init"];
+        if (resolvedUrl) {
+          args.push("--url", resolvedUrl);
+        }
+        if (force) {
+          args.push("--force");
+        }
+        const out = await runSubprocess({
+          command: binary,
+          args,
+          cwd: NodeOS.homedir(),
+          env: { ...process.env, ...getMaboxEnvOverrides(binary) },
+          timeoutMs: 10 * 60_000,
+        });
+        if (out.timedOut) {
+          throw new Error("Timed out waiting for 'mabox init' to finish.");
+        }
+        if (out.exitCode !== 0) {
+          const message =
+            out.stderr.trim() ||
+            out.stdout.trim() ||
+            `'mabox init' exited with code ${out.exitCode ?? "null"}.`;
+          throw new Error(message.slice(0, 800));
+        }
+      })();
+
+      initInFlight = runTask;
+      yield* Effect.tryPromise({
+        try: () => runTask,
+        catch: (cause) =>
+          new MaboxCommandError({
+            operation: "init",
+            detail: cause instanceof Error ? cause.message : "Mabox initialization failed.",
+            cause,
+          }),
+      }).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            initState = "succeeded";
+            initDetail = "Mabox microVM artifacts are ready.";
+          }),
+        ),
+        Effect.tapError((error) =>
+          Effect.sync(() => {
+            initState = "failed";
+            initDetail = error.detail;
+          }),
+        ),
+        Effect.ensuring(
+          Effect.sync(() => {
+            initInFlight = null;
+          }),
+        ),
+      );
+
+      return yield* status();
+    },
+  );
+
+  const listWorktrees: MaboxRuntime["Service"]["listWorktrees"] = Effect.fn(
+    "MaboxRuntime.listWorktrees",
+  )(function* () {
+    const out = yield* runMaboxCli({
+      operation: "wt.ls",
+      args: ["wt", "ls", "--all-projects", "--endpoint", endpoint, "--json"],
+      cwd: NodeOS.homedir(),
+      timeoutMs: 15_000,
+      allowNonZeroExit: true,
+    });
+    if (out.exitCode !== 0) {
+      return [];
+    }
+    const parsed = safeParseJsonUnknown(out.stdout);
+    if (!Array.isArray(parsed)) return [];
+    const results: MaboxWorktreeListEntry[] = [];
+    for (const item of parsed) {
+      if (item === null || typeof item !== "object") continue;
+      const record = item as Record<string, unknown>;
+      if (typeof record.name !== "string" || typeof record.repo_root !== "string") continue;
+      results.push({
+        repoRoot: record.repo_root,
+        name: record.name,
+        state: typeof record.state === "string" ? record.state : "unknown",
+        mode: typeof record.mode === "string" ? record.mode : "isolated",
+        sandboxId: typeof record.sandbox_id === "string" ? record.sandbox_id : null,
+        parentWorktree: typeof record.parent_worktree === "string" ? record.parent_worktree : null,
+        baseSpec: typeof record.base_spec === "string" ? record.base_spec : "HEAD",
+        baseCommit: typeof record.base_commit === "string" ? record.base_commit : "",
+        stepCount: typeof record.step_count === "number" ? record.step_count : 0,
+        lastCheckpointId:
+          typeof record.last_checkpoint_id === "string" ? record.last_checkpoint_id : null,
+        createdAtUnixMs:
+          typeof record.created_at_unix_ms === "number" ? record.created_at_unix_ms : 0,
+      });
+    }
+    return results;
+  });
+
+  const logSteps: MaboxRuntime["Service"]["logSteps"] = Effect.fn("MaboxRuntime.logSteps")(
+    function* (anchor, limit) {
+      const args = [
+        "wt",
+        "log",
+        anchor.worktreeName,
+        "--endpoint",
+        anchor.endpoint ?? endpoint,
+        "--json",
+      ];
+      if (limit !== undefined && limit > 0) {
+        args.push("--limit", String(Math.floor(limit)));
+      }
+      const out = yield* runMaboxCli({
+        operation: "wt.log",
+        args,
+        cwd: anchor.repoRoot,
+        timeoutMs: 15_000,
+      });
+      const parsed = safeParseJsonUnknown(out.stdout);
+      const rawList = Array.isArray(parsed)
+        ? parsed
+        : parsed &&
+            typeof parsed === "object" &&
+            Array.isArray((parsed as { steps?: unknown }).steps)
+          ? (parsed as { steps: ReadonlyArray<unknown> }).steps
+          : [];
+      const steps: MaboxStepLogEntry[] = [];
+      for (const item of rawList) {
+        if (item === null || typeof item !== "object") continue;
+        const rec = item as Record<string, unknown>;
+        steps.push({
+          stepIndex: typeof rec.step_index === "number" ? rec.step_index : 0,
+          commitSha: typeof rec.commit_sha === "string" ? rec.commit_sha : "",
+          message: typeof rec.message === "string" ? rec.message : "",
+          createdAtUnixMs: typeof rec.created_at_unix_ms === "number" ? rec.created_at_unix_ms : 0,
+          vmCheckpointId: typeof rec.vm_checkpoint_id === "string" ? rec.vm_checkpoint_id : null,
+        });
+      }
+      return { worktreeName: anchor.worktreeName, steps };
+    },
+  );
+
+  const forkFromWorktree: MaboxRuntime["Service"]["forkFromWorktree"] = Effect.fn(
+    "MaboxRuntime.forkFromWorktree",
+  )(function* (anchor, options) {
+    yield* ensureDaemon();
+    const nowMillis = yield* Clock.currentTimeMillis;
+    const rawName =
+      options?.name?.trim() || `${anchor.worktreeName}-fork-${nowMillis.toString(36).slice(-4)}`;
+    const worktreeName = sanitizeMaboxWorktreeName(rawName);
+    const mounts = buildDefaultMaboxGuestMounts({
+      baseDir: defaultBaseDir,
+      stateDir: config.stateDir,
+    });
+    const args = [
+      "wt",
+      "fork",
+      worktreeName,
+      "--from",
+      anchor.worktreeName,
+      "--endpoint",
+      anchor.endpoint ?? endpoint,
+      "--allow-private-ips",
+      "--json",
+    ];
+    for (const mount of mounts) {
+      const mode = mount.readOnly ? "ro" : "rw";
+      args.push("--mount", `${mount.hostPath}:${mount.guestPath}:${mode}`);
+    }
+    yield* runMaboxCli({
+      operation: "wt.fork",
+      args,
+      cwd: anchor.repoRoot,
+      timeoutMs: 120_000,
+    });
+    const branch = `mabox/${worktreeName}`;
+    const anchorDir = resolveMaboxAnchorDir({
+      baseDir: defaultBaseDir,
+      repoRoot: anchor.repoRoot,
+      worktreeName,
+    });
+    const createdAt = DateTime.formatIso(yield* DateTime.now);
+    const nextAnchor: MaboxWorkspaceAnchor = {
+      version: 1,
+      repoRoot: anchor.repoRoot,
+      worktreeName,
+      branch,
+      baseRef: anchor.branch,
+      endpoint: anchor.endpoint ?? endpoint,
+      mountPath: anchor.mountPath || DEFAULT_MABOX_GUEST_MOUNT_PATH,
+      anchorDir,
+      mounts: [...mounts],
+      createdAt,
+    };
+    writeMaboxAnchorSync(nextAnchor);
+    return {
+      anchor: nextAnchor,
+      worktreeName,
+      worktreePath: anchorDir,
+      branch,
+      parentWorktree: anchor.worktreeName,
+    } satisfies MaboxForkFromResult;
   });
 
   const exec: MaboxRuntime["Service"]["exec"] = Effect.fn("MaboxRuntime.exec")(
@@ -1217,6 +1627,47 @@ export const make = Effect.gen(function* () {
     },
   );
 
+  const listPreviews: MaboxRuntime["Service"]["listPreviews"] = Effect.fn(
+    "MaboxRuntime.listPreviews",
+  )(function* (anchor) {
+    return yield* Effect.sync(() => {
+      const byPort = activePreviews.get(anchor.worktreeName);
+      if (!byPort) {
+        return {
+          worktreeName: anchor.worktreeName,
+          forwards: [] as ReadonlyArray<MaboxPreviewResult>,
+        };
+      }
+      const forwards: MaboxPreviewResult[] = [];
+      for (const [guestPort, entry] of byPort.entries()) {
+        if (entry.child.exitCode !== null) {
+          byPort.delete(guestPort);
+          continue;
+        }
+        forwards.push({
+          worktreeName: anchor.worktreeName,
+          guestPort,
+          hostPort: entry.hostPort,
+          url: `http://127.0.0.1:${entry.hostPort}`,
+        });
+      }
+      return { worktreeName: anchor.worktreeName, forwards };
+    });
+  });
+
+  const stopPreview: MaboxRuntime["Service"]["stopPreview"] = Effect.fn("MaboxRuntime.stopPreview")(
+    function* (anchor, guestPort) {
+      return yield* Effect.sync(() => {
+        const byPort = activePreviews.get(anchor.worktreeName);
+        const entry = byPort?.get(guestPort);
+        if (!entry) return false;
+        entry.child.kill("SIGTERM");
+        byPort?.delete(guestPort);
+        return true;
+      });
+    },
+  );
+
   const stopPreviews: MaboxRuntime["Service"]["stopPreviews"] = Effect.fn(
     "MaboxRuntime.stopPreviews",
   )(function* (worktreeName) {
@@ -1332,6 +1783,34 @@ export const make = Effect.gen(function* () {
     });
   });
 
+  const removeWorktreeByName: MaboxRuntime["Service"]["removeWorktreeByName"] = Effect.fn(
+    "MaboxRuntime.removeWorktreeByName",
+  )(function* (input) {
+    yield* stopPreviews(input.worktreeName);
+    const args = ["wt", "rm", input.worktreeName, "--endpoint", endpoint, "--json"];
+    if (input.force !== false) {
+      args.push("--force");
+    }
+    yield* runMaboxCli({
+      operation: "wt.rm",
+      args,
+      cwd: input.repoRoot,
+      timeoutMs: 60_000,
+      allowNonZeroExit: true,
+    });
+    const anchorDir = resolveMaboxAnchorDir({
+      baseDir: defaultBaseDir,
+      repoRoot: input.repoRoot,
+      worktreeName: input.worktreeName,
+    });
+    yield* Effect.sync(() => {
+      if (NodeFS.existsSync(anchorDir)) {
+        NodeFS.rmSync(anchorDir, { recursive: true, force: true });
+        invalidateMaboxAnchorCache(anchorDir);
+      }
+    });
+  });
+
   const buildShellSpawnSpec: MaboxRuntime["Service"]["buildShellSpawnSpec"] = (anchor, options) => {
     const guestCwd =
       options?.cwd !== undefined
@@ -1356,9 +1835,9 @@ export const make = Effect.gen(function* () {
 
   const ensureGuestAgent: MaboxRuntime["Service"]["ensureGuestAgent"] = Effect.fn(
     "MaboxRuntime.ensureGuestAgent",
-  )(function* (kind) {
+  )(function* (kind, options) {
     return yield* Effect.tryPromise({
-      try: () => ensureMaboxGuestAgentInstalled(kind, guestAgentsDir),
+      try: () => ensureMaboxGuestAgentInstalled(kind, guestAgentsDir, options),
       catch: (cause) =>
         new MaboxCommandError({
           operation: `ensureGuestAgent(${kind})`,
@@ -1399,9 +1878,26 @@ export const make = Effect.gen(function* () {
     };
   };
 
+  // Non-blocking first-launch auto-initialization: if artifacts are missing and a
+  // prebuilt release URL is available (env or openma-ai/mabox release), download in background.
+  if (shouldAutoInitMaboxOnBoot() && !hasLocalMaboxArtifacts()) {
+    yield* Effect.forkDetach(
+      Effect.promise(resolveLatestPrebuiltArtifactsUrl).pipe(
+        Effect.flatMap((prebuiltUrl) =>
+          prebuiltUrl ? initialize({ url: prebuiltUrl }).pipe(Effect.ignore) : Effect.void,
+        ),
+        Effect.ignore,
+      ),
+    );
+  }
+
   return MaboxRuntime.of({
     findAnchor: findMaboxAnchorSync,
     status,
+    initialize,
+    listWorktrees,
+    logSteps,
+    forkFromWorktree,
     ensureDaemon,
     forkWorktree,
     exec,
@@ -1415,9 +1911,13 @@ export const make = Effect.gen(function* () {
     rollback,
     publish,
     startPreview,
+    listPreviews,
+    stopPreview,
     stopPreviews,
     removeWorktree,
+    removeWorktreeByName,
     buildShellSpawnSpec,
+    listGuestAgents,
     ensureGuestAgent,
     buildPipeSpawnSpec,
   });

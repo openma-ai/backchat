@@ -13,7 +13,15 @@ import {
   type MaboxWorkspaceAnchor,
 } from "./anchor.ts";
 
-export type MaboxGuestAgentKind = "antigravity" | "pi" | "droid";
+export type MaboxGuestAgentKind = "antigravity" | "pi" | "droid" | "claude" | "codex";
+
+export const ALL_MABOX_GUEST_AGENT_KINDS: ReadonlyArray<MaboxGuestAgentKind> = [
+  "antigravity",
+  "pi",
+  "droid",
+  "claude",
+  "codex",
+];
 
 export const DEFAULT_MABOX_GUEST_AGENTS_MOUNT = "/opt/t3-agents";
 export const DEFAULT_MABOX_GUEST_GLIBC_LIB_DIR = `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/glibc/lib`;
@@ -26,6 +34,8 @@ const ANTIGRAVITY_MUSL_MANIFEST_URL =
 const PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent";
 const DROID_LINUX_ARM64_PACKAGE = "@factory/cli-linux-arm64";
 const DROID_DEFAULT_VERSION = "1.26.0";
+const CLAUDE_LINUX_ARM64_MUSL_PACKAGE = "@anthropic-ai/claude-code-linux-arm64-musl";
+const CODEX_NPM_PACKAGE = "@openai/codex";
 
 const STRIPPED_HOST_ENV_KEYS = new Set([
   "PATH",
@@ -71,6 +81,8 @@ export function buildDefaultMaboxGuestMounts(input: {
   const piDir = NodePath.join(homeDir, ".pi");
   const factoryDir = NodePath.join(homeDir, ".factory");
   const geminiDir = NodePath.join(homeDir, ".gemini");
+  const claudeDir = NodePath.join(homeDir, ".claude");
+  const codexDir = NodePath.join(homeDir, ".codex");
 
   const candidates: ReadonlyArray<MaboxMountMapping> = [
     { hostPath: guestAgentsDir, guestPath: DEFAULT_MABOX_GUEST_AGENTS_MOUNT, readOnly: true },
@@ -78,6 +90,8 @@ export function buildDefaultMaboxGuestMounts(input: {
     { hostPath: piDir, guestPath: "/root/.pi", readOnly: false },
     { hostPath: factoryDir, guestPath: "/root/.factory", readOnly: false },
     { hostPath: geminiDir, guestPath: "/root/.gemini", readOnly: false },
+    { hostPath: claudeDir, guestPath: "/root/.claude", readOnly: false },
+    { hostPath: codexDir, guestPath: "/root/.codex", readOnly: false },
   ];
 
   const mounts: MaboxMountMapping[] = [];
@@ -92,8 +106,28 @@ export function buildDefaultMaboxGuestMounts(input: {
   return mounts;
 }
 
+export function driverKindToMaboxGuestAgentKind(
+  driverKind: string | null | undefined,
+): MaboxGuestAgentKind | null {
+  switch (driverKind) {
+    case "antigravity":
+      return "antigravity";
+    case "pi":
+      return "pi";
+    case "acpRegistry":
+      return "droid";
+    case "claudeAgent":
+    case "claude":
+      return "claude";
+    case "codex":
+      return "codex";
+    default:
+      return null;
+  }
+}
+
 export function isInVmMaboxDriverKind(driverKind: string | null | undefined): boolean {
-  return driverKind === "antigravity" || driverKind === "pi" || driverKind === "acpRegistry";
+  return driverKindToMaboxGuestAgentKind(driverKind) !== null;
 }
 
 const activeGuestAgents = new Map<string, MaboxGuestAgentKind>();
@@ -297,6 +331,21 @@ export function detectMaboxGuestAgent(
     }
     return null;
   }
+  if (/^codex(?:\.(?:exe|cmd|bat))?$/.test(base)) {
+    if (args.includes("app-server") && !args.includes("--help") && !args.includes("--version")) {
+      return "codex";
+    }
+    return null;
+  }
+  if (/^claude(?:\.(?:exe|cmd|bat))?$/.test(base)) {
+    if (
+      (args.includes("--output-format") && args.includes("stream-json")) ||
+      args.includes("--input-format")
+    ) {
+      return "claude";
+    }
+    return null;
+  }
   if (/^(?:node|npx|npm)(?:\.(?:exe|cmd|bat))?$/.test(base)) {
     const joined = args.join(" ");
     if (joined.includes("pi-coding-agent") && args.includes("--mode") && args.includes("rpc")) {
@@ -329,6 +378,10 @@ export function guestBinaryHostPath(kind: MaboxGuestAgentKind, guestAgentsDir: s
       );
     case "droid":
       return NodePath.join(guestAgentsDir, "droid", "droid");
+    case "claude":
+      return NodePath.join(guestAgentsDir, "claude", "claude");
+    case "codex":
+      return NodePath.join(guestAgentsDir, "codex", "codex");
   }
 }
 
@@ -340,7 +393,37 @@ export function guestBinaryInVmPath(kind: MaboxGuestAgentKind): string {
       return `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js`;
     case "droid":
       return `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/droid/droid`;
+    case "claude":
+      return `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/claude/claude`;
+    case "codex":
+      return `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/codex/codex`;
   }
+}
+
+export function isMaboxGuestAgentInstalled(
+  kind: MaboxGuestAgentKind,
+  guestAgentsDir: string,
+): boolean {
+  const existing = guestBinaryHostPath(kind, guestAgentsDir);
+  return (
+    NodeFS.existsSync(existing) && (kind !== "droid" || isGlibcRuntimeInstalled(guestAgentsDir))
+  );
+}
+
+export interface MaboxGuestAgentInstallStatus {
+  readonly kind: MaboxGuestAgentKind;
+  readonly installed: boolean;
+  readonly hostPath: string;
+}
+
+export function listMaboxGuestAgentStatuses(
+  guestAgentsDir: string,
+): ReadonlyArray<MaboxGuestAgentInstallStatus> {
+  return ALL_MABOX_GUEST_AGENT_KINDS.map((kind) => ({
+    kind,
+    installed: isMaboxGuestAgentInstalled(kind, guestAgentsDir),
+    hostPath: guestBinaryHostPath(kind, guestAgentsDir),
+  }));
 }
 
 function runHostCommand(
@@ -592,25 +675,187 @@ async function installDroidGuestBinary(guestAgentsDir: string): Promise<string> 
   }
 }
 
+function findFileRecursive(rootDir: string, targetFileName: string): string | null {
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    let entries: NodeFS.Dirent[];
+    try {
+      entries = NodeFS.readdirSync(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const fullPath = NodePath.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(fullPath);
+      } else if (entry.isFile() && entry.name === targetFileName) {
+        return fullPath;
+      }
+    }
+  }
+  return null;
+}
+
+async function installClaudeGuestBinary(guestAgentsDir: string, force = false): Promise<string> {
+  const targetBin = guestBinaryHostPath("claude", guestAgentsDir);
+  if (!force && NodeFS.existsSync(targetBin)) return targetBin;
+
+  const metaRes = await fetch(
+    `https://registry.npmjs.org/${encodeURIComponent(CLAUDE_LINUX_ARM64_MUSL_PACKAGE)}/latest`,
+  );
+  if (!metaRes.ok) {
+    throw new Error(
+      `Failed to fetch ${CLAUDE_LINUX_ARM64_MUSL_PACKAGE} metadata (HTTP ${metaRes.status})`,
+    );
+  }
+  const meta = (await metaRes.json()) as { readonly dist?: { readonly tarball?: string } };
+  const tarballUrl = meta.dist?.tarball;
+  if (!tarballUrl) {
+    throw new Error(`Missing tarball URL in ${CLAUDE_LINUX_ARM64_MUSL_PACKAGE} metadata.`);
+  }
+
+  const stageDir = NodePath.join(
+    guestAgentsDir,
+    `.tmp-claude-${process.pid}-${NodeCrypto.randomBytes(4).toString("hex")}`,
+  );
+  NodeFS.mkdirSync(stageDir, { recursive: true });
+  try {
+    const archivePath = NodePath.join(stageDir, "claude-musl.tgz");
+    await downloadToFile(tarballUrl, archivePath);
+    await runHostCommand("tar", ["-xzf", archivePath, "-C", stageDir], stageDir);
+    const extracted =
+      [
+        NodePath.join(stageDir, "package", "claude"),
+        NodePath.join(stageDir, "package", "bin", "claude"),
+      ].find((candidate) => NodeFS.existsSync(candidate)) ??
+      findFileRecursive(NodePath.join(stageDir, "package"), "claude");
+    if (!extracted) {
+      throw new Error(
+        `Archive from ${CLAUDE_LINUX_ARM64_MUSL_PACKAGE} did not contain expected 'claude' binary.`,
+      );
+    }
+    const targetDir = NodePath.dirname(targetBin);
+    NodeFS.mkdirSync(targetDir, { recursive: true });
+    const tmpBin = `${targetBin}.tmp-${process.pid}`;
+    NodeFS.copyFileSync(extracted, tmpBin);
+    NodeFS.chmodSync(tmpBin, 0o755);
+    NodeFS.renameSync(tmpBin, targetBin);
+    return targetBin;
+  } finally {
+    NodeFS.rmSync(stageDir, { recursive: true, force: true });
+  }
+}
+
+async function installCodexGuestBinary(guestAgentsDir: string, force = false): Promise<string> {
+  const targetBin = guestBinaryHostPath("codex", guestAgentsDir);
+  if (!force && NodeFS.existsSync(targetBin)) return targetBin;
+
+  const metaRes = await fetch(
+    `https://registry.npmjs.org/${encodeURIComponent(CODEX_NPM_PACKAGE)}/latest`,
+  );
+  if (!metaRes.ok) {
+    throw new Error(`Failed to fetch ${CODEX_NPM_PACKAGE} metadata (HTTP ${metaRes.status})`);
+  }
+  const meta = (await metaRes.json()) as {
+    readonly version?: string;
+    readonly optionalDependencies?: Readonly<Record<string, string>>;
+  };
+  const arm64Dep = meta.optionalDependencies?.["@openai/codex-linux-arm64"];
+  const versionTag =
+    arm64Dep && arm64Dep.startsWith("npm:@openai/codex@")
+      ? arm64Dep.slice("npm:@openai/codex@".length)
+      : meta.version
+        ? `${meta.version}-linux-arm64`
+        : null;
+  if (!versionTag) {
+    throw new Error(`Could not determine Linux arm64 version for ${CODEX_NPM_PACKAGE}.`);
+  }
+  const pkgMetaRes = await fetch(
+    `https://registry.npmjs.org/${encodeURIComponent(CODEX_NPM_PACKAGE)}/${encodeURIComponent(versionTag)}`,
+  );
+  if (!pkgMetaRes.ok) {
+    throw new Error(
+      `Failed to fetch ${CODEX_NPM_PACKAGE}@${versionTag} metadata (HTTP ${pkgMetaRes.status})`,
+    );
+  }
+  const pkgMeta = (await pkgMetaRes.json()) as { readonly dist?: { readonly tarball?: string } };
+  const tarballUrl = pkgMeta.dist?.tarball;
+  if (!tarballUrl) {
+    throw new Error(`Missing tarball URL in ${CODEX_NPM_PACKAGE}@${versionTag} metadata.`);
+  }
+
+  const stageDir = NodePath.join(
+    guestAgentsDir,
+    `.tmp-codex-${process.pid}-${NodeCrypto.randomBytes(4).toString("hex")}`,
+  );
+  NodeFS.mkdirSync(stageDir, { recursive: true });
+  try {
+    const archivePath = NodePath.join(stageDir, "codex-linux-arm64.tgz");
+    await downloadToFile(tarballUrl, archivePath);
+    await runHostCommand("tar", ["-xzf", archivePath, "-C", stageDir], stageDir);
+    const extracted =
+      [
+        NodePath.join(stageDir, "package", "vendor", "aarch64-unknown-linux-musl", "bin", "codex"),
+        NodePath.join(
+          stageDir,
+          "package",
+          "vendor",
+          "aarch64-unknown-linux-musl",
+          "codex",
+          "codex",
+        ),
+      ].find((candidate) => NodeFS.existsSync(candidate)) ??
+      findFileRecursive(NodePath.join(stageDir, "package"), "codex");
+    if (!extracted) {
+      throw new Error(
+        `Archive from ${CODEX_NPM_PACKAGE}@${versionTag} did not contain expected 'codex' binary.`,
+      );
+    }
+    const targetDir = NodePath.dirname(targetBin);
+    NodeFS.mkdirSync(targetDir, { recursive: true });
+    const tmpBin = `${targetBin}.tmp-${process.pid}`;
+    NodeFS.copyFileSync(extracted, tmpBin);
+    NodeFS.chmodSync(tmpBin, 0o755);
+    NodeFS.renameSync(tmpBin, targetBin);
+    const extractedRg = findFileRecursive(NodePath.join(stageDir, "package"), "rg");
+    if (extractedRg) {
+      const targetRg = NodePath.join(targetDir, "rg");
+      const tmpRg = `${targetRg}.tmp-${process.pid}`;
+      NodeFS.copyFileSync(extractedRg, tmpRg);
+      NodeFS.chmodSync(tmpRg, 0o755);
+      NodeFS.renameSync(tmpRg, targetRg);
+    }
+    return targetBin;
+  } finally {
+    NodeFS.rmSync(stageDir, { recursive: true, force: true });
+  }
+}
+
 const inFlightInstalls = new Map<string, Promise<string>>();
 
 export function ensureMaboxGuestAgentInstalled(
   kind: MaboxGuestAgentKind,
   guestAgentsDir: string,
+  options?: { readonly force?: boolean | undefined },
 ): Promise<string> {
   ensureMaboxGuestMcpBridge(guestAgentsDir);
-  const existing = guestBinaryHostPath(kind, guestAgentsDir);
-  if (
-    NodeFS.existsSync(existing) &&
-    (kind !== "droid" || isGlibcRuntimeInstalled(guestAgentsDir))
-  ) {
-    return Promise.resolve(existing);
+  const force = options?.force === true;
+  if (!force && isMaboxGuestAgentInstalled(kind, guestAgentsDir)) {
+    return Promise.resolve(guestBinaryHostPath(kind, guestAgentsDir));
   }
   const key = `${kind}:${NodePath.resolve(guestAgentsDir)}`;
   const active = inFlightInstalls.get(key);
   if (active) return active;
 
   const task = (async () => {
+    if (force) {
+      try {
+        NodeFS.rmSync(NodePath.join(guestAgentsDir, kind), { recursive: true, force: true });
+      } catch {
+        // Ignore cleanup failures before fresh install.
+      }
+    }
     switch (kind) {
       case "antigravity":
         return installAntigravityGuestBinary(guestAgentsDir);
@@ -618,6 +863,10 @@ export function ensureMaboxGuestAgentInstalled(
         return installPiGuestPackage(guestAgentsDir);
       case "droid":
         return installDroidGuestBinary(guestAgentsDir);
+      case "claude":
+        return installClaudeGuestBinary(guestAgentsDir, force);
+      case "codex":
+        return installCodexGuestBinary(guestAgentsDir, force);
     }
   })().finally(() => {
     inFlightInstalls.delete(key);
@@ -873,7 +1122,7 @@ export function buildGuestAgentInvocation(input: {
     HOME: "/root",
     USER: "root",
     TMPDIR: "/tmp",
-    PATH: `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/bin:${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/antigravity:${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/droid:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    PATH: `${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/bin:${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/antigravity:${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/droid:${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/claude:${DEFAULT_MABOX_GUEST_AGENTS_MOUNT}/codex:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     HTTP_PROXY: DEFAULT_MABOX_GUEST_PROXY_URL,
     HTTPS_PROXY: DEFAULT_MABOX_GUEST_PROXY_URL,
     http_proxy: DEFAULT_MABOX_GUEST_PROXY_URL,
@@ -945,6 +1194,27 @@ export function buildGuestAgentInvocation(input: {
           guestBinaryInVmPath("droid"),
           ...droidArgs,
         ],
+        cwd: guestCwd,
+        env: guestEnv,
+      };
+    }
+    case "claude": {
+      guestEnv.CLAUDE_CONFIG_DIR = guestEnv.CLAUDE_CONFIG_DIR ?? "/root/.claude";
+      guestEnv.DISABLE_AUTOUPDATER = "1";
+      return {
+        kind: "claude",
+        program: guestBinaryInVmPath("claude"),
+        args: translatedArgs,
+        cwd: guestCwd,
+        env: guestEnv,
+      };
+    }
+    case "codex": {
+      guestEnv.CODEX_HOME = guestEnv.CODEX_HOME ?? "/root/.codex";
+      return {
+        kind: "codex",
+        program: guestBinaryInVmPath("codex"),
+        args: translatedArgs,
         cwd: guestCwd,
         env: guestEnv,
       };

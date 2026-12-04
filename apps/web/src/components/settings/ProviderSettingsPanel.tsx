@@ -1,3 +1,4 @@
+import { MaboxHarnessRuntimeRow } from "./MaboxSandboxSettings";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
@@ -1385,61 +1386,68 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
-          <ProviderSetupSection
-            environmentId={environmentId}
-            environmentLabel={environmentLabel}
-            instanceId={instanceId}
-            provider={liveProvider}
-            binaryPath={configuredBinaryPath(instance.config)}
-            authMethod={readAntigravityAuthMethod(instance.config)}
-            enabled={resolveProviderInstanceEnabled(instance)}
-            readOnly={readOnly}
-            onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
-          />
-        ) : mode === "editor" && codexSetupMode === "managed" ? (
-          <CodexSetupSection
-            environmentId={environmentId}
-            instanceId={instanceId}
-            provider={liveProvider}
-            mode={codexSetupMode}
-            enabled={resolveProviderInstanceEnabled(instance)}
-            readOnly={readOnly}
-            onModeChange={(setupMode) =>
-              actions.enableInstance(instanceId, {
-                ...instance,
-                enabled: true,
-                config: {
-                  ...(instance.config !== null && typeof instance.config === "object"
-                    ? instance.config
-                    : {}),
-                  enabled: true,
-                  setupMode,
-                },
-              })
-            }
-          />
-        ) : mode === "editor" &&
-          !readOnly &&
-          liveProvider &&
-          (liveProvider.setup?.canAuthenticate ||
-            (liveProvider.driver === "acpRegistry" && liveProvider.installed)) ? (
-          <ProviderAuthenticationSection
-            key={`${environmentId}:${instanceId}`}
-            environmentId={environmentId}
-            environmentLabel={environmentLabel}
-            instanceId={instanceId}
-            provider={liveProvider}
-            readOnly={readOnly}
-          />
-        ) : mode === "editor" &&
-          !readOnly &&
-          driver === "cursor" &&
-          liveProvider?.setup?.canAuthenticate === false ? (
-          <SettingsRow
-            title={gt`Grok Build account`}
-            description={gt`Using CURSOR_API_KEY. Remove it from this provider's environment to use browser sign-in.`}
-          />
+        mode === "editor" ? (
+          <>
+            {driver === "antigravity" ? (
+              <ProviderSetupSection
+                environmentId={environmentId}
+                environmentLabel={environmentLabel}
+                instanceId={instanceId}
+                provider={liveProvider}
+                binaryPath={configuredBinaryPath(instance.config)}
+                authMethod={readAntigravityAuthMethod(instance.config)}
+                enabled={resolveProviderInstanceEnabled(instance)}
+                readOnly={readOnly}
+                onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
+              />
+            ) : codexSetupMode === "managed" ? (
+              <CodexSetupSection
+                environmentId={environmentId}
+                instanceId={instanceId}
+                provider={liveProvider}
+                mode={codexSetupMode}
+                enabled={resolveProviderInstanceEnabled(instance)}
+                readOnly={readOnly}
+                onModeChange={(setupMode) =>
+                  actions.enableInstance(instanceId, {
+                    ...instance,
+                    enabled: true,
+                    config: {
+                      ...(instance.config !== null && typeof instance.config === "object"
+                        ? instance.config
+                        : {}),
+                      enabled: true,
+                      setupMode,
+                    },
+                  })
+                }
+              />
+            ) : !readOnly &&
+              liveProvider &&
+              (liveProvider.setup?.canAuthenticate ||
+                (liveProvider.driver === "acpRegistry" && liveProvider.installed)) ? (
+              <ProviderAuthenticationSection
+                key={`${environmentId}:${instanceId}`}
+                environmentId={environmentId}
+                environmentLabel={environmentLabel}
+                instanceId={instanceId}
+                provider={liveProvider}
+                readOnly={readOnly}
+              />
+            ) : !readOnly &&
+              driver === "cursor" &&
+              liveProvider?.setup?.canAuthenticate === false ? (
+              <SettingsRow
+                title={gt`Grok Build account`}
+                description={gt`Using CURSOR_API_KEY. Remove it from this provider's environment to use browser sign-in.`}
+              />
+            ) : null}
+            <MaboxHarnessRuntimeRow
+              environmentId={environmentId}
+              driverKind={driver}
+              readOnly={readOnly}
+            />
+          </>
         ) : null
       }
       onUpdate={(next) => actions.updateInstance(instanceId, instance, next)}

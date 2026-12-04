@@ -3626,6 +3626,68 @@ export const layerWsRpc = (
           vcsProvisioning.initRepository(input).pipe(Effect.tap(() => refreshGitStatus(input.cwd))),
         [WS_METHODS.maboxStatus]: () =>
           requireMabox("status").pipe(Effect.flatMap((mabox) => mabox.status())),
+        [WS_METHODS.maboxInit]: (input) =>
+          requireMabox("init").pipe(
+            Effect.flatMap((mabox) =>
+              mabox.initialize({
+                ...(input.url === undefined ? {} : { url: input.url }),
+                ...(input.force === undefined ? {} : { force: input.force }),
+              }),
+            ),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "init", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxList]: () =>
+          requireMabox("list").pipe(
+            Effect.flatMap((mabox) =>
+              mabox.listWorktrees().pipe(Effect.map((worktrees) => ({ worktrees }))),
+            ),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "list", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxRemove]: (input) =>
+          requireMabox("remove").pipe(
+            Effect.flatMap(
+              (
+                mabox,
+              ): Effect.Effect<
+                { readonly removed: boolean },
+                MaboxRpcError | MaboxRuntime.MaboxCommandError
+              > => {
+                if (input.cwd) {
+                  return mabox
+                    .removeWorktree(input.cwd, { force: input.force ?? true })
+                    .pipe(Effect.as({ removed: true }));
+                }
+                if (input.repoRoot && input.worktreeName) {
+                  return mabox
+                    .removeWorktreeByName({
+                      repoRoot: input.repoRoot,
+                      worktreeName: input.worktreeName,
+                      force: input.force ?? true,
+                    })
+                    .pipe(Effect.as({ removed: true }));
+                }
+                return Effect.fail(
+                  new MaboxRpcError({
+                    operation: "remove",
+                    detail: "Either cwd or (repoRoot + worktreeName) is required.",
+                  }),
+                );
+              },
+            ),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "remove", detail: cause.message, cause }),
+            ),
+          ),
         [WS_METHODS.maboxDiff]: (input) =>
           requireMaboxAnchor("diff", input.cwd).pipe(
             Effect.flatMap(({ mabox, anchor }) => mabox.diff(anchor)),
@@ -3644,13 +3706,40 @@ export const layerWsRpc = (
                 : new MaboxRpcError({ operation: "step", detail: cause.message, cause }),
             ),
           ),
+        [WS_METHODS.maboxLog]: (input) =>
+          requireMaboxAnchor("log", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) => mabox.logSteps(anchor, input.limit)),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "log", detail: cause.message, cause }),
+            ),
+          ),
         [WS_METHODS.maboxRollback]: (input) =>
           requireMaboxAnchor("rollback", input.cwd).pipe(
             Effect.flatMap(({ mabox, anchor }) => mabox.rollback(anchor, input.step)),
+            Effect.tap(() => refreshGitStatus(input.cwd)),
             Effect.mapError((cause) =>
               cause._tag === "MaboxRpcError"
                 ? cause
                 : new MaboxRpcError({ operation: "rollback", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxForkFrom]: (input) =>
+          requireMaboxAnchor("forkFrom", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) =>
+              mabox.forkFromWorktree(anchor, input.name === undefined ? {} : { name: input.name }),
+            ),
+            Effect.map((result) => ({
+              worktreeName: result.worktreeName,
+              worktreePath: result.worktreePath,
+              branch: result.branch,
+              parentWorktree: result.parentWorktree,
+            })),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "forkFrom", detail: cause.message, cause }),
             ),
           ),
         [WS_METHODS.maboxPublish]: (input) =>
@@ -3683,6 +3772,44 @@ export const layerWsRpc = (
               cause._tag === "MaboxRpcError"
                 ? cause
                 : new MaboxRpcError({ operation: "preview", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxPreviewList]: (input) =>
+          requireMaboxAnchor("previewList", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) => mabox.listPreviews(anchor)),
+          ),
+        [WS_METHODS.maboxPreviewStop]: (input) =>
+          requireMaboxAnchor("previewStop", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) =>
+              mabox
+                .stopPreview(anchor, input.guestPort)
+                .pipe(Effect.map((stopped) => ({ stopped }))),
+            ),
+          ),
+        [WS_METHODS.maboxProvisionAgent]: (input) =>
+          requireMabox("provisionAgent").pipe(
+            Effect.flatMap((mabox) =>
+              mabox
+                .ensureGuestAgent(
+                  input.kind,
+                  input.force === undefined ? {} : { force: input.force },
+                )
+                .pipe(
+                  Effect.map((hostPath) => ({
+                    kind: input.kind,
+                    installed: true,
+                    hostPath,
+                  })),
+                ),
+            ),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({
+                    operation: "provisionAgent",
+                    detail: cause.message,
+                    cause,
+                  }),
             ),
           ),
         [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),

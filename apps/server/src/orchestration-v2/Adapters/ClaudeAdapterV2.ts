@@ -1,3 +1,5 @@
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
+import { spawnClaudeCodeInMabox } from "../../mabox/MaboxClaudeSpawner.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import {
   compactDynamicToolOutput,
@@ -1822,10 +1824,26 @@ export const layerQueryRunner: Layer.Layer<
           [PortScanner.AGENT_THREAD_ENV]: input.threadId,
         },
       };
+      const maboxOption = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
+      const maboxService = maboxOption._tag === "Some" ? maboxOption.value : undefined;
+      const maboxAnchor =
+        maboxService !== undefined && queryOptions.cwd !== undefined
+          ? maboxService.findAnchor(queryOptions.cwd)
+          : null;
+      if (maboxService !== undefined && maboxAnchor !== null) {
+        yield* maboxService
+          .ensureGuestAgent("claude")
+          .pipe(Effect.mapError((cause) => queryRunnerError(cause, "mabox.ensureGuestAgent")));
+        yield* maboxService
+          .ensureDaemon()
+          .pipe(Effect.mapError((cause) => queryRunnerError(cause, "mabox.ensureDaemon")));
+      }
       // The SDK can prepend a scope wrapper to native binaries; script entries run through node.
       const binaryPath = queryOptions.pathToClaudeCodeExecutable;
       const launch =
-        binaryPath === undefined || CLAUDE_SCRIPT_EXTENSIONS.some((ext) => binaryPath.endsWith(ext))
+        maboxAnchor !== null ||
+        binaryPath === undefined ||
+        CLAUDE_SCRIPT_EXTENSIONS.some((ext) => binaryPath.endsWith(ext))
           ? undefined
           : yield* agentScope.wrap({
               command: binaryPath,
@@ -1858,39 +1876,52 @@ export const layerQueryRunner: Layer.Layer<
       let descendants: ReturnType<typeof trackDescendants> | undefined;
       const spawnProcess =
         options.spawnClaudeCodeProcess ??
-        ((spawnOptions: ClaudeSpawnOptions) => {
-          if (platform !== "win32") {
-            // Node can report "exit" before it has read the stderr the CLI wrote.
-            let stderrDone = () => {};
-            stderrClosed = new Promise((resolve) => (stderrDone = resolve));
-            const child = spawnClaudeProcessGroup(
-              spawnOptions,
-              stopScope,
-              appendStderr,
-              stderrDone,
-              providerProcesses.register,
-              launchChild,
-            );
-            if (unit === undefined) {
-              const track = (pid: number) => {
-                const tracker = trackDescendants(pid);
-                child.once("exit", () => runFork(tracker.stop));
-                descendants = tracker;
-              };
-              if (child.pid !== undefined) track(child.pid);
-              else child.once("spawn", () => child.pid !== undefined && track(child.pid));
-            }
-            return child;
-          }
-          const child = SpawnWorker.spawnPiped(spawnOptions.command, spawnOptions.args, {
-            cwd: spawnOptions.cwd,
-            env: spawnOptions.env,
-            signal: spawnOptions.signal,
-            windowsHide: true,
-          });
-          child.stderr.setEncoding("utf8").on("data", (chunk: string) => options.stderr?.(chunk));
-          return child;
-        });
+        (maboxService !== undefined && maboxAnchor !== null
+          ? (spawnOptions: ClaudeSpawnOptions) =>
+              spawnClaudeCodeInMabox({
+                mabox: maboxService,
+                anchor: maboxAnchor,
+                spawnOptions,
+                onStderr: (chunk) => {
+                  appendStderr(chunk);
+                  options.stderr?.(chunk);
+                },
+              }) as unknown as ClaudeSpawnedProcess
+          : (spawnOptions: ClaudeSpawnOptions) => {
+              if (platform !== "win32") {
+                // Node can report "exit" before it has read the stderr the CLI wrote.
+                let stderrDone = () => {};
+                stderrClosed = new Promise((resolve) => (stderrDone = resolve));
+                const child = spawnClaudeProcessGroup(
+                  spawnOptions,
+                  stopScope,
+                  appendStderr,
+                  stderrDone,
+                  providerProcesses.register,
+                  launchChild,
+                );
+                if (unit === undefined) {
+                  const track = (pid: number) => {
+                    const tracker = trackDescendants(pid);
+                    child.once("exit", () => runFork(tracker.stop));
+                    descendants = tracker;
+                  };
+                  if (child.pid !== undefined) track(child.pid);
+                  else child.once("spawn", () => child.pid !== undefined && track(child.pid));
+                }
+                return child;
+              }
+              const child = SpawnWorker.spawnPiped(spawnOptions.command, spawnOptions.args, {
+                cwd: spawnOptions.cwd,
+                env: spawnOptions.env,
+                signal: spawnOptions.signal,
+                windowsHide: true,
+              });
+              child.stderr
+                .setEncoding("utf8")
+                .on("data", (chunk: string) => options.stderr?.(chunk));
+              return child;
+            });
       let spawnedProcess: ClaudeSpawnedProcess | undefined;
       let processExited = false;
       let processExit: Promise<void> | undefined;

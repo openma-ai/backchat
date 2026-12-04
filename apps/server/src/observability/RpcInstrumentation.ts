@@ -281,11 +281,19 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeServerLifecycle]: "server",
   [WS_METHODS.subscribeAuthAccess]: "auth",
   [WS_METHODS.maboxStatus]: "mabox",
+  [WS_METHODS.maboxInit]: "mabox",
+  [WS_METHODS.maboxList]: "mabox",
+  [WS_METHODS.maboxRemove]: "mabox",
   [WS_METHODS.maboxDiff]: "mabox",
   [WS_METHODS.maboxStep]: "mabox",
+  [WS_METHODS.maboxLog]: "mabox",
   [WS_METHODS.maboxRollback]: "mabox",
+  [WS_METHODS.maboxForkFrom]: "mabox",
   [WS_METHODS.maboxPublish]: "mabox",
   [WS_METHODS.maboxPreview]: "mabox",
+  [WS_METHODS.maboxPreviewList]: "mabox",
+  [WS_METHODS.maboxPreviewStop]: "mabox",
+  [WS_METHODS.maboxProvisionAgent]: "mabox",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

@@ -3,6 +3,7 @@ import { useGT } from "gt-react";
 
 import { AdvancedSettings } from "./AdvancedSettings";
 import { BranchNamingSettings } from "./BranchNamingSettings";
+import { MaboxSandboxSection } from "./MaboxSandboxSettings";
 import { WorktreeSubmodulesRow } from "./ProjectDefaultsSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -62,6 +63,7 @@ export function WorktreesSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      {!isProjectScope && <MaboxSandboxSection />}
       <SettingsSection
         id="worktree-creation"
         title={gt({ context: "settings section about creating worktrees" })`Creation`}

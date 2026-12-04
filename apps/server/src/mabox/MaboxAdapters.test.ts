@@ -39,7 +39,55 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Ser
         daemonHealthy: true,
         runtimeBackend: "vz",
         detail: null,
+        artifactsReady: true,
+        helperReady: true,
+        kernelPath: "/Users/test/.mabox/artifacts/vmlinux",
+        rootfsPath: "/Users/test/.mabox/artifacts/rootfs.ext4",
+        initState: "idle" as const,
+        initDetail: null,
+        guestAgents: MaboxRuntime.ALL_MABOX_GUEST_AGENT_KINDS.map((kind) => ({
+          kind,
+          installed: true,
+          hostPath: `/tmp/guest-agents/${kind}`,
+        })),
       }),
+    initialize: () =>
+      Effect.succeed({
+        available: true,
+        binaryPath: "/usr/local/bin/mabox",
+        endpoint: "http://127.0.0.1:4183",
+        daemonHealthy: true,
+        runtimeBackend: "vz",
+        detail: null,
+        artifactsReady: true,
+        helperReady: true,
+        kernelPath: "/Users/test/.mabox/artifacts/vmlinux",
+        rootfsPath: "/Users/test/.mabox/artifacts/rootfs.ext4",
+        initState: "succeeded" as const,
+        initDetail: "Ready",
+        guestAgents: MaboxRuntime.ALL_MABOX_GUEST_AGENT_KINDS.map((kind) => ({
+          kind,
+          installed: true,
+          hostPath: `/tmp/guest-agents/${kind}`,
+        })),
+      }),
+    listWorktrees: () => Effect.succeed([]),
+    logSteps: (anchor) => Effect.succeed({ worktreeName: anchor.worktreeName, steps: [] }),
+    forkFromWorktree: (anchor, options) => {
+      const worktreeName = options?.name ?? "wt-forked";
+      const branch = `mabox/${worktreeName}`;
+      return Effect.succeed({
+        anchor: {
+          ...sampleAnchor,
+          worktreeName,
+          branch,
+        },
+        worktreeName,
+        worktreePath: `/tmp/t3-mabox-test/mabox-workspaces/demo/${worktreeName}`,
+        branch,
+        parentWorktree: anchor.worktreeName,
+      });
+    },
     ensureDaemon: () => Effect.succeed("http://127.0.0.1:4183"),
     forkWorktree: () =>
       Effect.succeed({
@@ -109,14 +157,23 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Ser
         hostPort: options.hostPort ?? 41830,
         url: `http://127.0.0.1:${options.hostPort ?? 41830}`,
       }),
+    listPreviews: (anchor) => Effect.succeed({ worktreeName: anchor.worktreeName, forwards: [] }),
+    stopPreview: () => Effect.succeed(true),
     stopPreviews: () => Effect.void,
     removeWorktree: () => Effect.void,
+    removeWorktreeByName: () => Effect.void,
     buildShellSpawnSpec: (anchor, options) => ({
       executable: "/usr/local/bin/mabox",
       args: ["wt", "shell", anchor.worktreeName, "--cwd", "/repo"],
       cwd: options?.cwd ?? anchor.anchorDir,
       env: { MABOX_ENDPOINT: "http://127.0.0.1:4183" },
     }),
+    listGuestAgents: () =>
+      MaboxRuntime.ALL_MABOX_GUEST_AGENT_KINDS.map((kind) => ({
+        kind,
+        installed: true,
+        hostPath: `/tmp/guest-agents/${kind}`,
+      })),
     ensureGuestAgent: (kind) => Effect.succeed(`/tmp/guest-agents/${kind}`),
     buildPipeSpawnSpec: (anchor, invocation) => ({
       executable: "/usr/local/bin/mabox",
@@ -384,6 +441,22 @@ describe("Mabox server Effect-TS service decorators", () => {
         expect(JSON.parse(stdinWrites.join("")).params.cwd).toBe("/repo");
         expect(JSON.parse(decodedStdout).params.file).toBe(`${sampleAnchor.anchorDir}/a.ts`);
         expect(MaboxRuntime.getActiveMaboxGuestAgent(sampleAnchor.anchorDir)).toBe("antigravity");
+
+        // Codex app-server spawns inside a Mabox anchor also route through mabox wt pipe.
+        yield* Effect.gen(function* () {
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          yield* spawner.spawn(
+            ChildProcess.make("/opt/homebrew/bin/codex", ["app-server"], {
+              cwd: sampleAnchor.anchorDir,
+            }),
+          );
+        }).pipe(Effect.provide(layer), Effect.scoped);
+
+        expect(spawned).toHaveLength(3);
+        expect(spawned[2]?.command).toBe("/usr/local/bin/mabox");
+        expect(spawned[2]?.args[6]).toBe("/opt/t3-agents/codex/codex");
+        expect(spawned[2]?.args[7]).toBe("app-server");
+        expect(MaboxRuntime.getActiveMaboxGuestAgent(sampleAnchor.anchorDir)).toBe("codex");
       }),
   );
 });

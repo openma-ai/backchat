@@ -4258,6 +4258,23 @@ export default function ChatView(props: ChatViewProps) {
                                       : undefined
                                   }
                                   availableEnvironments={logicalProjectEnvironments}
+                                  activeDriverKind={selectedProvider}
+                                  onOpenDiff={openChangesFromThreadPanelStable}
+                                  onOpenPreviewPanel={() => {
+                                    if (activeThreadRef) {
+                                      useRightPanelStore
+                                        .getState()
+                                        .open(activeThreadRef, "preview");
+                                    }
+                                  }}
+                                  onForkedWorktree={(forked) => {
+                                    if (!activeProjectRef) return;
+                                    void handleNewThread(activeProjectRef, {
+                                      branch: forked.branch,
+                                      worktreePath: forked.worktreePath,
+                                      envMode: "mabox",
+                                    });
+                                  }}
                                   {...(isServerThread
                                     ? {}
                                     : {

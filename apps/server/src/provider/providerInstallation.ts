@@ -18,6 +18,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import * as CodexInstallation from "./CodexInstallation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AntigravityInstallation from "./AntigravityInstallation.ts";
@@ -109,7 +110,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       return yield* new ProviderSetupError({
         instanceId,
         operation,
-        detail: "Choose managed setup to install Codex in T3 Code.",
+        detail: "Choose managed setup to install Codex in Backchat.",
       });
     }
     if (managedOnly && config.binaryPath && (!isCodex || config.binaryPath !== "codex")) {
@@ -117,7 +118,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         instanceId,
         operation,
         detail:
-          "This instance uses a custom executable. Clear its binary path to manage installation in T3 Code.",
+          "This instance uses a custom executable. Clear its binary path to manage installation in Backchat.",
       });
     }
     return { installation, driver: instance.driverKind };
@@ -153,10 +154,28 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
 
   // Watched for the server's lifetime: the provider update flow starts installs too, and one
   // can finish while every client is disconnected. An operation is checked once.
+  const maboxOption = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
+  const warmMaboxGuestAgent = (kind: MaboxRuntime.MaboxGuestAgentKind) =>
+    Option.isSome(maboxOption)
+      ? maboxOption.value.ensureGuestAgent(kind).pipe(Effect.ignore({ log: true }))
+      : Effect.void;
+
   yield* antigravityInstallation.changes.pipe(
     Stream.filter((state) => state.operationId !== null && state.phase === "succeeded"),
     Stream.changesWith((previous, next) => previous.operationId === next.operationId),
-    Stream.runForEach(() => checkManagedRuntimeInstances().pipe(Effect.ignore({ log: true }))),
+    Stream.runForEach(() =>
+      Effect.all([
+        checkManagedRuntimeInstances().pipe(Effect.ignore({ log: true })),
+        warmMaboxGuestAgent("antigravity"),
+      ]),
+    ),
+    Effect.forkIn(scope),
+  );
+
+  yield* codexInstallation.changes.pipe(
+    Stream.filter((state) => state.operationId !== null && state.phase === "succeeded"),
+    Stream.changesWith((previous, next) => previous.operationId === next.operationId),
+    Stream.runForEach(() => warmMaboxGuestAgent("codex")),
     Effect.forkIn(scope),
   );
 

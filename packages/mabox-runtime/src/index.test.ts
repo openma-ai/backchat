@@ -17,15 +17,19 @@ import {
   MaboxRuntimeConfig,
   buildGuestAgentInvocation,
   detectMaboxGuestAgent,
+  driverKindToMaboxGuestAgentKind,
   ensureMaboxGuestMcpBridge,
   findMaboxAnchorSync,
   formatMaboxAgentInstructions,
   formatMaboxNativeVmInstructions,
   invalidateMaboxAnchorCache,
+  isInVmMaboxDriverKind,
   isMaboxWorkspaceSync,
   layer as maboxRuntimeLayer,
+  listMaboxGuestAgentStatuses,
   resolveGuestPath,
   resolveMaboxAnchorDir,
+  resolveMaboxVzHelperPath,
   rewriteJsonLineGuestToHost,
   rewriteJsonLineHostToGuest,
   sanitizeMaboxWorktreeName,
@@ -164,6 +168,21 @@ describe("mabox anchor and path translation", () => {
       ]),
     ).toBe("droid");
     expect(detectMaboxGuestAgent("claude", ["--print"])).toBeNull();
+    expect(detectMaboxGuestAgent("/usr/local/bin/claude", ["--output-format", "stream-json"])).toBe(
+      "claude",
+    );
+    expect(detectMaboxGuestAgent("/opt/homebrew/bin/codex", ["app-server"])).toBe("codex");
+    expect(detectMaboxGuestAgent("/opt/homebrew/bin/codex", ["--version"])).toBeNull();
+
+    expect(driverKindToMaboxGuestAgentKind("antigravity")).toBe("antigravity");
+    expect(driverKindToMaboxGuestAgentKind("pi")).toBe("pi");
+    expect(driverKindToMaboxGuestAgentKind("acpRegistry")).toBe("droid");
+    expect(driverKindToMaboxGuestAgentKind("claudeAgent")).toBe("claude");
+    expect(driverKindToMaboxGuestAgentKind("codex")).toBe("codex");
+    expect(driverKindToMaboxGuestAgentKind("unknown")).toBeNull();
+    expect(isInVmMaboxDriverKind("claudeAgent")).toBe(true);
+    expect(isInVmMaboxDriverKind("codex")).toBe(true);
+    expect(isInVmMaboxDriverKind("cursor")).toBe(false);
 
     const anchor: MaboxWorkspaceAnchor = {
       version: 1,
@@ -245,6 +264,32 @@ describe("mabox anchor and path translation", () => {
       "acp-daemon",
     ]);
 
+    const claudeInv = buildGuestAgentInvocation({
+      anchor,
+      kind: "claude",
+      args: ["--output-format", "stream-json", "--input-format", "stream-json"],
+      cwd: anchor.anchorDir,
+    });
+    expect(claudeInv.program).toBe("/opt/t3-agents/claude/claude");
+    expect(claudeInv.args).toEqual([
+      "--output-format",
+      "stream-json",
+      "--input-format",
+      "stream-json",
+    ]);
+    expect(claudeInv.env.CLAUDE_CONFIG_DIR).toBe("/root/.claude");
+    expect(claudeInv.env.DISABLE_AUTOUPDATER).toBe("1");
+
+    const codexInv = buildGuestAgentInvocation({
+      anchor,
+      kind: "codex",
+      args: ["app-server"],
+      cwd: anchor.anchorDir,
+    });
+    expect(codexInv.program).toBe("/opt/t3-agents/codex/codex");
+    expect(codexInv.args).toEqual(["app-server"]);
+    expect(codexInv.env.CODEX_HOME).toBe("/root/.codex");
+
     const initLine = JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -321,6 +366,24 @@ describe("mabox anchor and path translation", () => {
     const tempAgentsDir = makeTempDir("mabox-agents-");
     const bridgeFile = ensureMaboxGuestMcpBridge(tempAgentsDir);
     expect(NodeFS.existsSync(bridgeFile)).toBe(true);
+
+    const statuses = listMaboxGuestAgentStatuses(tempAgentsDir);
+    expect(statuses.map((entry) => entry.kind)).toEqual([
+      "antigravity",
+      "pi",
+      "droid",
+      "claude",
+      "codex",
+    ]);
+    expect(statuses.every((entry) => entry.installed === false)).toBe(true);
+
+    const fakeBundleDir = makeTempDir("mabox-bin-bundle-");
+    const fakeMaboxBin = NodePath.join(fakeBundleDir, "mabox");
+    const fakeVzHelper = NodePath.join(fakeBundleDir, "mabox-vz-helper");
+    NodeFS.writeFileSync(fakeMaboxBin, "");
+    expect(resolveMaboxVzHelperPath(fakeMaboxBin)).toBeUndefined();
+    NodeFS.writeFileSync(fakeVzHelper, "");
+    expect(resolveMaboxVzHelperPath(fakeMaboxBin)).toBe(fakeVzHelper);
   });
 });
 
