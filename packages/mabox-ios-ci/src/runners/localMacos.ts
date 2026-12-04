@@ -196,6 +196,19 @@ export const localMacosRunner: IosBuildRunner = {
         );
       }
 
+      const cacheBase =
+        process.env.MABOX_IOS_CACHE_DIR?.trim() ||
+        (process.env.GITHUB_ACTIONS === "true"
+          ? null
+          : NodePath.join(NodeOS.homedir(), ".cache", "mabox-ios-ci"));
+      const derivedDataPath = cacheBase
+        ? NodePath.join(cacheBase, "derived", spec.appName.toLowerCase())
+        : null;
+      if (derivedDataPath) {
+        NodeFS.mkdirSync(derivedDataPath, { recursive: true });
+        notes.push(`Bare-metal warm DerivedData cache: ${derivedDataPath}`);
+      }
+
       const archiveArgs: string[] = [
         xcodeContainerFlag,
         xcodeContainerPath,
@@ -205,6 +218,7 @@ export const localMacosRunner: IosBuildRunner = {
         "Release",
         "-destination",
         "generic/platform=iOS",
+        ...(derivedDataPath ? ["-derivedDataPath", derivedDataPath] : []),
         "-archivePath",
         archivePath,
         `PRODUCT_BUNDLE_IDENTIFIER=${spec.bundleId}`,
