@@ -296,6 +296,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.maboxProvisionAgent]: "mabox",
   [WS_METHODS.controlHubGetState]: "controlHub",
   [WS_METHODS.controlHubUpdateConfig]: "controlHub",
+  [WS_METHODS.controlHubPair]: "controlHub",
   [WS_METHODS.controlHubDisconnect]: "controlHub",
   [WS_METHODS.controlHubClearAudit]: "controlHub",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;

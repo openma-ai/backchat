@@ -53,11 +53,36 @@ export function isAuthorizedAdmin(request: Request, config: HubHttpConfig): bool
   return provided.length > 0 && constantTimeEquals(provided, expected);
 }
 
-export function isAuthorizedNode(request: Request, config: HubHttpConfig): boolean {
-  const expected = config.nodeToken?.trim() || config.adminToken?.trim();
-  if (!expected) return true;
+/** Accepts a revocable per-node bearer (`bcn_*`, bound to `nodeId`) or static `HUB_NODE_TOKEN`; rejects `HUB_ADMIN_TOKEN`. */
+export async function authorizeNodeRequest(
+  request: Request,
+  core: ControlHubCore,
+  config: HubHttpConfig,
+): Promise<
+  { readonly ok: true; readonly boundNodeId?: string | undefined } | { readonly ok: false }
+> {
   const provided = extractBearerOrQueryToken(request);
-  return provided.length > 0 && constantTimeEquals(provided, expected);
+
+  if (provided.length > 0) {
+    const paired = await core.verifyPairedNodeToken(provided);
+    if (paired.ok) {
+      return { ok: true, boundNodeId: paired.nodeId };
+    }
+  }
+
+  const staticNodeToken = config.nodeToken?.trim();
+  if (staticNodeToken) {
+    return provided.length > 0 && constantTimeEquals(provided, staticNodeToken)
+      ? { ok: true }
+      : { ok: false };
+  }
+
+  // Dev/unauthenticated local mode when neither adminToken nor nodeToken is set.
+  if (!config.adminToken?.trim() && !config.trustCloudflareAccessHeader) {
+    return { ok: true };
+  }
+
+  return { ok: false };
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -66,6 +91,7 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
     },
   });
 }
@@ -79,7 +105,12 @@ export async function handleHubHttpRequest(
   const path = url.pathname;
 
   if (request.method === "GET" && path === "/healthz") {
-    return jsonResponse({ ok: true, hubName: core.hubName, nodes: core.listNodes().length });
+    return jsonResponse({
+      ok: true,
+      hubName: core.hubName,
+      nodes: core.listNodes().length,
+      pairedNodes: core.listPairedNodes().length,
+    });
   }
 
   if (request.method === "GET" && (path === "/" || path === "/index.html")) {
@@ -89,6 +120,54 @@ export async function handleHubHttpRequest(
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
       },
+    });
+  }
+
+  // Public single-use pairing code redemption (authenticated by the 96-bit code itself).
+  if (request.method === "POST" && path === "/api/pair/redeem") {
+    const rawText = await request.text().catch(() => "");
+    if (rawText.length > 2048) {
+      return jsonResponse({ error: "Payload too large" }, 413);
+    }
+    let body: {
+      readonly code?: unknown;
+      readonly nodeId?: unknown;
+      readonly label?: unknown;
+      readonly platform?: unknown;
+    } | null = null;
+    try {
+      body = JSON.parse(rawText) as {
+        readonly code?: unknown;
+        readonly nodeId?: unknown;
+        readonly label?: unknown;
+        readonly platform?: unknown;
+      };
+    } catch {
+      return jsonResponse({ error: "Invalid JSON payload" }, 400);
+    }
+    if (
+      !body ||
+      typeof body.code !== "string" ||
+      typeof body.nodeId !== "string" ||
+      body.code.trim().length === 0 ||
+      body.nodeId.trim().length === 0
+    ) {
+      return jsonResponse({ error: "Missing 'code' or 'nodeId'" }, 400);
+    }
+    const result = await core.redeemPairingCode({
+      code: body.code,
+      nodeId: body.nodeId,
+      label: typeof body.label === "string" ? body.label : body.nodeId,
+      platform: typeof body.platform === "string" ? body.platform : "unknown",
+    });
+    if (!result.ok) {
+      return jsonResponse({ error: result.error }, result.status);
+    }
+    return jsonResponse({
+      nodeId: result.nodeId,
+      nodeToken: result.nodeToken,
+      hubName: result.hubName,
+      expiresAtMs: result.expiresAtMs,
     });
   }
 
@@ -104,6 +183,8 @@ export async function handleHubHttpRequest(
     return jsonResponse({
       hubName: core.hubName,
       nodes: core.listNodes(),
+      pairedNodes: core.listPairedNodes(),
+      pairingCodes: core.listPairingCodes(),
       approvals: core.listApprovals(),
       events: core.listRecentEvents(),
       history: core.listSuperAgentHistory(),
@@ -111,7 +192,35 @@ export async function handleHubHttpRequest(
   }
 
   if (request.method === "GET" && path === "/api/nodes") {
-    return jsonResponse({ nodes: core.listNodes() });
+    return jsonResponse({ nodes: core.listNodes(), pairedNodes: core.listPairedNodes() });
+  }
+
+  if (request.method === "GET" && path === "/api/paired-nodes") {
+    return jsonResponse({
+      pairedNodes: core.listPairedNodes(),
+      pairingCodes: core.listPairingCodes(),
+    });
+  }
+
+  if (request.method === "POST" && path === "/api/pair/create") {
+    const body = (await request.json().catch(() => ({}))) as {
+      readonly label?: unknown;
+      readonly ttlSeconds?: unknown;
+    };
+    const created = await core.createPairingCode({
+      label: typeof body.label === "string" ? body.label : undefined,
+      ttlSeconds:
+        typeof body.ttlSeconds === "number" && Number.isFinite(body.ttlSeconds)
+          ? body.ttlSeconds
+          : undefined,
+    });
+    return jsonResponse(created, 201);
+  }
+
+  if (request.method === "POST" && path === "/api/pair/cancel") {
+    const body = (await request.json().catch(() => ({}))) as { readonly id?: unknown };
+    const cancelled = core.cancelPairingCode(typeof body.id === "string" ? body.id : undefined);
+    return jsonResponse({ cancelled });
   }
 
   if (request.method === "GET" && path === "/api/approvals") {
@@ -174,6 +283,18 @@ export async function handleHubHttpRequest(
     const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason : "Kicked";
     const kicked = core.kickNode(nodeId, reason);
     return jsonResponse({ kicked }, kicked ? 200 : 404);
+  }
+
+  const revokeMatch = /^\/api\/nodes\/([^/]+)\/revoke$/u.exec(path);
+  if (request.method === "POST" && revokeMatch) {
+    const nodeId = decodeURIComponent(revokeMatch[1]!);
+    const body = (await request.json().catch(() => ({}))) as { readonly reason?: unknown };
+    const reason =
+      typeof body.reason === "string" && body.reason.trim()
+        ? body.reason
+        : "Revoked by administrator";
+    const revoked = core.revokePairedNode(nodeId, reason);
+    return jsonResponse({ revoked }, revoked ? 200 : 404);
   }
 
   return jsonResponse({ error: "Not found" }, 404);

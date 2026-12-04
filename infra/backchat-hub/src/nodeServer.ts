@@ -6,9 +6,9 @@ import { WebSocketServer, type WebSocket } from "ws";
 
 import { ControlHubCore, type HubSocketAdapter } from "./core.ts";
 import {
+  authorizeNodeRequest,
   handleHubHttpRequest,
   isAuthorizedAdmin,
-  isAuthorizedNode,
   type HubHttpConfig,
 } from "./httpHandlers.ts";
 
@@ -98,52 +98,61 @@ export async function createNodeControlHubServer(
   const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
 
   server.on("upgrade", (req, socket, head) => {
-    const host = req.headers.host || "127.0.0.1";
-    const url = new URL(req.url || "/", `http://${host}`);
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (typeof value === "string") headers.set(key, value);
-    }
-    const authReq = new Request(url, { method: "GET", headers });
-
-    if (url.pathname === "/v1/node") {
-      if (!isAuthorizedNode(authReq, options)) {
-        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
-        socket.destroy();
-        return;
+    void (async () => {
+      const host = req.headers.host || "127.0.0.1";
+      const url = new URL(req.url || "/", `http://${host}`);
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(req.headers)) {
+        if (typeof value === "string") headers.set(key, value);
       }
-      wss.handleUpgrade(req, socket, head, (ws) => {
-        const adapter = wrapWs(ws);
-        ws.on("message", (data, isBinary) => {
-          if (isBinary) {
-            adapter.close(1003, "Binary frames are forbidden on Control Hub");
-            return;
+      const authReq = new Request(url, { method: "GET", headers });
+
+      if (url.pathname === "/v1/node") {
+        const auth = await authorizeNodeRequest(authReq, core, options);
+        if (!auth.ok) {
+          socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        wss.handleUpgrade(req, socket, head, (ws) => {
+          const adapter = wrapWs(ws);
+          if (auth.boundNodeId) {
+            core.bindNodeSocketIdentity(adapter, auth.boundNodeId);
           }
-          core.handleNodeMessage(adapter, typeof data === "string" ? data : data.toString("utf8"));
+          ws.on("message", (data, isBinary) => {
+            if (isBinary) {
+              adapter.close(1003, "Binary frames are forbidden on Control Hub");
+              return;
+            }
+            core.handleNodeMessage(
+              adapter,
+              typeof data === "string" ? data : data.toString("utf8"),
+            );
+          });
+          ws.on("close", () => core.handleNodeDisconnect(adapter));
+          ws.on("error", () => core.handleNodeDisconnect(adapter));
         });
-        ws.on("close", () => core.handleNodeDisconnect(adapter));
-        ws.on("error", () => core.handleNodeDisconnect(adapter));
-      });
-      return;
-    }
-
-    if (url.pathname === "/v1/console") {
-      if (!isAuthorizedAdmin(authReq, options)) {
-        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
-        socket.destroy();
         return;
       }
-      wss.handleUpgrade(req, socket, head, (ws) => {
-        const adapter = wrapWs(ws);
-        core.attachConsole(adapter);
-        ws.on("close", () => core.detachConsole(adapter));
-        ws.on("error", () => core.detachConsole(adapter));
-      });
-      return;
-    }
 
-    socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
-    socket.destroy();
+      if (url.pathname === "/v1/console") {
+        if (!isAuthorizedAdmin(authReq, options)) {
+          socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        wss.handleUpgrade(req, socket, head, (ws) => {
+          const adapter = wrapWs(ws);
+          core.attachConsole(adapter);
+          ws.on("close", () => core.detachConsole(adapter));
+          ws.on("error", () => core.detachConsole(adapter));
+        });
+        return;
+      }
+
+      socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
+      socket.destroy();
+    })();
   });
 
   const host = options.host ?? "127.0.0.1";

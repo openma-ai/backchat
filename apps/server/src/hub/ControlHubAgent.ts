@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off -- persists host-local control-hub.json config (0600) and manages outbound WebSocket reconnect timers.
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off globalFetch:off -- persists host-local control-hub.json config (0600), redeems pairing codes over HTTPS, and manages outbound WebSocket reconnect timers.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -15,6 +15,7 @@ import {
   TrimmedNonEmptyString,
   type ControlHubAuditEntrySchema,
   type ControlHubConnectionStatusSchema,
+  type ControlHubPairInput,
   type ControlHubStateResult,
   type ControlHubUpdateConfigInput,
   type OrchestrationV2DomainEvent,
@@ -157,6 +158,44 @@ function toConsoleHttpUrl(rawUrl: string): string | null {
   }
 }
 
+async function redeemHubPairingCode(input: {
+  readonly redeemUrl: string;
+  readonly code: string;
+  readonly nodeId: string;
+  readonly label: string;
+  readonly platform: string;
+}): Promise<{ readonly nodeToken: string; readonly hubName: string | null }> {
+  const response = await fetch(input.redeemUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      code: input.code,
+      nodeId: input.nodeId,
+      label: input.label,
+      platform: input.platform,
+    }),
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    readonly nodeToken?: unknown;
+    readonly hubName?: unknown;
+    readonly error?: unknown;
+  };
+  if (!response.ok) {
+    const msg =
+      typeof payload.error === "string" && payload.error.trim().length > 0
+        ? payload.error.trim()
+        : `Pairing rejected (HTTP ${response.status})`;
+    throw new Error(msg);
+  }
+  if (typeof payload.nodeToken !== "string" || payload.nodeToken.trim().length === 0) {
+    throw new Error("Control Hub did not return a node credential.");
+  }
+  return {
+    nodeToken: payload.nodeToken.trim(),
+    hubName: typeof payload.hubName === "string" ? payload.hubName : null,
+  };
+}
+
 function formatIsoTime(value: unknown): string {
   if (typeof value === "string") return value;
   if (DateTime.isDateTime(value)) return DateTime.formatIso(value);
@@ -198,6 +237,9 @@ export class ControlHubAgent extends Context.Service<
     readonly getState: () => Effect.Effect<ControlHubStateResult>;
     readonly updateConfig: (
       input: ControlHubUpdateConfigInput,
+    ) => Effect.Effect<ControlHubStateResult, ControlHubRpcError>;
+    readonly pair: (
+      input: ControlHubPairInput,
     ) => Effect.Effect<ControlHubStateResult, ControlHubRpcError>;
     readonly disconnect: () => Effect.Effect<ControlHubStateResult>;
     readonly clearAudit: () => Effect.Effect<ControlHubStateResult>;
@@ -1103,6 +1145,60 @@ const make: Effect.Effect<
             cause,
           }),
       });
+    }),
+    pair: Effect.fn("ControlHubAgent.pair")(function* (input) {
+      const nextHubUrl = input.hubUrl.trim();
+      const httpBase = toConsoleHttpUrl(nextHubUrl);
+      if (!httpBase || !normalizeControlHubWsUrl(nextHubUrl, "node")) {
+        return yield* new ControlHubRpcError({
+          operation: "pair",
+          detail: "Enter a valid Control Hub URL (https://… or wss://…) before pairing.",
+        });
+      }
+      const code = input.pairingCode.trim();
+      if (!code) {
+        return yield* new ControlHubRpcError({
+          operation: "pair",
+          detail: "Enter a single-use pairing code generated in the Control Hub Console.",
+        });
+      }
+      const nextLabel =
+        input.nodeLabel !== undefined && input.nodeLabel.trim().length > 0
+          ? input.nodeLabel.trim()
+          : currentConfig.nodeLabel;
+
+      const redeemUrl = `${httpBase.replace(/\/+$/u, "")}/api/pair/redeem`;
+      const redeemed = yield* Effect.tryPromise({
+        try: () =>
+          redeemHubPairingCode({
+            redeemUrl,
+            code,
+            nodeId,
+            label: nextLabel,
+            platform,
+          }),
+        catch: (cause) =>
+          new ControlHubRpcError({
+            operation: "pair",
+            detail: cause instanceof Error ? cause.message : String(cause),
+            cause,
+          }),
+      });
+
+      currentConfig = {
+        enabled: true,
+        hubUrl: nextHubUrl,
+        nodeLabel: nextLabel,
+        hubToken: redeemed.nodeToken,
+        egressLevel: input.egressLevel ?? currentConfig.egressLevel,
+        accessMode: input.accessMode ?? currentConfig.accessMode,
+        dlpEnabled: input.dlpEnabled ?? currentConfig.dlpEnabled,
+      };
+      savePersistedConfig(configPath, currentConfig);
+      hubName = redeemed.hubName ?? hubName;
+      reconnectAttempt = 0;
+      connectNow();
+      return buildState();
     }),
     disconnect: Effect.fn("ControlHubAgent.disconnect")(function* () {
       return yield* Effect.sync(() => {

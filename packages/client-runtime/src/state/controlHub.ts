@@ -17,6 +17,10 @@ export function createControlHubEnvironmentAtoms<R, E>(
       label: "environment-data:controlHub:updateConfig",
       tag: WS_METHODS.controlHubUpdateConfig,
     }),
+    pair: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:controlHub:pair",
+      tag: WS_METHODS.controlHubPair,
+    }),
     disconnect: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:controlHub:disconnect",
       tag: WS_METHODS.controlHubDisconnect,

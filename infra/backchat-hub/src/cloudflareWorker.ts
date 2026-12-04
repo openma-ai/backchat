@@ -1,8 +1,14 @@
-import { ControlHubCore, type HubSocketAdapter, type SuperAgentHistoryEntry } from "./core.ts";
 import {
+  ControlHubCore,
+  type HubSocketAdapter,
+  type PairedNodeRecord,
+  type PairingCodeRecord,
+  type SuperAgentHistoryEntry,
+} from "./core.ts";
+import {
+  authorizeNodeRequest,
   handleHubHttpRequest,
   isAuthorizedAdmin,
-  isAuthorizedNode,
   type HubHttpConfig,
 } from "./httpHandlers.ts";
 
@@ -14,10 +20,14 @@ interface CfSqlCursor<T> {
 interface CfSqlStorage {
   exec<T = Record<string, unknown>>(query: string, ...bindings: unknown[]): CfSqlCursor<T>;
 }
+interface CfHibernatingWebSocket extends WebSocket {
+  serializeAttachment?: (value: unknown) => void;
+  deserializeAttachment?: () => unknown;
+}
 interface CfDurableObjectState {
   readonly storage: { readonly sql: CfSqlStorage };
   acceptWebSocket(ws: WebSocket, tags?: string[]): void;
-  getWebSockets(tag?: string): WebSocket[];
+  getWebSockets(tag?: string): CfHibernatingWebSocket[];
   getTags(ws: WebSocket): string[];
   setWebSocketAutoResponse(pair: unknown): void;
 }
@@ -30,8 +40,8 @@ interface CfDurableObjectNamespace {
 }
 
 declare class WebSocketPair {
-  readonly 0: WebSocket;
-  readonly 1: WebSocket;
+  readonly 0: CfHibernatingWebSocket;
+  readonly 1: CfHibernatingWebSocket;
 }
 declare const WebSocketRequestResponsePair: {
   new (request: string, response: string): unknown;
@@ -86,40 +96,98 @@ export class ControlHubRoom {
     this.#env = env;
     this.#core = new ControlHubCore({
       hubName: env.HUB_NAME?.trim() || "Backchat Control Hub (Cloudflare)",
+      onPairingChanged: () => this.#persistPairingState(),
     });
 
     this.#state.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS superagent_history (id TEXT PRIMARY KEY, payload TEXT NOT NULL, ts INTEGER NOT NULL)",
     );
-    const rows = this.#state.storage.sql
+    this.#state.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS pairing_codes (id TEXT PRIMARY KEY, code_hash TEXT NOT NULL, label TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL)",
+    );
+    this.#state.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS paired_nodes (node_id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, label TEXT NOT NULL, platform TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_seen_at INTEGER)",
+    );
+
+    const historyRows = this.#state.storage.sql
       .exec<{ readonly payload: string }>(
         "SELECT payload FROM superagent_history ORDER BY ts ASC LIMIT 60",
       )
       .toArray();
-    const restored: SuperAgentHistoryEntry[] = [];
-    for (const row of rows) {
+    const restoredHistory: SuperAgentHistoryEntry[] = [];
+    for (const row of historyRows) {
       try {
-        restored.push(JSON.parse(row.payload) as SuperAgentHistoryEntry);
+        restoredHistory.push(JSON.parse(row.payload) as SuperAgentHistoryEntry);
       } catch {
         // Ignore corrupted history entries.
       }
     }
-    this.#core.replaceSuperAgentHistory(restored);
+    this.#core.replaceSuperAgentHistory(restoredHistory);
+
+    const codeRows = this.#state.storage.sql
+      .exec<{
+        readonly id: string;
+        readonly code_hash: string;
+        readonly label: string | null;
+        readonly created_at: number;
+        readonly expires_at: number;
+        readonly attempts: number;
+      }>("SELECT id, code_hash, label, created_at, expires_at, attempts FROM pairing_codes")
+      .toArray();
+    const pairingCodes: PairingCodeRecord[] = codeRows.map((row) => ({
+      id: row.id,
+      codeHash: row.code_hash,
+      label: row.label,
+      createdAtMs: row.created_at,
+      expiresAtMs: row.expires_at,
+      attempts: row.attempts,
+    }));
+
+    const pairedRows = this.#state.storage.sql
+      .exec<{
+        readonly node_id: string;
+        readonly token_hash: string;
+        readonly label: string;
+        readonly platform: string;
+        readonly created_at: number;
+        readonly expires_at: number;
+        readonly last_seen_at: number | null;
+      }>(
+        "SELECT node_id, token_hash, label, platform, created_at, expires_at, last_seen_at FROM paired_nodes",
+      )
+      .toArray();
+    const pairedNodes: PairedNodeRecord[] = pairedRows.map((row) => ({
+      nodeId: row.node_id,
+      tokenHash: row.token_hash,
+      label: row.label,
+      platform: row.platform,
+      createdAtMs: row.created_at,
+      expiresAtMs: row.expires_at,
+      lastSeenAtMs: row.last_seen_at,
+    }));
+
+    this.#core.restorePairingState({ pairingCodes, pairedNodes });
 
     // Automatically answer protocol pings during hibernation without waking the DO.
     this.#state.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair('{"v":1,"t":"ping"}', '{"v":1,"t":"pong"}'),
     );
 
-    // Re-attach hibernated console sockets after wake.
+    // Re-attach hibernated sockets after wake.
     for (const ws of this.#state.getWebSockets("console")) {
       const adapter = this.#adapterFor(ws);
       this.#roles.set(ws, "console");
       this.#core.attachConsole(adapter);
     }
     for (const ws of this.#state.getWebSockets("node")) {
-      this.#adapterFor(ws);
+      const adapter = this.#adapterFor(ws);
       this.#roles.set(ws, "node");
+      const attachment = ws.deserializeAttachment?.() as {
+        readonly boundNodeId?: unknown;
+      } | null;
+      if (attachment && typeof attachment.boundNodeId === "string" && attachment.boundNodeId) {
+        this.#core.bindNodeSocketIdentity(adapter, attachment.boundNodeId);
+      }
     }
   }
 
@@ -129,15 +197,22 @@ export class ControlHubRoom {
 
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
       if (url.pathname === "/v1/node") {
-        if (!isAuthorizedNode(request, config)) {
+        const auth = await authorizeNodeRequest(request, this.#core, config);
+        if (!auth.ok) {
           return new Response("Unauthorized", { status: 401 });
         }
         const pair = new WebSocketPair();
         const client = pair[0];
         const server = pair[1];
         this.#state.acceptWebSocket(server, ["node"]);
+        if (auth.boundNodeId) {
+          server.serializeAttachment?.({ role: "node", boundNodeId: auth.boundNodeId });
+        }
         this.#roles.set(server, "node");
-        this.#adapterFor(server);
+        const adapter = this.#adapterFor(server);
+        if (auth.boundNodeId) {
+          this.#core.bindNodeSocketIdentity(adapter, auth.boundNodeId);
+        }
         return new Response(null, { status: 101, webSocket: client } as ResponseInit);
       }
 
@@ -218,6 +293,35 @@ export class ControlHubRoom {
         entry.id,
         JSON.stringify(entry),
         entry.timestampMs,
+      );
+    }
+  }
+
+  #persistPairingState(): void {
+    const snapshot = this.#core.exportPairingState();
+    this.#state.storage.sql.exec("DELETE FROM pairing_codes");
+    for (const code of snapshot.pairingCodes) {
+      this.#state.storage.sql.exec(
+        "INSERT OR REPLACE INTO pairing_codes (id, code_hash, label, created_at, expires_at, attempts) VALUES (?, ?, ?, ?, ?, ?)",
+        code.id,
+        code.codeHash,
+        code.label,
+        code.createdAtMs,
+        code.expiresAtMs,
+        code.attempts,
+      );
+    }
+    this.#state.storage.sql.exec("DELETE FROM paired_nodes");
+    for (const node of snapshot.pairedNodes) {
+      this.#state.storage.sql.exec(
+        "INSERT OR REPLACE INTO paired_nodes (node_id, token_hash, label, platform, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        node.nodeId,
+        node.tokenHash,
+        node.label,
+        node.platform,
+        node.createdAtMs,
+        node.expiresAtMs,
+        node.lastSeenAtMs,
       );
     }
   }

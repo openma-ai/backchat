@@ -124,7 +124,30 @@ async function startMiniMockHub(): Promise<MiniMockHub> {
     (res: Extract<NodeToHubFrame, { readonly t: "node.rpc.res" }>) => void
   >();
 
-  const server = NodeHttp.createServer((_req, res) => {
+  const server = NodeHttp.createServer((req, res) => {
+    if (req.method === "POST" && req.url === "/api/pair/redeem") {
+      let body = "";
+      req.on("data", (chunk: Buffer) => {
+        body += chunk.toString("utf8");
+      });
+      req.on("end", () => {
+        const parsed = JSON.parse(body) as { readonly code?: string; readonly nodeId?: string };
+        if (parsed.code !== "bcp_0123456789abcdef01234567") {
+          res.writeHead(403, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "Invalid pairing code" }));
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            nodeId: parsed.nodeId,
+            nodeToken: "bcn_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            hubName: "Mock Control Hub",
+          }),
+        );
+      });
+      return;
+    }
     res.writeHead(404);
     res.end();
   });
@@ -314,17 +337,18 @@ describe("ControlHubAgent", () => {
             expect(initial.config.dlpEnabled).toBe(true);
             expect(initial.config.accessMode).toBe("chat-only");
 
-            // 2. Enable and connect outbound to mock Hub
+            // 2. Pair via single-use pairing code -> receives per-node token & connects outbound
             const helloPromise = mockHub.waitForNextHello();
-            yield* agent.updateConfig({
-              enabled: true,
+            yield* agent.pair({
               hubUrl: mockHub.url,
-              hubToken: "hub-test-token",
+              pairingCode: "bcp_0123456789abcdef01234567",
               nodeLabel: "Test Mac",
             });
 
             const hello = yield* Effect.promise(() => helloPromise);
-            expect(hello.authHeader).toBe("Bearer hub-test-token");
+            expect(hello.authHeader).toBe(
+              "Bearer bcn_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            );
             expect(hello.frame.node.nodeId).toBe("env-node-1");
             expect(hello.frame.node.label).toBe("Test Mac");
             expect(hello.frame.node.egressLevel).toBe("text-only");

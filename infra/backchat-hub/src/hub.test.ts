@@ -384,6 +384,7 @@ describe("Backchat Control Hub (Node driver + SuperAgent + Approvals)", () => {
     const hub = await createNodeControlHubServer({
       port: 0,
       adminToken: "tok",
+      nodeToken: "node-tok",
       llm: {
         provider: "openai",
         baseUrl: `http://127.0.0.1:${llmPort}/v1`,
@@ -395,7 +396,7 @@ describe("Backchat Control Hub (Node driver + SuperAgent + Approvals)", () => {
 
     await connectSimulatedNode({
       wsUrl: hub.wsNodeUrl,
-      token: "tok",
+      token: "node-tok",
       nodeId: "mac-llm",
       label: "Mac LLM",
       accessMode: "chat-only",
@@ -414,5 +415,152 @@ describe("Backchat Control Hub (Node driver + SuperAgent + Approvals)", () => {
     expect(body.mode).toBe("llm");
     expect(body.toolCalls.map((t) => t.name)).toEqual(["list_nodes"]);
     expect(body.reply).toContain("Mac LLM node is online");
+  });
+
+  it("enforces single-use 96-bit pairing codes, per-node identity binding, privilege separation, and revocation", async () => {
+    const hub = await createNodeControlHubServer({
+      port: 0,
+      adminToken: "admin-only-secret",
+      hubName: "Paired Hub",
+    });
+    activeHubs.push(hub);
+
+    const adminHeaders = {
+      authorization: "Bearer admin-only-secret",
+      "content-type": "application/json",
+    };
+
+    // 1. Admin creates a single-use pairing code
+    const createRes = await fetch(`${hub.url}/api/pair/create`, {
+      method: "POST",
+      headers: adminHeaders,
+      body: JSON.stringify({ label: "Work MacBook", ttlSeconds: 120 }),
+    });
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { readonly id: string; readonly code: string };
+    expect(created.code).toMatch(/^bcp_[a-f0-9]{24}$/u);
+
+    // 2. Wrong pairing code fails with 403
+    const badRedeem = await fetch(`${hub.url}/api/pair/redeem`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        code: "bcp_000000000000000000000000",
+        nodeId: "node-mac-1",
+        label: "Mac",
+        platform: "darwin",
+      }),
+    });
+    expect(badRedeem.status).toBe(403);
+
+    // 3. Valid pairing code redeems once -> mints 256-bit bcn_ token
+    const redeemRes = await fetch(`${hub.url}/api/pair/redeem`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        code: created.code,
+        nodeId: "node-mac-1",
+        label: "Mac",
+        platform: "darwin",
+      }),
+    });
+    expect(redeemRes.status).toBe(200);
+    const redeemed = (await redeemRes.json()) as {
+      readonly nodeId: string;
+      readonly nodeToken: string;
+    };
+    expect(redeemed.nodeId).toBe("node-mac-1");
+    expect(redeemed.nodeToken).toMatch(/^bcn_[a-f0-9]{64}$/u);
+
+    // 4. Reusing the same pairing code is rejected (single-use)
+    const replayRes = await fetch(`${hub.url}/api/pair/redeem`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        code: created.code,
+        nodeId: "node-mac-2",
+        label: "Mac 2",
+        platform: "darwin",
+      }),
+    });
+    expect(replayRes.status).toBe(403);
+
+    // 5. Privilege separation: per-node token cannot call admin API; admin token cannot join /v1/node
+    const privRes = await fetch(`${hub.url}/api/status`, {
+      headers: { authorization: `Bearer ${redeemed.nodeToken}` },
+    });
+    expect(privRes.status).toBe(401);
+
+    const adminAsNode = new WebSocket(hub.wsNodeUrl, {
+      headers: { authorization: "Bearer admin-only-secret" },
+    });
+    const adminNodeRejected = await new Promise<boolean>((resolve) => {
+      adminAsNode.once("unexpected-response", (_req, res) => resolve(res.statusCode === 401));
+      adminAsNode.once("open", () => {
+        adminAsNode.close();
+        resolve(false);
+      });
+    });
+    expect(adminNodeRejected).toBe(true);
+
+    // 6. Identity binding: paired token trying to spoof a different nodeId gets closed with 4003
+    const spoofWs = new WebSocket(hub.wsNodeUrl, {
+      headers: { authorization: `Bearer ${redeemed.nodeToken}` },
+    });
+    const spoofCloseCode = await new Promise<number>((resolve, reject) => {
+      spoofWs.once("error", reject);
+      spoofWs.once("open", () => {
+        spoofWs.send(
+          encodeControlHubFrame({
+            v: 1,
+            t: "node.hello",
+            node: {
+              nodeId: "spoofed-other-node",
+              label: "Evil",
+              platform: "darwin",
+              egressLevel: "text-only",
+              accessMode: "chat-only",
+              dlpEnabled: true,
+              maboxAvailable: false,
+            },
+          }),
+        );
+      });
+      spoofWs.once("close", (code) => resolve(code));
+    });
+    expect(spoofCloseCode).toBe(4003);
+
+    // 7. Genuine node connects cleanly, then admin revokes -> kicks live socket & blocks reconnect
+    const liveNode = await connectSimulatedNode({
+      wsUrl: hub.wsNodeUrl,
+      token: redeemed.nodeToken,
+      nodeId: "node-mac-1",
+      label: "Work MacBook",
+      accessMode: "chat-only",
+    });
+
+    const kickedPromise = new Promise<number>((resolve) => {
+      liveNode.ws.once("close", (code) => resolve(code));
+    });
+    const revokeRes = await fetch(`${hub.url}/api/nodes/node-mac-1/revoke`, {
+      method: "POST",
+      headers: adminHeaders,
+      body: JSON.stringify({ reason: "Lost laptop" }),
+    });
+    expect(revokeRes.status).toBe(200);
+    expect(await kickedPromise).toBe(4001);
+
+    // Reconnecting with revoked token is rejected with 401
+    const revokedWs = new WebSocket(hub.wsNodeUrl, {
+      headers: { authorization: `Bearer ${redeemed.nodeToken}` },
+    });
+    const revokedRejected = await new Promise<boolean>((resolve) => {
+      revokedWs.once("unexpected-response", (_req, res) => resolve(res.statusCode === 401));
+      revokedWs.once("open", () => {
+        revokedWs.close();
+        resolve(false);
+      });
+    });
+    expect(revokedRejected).toBe(true);
   });
 });

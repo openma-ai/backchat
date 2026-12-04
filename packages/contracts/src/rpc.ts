@@ -533,6 +533,7 @@ import {
 } from "./mabox.ts";
 import {
   ControlHubGetStateInput,
+  ControlHubPairInput,
   ControlHubRpcError,
   ControlHubStateResult,
   ControlHubUpdateConfigInput,
@@ -618,6 +619,7 @@ export const WS_METHODS = {
 
   controlHubGetState: "controlHub.getState",
   controlHubUpdateConfig: "controlHub.updateConfig",
+  controlHubPair: "controlHub.pair",
   controlHubDisconnect: "controlHub.disconnect",
   controlHubClearAudit: "controlHub.clearAudit",
 
@@ -2386,6 +2388,12 @@ const WsControlHubUpdateConfigRpc = Rpc.make(WS_METHODS.controlHubUpdateConfig, 
   error: Schema.Union([ControlHubRpcError, EnvironmentAuthorizationError]),
 });
 
+const WsControlHubPairRpc = Rpc.make(WS_METHODS.controlHubPair, {
+  payload: ControlHubPairInput,
+  success: ControlHubStateResult,
+  error: Schema.Union([ControlHubRpcError, EnvironmentAuthorizationError]),
+});
+
 const WsControlHubDisconnectRpc = Rpc.make(WS_METHODS.controlHubDisconnect, {
   payload: ControlHubGetStateInput,
   success: ControlHubStateResult,
@@ -2991,6 +2999,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsMaboxProvisionAgentRpc,
   WsControlHubGetStateRpc,
   WsControlHubUpdateConfigRpc,
+  WsControlHubPairRpc,
   WsControlHubDisconnectRpc,
   WsControlHubClearAuditRpc,
   WsReviewGetBranchCommitsRpc,

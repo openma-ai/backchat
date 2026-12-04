@@ -11,6 +11,7 @@ import {
   CheckCircle2Icon,
   ChevronRightIcon,
   ExternalLinkIcon,
+  KeyRoundIcon,
   RadioIcon,
   RefreshCwIcon,
   ShieldCheckIcon,
@@ -57,12 +58,14 @@ export function ControlHubSection({
   const [saving, setSaving] = useState(false);
   const [hubUrl, setHubUrl] = useState("");
   const [nodeLabel, setNodeLabel] = useState("");
+  const [pairingCode, setPairingCode] = useState("");
   const [hubToken, setHubToken] = useState("");
 
   const runGetState = useAtomCommand(controlHubEnvironment.getState, { reportFailure: false });
   const runUpdateConfig = useAtomCommand(controlHubEnvironment.updateConfig, {
     reportFailure: false,
   });
+  const runPair = useAtomCommand(controlHubEnvironment.pair, { reportFailure: false });
   const runDisconnect = useAtomCommand(controlHubEnvironment.disconnect, { reportFailure: false });
   const runClearAudit = useAtomCommand(controlHubEnvironment.clearAudit, { reportFailure: false });
 
@@ -134,6 +137,47 @@ export function ControlHubSection({
           stackedThreadToast({
             type: "error",
             title: gt`Control Hub update failed`,
+            description:
+              thrownErrorMessage(squashAtomCommandFailure(res), m) ?? m(msg("An error occurred.")),
+          }),
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePair = async () => {
+    if (!canWrite || saving) return;
+    const trimmedUrl = hubUrl.trim();
+    const trimmedCode = pairingCode.trim();
+    if (!trimmedUrl || !trimmedCode) return;
+    setSaving(true);
+    try {
+      const res = await runPair({
+        environmentId,
+        input: {
+          hubUrl: trimmedUrl,
+          pairingCode: trimmedCode,
+          ...(nodeLabel.trim() ? { nodeLabel: nodeLabel.trim() } : {}),
+        },
+      });
+      if (res._tag === "Success") {
+        applyServerState(res.value, true);
+        setPairingCode("");
+        setHubToken("");
+        toastManager.add(
+          stackedThreadToast({
+            type: "success",
+            title: gt`Paired with Control Hub`,
+            description: gt`A revocable per-node credential was saved locally (0600).`,
+          }),
+        );
+      } else if (res._tag === "Failure") {
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Pairing failed`,
             description:
               thrownErrorMessage(squashAtomCommandFailure(res), m) ?? m(msg("An error occurred.")),
           }),
@@ -346,18 +390,13 @@ export function ControlHubSection({
           </div>
           <div className="space-y-1">
             <p className="text-xs font-medium text-foreground">
-              <T>Hub Token</T>
+              <T>Single-use Pairing Code</T>
             </p>
             <Input
-              type="password"
-              value={hubToken}
+              value={pairingCode}
               disabled={!canWrite || saving}
-              onChange={(event) => setHubToken(event.target.value)}
-              placeholder={
-                state?.config.hasToken
-                  ? gt`Saved locally. Enter a new token to replace.`
-                  : gt`Shared bearer token (HUB_TOKEN)`
-              }
+              onChange={(event) => setPairingCode(event.target.value)}
+              placeholder={gt`bcp_... (generated in Hub Console, 120s TTL)`}
             />
           </div>
           <div className="space-y-1">
@@ -372,23 +411,62 @@ export function ControlHubSection({
             />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <p className="text-2xs text-muted-foreground">
             <T>
-              Switch hubs anytime by updating the URL. Cloudflare Workers and self-hosted
-              Node/Docker hubs share the same pure-text protocol.
+              Redeeming a pairing code issues a unique revocable credential for this machine. You
+              can switch hubs anytime by updating the URL.
             </T>
           </p>
-          <Button
-            type="button"
-            size="xs"
-            disabled={!canWrite || saving || !state}
-            onClick={() => void handleSaveConnection()}
-          >
-            {saving ? <Spinner className="size-3" /> : null}
-            <T>Save &amp; Apply</T>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!canWrite || saving || !state}
+              onClick={() => void handleSaveConnection()}
+            >
+              <T>Save URL / Label</T>
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              disabled={!canWrite || saving || !state || !hubUrl.trim() || !pairingCode.trim()}
+              onClick={() => void handlePair()}
+            >
+              {saving ? <Spinner className="size-3" /> : <KeyRoundIcon className="size-3" />}
+              <T>Pair &amp; Connect</T>
+            </Button>
+          </div>
         </div>
+        <details className="pt-1">
+          <summary className="cursor-pointer list-none text-2xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <T>Advanced: manual static node token</T>
+          </summary>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              type="password"
+              value={hubToken}
+              disabled={!canWrite || saving}
+              onChange={(event) => setHubToken(event.target.value)}
+              placeholder={
+                state?.config.hasToken
+                  ? gt`Saved locally. Enter a new token to replace.`
+                  : gt`Optional static HUB_NODE_TOKEN`
+              }
+              className="flex-1"
+            />
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={!canWrite || saving || !state}
+              onClick={() => void handleSaveConnection()}
+            >
+              <T>Save Token</T>
+            </Button>
+          </div>
+        </details>
       </div>
 
       <SettingsRow

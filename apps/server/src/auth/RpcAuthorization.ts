@@ -82,6 +82,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.maboxProvisionAgent]: AuthProvidersManageScope,
   [WS_METHODS.controlHubGetState]: AuthAccessReadScope,
   [WS_METHODS.controlHubUpdateConfig]: AuthAccessWriteScope,
+  [WS_METHODS.controlHubPair]: AuthAccessWriteScope,
   [WS_METHODS.controlHubDisconnect]: AuthAccessWriteScope,
   [WS_METHODS.controlHubClearAudit]: AuthAccessWriteScope,
   [WS_METHODS.serverGetConfig]: AuthOrchestrationReadScope,

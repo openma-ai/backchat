@@ -121,7 +121,34 @@ export function renderHubConsoleHtml(hubName: string): string {
     </section>
 
     <section id="tab-nodes" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="row">
+          <div>
+            <strong>Pair a Backchat Node</strong>
+            <div class="muted">Single-use 96-bit pairing code (120s TTL, max 5 attempts). Issues a revocable per-node token; never shares Admin Token.</div>
+          </div>
+          <div class="row">
+            <button id="createPairBtn" type="button">Generate Pairing Code</button>
+            <button id="cancelPairBtn" class="ghost hidden" type="button">Cancel</button>
+          </div>
+        </div>
+        <div id="pairCodeBox" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
+          <div>
+            <div class="muted">Paste into Backchat → Settings → Sharing &amp; access → Control Hub:</div>
+            <div id="pairCodeValue" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:700;letter-spacing:0.03em;margin-top:4px;word-break:break-all;"></div>
+            <div id="pairCodeMeta" class="muted" style="margin-top:2px;"></div>
+          </div>
+          <button id="copyPairBtn" class="ghost" type="button">Copy Code</button>
+        </div>
+      </div>
       <div id="nodesList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div id="pairedNodesCard" class="card" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="row">
+          <strong>Paired Nodes</strong>
+          <span class="muted">Per-node credentials (30d TTL, revocable anytime)</span>
+        </div>
+        <div id="pairedNodesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
       <div id="threadDrawer" class="card hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="row">
           <strong id="threadDrawerTitle">Thread</strong>
@@ -147,6 +174,9 @@ export function renderHubConsoleHtml(hubName: string): string {
     const state = {
       token: localStorage.getItem("backchat_hub_token") || "",
       nodes: [],
+      pairedNodes: [],
+      pairingCodes: [],
+      lastGeneratedCode: null,
       approvals: [],
       history: [],
       activeThread: null,
@@ -354,14 +384,53 @@ export function renderHubConsoleHtml(hubName: string): string {
       }
     }
 
+    function renderPairedNodes() {
+      const wrap = $("pairedNodesList");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+      if (!state.pairedNodes.length) {
+        wrap.innerHTML = '<div class="muted">No paired nodes yet. Click "Generate Pairing Code" above to pair a Backchat instance.</div>';
+        return;
+      }
+      for (const pn of state.pairedNodes) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.style.padding = "6px 0";
+        row.style.borderTop = "1px solid var(--border)";
+        const left = document.createElement("div");
+        left.innerHTML = "<strong></strong> <span class='muted'></span> <span class='badge'></span>";
+        left.querySelector("strong").textContent = pn.label;
+        left.querySelector(".muted").textContent = "(" + pn.nodeId + " · " + pn.platform + ")";
+        const badge = left.querySelector(".badge");
+        badge.className = "badge " + (pn.online ? "ok" : "");
+        badge.textContent = pn.online ? "online" : "offline";
+        const revokeBtn = document.createElement("button");
+        revokeBtn.className = "danger";
+        revokeBtn.textContent = "Revoke";
+        revokeBtn.onclick = async () => {
+          await api("/api/nodes/" + encodeURIComponent(pn.nodeId) + "/revoke", {
+            method: "POST",
+            body: JSON.stringify({ reason: "Revoked from Console" }),
+          }).catch((e) => alert(e.message));
+          await refreshSnapshot();
+        };
+        row.append(left, revokeBtn);
+        wrap.appendChild(row);
+      }
+      $("cancelPairBtn").classList.toggle("hidden", !state.pairingCodes.length && !state.lastGeneratedCode);
+    }
+
     async function refreshSnapshot() {
       const data = await api("/api/status");
       state.nodes = data.nodes || [];
+      state.pairedNodes = data.pairedNodes || [];
+      state.pairingCodes = data.pairingCodes || [];
       state.approvals = data.approvals || [];
       state.history = data.history || [];
       $("connDot").classList.remove("off");
       renderChat();
       renderNodes();
+      renderPairedNodes();
       renderApprovals();
     }
 
@@ -381,12 +450,24 @@ export function renderHubConsoleHtml(hubName: string): string {
           const msg = JSON.parse(ev.data);
           if (msg.type === "snapshot") {
             state.nodes = msg.nodes || [];
+            state.pairedNodes = msg.pairedNodes || [];
+            state.pairingCodes = msg.pairingCodes || [];
             state.approvals = msg.approvals || [];
             state.history = msg.history || [];
-            renderChat(); renderNodes(); renderApprovals();
+            renderChat(); renderNodes(); renderPairedNodes(); renderApprovals();
           } else if (msg.type === "nodes.updated") {
             state.nodes = msg.nodes || [];
+            if (msg.pairedNodes) state.pairedNodes = msg.pairedNodes;
             renderNodes();
+            renderPairedNodes();
+          } else if (msg.type === "pairing.updated") {
+            state.pairingCodes = msg.pairingCodes || [];
+            state.pairedNodes = msg.pairedNodes || [];
+            if (!state.pairingCodes.length) {
+              state.lastGeneratedCode = null;
+              $("pairCodeBox").classList.add("hidden");
+            }
+            renderPairedNodes();
           } else if (msg.type === "approvals.updated") {
             state.approvals = msg.approvals || [];
             renderApprovals();
@@ -416,6 +497,35 @@ export function renderHubConsoleHtml(hubName: string): string {
       const val = $("chatInput").value;
       $("chatInput").value = "";
       void sendSuperAgent(val);
+    };
+    $("createPairBtn").onclick = async () => {
+      try {
+        const res = await api("/api/pair/create", { method: "POST", body: JSON.stringify({ ttlSeconds: 120 }) });
+        state.lastGeneratedCode = res;
+        $("pairCodeValue").textContent = res.code;
+        const secs = Math.max(1, Math.round((res.expiresAtMs - Date.now()) / 1000));
+        $("pairCodeMeta").textContent = "Hub URL: " + location.origin + " · Single-use · Expires in ~" + secs + "s";
+        $("pairCodeBox").classList.remove("hidden");
+        $("cancelPairBtn").classList.remove("hidden");
+        await refreshSnapshot();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+    $("cancelPairBtn").onclick = async () => {
+      await api("/api/pair/cancel", { method: "POST", body: JSON.stringify({}) }).catch((e) => alert(e.message));
+      state.lastGeneratedCode = null;
+      $("pairCodeBox").classList.add("hidden");
+      $("cancelPairBtn").classList.add("hidden");
+      await refreshSnapshot();
+    };
+    $("copyPairBtn").onclick = async () => {
+      if (!state.lastGeneratedCode) return;
+      try {
+        await navigator.clipboard.writeText(state.lastGeneratedCode.code);
+        $("copyPairBtn").textContent = "Copied!";
+        setTimeout(() => { $("copyPairBtn").textContent = "Copy Code"; }, 1500);
+      } catch {}
     };
     $("quickStatusBtn").onclick = () => void sendSuperAgent("status");
     $("tokenBtn").onclick = () => $("authCard").classList.toggle("hidden");

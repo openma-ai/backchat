@@ -67,6 +67,16 @@ export const ControlHubUpdateConfigInput = Schema.Struct({
 });
 export type ControlHubUpdateConfigInput = typeof ControlHubUpdateConfigInput.Type;
 
+export const ControlHubPairInput = Schema.Struct({
+  hubUrl: Schema.String,
+  pairingCode: Schema.String,
+  nodeLabel: Schema.optional(Schema.String),
+  egressLevel: Schema.optional(ControlHubEgressLevelSchema),
+  accessMode: Schema.optional(ControlHubAccessModeSchema),
+  dlpEnabled: Schema.optional(Schema.Boolean),
+});
+export type ControlHubPairInput = typeof ControlHubPairInput.Type;
+
 export class ControlHubRpcError extends Schema.TaggedError<ControlHubRpcError>()(
   "ControlHubRpcError",
   {
