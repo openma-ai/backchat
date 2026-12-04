@@ -52,6 +52,10 @@ import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
 import * as ProcessLauncher from "./process/ProcessLauncher.ts";
 import * as SpawnWorker from "./process/SpawnWorker.ts";
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
+import * as MaboxPtyAdapter from "./mabox/MaboxPtyAdapter.ts";
+import * as MaboxVcsProcess from "./mabox/MaboxVcsProcess.ts";
+import * as MaboxWorkspaceLayer from "./mabox/MaboxWorkspaceLayer.ts";
 import * as NodePtyAdapter from "./terminal/NodePtyAdapter.ts";
 import * as PullRequestHttp from "./pullRequest/http.ts";
 import * as SpeechModelStore from "./speech/SpeechModelStore.ts";
@@ -298,7 +302,29 @@ const layerProviderEventLoggers = Layer.effect(
   }),
 );
 
-const layerPtyAdapter = NodePtyAdapter.layer;
+const layerMaboxRuntime = Layer.unwrap(
+  Effect.gen(function* () {
+    const config = yield* ServerConfig.ServerConfig;
+    return MaboxRuntime.layer.pipe(
+      Layer.provide(
+        Layer.succeed(MaboxRuntime.MaboxRuntimeConfig, {
+          binaryPath: config.maboxBinPath,
+          baseDir: config.baseDir,
+        }),
+      ),
+    );
+  }),
+);
+
+const layerVcsProcess = MaboxVcsProcess.layer.pipe(
+  Layer.provide(VcsProcess.layer),
+  Layer.provide(layerMaboxRuntime),
+);
+
+const layerPtyAdapter = MaboxPtyAdapter.layer.pipe(
+  Layer.provide(NodePtyAdapter.layer),
+  Layer.provide(layerMaboxRuntime),
+);
 
 const layerServerSettings = ServerSettings.layer.pipe(
   Layer.provide(ServerSecretStore.layer),
@@ -574,12 +600,20 @@ const layerDevice = DeviceService.layer.pipe(
   Layer.provide(NetService.layer),
 );
 
-const layerWorkspaceEntries = WorkspaceEntries.layer.pipe(Layer.provide(WorkspacePaths.layer));
+const layerWorkspaceEntries = MaboxWorkspaceLayer.layerWorkspaceEntries.pipe(
+  Layer.provide(WorkspaceEntries.layer.pipe(Layer.provide(WorkspacePaths.layer))),
+  Layer.provide(layerMaboxRuntime),
+);
 
-const layerWorkspaceFileSystem = WorkspaceFileSystem.layer.pipe(
-  Layer.provide(WorkspacePaths.layer),
-  Layer.provide(layerWorkspaceEntries),
-  Layer.provide(layerKnownWorkspaces),
+const layerWorkspaceFileSystem = MaboxWorkspaceLayer.layerWorkspaceFileSystem.pipe(
+  Layer.provide(
+    WorkspaceFileSystem.layer.pipe(
+      Layer.provide(WorkspacePaths.layer),
+      Layer.provide(layerWorkspaceEntries),
+      Layer.provide(layerKnownWorkspaces),
+    ),
+  ),
+  Layer.provide(layerMaboxRuntime),
 );
 
 const layerWorkspace = Layer.mergeAll(
@@ -651,7 +685,7 @@ const layerTaskFolders = TaskFolders.layer.pipe(
       ManagedPolicy.layer,
       ProjectStore.layer,
       ProjectionStoreV2.layer,
-      VcsProcess.layer,
+      layerVcsProcess,
     ),
   ),
   Layer.provide(layerGitWorkflow),
@@ -838,7 +872,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
 );
 
 const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
-  Layer.provideMerge(layerPtyAdapter),
+  Layer.provideMerge(Layer.merge(layerMaboxRuntime, layerPtyAdapter)),
   Layer.provideMerge(AcpRegistrySupport.layerFromHost.pipe(Layer.provide(ProviderHostLive.layer))),
   Layer.provideMerge(
     Layer.mergeAll(
@@ -1465,7 +1499,7 @@ const layerMakeServer = Layer.unwrap(
       Layer.provide(DatabaseMigrationProgress.layer),
       Layer.provide(layerApplicationObservability),
       Layer.provideMerge(FetchHttpClient.layer),
-      Layer.provide(VcsProcess.layer),
+      Layer.provide(layerVcsProcess),
       Layer.provideMerge(AgentScopeLive.layer),
       Layer.provideMerge(layerPlatformServices),
       Layer.provideMerge(FeatureFlags.layer),

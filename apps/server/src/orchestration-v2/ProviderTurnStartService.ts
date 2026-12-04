@@ -25,6 +25,7 @@ import {
   NodeId,
   ThreadId,
 } from "@t3tools/contracts";
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -2539,7 +2540,15 @@ export const layer: Layer.Layer<
             ),
             ...(sideChatContext === "" || sideChatHandoff === undefined ? [] : [sideChatHandoff]),
           ];
-          const context = [delivery.context, sideChatContext, restartNote]
+          const maboxAnchor =
+            projection.thread.worktreePath !== null
+              ? MaboxRuntime.findMaboxAnchorSync(projection.thread.worktreePath)
+              : null;
+          const maboxContext =
+            maboxAnchor === null || compact || slashCommand
+              ? ""
+              : MaboxRuntime.formatMaboxAgentInstructions(maboxAnchor);
+          const context = [maboxContext, delivery.context, sideChatContext, restartNote]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

@@ -1,6 +1,8 @@
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import {
   AgentToolsListError,
   GitCommandError,
+  MaboxRpcError,
   OrchestrationDispatchCommandError,
 } from "@t3tools/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
@@ -1594,6 +1596,31 @@ export const layerWsRpc = (
       const remoteOpenTargets = yield* RemoteOpenTargets.RemoteOpenTargets;
       const directEndpoints = yield* DirectEndpoints.DirectEndpoints;
       const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
+      const maboxRuntime = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
+      const requireMabox = (operation: string) =>
+        Effect.fromOption(maboxRuntime).pipe(
+          Effect.mapError(
+            () =>
+              new MaboxRpcError({
+                operation,
+                detail: "Mabox runtime is not enabled on this server.",
+              }),
+          ),
+        );
+      const requireMaboxAnchor = Effect.fn("requireMaboxAnchor")(function* (
+        operation: string,
+        cwd: string,
+      ) {
+        const mabox = yield* requireMabox(operation);
+        const anchor = mabox.findAnchor(cwd);
+        if (anchor === null) {
+          return yield* new MaboxRpcError({
+            operation,
+            detail: `Workspace '${cwd}' is not a Mabox microVM worktree.`,
+          });
+        }
+        return { mabox, anchor };
+      });
       const review = yield* ReviewService.ReviewService;
       const vcsProvisioning = yield* VcsProvisioningService.VcsProvisioningService;
       const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
@@ -3597,6 +3624,67 @@ export const layerWsRpc = (
           ),
         [WS_METHODS.vcsInit]: (input) =>
           vcsProvisioning.initRepository(input).pipe(Effect.tap(() => refreshGitStatus(input.cwd))),
+        [WS_METHODS.maboxStatus]: () =>
+          requireMabox("status").pipe(Effect.flatMap((mabox) => mabox.status())),
+        [WS_METHODS.maboxDiff]: (input) =>
+          requireMaboxAnchor("diff", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) => mabox.diff(anchor)),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "diff", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxStep]: (input) =>
+          requireMaboxAnchor("step", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) => mabox.step(anchor, input.message)),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "step", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxRollback]: (input) =>
+          requireMaboxAnchor("rollback", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) => mabox.rollback(anchor, input.step)),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "rollback", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxPublish]: (input) =>
+          requireMaboxAnchor("publish", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) =>
+              mabox.publish(anchor, {
+                ...(input.mode === undefined ? {} : { mode: input.mode }),
+                ...(input.branch === undefined ? {} : { branch: input.branch }),
+                ...(input.message === undefined ? {} : { message: input.message }),
+                ...(input.verify === undefined ? {} : { verify: input.verify }),
+                ...(input.force === undefined ? {} : { force: input.force }),
+              }),
+            ),
+            Effect.tap(() => refreshGitStatus(input.cwd)),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "publish", detail: cause.message, cause }),
+            ),
+          ),
+        [WS_METHODS.maboxPreview]: (input) =>
+          requireMaboxAnchor("preview", input.cwd).pipe(
+            Effect.flatMap(({ mabox, anchor }) =>
+              mabox.startPreview(anchor, {
+                guestPort: input.guestPort,
+                ...(input.hostPort === undefined ? {} : { hostPort: input.hostPort }),
+              }),
+            ),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({ operation: "preview", detail: cause.message, cause }),
+            ),
+          ),
         [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),
         [WS_METHODS.reviewGetDiffPreview]: (input) => review.getDiffPreview(input),
         [WS_METHODS.reviewGetDiffFileContents]: (input) => review.getDiffFileContents(input),

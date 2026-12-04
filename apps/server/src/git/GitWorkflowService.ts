@@ -1,6 +1,8 @@
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 
 import {
@@ -205,6 +207,7 @@ export const make = Effect.gen(function* () {
   const git = yield* GitVcsDriver.GitVcsDriver;
   const gitManager = yield* GitManager.GitManager;
   const fileSystem = yield* FileSystem.FileSystem;
+  const maboxRuntime = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
 
   // Nested projects and path aliases must share the checkout's branch-mutation lease.
   const withCheckoutLease = <A, E, R>(rootPath: string, effect: Effect.Effect<A, E, R>) =>
@@ -543,7 +546,23 @@ export const make = Effect.gen(function* () {
       },
     ),
     // A bare project has no work tree to resolve; the driver checks the worktree belongs to `cwd`.
-    removeWorktree: git.removeWorktree,
+    removeWorktree: Effect.fn("GitWorkflowService.removeWorktree")(function* (input) {
+      if (MaboxRuntime.isMaboxWorkspaceSync(input.path) && Option.isSome(maboxRuntime)) {
+        return yield* maboxRuntime.value.removeWorktree(input.path, { force: input.force }).pipe(
+          Effect.mapError(
+            (cause) =>
+              new GitCommandError({
+                operation: "GitWorkflowService.removeWorktree",
+                command: "mabox wt rm",
+                cwd: input.cwd,
+                detail: cause.message,
+                cause,
+              }),
+          ),
+        );
+      }
+      return yield* git.removeWorktree(input);
+    }),
     pruneWorktrees: Effect.fn("GitWorkflowService.pruneWorktrees")(function (input) {
       return ensureGitCommand("GitWorkflowService.pruneWorktrees", input.cwd).pipe(
         Effect.andThen(git.pruneWorktrees(input)),

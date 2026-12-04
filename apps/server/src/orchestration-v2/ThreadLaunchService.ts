@@ -1,3 +1,4 @@
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
@@ -89,6 +90,15 @@ export type ThreadLaunchWorkspaceStrategy =
       readonly branch?: string | undefined;
       readonly startFromOrigin?: boolean | undefined;
       readonly repositories?: ReadonlyArray<{ readonly path: string }> | undefined;
+    }
+  | {
+      readonly type: "mabox";
+      readonly baseRef: string;
+      readonly branch?: string | undefined;
+      readonly startFromOrigin?: boolean | undefined;
+      readonly template?: string | undefined;
+      readonly vcpu?: number | undefined;
+      readonly memoryMib?: number | undefined;
     };
 
 export interface ThreadLaunchInitialMessage {
@@ -321,6 +331,7 @@ const make = Effect.gen(function* () {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const maboxRuntime = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
   // A project-folder launch that names no branch records the folder's checkout, as the composer does.
   const launchBranch = (strategy: ThreadLaunchWorkspaceStrategy, workspaceRoot: string) =>
     strategy.type === "root" && strategy.branch === undefined
@@ -451,7 +462,7 @@ const make = Effect.gen(function* () {
     "ThreadLaunchService.checkWorktreeBase",
   )(function* (input) {
     const strategy = input.workspaceStrategy;
-    if (strategy.type !== "worktree") return;
+    if (strategy.type !== "worktree" && strategy.type !== "mabox") return;
     const commandId = input.commandId;
     const [isScratch, receipt, projectOption] = yield* Effect.all(
       [
@@ -469,10 +480,13 @@ const make = Effect.gen(function* () {
     const project = Option.getOrUndefined(projectOption);
     if (project === undefined) return;
     const cwd = project.workspaceRoot;
-    const taskPlan = yield* taskFolders.plan({
-      projectId: project.id,
-      repositories: strategy.repositories,
-    });
+    const taskPlan =
+      strategy.type === "worktree"
+        ? yield* taskFolders.plan({
+            projectId: project.id,
+            repositories: strategy.repositories,
+          })
+        : null;
     // Each repository of a plain project folder starts from its own default branch.
     if (taskPlan !== null && !taskPlan.projectIsRepository) return;
     const { baseRef, branch } = strategy;
@@ -641,7 +655,9 @@ const make = Effect.gen(function* () {
     );
 
     const reused = input.reusedWorktree;
-    const tracked = input.workspaceStrategy.type === "worktree" || reused !== undefined;
+    const isIsolatedWorkspace =
+      input.workspaceStrategy.type === "worktree" || input.workspaceStrategy.type === "mabox";
+    const tracked = isIsolatedWorkspace || reused !== undefined;
     let createdWorktreePath: string | null = null;
     let createdBranch: string | null = null;
     let createdTaskFolder: string | null = null;
@@ -651,7 +667,7 @@ const make = Effect.gen(function* () {
     // Stop background renames before forgetting worktrees; completed renames record them again.
     let branchRename: Fiber.Fiber<unknown> | null = null;
     let stopBranchName: Effect.Effect<void> = Effect.void;
-    if (input.workspaceStrategy.type === "worktree") {
+    if (isIsolatedWorkspace) {
       yield* setupTracker.begin({
         threadId,
         branch: input.workspaceStrategy.branch ?? null,
@@ -719,8 +735,7 @@ const make = Effect.gen(function* () {
       );
 
       const requestedBranch = input.workspaceStrategy.branch;
-      const generatedTemporaryBranch =
-        input.workspaceStrategy.type === "worktree" && requestedBranch === undefined;
+      const generatedTemporaryBranch = isIsolatedWorkspace && requestedBranch === undefined;
       let branch: string | null;
       if (generatedTemporaryBranch) {
         const uuid = yield* randomUuidV4;
@@ -756,7 +771,54 @@ const make = Effect.gen(function* () {
             ).pipe(Effect.forkIn(preparationScope))
           : null;
       if (branchName !== null) stopBranchName = Fiber.interrupt(branchName);
-      if (input.workspaceStrategy.type === "worktree") {
+      if (input.workspaceStrategy.type === "mabox") {
+        if (Option.isNone(maboxRuntime)) {
+          return yield* mapError(
+            input,
+            "provision-worktree",
+            threadId,
+          )("Mabox runtime is not enabled on this server.");
+        }
+        if (runId !== null) {
+          yield* threads
+            .dispatch({
+              type: "prepared-run.progress",
+              commandId: CommandId.make(`${input.commandId}:progress:worktree`),
+              threadId,
+              runId,
+              phase: "worktree",
+            })
+            .pipe(Effect.mapError(mapError(input, "update-thread", threadId)));
+        }
+        yield* setupTracker.stageStatus(threadId, "fetch", "skipped");
+        yield* setupTracker.stageStatus(threadId, "checkout", "running");
+        const forked = yield* maboxRuntime.value
+          .forkWorktree({
+            repoRoot: project.workspaceRoot,
+            baseRef: input.workspaceStrategy.baseRef,
+            branch: branch ?? undefined,
+            startFromOrigin: input.workspaceStrategy.startFromOrigin,
+            template: input.workspaceStrategy.template,
+            vcpu: input.workspaceStrategy.vcpu,
+            memoryMib: input.workspaceStrategy.memoryMib,
+          })
+          .pipe(Effect.mapError(mapError(input, "provision-worktree", threadId)));
+        worktreePath = forked.worktreePath;
+        branch = forked.branch;
+        createdWorktreePath = worktreePath;
+        createdBranch = branch;
+        yield* setupTracker.update(threadId, (snapshot) => ({
+          ...snapshot,
+          worktreePath,
+          branch,
+          stages: snapshot.stages.map((stage) =>
+            stage.id === "submodules" && stage.status === "pending"
+              ? { ...stage, status: "skipped", detail: "mabox" }
+              : stage,
+          ),
+        }));
+        yield* setupTracker.stageStatus(threadId, "checkout", "done");
+      } else if (input.workspaceStrategy.type === "worktree") {
         const taskPlan = yield* taskFolders
           .plan({ projectId: project.id, repositories: input.workspaceStrategy.repositories })
           .pipe(Effect.mapError(mapError(input, "provision-worktree", threadId)));
@@ -1421,16 +1483,15 @@ const make = Effect.gen(function* () {
     runId: RunId | null,
   ) {
     // Hold before forking, so a message sent once the launch returns sees the pending worktree.
+    const isIsolatedWorkspace =
+      input.workspaceStrategy.type === "worktree" || input.workspaceStrategy.type === "mabox";
     const releaseWorkspace =
-      input.workspaceStrategy.type === "worktree" || input.reusedWorktree !== undefined
+      isIsolatedWorkspace || input.reusedWorktree !== undefined
         ? yield* setupTracker.holdWorkspace(threadId)
         : Effect.void;
     const preparation = Effect.gen(function* () {
       const prepare = prepareInBackground(input, threadId, runId, releaseWorkspace);
-      if (
-        runId === null ||
-        (input.workspaceStrategy.type !== "worktree" && input.reusedWorktree === undefined)
-      ) {
+      if (runId === null || (!isIsolatedWorkspace && input.reusedWorktree === undefined)) {
         return yield* prepare;
       }
       const afterSequence = yield* threads.getThreadEventSequence(threadId);
@@ -1471,7 +1532,8 @@ const make = Effect.gen(function* () {
       // Scratch has no Git repository. Normalize before folder allocation so
       // durable preparation and retries use the thread's own Scratch folder.
       const input: ThreadLaunchInput =
-        request.workspaceStrategy.type === "worktree" &&
+        (request.workspaceStrategy.type === "worktree" ||
+          request.workspaceStrategy.type === "mabox") &&
         (yield* managedFolders.isScratchProject(request.projectId))
           ? { ...request, workspaceStrategy: { type: "root" } }
           : request;
@@ -1714,7 +1776,9 @@ const make = Effect.gen(function* () {
                 : workspaceStrategy;
             const preparationStrategy: ThreadLaunchWorkspaceStrategy =
               Option.isSome(launchReceipt) &&
-              (accepted?.type === "worktree" || accepted?.type === "existing_worktree")
+              (accepted?.type === "worktree" ||
+                accepted?.type === "mabox" ||
+                accepted?.type === "existing_worktree")
                 ? accepted
                 : Option.isSome(launchReceipt) &&
                     retryStrategy.type === "root" &&
@@ -1850,7 +1914,7 @@ const make = Effect.gen(function* () {
     });
     const message = messages.find((candidate) => candidate.id === run.userMessageId);
     const reuse =
-      workspacePreparation.type === "worktree" &&
+      (workspacePreparation.type === "worktree" || workspacePreparation.type === "mabox") &&
       thread.worktreePath !== null &&
       thread.branch !== null
         ? {
