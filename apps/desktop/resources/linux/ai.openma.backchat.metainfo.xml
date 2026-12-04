@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ai.openma.backchat</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Backchat</name>
+  <summary>Local-first desktop workspace for coding agents with Mabox microVM isolation</summary>
+  <developer id="ai.openma">
+    <name>OpenMA</name>
+  </developer>
+  <description>
+    <p>
+      Backchat is an open-source, local-first desktop app for coding agents. Run
+      agents in isolated Mabox Linux microVM worktrees, review code changes, and
+      work with your existing agent subscriptions.
+    </p>
+  </description>
+  <launchable type="desktop-id">ai.openma.backchat.desktop</launchable>
+  <icon type="stock">backchat</icon>
+  <provides>
+    <binary>backchat</binary>
+  </provides>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <url type="homepage">https://github.com/openma-ai/backchat</url>
+  <url type="bugtracker">https://github.com/openma-ai/backchat/issues</url>
+  <url type="vcs-browser">https://github.com/openma-ai/backchat</url>
+</component>

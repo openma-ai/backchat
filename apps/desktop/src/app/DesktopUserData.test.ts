@@ -7,17 +7,17 @@ import * as PlatformError from "effect/PlatformError";
 
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
-it.effect.each(["t3code", "T3 Code (Mabox)"])(
+it.effect.each(["t3code-mabox", "Backchat (Legacy)"])(
   "preserves Windows credential keys from %s without copying browser databases",
   (sourceName) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-mabox-profile-" });
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "backchat-profile-" });
       const source = path.join(directory, sourceName);
-      const destination = path.join(directory, "t3code-mabox");
+      const destination = path.join(directory, "backchat");
       const state = '{"os_crypt":{"encrypted_key":"test-encrypted-key"}}';
-      yield* fs.makeDirectory(path.join(directory, "T3 Code (Mabox)"), { recursive: true });
+      yield* fs.makeDirectory(path.join(directory, "Backchat (Legacy)"), { recursive: true });
       yield* fs.makeDirectory(path.join(source, "IndexedDB"), { recursive: true });
       yield* fs.writeFileString(path.join(source, "Local State"), state);
       yield* fs.writeFileString(path.join(source, "IndexedDB", "LOCK"), "V1 owns this database");
