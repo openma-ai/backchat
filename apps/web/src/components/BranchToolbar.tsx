@@ -231,7 +231,7 @@ const RunContextSelector = memo(function RunContextSelector({
           ? FolderGitIcon
           : FolderIcon;
   const workspaceLabel = forceNewWorktree
-    ? resolveEnvModeLabel("worktree", m)
+    ? resolveEnvModeLabel(effectiveEnvMode === "mabox" ? "mabox" : "worktree", m)
     : envModeLocked
       ? resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m)
       : effectiveEnvMode === "mabox"
@@ -257,7 +257,9 @@ const RunContextSelector = memo(function RunContextSelector({
       label={
         isPanel
           ? forceNewWorktree
-            ? gt`Each model starts in its own worktree.`
+            ? effectiveEnvMode === "mabox"
+              ? gt`Each model starts in its own Mabox microVM.`
+              : gt`Each model starts in its own worktree.`
             : (workspacePath ?? workspaceLabel)
           : workspaceLabel
       }
@@ -694,7 +696,11 @@ export const BranchToolbar = memo(function BranchToolbar({
   const activeProjectRef = scopeProjectRef(environmentId, projectId);
   const activeProject = useProject(activeProjectRef);
   const activeWorktreePath = forceNewWorktree ? null : worktreePath;
-  const effectiveEnvMode = forceNewWorktree ? "worktree" : envMode;
+  const effectiveEnvMode = forceNewWorktree
+    ? envMode === "mabox"
+      ? "mabox"
+      : "worktree"
+    : envMode;
   const envModeLocked = envLocked || (isServerThread && activeWorktreePath !== null);
 
   const canUsePreviousWorktree = !isServerThread && !envModeLocked && !forceNewWorktree;

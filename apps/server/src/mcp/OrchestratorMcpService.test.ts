@@ -3047,6 +3047,17 @@ describe("OrchestratorMcpService provider resolution", () => {
             "release",
             "the child's workspace names only the parent's commit, so other repositories fall back to their default branch",
           );
+          yield* service.delegateTask(scope, {
+            task: "Run isolated in a Mabox microVM.",
+            isolation: "mabox",
+            mode: "async",
+            clientRequestId: "mabox-parent-branch",
+          });
+          assert.deepEqual((commands[1] as { workspaceStrategy?: unknown }).workspaceStrategy, {
+            type: "mabox",
+            baseRef: "release",
+            startFromOrigin: false,
+          });
         }).pipe(Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(dependencies))));
       }).pipe(
         Effect.provide(

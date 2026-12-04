@@ -17,6 +17,7 @@ import {
   type ComposerThreadTarget,
   composerDraftHasUserContent,
   type DraftId,
+  type DraftThreadEnvMode,
   useComposerDraftStore,
 } from "../../composerDraftStore";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -54,6 +55,7 @@ interface MultipleModelSendInput {
   readonly composerRef: ComposerHandleRef;
   readonly promptRef: { current: string };
   readonly runtimeMode: RuntimeMode;
+  readonly sendEnvMode: DraftThreadEnvMode;
   readonly startFromOrigin: boolean;
   readonly worktreeRepositories: ReadonlyArray<{ readonly path: string }> | undefined;
   readonly resetLocalDispatch: ReturnType<typeof useLocalDispatchState>["resetLocalDispatch"];
@@ -75,6 +77,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
     composerRef,
     promptRef,
     runtimeMode,
+    sendEnvMode,
     startFromOrigin,
     worktreeRepositories,
     resetLocalDispatch,
@@ -203,6 +206,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                     prepareWorktree: {
                       projectCwd: project.workspaceRoot,
                       baseBranch: branch,
+                      mode: sendEnvMode === "mabox" ? ("mabox" as const) : ("worktree" as const),
                       requireWorktree: true,
                       ...(startFromOrigin ? { startFromOrigin: true } : {}),
                       ...(worktreeRepositories ? { repositories: worktreeRepositories } : {}),

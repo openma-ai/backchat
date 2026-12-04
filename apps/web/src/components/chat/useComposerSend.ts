@@ -425,6 +425,7 @@ export function useComposerSend(input: ComposerSendInput) {
     composerRef,
     promptRef,
     runtimeMode,
+    sendEnvMode,
     startFromOrigin,
     worktreeRepositories,
     resetLocalDispatch,

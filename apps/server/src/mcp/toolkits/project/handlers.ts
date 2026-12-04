@@ -142,6 +142,7 @@ const NON_REPOSITORY_FATAL =
 /** Branches from the checkout's current branch, as the composer does; a checkout with no commit or a detached HEAD stays shared. */
 const defaultWorktreeStrategy = Effect.fn("mcp.defaultWorktreeStrategy")(function* (
   workspaceRoot: string,
+  strategyType: "worktree" | "mabox" = "worktree",
 ): Effect.fn.Return<
   OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined,
   OrchestratorMcpFailure,
@@ -180,7 +181,7 @@ const defaultWorktreeStrategy = Effect.fn("mcp.defaultWorktreeStrategy")(functio
   if (head?.exitCode === 1) return undefined;
   const branch = head?.exitCode === 0 ? head.stdout.trim() : "";
   if (branch.length === 0) return yield* unreadable;
-  return { type: "worktree" as const, baseRef: branch };
+  return { type: strategyType, baseRef: branch };
 });
 
 /** A fixed-length id, so a long key fits in the scratch folder name derived from it. */
@@ -402,22 +403,26 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
                   (settings) => resolveProjectSettings(settings, projectId, project).settings,
                 ),
               );
-        // An outside caller that names no workspace follows the new-threads-in-a-worktree
-        // default, as the composer does.
-        const requestedStrategy =
+        // An outside caller that names no workspace follows the new-threads default
+        // (git worktree or Mabox microVM), as the composer does.
+        const effectiveDefaultEnvMode =
           workspaceStrategy === undefined &&
           caller === undefined &&
           project !== undefined &&
-          projectSettings !== undefined &&
-          (projectSettings.defaultThreadEnvMode ??
-            (yield* projectFileThreadEnvMode(project.workspaceRoot))) === "worktree"
-            ? yield* defaultWorktreeStrategy(project.workspaceRoot)
+          projectSettings !== undefined
+            ? (projectSettings.defaultThreadEnvMode ??
+              (yield* projectFileThreadEnvMode(project.workspaceRoot)))
+            : undefined;
+        const requestedStrategy =
+          project !== undefined &&
+          (effectiveDefaultEnvMode === "worktree" || effectiveDefaultEnvMode === "mabox")
+            ? yield* defaultWorktreeStrategy(project.workspaceRoot, effectiveDefaultEnvMode)
             : workspaceStrategy;
         // An omitted startFromOrigin follows the new-worktree setting, as the composer and
         // t3_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
         const strategy =
           projectSettings !== undefined &&
-          requestedStrategy?.type === "worktree" &&
+          (requestedStrategy?.type === "worktree" || requestedStrategy?.type === "mabox") &&
           requestedStrategy.startFromOrigin === undefined
             ? {
                 ...requestedStrategy,
@@ -425,7 +430,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
               }
             : requestedStrategy;
         // Reject unresolved base refs and blocked branch names before accepting a launch; worktree provisioning happens later.
-        if (!replaying && strategy?.type === "worktree")
+        if (!replaying && (strategy?.type === "worktree" || strategy?.type === "mabox"))
           yield* ThreadLaunch.ThreadLaunchService.pipe(
             Effect.flatMap((launches) =>
               launches.checkWorktreeBase({ projectId, workspaceStrategy: strategy }),

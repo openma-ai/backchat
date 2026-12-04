@@ -56,12 +56,22 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
     useAtomValue(primaryServerKeybindingsAtom),
     "composer.workspace",
   );
-  const showPreviousWorktree = Boolean(previousWorktreeLabel && onUsePreviousWorktree);
+  const showPreviousWorktree =
+    !forceNewWorktree && Boolean(previousWorktreeLabel && onUsePreviousWorktree);
+  const selectedEnvMode: EnvMode = forceNewWorktree
+    ? effectiveEnvMode === "mabox"
+      ? "mabox"
+      : "worktree"
+    : effectiveEnvMode;
   const envModeItems = [
-    {
-      value: "local",
-      label: resolveCurrentWorkspaceLabel(activeWorktreePath, m),
-    },
+    ...(forceNewWorktree
+      ? []
+      : [
+          {
+            value: "local",
+            label: resolveCurrentWorkspaceLabel(activeWorktreePath, m),
+          },
+        ]),
     { value: "worktree", label: resolveEnvModeLabel("worktree", m) },
     { value: "mabox", label: resolveEnvModeLabel("mabox", m) },
     ...(showPreviousWorktree && previousWorktreeLabel
@@ -75,25 +85,23 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
     }
   };
 
-  if (envLocked || forceNewWorktree) {
+  if (envLocked) {
     const lockedRow = (
       <span
         className="inline-flex h-7 min-w-0 items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
         data-composer-context-control
       >
-        {isMaboxWorktreePath(activeWorktreePath) || effectiveEnvMode === "mabox" ? (
+        {isMaboxWorktreePath(activeWorktreePath) || selectedEnvMode === "mabox" ? (
           <BoxIcon className="size-3" />
         ) : activeWorktreePath ? (
           <FolderGitIcon className="size-3" />
-        ) : effectiveEnvMode === "worktree" ? (
+        ) : selectedEnvMode === "worktree" ? (
           <FolderGit2Icon className="size-3" />
         ) : (
           <FolderIcon className="size-3" />
         )}
         <ComposerContextLabel>
-          {forceNewWorktree
-            ? resolveEnvModeLabel("worktree", m)
-            : resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m)}
+          {resolveLockedWorkspaceLabel(activeWorktreePath, selectedEnvMode, m)}
         </ComposerContextLabel>
       </span>
     );
@@ -102,10 +110,7 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
       <SharedTooltipTrigger
         render={lockedRow}
         label={
-          forceNewWorktree
-            ? gt`Each model starts in its own worktree.`
-            : (activeWorktreePath ??
-              resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m))
+          activeWorktreePath ?? resolveLockedWorkspaceLabel(activeWorktreePath, selectedEnvMode, m)
         }
       />
     );
@@ -114,7 +119,7 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
   return (
     <Select
       modal={false}
-      value={effectiveEnvMode}
+      value={selectedEnvMode}
       onValueChange={(value: string | null) => {
         if (value === PREVIOUS_WORKTREE_SELECT_VALUE) {
           onUsePreviousWorktree?.();
@@ -137,18 +142,22 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
         }
         label={
           <>
-            {effectiveEnvMode === "mabox"
-              ? resolveEnvModeLabel("mabox", m)
-              : effectiveEnvMode === "worktree"
-                ? resolveEnvModeLabel("worktree", m)
-                : resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
+            {forceNewWorktree
+              ? selectedEnvMode === "mabox"
+                ? gt`Each model starts in its own Mabox microVM.`
+                : gt`Each model starts in its own worktree.`
+              : selectedEnvMode === "mabox"
+                ? resolveEnvModeLabel("mabox", m)
+                : selectedEnvMode === "worktree"
+                  ? resolveEnvModeLabel("worktree", m)
+                  : resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
             {shortcutLabel ? ` · ${shortcutLabel}` : null}
           </>
         }
       >
-        {effectiveEnvMode === "mabox" || isMaboxWorktreePath(activeWorktreePath) ? (
+        {selectedEnvMode === "mabox" || isMaboxWorktreePath(activeWorktreePath) ? (
           <BoxIcon className="size-3" />
-        ) : effectiveEnvMode === "worktree" ? (
+        ) : selectedEnvMode === "worktree" ? (
           <FolderGit2Icon className="size-3" />
         ) : activeWorktreePath ? (
           <FolderGitIcon className="size-3" />
@@ -168,16 +177,18 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
           <SelectGroupLabel>
             <T>Workspace</T>
           </SelectGroupLabel>
-          <SelectItem value="local">
-            <span className="inline-flex items-center gap-1.5">
-              {activeWorktreePath ? (
-                <FolderGitIcon className="size-3" />
-              ) : (
-                <FolderIcon className="size-3" />
-              )}
-              {resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
-            </span>
-          </SelectItem>
+          {!forceNewWorktree ? (
+            <SelectItem value="local">
+              <span className="inline-flex items-center gap-1.5">
+                {activeWorktreePath ? (
+                  <FolderGitIcon className="size-3" />
+                ) : (
+                  <FolderIcon className="size-3" />
+                )}
+                {resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
+              </span>
+            </SelectItem>
+          ) : null}
           <SelectItem value="worktree">
             <span className="inline-flex items-center gap-1.5">
               <FolderGit2Icon className="size-3" />

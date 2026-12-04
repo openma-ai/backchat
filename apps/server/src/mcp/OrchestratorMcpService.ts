@@ -1,3 +1,4 @@
+import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import {
   CommandId,
   ProviderDriverKind,
@@ -3102,11 +3103,19 @@ const make = Effect.gen(function* () {
         input.interactionMode,
       );
       let workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined;
+      const isolatedStrategy =
+        input.isolation === "worktree" || input.isolation === "mabox" ? input.isolation : undefined;
       if (
-        input.isolation === "worktree" &&
+        isolatedStrategy !== undefined &&
         !isRetryOfAcceptedDelegation &&
         (yield* threadLaunch.isNonGitProject(parent.thread.projectId))
       ) {
+        if (isolatedStrategy === "mabox") {
+          return yield* failure(
+            "invalid_request",
+            'Isolation "mabox" requires a Git repository. Use isolation "shared" or "worktree" instead.',
+          );
+        }
         const repositories = yield* threadLaunch
           .childWorktreeRepositories({
             projectId: parent.thread.projectId,
@@ -3127,8 +3136,12 @@ const make = Effect.gen(function* () {
           baseRef: parent.thread.branch ?? "HEAD",
           ...(repositories === undefined ? {} : { repositories }),
         };
-      } else if (input.isolation === "worktree" && !isRetryOfAcceptedDelegation) {
+      } else if (isolatedStrategy !== undefined && !isRetryOfAcceptedDelegation) {
         const project = yield* requireProject(parent.thread.projectId);
+        const parentMaboxAnchor =
+          parent.thread.worktreePath !== null
+            ? MaboxRuntime.findMaboxAnchorSync(parent.thread.worktreePath)
+            : null;
         const base = yield* gitDriver
           .resolveCommit({
             cwd: parent.thread.worktreePath ?? project.workspaceRoot,
@@ -3141,33 +3154,51 @@ const make = Effect.gen(function* () {
           );
         // Launch preparation creates the worktree from the project root, so a
         // parent checkout in another repository (such as a Git folder inside
-        // Scratch) would hand it a commit it cannot find.
+        // Scratch) would hand it a commit it cannot find. If the parent is a
+        // Mabox microVM with unpublished in-VM commits, fall back to its host baseRef.
+        let resolvedBaseRef = base.commitSha;
         if (parent.thread.worktreePath !== null) {
-          yield* gitDriver
+          const existsOnHost = yield* gitDriver
             .resolveCommit({ cwd: project.workspaceRoot, revision: base.commitSha })
             .pipe(
-              Effect.mapError(() =>
-                failure(
-                  "invalid_request",
-                  `Isolation "worktree" creates the child checkout in project "${project.title}" (${project.workspaceRoot}), which does not contain the parent checkout's commit. Use isolation "shared" to work in the parent's checkout.`,
-                ),
-              ),
+              Effect.as(true),
+              Effect.orElseSucceed(() => false),
             );
+          if (!existsOnHost) {
+            if (parentMaboxAnchor !== null) {
+              const hostBase = yield* gitDriver
+                .resolveCommit({ cwd: project.workspaceRoot, revision: parentMaboxAnchor.baseRef })
+                .pipe(
+                  Effect.mapError(() =>
+                    failure(
+                      "invalid_request",
+                      `Unable to resolve parent Mabox base ref "${parentMaboxAnchor.baseRef}" in project "${project.title}".`,
+                    ),
+                  ),
+                );
+              resolvedBaseRef = hostBase.commitSha;
+            } else {
+              return yield* failure(
+                "invalid_request",
+                `Isolation "${isolatedStrategy}" creates the child checkout in project "${project.title}" (${project.workspaceRoot}), which does not contain the parent checkout's commit. Use isolation "shared" to work in the parent's checkout.`,
+              );
+            }
+          }
         }
         // Other repositories in the project can only match a branch name, so name the
-        // parent's branch when it still points at the parent's commit.
+        // parent's branch when it still points at the resolved host base commit.
         const branch = parent.thread.branch;
         const branchAtBase =
           branch !== null &&
           (yield* gitDriver
             .resolveCommit({ cwd: project.workspaceRoot, revision: `refs/heads/${branch}` })
             .pipe(
-              Effect.map((resolved) => resolved.commitSha === base.commitSha),
+              Effect.map((resolved) => resolved.commitSha === resolvedBaseRef),
               Effect.orElseSucceed(() => false),
             ));
         workspaceStrategy = {
-          type: "worktree",
-          baseRef: branchAtBase ? branch : base.commitSha,
+          type: isolatedStrategy,
+          baseRef: branchAtBase ? branch : resolvedBaseRef,
           startFromOrigin: false,
         };
       }
