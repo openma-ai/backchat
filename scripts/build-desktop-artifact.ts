@@ -1384,13 +1384,32 @@ export function renderStandardMacEntitlements(): string {
 `;
 }
 
+export function renderMacVzHelperEntitlements(): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.virtualization</key>
+    <true/>
+  </dict>
+</plist>
+`;
+}
+
 export function renderMacPasskeyEntitlements(
   configuration: MacPasskeySigningConfiguration,
   webAuthn: MacWebAuthnEntitlements,
 ): string {
-  const associatedDomains = configuration.rpDomains
-    .map((domain) => `      <string>webcredentials:${escapeXml(domain)}</string>`)
-    .join("\n");
+  const associatedDomainsBlock =
+    configuration.rpDomains.length > 0
+      ? `
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+${configuration.rpDomains
+  .map((domain) => `      <string>webcredentials:${escapeXml(domain)}</string>`)
+  .join("\n")}
+    </array>`
+      : "";
   const keychainAccessGroups = webAuthn.touchIdKeychainAccessGroup
     ? `
     <key>keychain-access-groups</key>
@@ -1411,11 +1430,7 @@ export function renderMacPasskeyEntitlements(
     <key>com.apple.application-identifier</key>
     <string>${escapeXml(`${configuration.teamId}.${configuration.appId}`)}</string>
     <key>com.apple.developer.team-identifier</key>
-    <string>${escapeXml(configuration.teamId)}</string>
-    <key>com.apple.developer.associated-domains</key>
-    <array>
-${associatedDomains}
-    </array>${keychainAccessGroups}${browserPasskeys}
+    <string>${escapeXml(configuration.teamId)}</string>${associatedDomainsBlock}${keychainAccessGroups}${browserPasskeys}
     <key>com.apple.security.cs.allow-jit</key>
     <true/>
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
@@ -2483,14 +2498,14 @@ const stageMaboxBinary = Effect.fn("stageMaboxBinary")(function* (input: {
     Config.option,
   );
   if (Option.isNone(configuredPath)) {
-    return false;
+    return { bundled: false, vzHelperBundled: false };
   }
   const sourcePath = configuredPath.value.trim();
   if (sourcePath.length === 0 || !(yield* fs.exists(sourcePath))) {
     yield* Effect.logWarning(
       `[desktop-artifact] Configured mabox binary not found at '${sourcePath}'; skipping bundle.`,
     );
-    return false;
+    return { bundled: false, vzHelperBundled: false };
   }
   const binaryName = input.platform === "win" ? "mabox.exe" : "mabox";
   const destinationDirectory = path.join(input.stageResourcesDir, "mabox");
@@ -2502,7 +2517,27 @@ const stageMaboxBinary = Effect.fn("stageMaboxBinary")(function* (input: {
     yield* fs.chmod(destinationPath, 0o755);
   }
   yield* Effect.log(`[desktop-artifact] Bundled mabox binary from ${sourcePath}.`);
-  return true;
+
+  let vzHelperBundled = false;
+  if (input.platform === "mac") {
+    const configuredHelperPath = yield* Config.String("T3CODE_MABOX_VZ_HELPER_BIN_PATH").pipe(
+      Config.orElse(() => Config.String("MABOX_VZ_HELPER_BIN")),
+      Config.option,
+    );
+    const siblingHelperPath = path.join(path.dirname(sourcePath), "mabox-vz-helper");
+    const helperCandidate = Option.isSome(configuredHelperPath)
+      ? configuredHelperPath.value.trim()
+      : siblingHelperPath;
+    if (helperCandidate.length > 0 && (yield* fs.exists(helperCandidate))) {
+      const helperDest = path.join(destinationDirectory, "mabox-vz-helper");
+      yield* fs.copyFile(helperCandidate, helperDest);
+      yield* fs.chmod(helperDest, 0o755);
+      vzHelperBundled = true;
+      yield* Effect.log(`[desktop-artifact] Bundled mabox-vz-helper from ${helperCandidate}.`);
+    }
+  }
+
+  return { bundled: true, vzHelperBundled };
 });
 
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
@@ -3969,10 +4004,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
-  const maboxBundled = yield* stageMaboxBinary({
+  const maboxStaging = yield* stageMaboxBinary({
     stageResourcesDir,
     platform: options.platform,
   });
+  const maboxBundled = maboxStaging.bundled;
 
   yield* assertPlatformBuildResources(
     options.platform,
@@ -3992,10 +4028,32 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const repoEnv =
     options.platform === "mac" && options.signed ? loadRepoEnv({ repoRoot }) : undefined;
   const hasMacProvisioningProfile = Boolean(repoEnv?.T3CODE_MACOS_PROVISIONING_PROFILE?.trim());
+  const hasMacPasskeyRpConfig = Boolean(
+    repoEnv?.T3CODE_CLERK_PASSKEY_RP_DOMAINS?.trim() ||
+    repoEnv?.T3CODE_CLERK_PUBLISHABLE_KEY?.trim(),
+  );
   const configuredMacPasskeySigning =
     options.platform === "mac" && options.signed && hasMacProvisioningProfile && repoEnv
       ? yield* Effect.try({
-          try: () => resolveMacPasskeySigningConfiguration(repoEnv),
+          try: () => {
+            if (hasMacPasskeyRpConfig) {
+              return resolveMacPasskeySigningConfiguration(repoEnv);
+            }
+            const teamId = (
+              repoEnv.T3CODE_APPLE_TEAM_ID?.trim() ||
+              repoEnv.APPLE_TEAM_ID?.trim() ||
+              ""
+            ).toUpperCase();
+            if (!APPLE_TEAM_ID_PATTERN.test(teamId)) {
+              throw new InvalidAppleTeamIdError({ teamId });
+            }
+            return {
+              appId: DESKTOP_APP_ID,
+              teamId,
+              rpDomains: [] as readonly string[],
+              provisioningProfilePath: repoEnv.T3CODE_MACOS_PROVISIONING_PROFILE!.trim(),
+            };
+          },
           catch: MacPasskeySigningConfigurationResolutionError.fromCause,
         })
       : undefined;
@@ -4016,6 +4074,13 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     options.platform === "mac" && options.signed
       ? path.join(stageAppDir, "entitlements.mac.inherit.plist")
       : undefined;
+  const macVzHelperEntitlementsPath =
+    options.platform === "mac" && options.signed && maboxStaging.vzHelperBundled
+      ? path.join(stageAppDir, "entitlements.mac.vz-helper.plist")
+      : undefined;
+  if (macVzHelperEntitlementsPath) {
+    yield* fs.writeFileString(macVzHelperEntitlementsPath, renderMacVzHelperEntitlements());
+  }
   let macWebAuthn: MacWebAuthnEntitlements | undefined;
   if (macPasskeySigning && macEntitlementsPath && macInheritEntitlementsPath) {
     if (!(yield* fs.exists(macPasskeySigning.provisioningProfilePath))) {
@@ -4190,6 +4255,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     delete buildEnv.CSC_LINK;
     delete buildEnv.CSC_KEY_PASSWORD;
   }
+  if (macVzHelperEntitlementsPath) {
+    buildEnv.T3CODE_MAC_VZ_HELPER_ENTITLEMENTS_PATH = macVzHelperEntitlementsPath;
+  } else {
+    delete buildEnv.T3CODE_MAC_VZ_HELPER_ENTITLEMENTS_PATH;
+  }
   if (!options.signed) {
     buildEnv.CSC_IDENTITY_AUTO_DISCOVERY = "false";
     delete buildEnv.CSC_LINK;
@@ -4197,6 +4267,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     delete buildEnv.APPLE_API_KEY;
     delete buildEnv.APPLE_API_KEY_ID;
     delete buildEnv.APPLE_API_ISSUER;
+    delete buildEnv.T3CODE_MAC_VZ_HELPER_ENTITLEMENTS_PATH;
   }
 
   if (hostPlatform === "win32") {

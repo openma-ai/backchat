@@ -71,3 +71,18 @@ export function resolveMaboxBinaryPath(options?: {
 
   return exeName;
 }
+
+export function resolveMaboxVzHelperPath(maboxBinaryPath: string): string | undefined {
+  const explicit = process.env.MABOX_VZ_HELPER_BIN?.trim();
+  if (explicit && explicit.length > 0 && NodeFS.existsSync(explicit)) {
+    return explicit;
+  }
+  const binaryDir = NodePath.dirname(maboxBinaryPath);
+  if (binaryDir && binaryDir !== ".") {
+    const sibling = NodePath.join(binaryDir, "mabox-vz-helper");
+    if (NodeFS.existsSync(sibling)) {
+      return sibling;
+    }
+  }
+  return undefined;
+}

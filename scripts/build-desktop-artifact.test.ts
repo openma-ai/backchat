@@ -39,6 +39,7 @@ import {
   packWindowsServerAsar,
   preflightWindowsDesktopBuild,
   renderMacPasskeyEntitlements,
+  renderMacVzHelperEntitlements,
   renderStandardMacEntitlements,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
@@ -1649,6 +1650,33 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     assert.include(entitlements, "<key>com.apple.security.device.audio-input</key>");
     assert.notInclude(entitlements, "com.apple.developer.associated-domains");
     assert.notInclude(entitlements, "com.apple.application-identifier");
+  });
+
+  it("renders virtualization entitlement for bundled mabox-vz-helper", () => {
+    const entitlements = renderMacVzHelperEntitlements();
+
+    assert.match(entitlements, /<key>com\.apple\.security\.virtualization<\/key>\s*<true\/>/u);
+    assert.notInclude(entitlements, "com.apple.developer.associated-domains");
+  });
+
+  it("omits associated-domains when rendering provisioning profile entitlements without RP domains", () => {
+    const entitlements = renderMacPasskeyEntitlements(
+      {
+        appId: "ai.openma.backchat",
+        teamId: "ABC1234567",
+        rpDomains: [],
+        provisioningProfilePath: "/tmp/backchat.provisionprofile",
+      },
+      {
+        touchIdKeychainAccessGroup: "ABC1234567.ai.openma.backchat.webauthn",
+        browserPasskeys: true,
+      },
+    );
+
+    assert.include(entitlements, "<string>ABC1234567.ai.openma.backchat</string>");
+    assert.include(entitlements, "<string>ABC1234567.ai.openma.backchat.webauthn</string>");
+    assert.include(entitlements, "com.apple.developer.web-browser.public-key-credential");
+    assert.notInclude(entitlements, "com.apple.developer.associated-domains");
   });
 
   it("normalizes explicit macOS passkey RP domains and renders required entitlements", () => {

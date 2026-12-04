@@ -26,7 +26,12 @@ import {
   writeMaboxAnchorSync,
   type MaboxWorkspaceAnchor,
 } from "./anchor.ts";
-import { isLocalMaboxEndpoint, resolveMaboxBinaryPath, resolveMaboxEndpoint } from "./binary.ts";
+import {
+  isLocalMaboxEndpoint,
+  resolveMaboxBinaryPath,
+  resolveMaboxEndpoint,
+  resolveMaboxVzHelperPath,
+} from "./binary.ts";
 import {
   buildDefaultMaboxGuestMounts,
   ensureMaboxGuestAgentInstalled,
@@ -489,6 +494,16 @@ export const make = Effect.gen(function* () {
       explicitPath: config.binaryPath,
       resourcesPath: config.resourcesPath,
     });
+  const getMaboxEnvOverrides = (
+    binary: string,
+    targetEndpoint = endpoint,
+  ): Record<string, string> => {
+    const vzHelper = resolveMaboxVzHelperPath(binary);
+    return {
+      MABOX_ENDPOINT: targetEndpoint,
+      ...(vzHelper ? { MABOX_VZ_HELPER_BIN: vzHelper } : {}),
+    };
+  };
 
   let daemonProcess: NodeChildProcess.ChildProcess | null = null;
   const activePreviews = new Map<
@@ -525,7 +540,7 @@ export const make = Effect.gen(function* () {
     const binary = getBinaryPath();
     const env: NodeJS.ProcessEnv = {
       ...process.env,
-      MABOX_ENDPOINT: endpoint,
+      ...getMaboxEnvOverrides(binary),
       ...input.extraEnv,
     };
     const result = yield* Effect.tryPromise({
@@ -590,7 +605,7 @@ export const make = Effect.gen(function* () {
         try: () =>
           NodeChildProcess.spawn(binary, ["dev", "--addr", listenAddr], {
             cwd: NodeOS.homedir(),
-            env: { ...process.env, MABOX_ENDPOINT: endpoint },
+            env: { ...process.env, ...getMaboxEnvOverrides(binary) },
             stdio: "ignore",
           }),
         catch: (cause) =>
@@ -1260,7 +1275,10 @@ export const make = Effect.gen(function* () {
           ],
           {
             cwd: anchor.repoRoot,
-            env: { ...process.env, MABOX_ENDPOINT: anchor.endpoint ?? endpoint },
+            env: {
+              ...process.env,
+              ...getMaboxEnvOverrides(binary, anchor.endpoint ?? endpoint),
+            },
             stdio: "ignore",
           },
         ),
@@ -1319,8 +1337,9 @@ export const make = Effect.gen(function* () {
       options?.cwd !== undefined
         ? resolveGuestCwd(anchor, options.cwd)
         : anchor.mountPath || DEFAULT_MABOX_GUEST_MOUNT_PATH;
+    const binary = getBinaryPath();
     return {
-      executable: getBinaryPath(),
+      executable: binary,
       args: [
         "wt",
         "shell",
@@ -1331,9 +1350,7 @@ export const make = Effect.gen(function* () {
         guestCwd,
       ],
       cwd: anchor.repoRoot,
-      env: {
-        MABOX_ENDPOINT: anchor.endpoint ?? endpoint,
-      },
+      env: getMaboxEnvOverrides(binary, anchor.endpoint ?? endpoint),
     };
   };
 
@@ -1373,13 +1390,12 @@ export const make = Effect.gen(function* () {
       }
     }
     args.push("--", invocation.program, ...invocation.args);
+    const binary = getBinaryPath();
     return {
-      executable: getBinaryPath(),
+      executable: binary,
       args,
       cwd: anchor.repoRoot,
-      env: {
-        MABOX_ENDPOINT: anchor.endpoint ?? endpoint,
-      },
+      env: getMaboxEnvOverrides(binary, anchor.endpoint ?? endpoint),
     };
   };
 
