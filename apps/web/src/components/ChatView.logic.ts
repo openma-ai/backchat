@@ -738,7 +738,8 @@ export function resolveBackgroundDraftWorkspaceOptions(input: {
     envMode: input.envMode,
     branch: input.branch,
     worktreePath: null,
-    startFromOrigin: input.envMode === "worktree" && input.startFromOrigin,
+    startFromOrigin:
+      (input.envMode === "worktree" || input.envMode === "mabox") && input.startFromOrigin,
   };
 }
 
@@ -1487,7 +1488,9 @@ export function planComposerTurn(input: {
   const isFirstMessage =
     !input.sendQueuesBehindSetup && (!input.isServerThread || input.activeMessageCount === 0);
   const shouldCreateWorktree =
-    isFirstMessage && input.sendEnvMode === "worktree" && !input.worktreePath;
+    isFirstMessage &&
+    (input.sendEnvMode === "worktree" || input.sendEnvMode === "mabox") &&
+    !input.worktreePath;
   // A stale Claude session compacts before this message so the turn does not re-read the
   // old history. The message queues behind the /compact run, since steering into it is
   // rejected.

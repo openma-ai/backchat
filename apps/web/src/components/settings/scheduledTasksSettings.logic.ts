@@ -122,7 +122,7 @@ export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
 }
 
 export type ScheduleMode = "fixed" | "once" | "interval" | "webhook";
-export type WorkspaceMode = "root" | "worktree" | "existing_worktree";
+export type WorkspaceMode = "root" | "worktree" | "mabox" | "existing_worktree";
 
 export interface DraftState {
   readonly editingId: string | null;
@@ -341,9 +341,12 @@ export function taskToDraft(task: ScheduledTask): DraftState {
     savedThreadId: task.threadId ?? "",
     threadMode: scheduledTaskThreadMode(task),
     workspaceMode: task.workspaceStrategy.type,
-    baseRef: task.workspaceStrategy.type === "worktree" ? task.workspaceStrategy.baseRef : "",
+    baseRef:
+      task.workspaceStrategy.type === "worktree" || task.workspaceStrategy.type === "mabox"
+        ? task.workspaceStrategy.baseRef
+        : "",
     startFromOrigin:
-      task.workspaceStrategy.type === "worktree"
+      task.workspaceStrategy.type === "worktree" || task.workspaceStrategy.type === "mabox"
         ? (task.workspaceStrategy.startFromOrigin ?? false)
         : true,
     existingWorktreePath:

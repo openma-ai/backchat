@@ -1032,7 +1032,7 @@ export function useComposerSend(input: ComposerSendInput) {
     let projectIsGitRepo = knownIsGitRepo ?? true;
     if (
       knownIsGitRepo === undefined &&
-      sendEnvMode === "worktree" &&
+      (sendEnvMode === "worktree" || sendEnvMode === "mabox") &&
       !activeThreadBranch &&
       !activeThread.worktreePath &&
       !activeProjectIsScratch
@@ -1611,6 +1611,7 @@ export function useComposerSend(input: ComposerSendInput) {
               ...(baseBranchForWorktree
                 ? {
                     prepareWorktree: {
+                      mode: sendEnvMode === "mabox" ? ("mabox" as const) : ("worktree" as const),
                       projectCwd: activeProject.workspaceRoot,
                       baseBranch: baseBranchForWorktree,
                       ...(startFromOrigin ? { startFromOrigin: true } : {}),

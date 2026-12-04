@@ -173,6 +173,7 @@ const NEW_THREAD_DESTINATION = " new-thread";
 
 const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
   worktree: msg("Create a new worktree"),
+  mabox: msg("Create a Mabox MicroVM"),
   root: msg("Use the project checkout"),
   existing_worktree: msg("Use a specific checkout"),
 };
@@ -1562,7 +1563,8 @@ function ScheduledTaskEditorForm({
   const selectedProjectId = draft.projectId || projects[0]?.id || "";
   const selectedProject = projects.find((project) => project.id === selectedProjectId);
   const automaticBaseRef =
-    draft.workspaceMode === "worktree" && !trimAsciiWhitespace(draft.baseRef);
+    (draft.workspaceMode === "worktree" || draft.workspaceMode === "mabox") &&
+    !trimAsciiWhitespace(draft.baseRef);
   const automaticBaseRefs = usePaginatedBranches({
     environmentId,
     cwd: automaticBaseRef ? (selectedProject?.workspaceRoot ?? null) : null,
@@ -1684,11 +1686,17 @@ function ScheduledTaskEditorForm({
         ? { type: "root" }
         : draft.workspaceMode === "existing_worktree"
           ? { type: "existing_worktree", worktreePath: draft.existingWorktreePath.trim() }
-          : {
-              type: "worktree",
-              baseRef: worktreeBaseRef,
-              startFromOrigin: draft.startFromOrigin,
-            };
+          : draft.workspaceMode === "mabox"
+            ? {
+                type: "mabox",
+                baseRef: worktreeBaseRef,
+                startFromOrigin: draft.startFromOrigin,
+              }
+            : {
+                type: "worktree",
+                baseRef: worktreeBaseRef,
+                startFromOrigin: draft.startFromOrigin,
+              };
     const input: ScheduledTaskUpsertInput = {
       ...(draft.editingId ? { id: draft.editingId as ScheduledTaskId, requireExisting: true } : {}),
       title: draft.title.trim(),
@@ -1896,6 +1904,9 @@ function ScheduledTaskEditorForm({
                   <SelectItem value="worktree">
                     <T>Create a new worktree</T>
                   </SelectItem>
+                  <SelectItem value="mabox">
+                    <T>Create a Mabox MicroVM</T>
+                  </SelectItem>
                   <SelectItem value="root">
                     <T>Use the project checkout</T>
                   </SelectItem>
@@ -1907,7 +1918,7 @@ function ScheduledTaskEditorForm({
             </Field>
           </div>
 
-          {draft.workspaceMode === "worktree" ? (
+          {draft.workspaceMode === "worktree" || draft.workspaceMode === "mabox" ? (
             <Field label={gt`Base branch`} htmlFor="scheduled-task-base-ref">
               <WorktreeBaseBranchPicker
                 key={`${environmentId}:${selectedProjectId}`}

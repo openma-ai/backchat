@@ -40,8 +40,19 @@ export interface EnvironmentOption {
 export const ADD_TO_MACHINE_LABEL_CLASS =
   "flex min-w-0 items-center gap-1.5 opacity-55 in-data-highlighted:opacity-100 in-data-popup-open:opacity-100";
 
-export const EnvMode = Schema.Literals(["local", "worktree"]);
+export const EnvMode = Schema.Literals(["local", "worktree", "mabox"]);
 export type EnvMode = typeof EnvMode.Type;
+
+export function isMaboxWorktreePath(worktreePath: string | null | undefined): boolean {
+  return Boolean(
+    worktreePath &&
+    (worktreePath.includes("/mabox-workspaces/") || worktreePath.includes("\\mabox-workspaces\\")),
+  );
+}
+
+export function isIsolatedEnvMode(mode: EnvMode): boolean {
+  return mode === "worktree" || mode === "mabox";
+}
 
 const GENERIC_LOCAL_ENVIRONMENT_LABELS = new Set(["local", "local environment"]);
 
@@ -120,6 +131,7 @@ export function resolveContextStripLabelsCompact(input: {
 }
 
 export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = m): string {
+  if (mode === "mabox") return resolve(msg("Mabox MicroVM"));
   return mode === "worktree" ? resolve(msg("New worktree")) : resolve(msg("Current checkout"));
 }
 
@@ -143,8 +155,18 @@ export function resolveLockedWorkspaceLabel(
   effectiveEnvMode: EnvMode,
   resolve: MessageResolver = m,
 ): string {
-  if (activeWorktreePath)
-    return activeWorktreePath.split(/[\\/]/).findLast(Boolean) ?? resolve(msg("Worktree"));
+  if (activeWorktreePath) {
+    const basename = activeWorktreePath.split(/[\\/]/).findLast(Boolean);
+    if (isMaboxWorktreePath(activeWorktreePath)) {
+      return basename
+        ? resolve(msg`Mabox · ${{ name: basename }}`)
+        : resolveEnvModeLabel("mabox", resolve);
+    }
+    return basename ?? resolve(msg("Worktree"));
+  }
+  if (effectiveEnvMode === "mabox") {
+    return resolveEnvModeLabel("mabox", resolve);
+  }
   return effectiveEnvMode === "worktree"
     ? resolveEnvModeLabel("worktree", resolve)
     : resolve(msg("Local checkout"));
@@ -208,7 +230,14 @@ export function resolveEffectiveEnvMode(input: {
     if (activeWorktreePath) {
       return "local";
     }
-    return draftThreadEnvMode === "worktree" ? "worktree" : "local";
+    return draftThreadEnvMode === "mabox"
+      ? "mabox"
+      : draftThreadEnvMode === "worktree"
+        ? "worktree"
+        : "local";
+  }
+  if (isMaboxWorktreePath(activeWorktreePath)) {
+    return "mabox";
   }
   return activeWorktreePath || preparingWorktree ? "worktree" : "local";
 }
@@ -220,10 +249,10 @@ export function resolveDraftEnvModeAfterBranchChange(input: {
 }): EnvMode {
   const { nextWorktreePath, currentWorktreePath, effectiveEnvMode } = input;
   if (nextWorktreePath) {
-    return "worktree";
+    return isMaboxWorktreePath(nextWorktreePath) ? "mabox" : "worktree";
   }
-  if (effectiveEnvMode === "worktree" && !currentWorktreePath) {
-    return "worktree";
+  if (isIsolatedEnvMode(effectiveEnvMode) && !currentWorktreePath) {
+    return effectiveEnvMode;
   }
   return "local";
 }
@@ -236,7 +265,7 @@ export function resolveBranchToolbarValue(input: {
   currentGitBranch: string | null | undefined;
 }): string | null {
   const { envMode, activeWorktreePath, activeThreadBranch, currentGitBranch } = input;
-  if (envMode === "worktree" && !activeWorktreePath) {
+  if (isIsolatedEnvMode(envMode) && !activeWorktreePath) {
     return activeThreadBranch ?? currentGitBranch ?? null;
   }
   return currentGitBranch === undefined ? activeThreadBranch : currentGitBranch;
@@ -302,7 +331,7 @@ export function resolveBranchTriggerLabel(
   if (!resolvedActiveBranch) {
     return resolve(msg("Select ref"));
   }
-  if (effectiveEnvMode === "worktree" && !activeWorktreePath) {
+  if (isIsolatedEnvMode(effectiveEnvMode) && !activeWorktreePath) {
     // Only the server can determine a local branch's configured remote.
     return startFromOrigin && resolvedActiveBranchIsRemote === false
       ? resolve(msg`From ${{ branch: resolvedActiveBranch }} (remote)`)

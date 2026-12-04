@@ -187,6 +187,7 @@ interface StartThreadBootstrap {
     readonly createdAt: string;
   };
   readonly prepareWorktree?: {
+    readonly mode?: "worktree" | "mabox";
     readonly requireWorktree?: boolean;
     readonly projectCwd: string;
     readonly baseBranch: string;
@@ -842,17 +843,26 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
     const thread = bootstrap ?? existingProjection!.thread;
     const workspaceStrategy =
       prepareWorktree !== undefined
-        ? {
-            type: "worktree" as const,
-            baseRef: prepareWorktree.baseBranch,
-            ...(prepareWorktree.branch === undefined ? {} : { branch: prepareWorktree.branch }),
-            ...(prepareWorktree.startFromOrigin === undefined
-              ? {}
-              : { startFromOrigin: prepareWorktree.startFromOrigin }),
-            ...(prepareWorktree.repositories === undefined
-              ? {}
-              : { repositories: prepareWorktree.repositories }),
-          }
+        ? prepareWorktree.mode === "mabox"
+          ? {
+              type: "mabox" as const,
+              baseRef: prepareWorktree.baseBranch,
+              ...(prepareWorktree.branch === undefined ? {} : { branch: prepareWorktree.branch }),
+              ...(prepareWorktree.startFromOrigin === undefined
+                ? {}
+                : { startFromOrigin: prepareWorktree.startFromOrigin }),
+            }
+          : {
+              type: "worktree" as const,
+              baseRef: prepareWorktree.baseBranch,
+              ...(prepareWorktree.branch === undefined ? {} : { branch: prepareWorktree.branch }),
+              ...(prepareWorktree.startFromOrigin === undefined
+                ? {}
+                : { startFromOrigin: prepareWorktree.startFromOrigin }),
+              ...(prepareWorktree.repositories === undefined
+                ? {}
+                : { repositories: prepareWorktree.repositories }),
+            }
         : bootstrap?.worktreePath
           ? {
               type: "existing_worktree" as const,
