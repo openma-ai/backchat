@@ -3,9 +3,13 @@ import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as NodePath from "@effect/platform-node/NodePath";
-import { ChildProcessSpawner } from "effect/process";
+import * as Redacted from "effect/Redacted";
+import * as Sink from "effect/Sink";
+import * as Stream from "effect/Stream";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { describe, expect, it } from "@effect/vitest";
 
+import * as MaboxAgentSpawner from "./MaboxAgentSpawner.ts";
 import * as MaboxPtyAdapter from "./MaboxPtyAdapter.ts";
 import * as MaboxVcsProcess from "./MaboxVcsProcess.ts";
 import * as MaboxWorkspaceLayer from "./MaboxWorkspaceLayer.ts";
@@ -23,9 +27,9 @@ const sampleAnchor: MaboxRuntime.MaboxWorkspaceAnchor = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
-const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntimeShape>) => {
-  const execCalls: Array<MaboxRuntime.MaboxExecOptions> = [];
-  const defaultShape: MaboxRuntime.MaboxRuntimeShape = {
+const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Service"]>) => {
+  const execCalls: Array<MaboxRuntime.MaboxExecInput> = [];
+  const defaultShape: MaboxRuntime.MaboxRuntime["Service"] = {
     findAnchor: (cwd) => (cwd.startsWith(sampleAnchor.anchorDir) ? sampleAnchor : null),
     status: () =>
       Effect.succeed({
@@ -37,7 +41,15 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntimeShape
         detail: null,
       }),
     ensureDaemon: () => Effect.succeed("http://127.0.0.1:4183"),
-    forkWorktree: () => Effect.succeed(sampleAnchor),
+    forkWorktree: () =>
+      Effect.succeed({
+        anchor: sampleAnchor,
+        worktreePath: sampleAnchor.anchorDir,
+        branch: sampleAnchor.branch,
+        worktreeName: sampleAnchor.worktreeName,
+        sandboxId: "sb-1",
+        state: "staged",
+      }),
     exec: (_anchor, options) => {
       execCalls.push(options);
       return Effect.succeed({
@@ -58,25 +70,37 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntimeShape
         isBinary: false,
       }),
     writeFile: (_anchor, relativePath) => Effect.succeed({ relativePath }),
-    statPath: () => Effect.succeed({ kind: "file", byteLength: 18 }),
-    listFiles: () => Effect.succeed([{ path: "src/index.ts", kind: "file" }]),
+    statPath: () => Effect.succeed({ kind: "file" as const, byteLength: 18 }),
+    listFiles: () => Effect.succeed([{ path: "src/index.ts", kind: "file" as const }]),
     searchContents: () => Effect.succeed([]),
     diff: () =>
       Effect.succeed({
         worktreeName: "wt-1",
-        summary: "1 file changed",
+        filesChanged: 1,
+        insertions: 1,
+        deletions: 0,
+        added: ["a.txt"],
+        modified: [],
+        deleted: [],
         patch: "diff --git a/a.txt b/a.txt",
-        files: ["a.txt"],
       }),
-    step: (_anchor, message) => Effect.succeed({ worktreeName: "wt-1", message, output: "step 1" }),
-    rollback: (_anchor, step) =>
-      Effect.succeed({ worktreeName: "wt-1", step: step ?? null, output: "rolled back" }),
-    publish: () =>
+    step: (_anchor, message) =>
       Effect.succeed({
         worktreeName: "wt-1",
-        mode: "branch",
+        stepIndex: 1,
+        commitSha: "abc1234",
+        message,
+      }),
+    rollback: (_anchor, _step) => Effect.succeed({ worktreeName: "wt-1", detail: "rolled back" }),
+    publish: () =>
+      Effect.succeed({
+        mode: "branch" as const,
         branch: "mabox/wt-1",
-        output: "published",
+        commitSha: "def5678",
+        filesChanged: 1,
+        insertions: 1,
+        deletions: 0,
+        patch: null,
       }),
     startPreview: (_anchor, options) =>
       Effect.succeed({
@@ -91,6 +115,22 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntimeShape
       executable: "/usr/local/bin/mabox",
       args: ["wt", "shell", anchor.worktreeName, "--cwd", "/repo"],
       cwd: options?.cwd ?? anchor.anchorDir,
+      env: { MABOX_ENDPOINT: "http://127.0.0.1:4183" },
+    }),
+    ensureGuestAgent: (kind) => Effect.succeed(`/tmp/guest-agents/${kind}`),
+    buildPipeSpawnSpec: (anchor, invocation) => ({
+      executable: "/usr/local/bin/mabox",
+      args: [
+        "wt",
+        "pipe",
+        anchor.worktreeName,
+        "--cwd",
+        invocation.cwd,
+        "--",
+        invocation.program,
+        ...invocation.args,
+      ],
+      cwd: anchor.repoRoot,
       env: { MABOX_ENDPOINT: "http://127.0.0.1:4183" },
     }),
     ...overrides,
@@ -243,5 +283,107 @@ describe("Mabox server Effect-TS service decorators", () => {
       expect(vmFile.contents).toBe("hello from microvm");
       expect(hostFile.contents).toBe("host-file");
     }),
+  );
+
+  it.effect(
+    "routes Antigravity/Pi/Droid spawns through MaboxAgentSpawner with JSON-line path translation",
+    () =>
+      Effect.gen(function* () {
+        const spawned: Array<{
+          readonly command: string;
+          readonly args: ReadonlyArray<string>;
+          readonly detached?: boolean;
+        }> = [];
+        const stdinWrites: string[] = [];
+        const decoder = new TextDecoder();
+        const encoder = new TextEncoder();
+
+        const fakeInner = Layer.succeed(
+          ChildProcessSpawner.ChildProcessSpawner,
+          ChildProcessSpawner.make((command) => {
+            if (ChildProcess.isStandardCommand(command)) {
+              spawned.push({
+                command: command.command,
+                args: command.args.map((arg) =>
+                  Redacted.isRedacted(arg) ? String(Redacted.value(arg)) : arg,
+                ),
+                ...(command.options.detached === undefined
+                  ? {}
+                  : { detached: command.options.detached }),
+              });
+            }
+            const stdoutLine = `${JSON.stringify({ jsonrpc: "2.0", params: { file: "/repo/a.ts" } })}\n`;
+            const half = Math.floor(stdoutLine.length / 2);
+            return Effect.succeed(
+              ChildProcessSpawner.makeHandle({
+                pid: ChildProcessSpawner.ProcessId(4242),
+                exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+                exitStatus: Effect.succeed({
+                  _tag: "Exited",
+                  code: ChildProcessSpawner.ExitCode(0),
+                }),
+                isRunning: Effect.succeed(true),
+                kill: () => Effect.void,
+                stdin: Sink.forEach((chunk: Uint8Array) =>
+                  Effect.sync(() => {
+                    stdinWrites.push(decoder.decode(chunk));
+                  }),
+                ),
+                stdout: Stream.fromIterable([
+                  encoder.encode(stdoutLine.slice(0, half)),
+                  encoder.encode(stdoutLine.slice(half)),
+                ]),
+                stderr: Stream.empty,
+                all: Stream.empty,
+                getInputFd: () => Sink.drain,
+                getOutputFd: () => Stream.empty,
+                unref: Effect.succeed(Effect.void),
+              }),
+            );
+          }),
+        );
+        const fakeMabox = makeFakeMaboxRuntime();
+        const layer = MaboxAgentSpawner.layer.pipe(
+          Layer.provide(fakeInner),
+          Layer.provide(fakeMabox.layer),
+        );
+
+        const decodedStdout = yield* Effect.gen(function* () {
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const vmHandle = yield* spawner.spawn(
+            ChildProcess.make("/Users/test/.t3/antigravity", ["acp"], {
+              cwd: sampleAnchor.anchorDir,
+              detached: true,
+            }),
+          );
+          const req = `${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "session/new", params: { cwd: sampleAnchor.anchorDir } })}\n`;
+          yield* Stream.make(encoder.encode(req)).pipe(Stream.run(vmHandle.stdin));
+          const chunks = yield* Stream.runCollect(vmHandle.stdout);
+          yield* spawner.spawn(
+            ChildProcess.make("/Users/test/.t3/antigravity", ["acp"], {
+              cwd: "/tmp/regular-host-workspace",
+            }),
+          );
+          return [...chunks].map((chunk) => decoder.decode(chunk)).join("");
+        }).pipe(Effect.provide(layer), Effect.scoped);
+
+        expect(spawned).toHaveLength(2);
+        expect(spawned[0]?.command).toBe("/usr/local/bin/mabox");
+        expect(spawned[0]?.args.slice(0, 6)).toEqual([
+          "wt",
+          "pipe",
+          "wt-1",
+          "--cwd",
+          "/repo",
+          "--",
+        ]);
+        expect(spawned[0]?.args[6]).toBe("/opt/t3-agents/antigravity/antigravity");
+        expect(spawned[0]?.detached).toBe(true);
+        expect(spawned[1]?.command).toBe("/Users/test/.t3/antigravity");
+
+        expect(JSON.parse(stdinWrites.join("")).params.cwd).toBe("/repo");
+        expect(JSON.parse(decodedStdout).params.file).toBe(`${sampleAnchor.anchorDir}/a.ts`);
+        expect(MaboxRuntime.getActiveMaboxGuestAgent(sampleAnchor.anchorDir)).toBe("antigravity");
+      }),
   );
 });

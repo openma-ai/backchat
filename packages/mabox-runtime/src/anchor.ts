@@ -9,6 +9,13 @@ export const MABOX_ANCHOR_FILENAME = ".mabox-workspace.json";
 export const MABOX_WORKSPACES_DIRNAME = "mabox-workspaces";
 export const DEFAULT_MABOX_GUEST_MOUNT_PATH = "/repo";
 
+export const MaboxMountMapping = Schema.Struct({
+  hostPath: Schema.String,
+  guestPath: Schema.String,
+  readOnly: Schema.Boolean,
+});
+export type MaboxMountMapping = typeof MaboxMountMapping.Type;
+
 export const MaboxWorkspaceAnchor = Schema.Struct({
   version: Schema.Literal(1),
   anchorDir: Schema.String,
@@ -19,6 +26,7 @@ export const MaboxWorkspaceAnchor = Schema.Struct({
   mountPath: Schema.String,
   endpoint: Schema.optionalKey(Schema.String),
   template: Schema.optionalKey(Schema.String),
+  mounts: Schema.optionalKey(Schema.Array(MaboxMountMapping)),
   createdAt: Schema.String,
 });
 export type MaboxWorkspaceAnchor = typeof MaboxWorkspaceAnchor.Type;
@@ -267,5 +275,16 @@ export function formatMaboxAgentInstructions(anchor: MaboxWorkspaceAnchor): stri
     "- `mabox_step` / `mabox_rollback`: create instant savepoints or roll back inside the microVM.",
     "- `mabox_preview`: forward a dev-server port from the microVM to host `127.0.0.1` for live preview.",
     "- `mabox_publish`: validate and export your microVM changes to a host Git branch when ready.",
+  ].join("\n");
+}
+
+export function formatMaboxNativeVmInstructions(anchor: MaboxWorkspaceAnchor): string {
+  const mountPath = anchor.mountPath || DEFAULT_MABOX_GUEST_MOUNT_PATH;
+  return [
+    "## Mabox MicroVM Sandbox (Native In-VM Execution)",
+    "",
+    `You are running directly inside an isolated Mabox Linux microVM worktree (\`${anchor.worktreeName}\`, base \`${anchor.baseRef}\`, branch \`${anchor.branch}\`).`,
+    `Use your native shell and file tools directly against the repository at \`${mountPath}\`.`,
+    "Optional T3 Mabox tools are available when needed: `mabox_step` / `mabox_rollback` for instant VM savepoints, `mabox_preview` to forward a VM dev-server port to host localhost, and `mabox_publish` to export commits back to a host Git branch.",
   ].join("\n");
 }

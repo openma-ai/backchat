@@ -10,17 +10,24 @@ import { it as effectIt } from "@effect/vitest";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
+  DEFAULT_MABOX_GUEST_MCP_BRIDGE_PATH,
   DEFAULT_MABOX_GUEST_MOUNT_PATH,
   MABOX_ANCHOR_FILENAME,
   MaboxRuntime,
   MaboxRuntimeConfig,
+  buildGuestAgentInvocation,
+  detectMaboxGuestAgent,
+  ensureMaboxGuestMcpBridge,
   findMaboxAnchorSync,
   formatMaboxAgentInstructions,
+  formatMaboxNativeVmInstructions,
   invalidateMaboxAnchorCache,
   isMaboxWorkspaceSync,
   layer as maboxRuntimeLayer,
   resolveGuestPath,
   resolveMaboxAnchorDir,
+  rewriteJsonLineGuestToHost,
+  rewriteJsonLineHostToGuest,
   sanitizeMaboxWorktreeName,
   translateGitArgsForGuest,
   translateGitOutputForHost,
@@ -134,6 +141,186 @@ describe("mabox anchor and path translation", () => {
     expect(translateGitOutputForHost(anchor, "/repo\n/repo/.git\n/repo-other\n")).toBe(
       `${anchor.anchorDir}\n${anchor.anchorDir}/.git\n/repo-other\n`,
     );
+  });
+
+  it("detects supported in-VM guest agents and builds Linux invocations + JSON-line translations", () => {
+    expect(
+      detectMaboxGuestAgent("/Users/botty/.t3/antigravity", ["acp", "--gemini-dir", "/tmp"]),
+    ).toBe("antigravity");
+    expect(detectMaboxGuestAgent("/Users/botty/.t3/antigravity", ["acp", "--login"])).toBeNull();
+    expect(detectMaboxGuestAgent("pi", ["--mode", "rpc"])).toBe("pi");
+    expect(
+      detectMaboxGuestAgent("/usr/local/bin/node", [
+        "/tmp/pi-coding-agent/dist/bundle/cli.js",
+        "--mode",
+        "rpc",
+      ]),
+    ).toBe("pi");
+    expect(
+      detectMaboxGuestAgent("/Users/botty/.local/bin/droid", [
+        "exec",
+        "--output-format",
+        "acp-daemon",
+      ]),
+    ).toBe("droid");
+    expect(detectMaboxGuestAgent("claude", ["--print"])).toBeNull();
+
+    const anchor: MaboxWorkspaceAnchor = {
+      version: 1,
+      anchorDir: "/Users/test/.t3-mabox/mabox-workspaces/app-12345678/wt-1",
+      repoRoot: "/Users/test/app",
+      worktreeName: "wt-1",
+      branch: "t3/wt-1",
+      baseRef: "main",
+      mountPath: "/repo",
+      mounts: [
+        {
+          hostPath: "/Users/test/.t3-mabox/guest-agents",
+          guestPath: "/opt/t3-agents",
+          readOnly: true,
+        },
+        { hostPath: "/Users/test/.t3/userdata", guestPath: "/mnt/t3-state", readOnly: false },
+      ],
+      createdAt: "2026-12-03T00:00:00.000Z",
+    };
+
+    expect(formatMaboxNativeVmInstructions(anchor)).toContain("Native In-VM Execution");
+
+    const agyInv = buildGuestAgentInvocation({
+      anchor,
+      kind: "antigravity",
+      args: ["acp", "--gemini-dir", "/Users/test/.t3/userdata/providers/antigravity/abc"],
+      cwd: anchor.anchorDir,
+      env: {
+        DYLD_LIBRARY_PATH: "/bad",
+        ELECTRON_RUN_AS_NODE: "1",
+        CUSTOM_PATH: `${anchor.anchorDir}/src`,
+      },
+    });
+    expect(agyInv.program).toBe("/opt/t3-agents/antigravity/antigravity");
+    expect(agyInv.args).toEqual(["acp", "--gemini-dir", "/mnt/t3-state/providers/antigravity/abc"]);
+    expect(agyInv.cwd).toBe("/repo");
+    expect(agyInv.env.HTTP_PROXY).toBe("http://127.0.0.1:8118");
+    expect(agyInv.env.NODE_USE_ENV_PROXY).toBe("1");
+    expect(agyInv.env.CUSTOM_PATH).toBe("/repo/src");
+    expect(agyInv.env.DYLD_LIBRARY_PATH).toBeUndefined();
+    expect(agyInv.env.ELECTRON_RUN_AS_NODE).toBeUndefined();
+
+    const piInv = buildGuestAgentInvocation({
+      anchor,
+      kind: "pi",
+      args: [
+        "/opt/host/pi-coding-agent/cli.js",
+        "--mode",
+        "rpc",
+        "--extension",
+        "/Users/test/.t3/userdata/pi-ext.mjs",
+      ],
+      cwd: anchor.anchorDir,
+    });
+    expect(piInv.program).toBe("/usr/bin/node");
+    expect(piInv.args[0]).toBe(
+      "/opt/t3-agents/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js",
+    );
+    expect(piInv.args.slice(1)).toEqual([
+      "--mode",
+      "rpc",
+      "--extension",
+      "/mnt/t3-state/pi-ext.mjs",
+    ]);
+
+    const droidInv = buildGuestAgentInvocation({
+      anchor,
+      kind: "droid",
+      args: ["exec", "--output-format", "acp-daemon"],
+      cwd: anchor.anchorDir,
+    });
+    expect(droidInv.program).toBe("/opt/t3-agents/glibc/lib/ld-linux-aarch64.so.1");
+    expect(droidInv.args).toEqual([
+      "--library-path",
+      "/opt/t3-agents/glibc/lib",
+      "/opt/t3-agents/droid/droid",
+      "exec",
+      "--output-format",
+      "acp-daemon",
+    ]);
+
+    const initLine = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { clientCapabilities: { fs: { readTextFile: true, writeTextFile: false } } },
+    });
+    const rewrittenInit = JSON.parse(rewriteJsonLineHostToGuest(anchor, initLine)) as {
+      params: { clientCapabilities: { fs: { readTextFile: boolean } } };
+    };
+    expect(rewrittenInit.params.clientCapabilities.fs.readTextFile).toBe(false);
+
+    const sessionNewLine = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "session/new",
+      params: {
+        cwd: anchor.anchorDir,
+        mcpServers: [
+          {
+            name: "t3-code",
+            command: "/Applications/T3 Code.app/Contents/MacOS/Electron",
+            args: ["/app/dist/index.mjs", "acp-mcp-bridge"],
+            env: [
+              { name: "ELECTRON_RUN_AS_NODE", value: "1" },
+              { name: "T3_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:5000/mcp" },
+              { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer tok" },
+            ],
+          },
+        ],
+      },
+    });
+    const rewrittenSession = JSON.parse(rewriteJsonLineHostToGuest(anchor, sessionNewLine)) as {
+      params: {
+        cwd: string;
+        mcpServers: Array<{
+          command: string;
+          args: string[];
+          env: Array<{ name: string; value: string }>;
+        }>;
+      };
+    };
+    expect(rewrittenSession.params.cwd).toBe("/repo");
+    expect(rewrittenSession.params.mcpServers[0]?.command).toBe("/usr/bin/node");
+    expect(rewrittenSession.params.mcpServers[0]?.args).toEqual([
+      DEFAULT_MABOX_GUEST_MCP_BRIDGE_PATH,
+    ]);
+    expect(
+      rewrittenSession.params.mcpServers[0]?.env.some(
+        (entry) => entry.name === "NODE_USE_ENV_PROXY" && entry.value === "1",
+      ),
+    ).toBe(true);
+    expect(
+      rewrittenSession.params.mcpServers[0]?.env.some(
+        (entry) => entry.name === "ELECTRON_RUN_AS_NODE",
+      ),
+    ).toBe(false);
+
+    const guestOut = JSON.stringify({
+      jsonrpc: "2.0",
+      method: "session/update",
+      params: {
+        path: "/repo/src/app.ts",
+        state: "/mnt/t3-state/x.json",
+        bin: "/opt/t3-agents/droid/droid",
+      },
+    });
+    const hostOut = JSON.parse(rewriteJsonLineGuestToHost(anchor, guestOut)) as {
+      params: { path: string; state: string; bin: string };
+    };
+    expect(hostOut.params.path).toBe(`${anchor.anchorDir}/src/app.ts`);
+    expect(hostOut.params.state).toBe("/Users/test/.t3/userdata/x.json");
+    expect(hostOut.params.bin).toBe("/opt/t3-agents/droid/droid");
+
+    const tempAgentsDir = makeTempDir("mabox-agents-");
+    const bridgeFile = ensureMaboxGuestMcpBridge(tempAgentsDir);
+    expect(NodeFS.existsSync(bridgeFile)).toBe(true);
   });
 });
 

@@ -27,6 +27,13 @@ import {
   type MaboxWorkspaceAnchor,
 } from "./anchor.ts";
 import { isLocalMaboxEndpoint, resolveMaboxBinaryPath, resolveMaboxEndpoint } from "./binary.ts";
+import {
+  buildDefaultMaboxGuestMounts,
+  ensureMaboxGuestAgentInstalled,
+  resolveMaboxGuestAgentsDir,
+  type GuestAgentInvocation,
+  type MaboxGuestAgentKind,
+} from "./guestAgents.ts";
 
 const DEFAULT_EXEC_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
@@ -81,6 +88,7 @@ export interface MaboxRuntimeOptions {
   readonly binaryPath?: string | undefined;
   readonly endpoint?: string | undefined;
   readonly baseDir?: string | undefined;
+  readonly stateDir?: string | undefined;
   readonly resourcesPath?: string | undefined;
 }
 
@@ -461,6 +469,13 @@ export class MaboxRuntime extends Context.Service<
       anchor: MaboxWorkspaceAnchor,
       options?: { readonly cwd?: string | undefined },
     ) => MaboxShellSpawnSpec;
+    readonly ensureGuestAgent: (
+      kind: MaboxGuestAgentKind,
+    ) => Effect.Effect<string, MaboxCommandError>;
+    readonly buildPipeSpawnSpec: (
+      anchor: MaboxWorkspaceAnchor,
+      invocation: Pick<GuestAgentInvocation, "program" | "args" | "cwd" | "env">,
+    ) => MaboxShellSpawnSpec;
   }
 >()("@t3tools/mabox-runtime/service/MaboxRuntime") {}
 
@@ -468,6 +483,7 @@ export const make = Effect.gen(function* () {
   const config = yield* MaboxRuntimeConfig;
   const endpoint = resolveMaboxEndpoint(config.endpoint);
   const defaultBaseDir = config.baseDir ?? NodePath.join(NodeOS.homedir(), ".t3-mabox");
+  const guestAgentsDir = resolveMaboxGuestAgentsDir(defaultBaseDir);
   const getBinaryPath = () =>
     resolveMaboxBinaryPath({
       explicitPath: config.binaryPath,
@@ -572,7 +588,7 @@ export const make = Effect.gen(function* () {
     if (daemonProcess === null || daemonProcess.exitCode !== null) {
       daemonProcess = yield* Effect.try({
         try: () =>
-          NodeChildProcess.spawn(binary, ["dev", "--listen", listenAddr], {
+          NodeChildProcess.spawn(binary, ["dev", "--addr", listenAddr], {
             cwd: NodeOS.homedir(),
             env: { ...process.env, MABOX_ENDPOINT: endpoint },
             stdio: "ignore",
@@ -718,6 +734,11 @@ export const make = Effect.gen(function* () {
       input.worktreeName ?? input.branch ?? `t3-${nowMs.toString(36)}`,
     );
     const branch = input.branch?.trim() || `t3/${worktreeName}`;
+    const effectiveBaseDir = input.baseDir ?? defaultBaseDir;
+    const guestMounts = buildDefaultMaboxGuestMounts({
+      baseDir: effectiveBaseDir,
+      stateDir: config.stateDir,
+    });
     const forkArgs: string[] = [
       "wt",
       "fork",
@@ -726,12 +747,21 @@ export const make = Effect.gen(function* () {
       endpoint,
       "--base",
       input.baseRef,
+      "--allow-private-ips",
+      "--vcpu",
+      String(input.vcpu ?? 2),
+      "--memory",
+      String(input.memoryMib ?? 2048),
       "--json",
     ];
+    for (const mount of guestMounts) {
+      forkArgs.push(
+        "--mount",
+        `${mount.hostPath}:${mount.guestPath}:${mount.readOnly ? "ro" : "rw"}`,
+      );
+    }
     if (input.startFromOrigin) forkArgs.push("--fetch");
     if (input.template) forkArgs.push("--template", input.template);
-    if (input.vcpu !== undefined) forkArgs.push("--vcpu", String(input.vcpu));
-    if (input.memoryMib !== undefined) forkArgs.push("--memory", String(input.memoryMib));
     if (input.eager) forkArgs.push("--eager");
 
     const forkOut = yield* runMaboxCli({
@@ -768,6 +798,7 @@ export const make = Effect.gen(function* () {
       mountPath,
       endpoint,
       ...(input.template ? { template: input.template } : {}),
+      ...(guestMounts.length > 0 ? { mounts: [...guestMounts] } : {}),
       createdAt: nowIso,
     });
 
@@ -1306,6 +1337,52 @@ export const make = Effect.gen(function* () {
     };
   };
 
+  const ensureGuestAgent: MaboxRuntime["Service"]["ensureGuestAgent"] = Effect.fn(
+    "MaboxRuntime.ensureGuestAgent",
+  )(function* (kind) {
+    return yield* Effect.tryPromise({
+      try: () => ensureMaboxGuestAgentInstalled(kind, guestAgentsDir),
+      catch: (cause) =>
+        new MaboxCommandError({
+          operation: `ensureGuestAgent(${kind})`,
+          detail:
+            cause instanceof Error
+              ? cause.message
+              : `Failed to prepare Linux arm64 guest agent '${kind}'.`,
+          cause,
+        }),
+    });
+  });
+
+  const buildPipeSpawnSpec: MaboxRuntime["Service"]["buildPipeSpawnSpec"] = (
+    anchor,
+    invocation,
+  ) => {
+    const args: string[] = [
+      "wt",
+      "pipe",
+      anchor.worktreeName,
+      "--endpoint",
+      anchor.endpoint ?? endpoint,
+      "--cwd",
+      invocation.cwd,
+    ];
+    for (const [key, value] of Object.entries(invocation.env)) {
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+        args.push("--env", `${key}=${value}`);
+      }
+    }
+    args.push("--", invocation.program, ...invocation.args);
+    return {
+      executable: getBinaryPath(),
+      args,
+      cwd: anchor.repoRoot,
+      env: {
+        MABOX_ENDPOINT: anchor.endpoint ?? endpoint,
+      },
+    };
+  };
+
   return MaboxRuntime.of({
     findAnchor: findMaboxAnchorSync,
     status,
@@ -1325,6 +1402,8 @@ export const make = Effect.gen(function* () {
     stopPreviews,
     removeWorktree,
     buildShellSpawnSpec,
+    ensureGuestAgent,
+    buildPipeSpawnSpec,
   });
 });
 

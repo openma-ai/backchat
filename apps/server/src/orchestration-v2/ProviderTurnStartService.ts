@@ -2544,10 +2544,17 @@ export const layer: Layer.Layer<
             projection.thread.worktreePath !== null
               ? MaboxRuntime.findMaboxAnchorSync(projection.thread.worktreePath)
               : null;
+          const maboxRunsInVm =
+            maboxAnchor !== null &&
+            (MaboxRuntime.getActiveMaboxGuestAgent(maboxAnchor.anchorDir) !== null ||
+              session.driver === "antigravity" ||
+              session.driver === "pi");
           const maboxContext =
             maboxAnchor === null || compact || slashCommand
               ? ""
-              : MaboxRuntime.formatMaboxAgentInstructions(maboxAnchor);
+              : maboxRunsInVm
+                ? MaboxRuntime.formatMaboxNativeVmInstructions(maboxAnchor)
+                : MaboxRuntime.formatMaboxAgentInstructions(maboxAnchor);
           const context = [maboxContext, delivery.context, sideChatContext, restartNote]
             .filter((part) => part !== "")
             .join("\n\n");

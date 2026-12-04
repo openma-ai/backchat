@@ -53,6 +53,7 @@ import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
 import * as ProcessLauncher from "./process/ProcessLauncher.ts";
 import * as SpawnWorker from "./process/SpawnWorker.ts";
 import * as MaboxRuntime from "@t3tools/mabox-runtime";
+import * as MaboxAgentSpawner from "./mabox/MaboxAgentSpawner.ts";
 import * as MaboxPtyAdapter from "./mabox/MaboxPtyAdapter.ts";
 import * as MaboxVcsProcess from "./mabox/MaboxVcsProcess.ts";
 import * as MaboxWorkspaceLayer from "./mabox/MaboxWorkspaceLayer.ts";
@@ -310,6 +311,7 @@ const layerMaboxRuntime = Layer.unwrap(
         Layer.succeed(MaboxRuntime.MaboxRuntimeConfig, {
           binaryPath: config.maboxBinPath,
           baseDir: config.baseDir,
+          stateDir: config.stateDir,
         }),
       ),
     );
@@ -851,6 +853,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   Layer.provideMerge(ProviderRegistry.layer),
   Layer.provideMerge(
     ProviderInstanceRegistryHydration.layer.pipe(
+      Layer.provide(MaboxAgentSpawner.layer),
       Layer.provide(SqlitePersistence.layerConfig),
       Layer.provide(layerNativeTelemetry),
     ),
