@@ -63,7 +63,7 @@ import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
-const DESKTOP_APP_ID = "com.t3tools.t3code";
+const DESKTOP_APP_ID = "com.openma.t3code.mabox";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -1124,6 +1124,7 @@ export const LINUX_BROWSER_SECRET_EXTRA_RESOURCES = [
 export const MAC_APPLE_SPEECH_EXTRA_RESOURCES = [
   { from: "apps/desktop/prod-resources/apple-speech", to: "apple-speech" },
 ] as const;
+const MABOX_EXTRA_RESOURCES = [{ from: "apps/desktop/prod-resources/mabox", to: "mabox" }] as const;
 
 export interface MacPasskeySigningConfiguration {
   readonly appId: string;
@@ -2445,6 +2446,39 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   }
 });
 
+const stageMaboxBinary = Effect.fn("stageMaboxBinary")(function* (input: {
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const configuredPath = yield* Config.String("T3CODE_MABOX_BIN_PATH").pipe(
+    Config.orElse(() => Config.String("T3CODE_MABOX_BIN")),
+    Config.option,
+  );
+  if (Option.isNone(configuredPath)) {
+    return false;
+  }
+  const sourcePath = configuredPath.value.trim();
+  if (sourcePath.length === 0 || !(yield* fs.exists(sourcePath))) {
+    yield* Effect.logWarning(
+      `[desktop-artifact] Configured mabox binary not found at '${sourcePath}'; skipping bundle.`,
+    );
+    return false;
+  }
+  const binaryName = input.platform === "win" ? "mabox.exe" : "mabox";
+  const destinationDirectory = path.join(input.stageResourcesDir, "mabox");
+  const destinationPath = path.join(destinationDirectory, binaryName);
+  yield* fs.remove(destinationDirectory, { recursive: true, force: true }).pipe(Effect.ignore);
+  yield* fs.makeDirectory(destinationDirectory, { recursive: true });
+  yield* fs.copyFile(sourcePath, destinationPath);
+  if (input.platform !== "win") {
+    yield* fs.chmod(destinationPath, 0o755);
+  }
+  yield* Effect.log(`[desktop-artifact] Bundled mabox binary from ${sourcePath}.`);
+  return true;
+});
+
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
   readonly repoRoot: string;
   readonly stageResourcesDir: string;
@@ -2818,12 +2852,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     | undefined,
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
+  maboxBundled = false,
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
-    artifactName: "T3-Code-${version}-${arch}.${ext}",
+    artifactName: "T3-Code-Mabox-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2860,6 +2895,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "linux" ? LINUX_CAPTURE_EXTRA_RESOURCES : []),
       ...(platform === "linux" ? LINUX_BROWSER_SECRET_EXTRA_RESOURCES : []),
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
+      ...(maboxBundled ? MABOX_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
@@ -3899,6 +3935,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
+  const maboxBundled = yield* stageMaboxBinary({
+    stageResourcesDir,
+    platform: options.platform,
+  });
 
   yield* assertPlatformBuildResources(
     options.platform,
@@ -4002,6 +4042,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         : undefined,
       bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
       options.arch,
+      maboxBundled,
     ),
     dependencies: stageDependencies,
     devDependencies: {
