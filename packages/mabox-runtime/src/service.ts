@@ -1,0 +1,1331 @@
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- mabox CLI orchestration spawns subprocesses with kill timers and inspects local anchor files.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodeHttp from "node:http";
+import * as NodeHttps from "node:https";
+import * as NodeNet from "node:net";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+
+import {
+  DEFAULT_MABOX_GUEST_MOUNT_PATH,
+  findMaboxAnchorSync,
+  invalidateMaboxAnchorCache,
+  isGitMetadataRelativePath,
+  resolveGuestCwd,
+  resolveGuestPath,
+  resolveMaboxAnchorDir,
+  sanitizeMaboxWorktreeName,
+  writeMaboxAnchorSync,
+  type MaboxWorkspaceAnchor,
+} from "./anchor.ts";
+import { isLocalMaboxEndpoint, resolveMaboxBinaryPath, resolveMaboxEndpoint } from "./binary.ts";
+
+const DEFAULT_EXEC_TIMEOUT_MS = 60_000;
+const DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
+const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
+const DAEMON_START_TIMEOUT_MS = 20_000;
+
+export class MaboxCommandError extends Schema.TaggedError<MaboxCommandError>()(
+  "MaboxCommandError",
+  {
+    operation: Schema.String,
+    exitCode: Schema.optional(Schema.NullOr(Schema.Number)),
+    detail: Schema.String,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    return `Mabox ${this.operation} failed: ${this.detail}`;
+  }
+}
+
+export class MaboxWorkspaceNotFoundError extends Schema.TaggedError<MaboxWorkspaceNotFoundError>()(
+  "MaboxWorkspaceNotFoundError",
+  {
+    cwd: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Path '${this.cwd}' is not a Mabox microVM workspace.`;
+  }
+}
+
+export class MaboxPathEscapeError extends Schema.TaggedError<MaboxPathEscapeError>()(
+  "MaboxPathEscapeError",
+  {
+    workspaceRoot: Schema.String,
+    requestedPath: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Path '${this.requestedPath}' escapes or targets forbidden metadata inside Mabox workspace '${this.workspaceRoot}'.`;
+  }
+}
+
+export const MaboxRuntimeError = Schema.Union([
+  MaboxCommandError,
+  MaboxWorkspaceNotFoundError,
+  MaboxPathEscapeError,
+]);
+export type MaboxRuntimeError = typeof MaboxRuntimeError.Type;
+
+export interface MaboxRuntimeOptions {
+  readonly binaryPath?: string | undefined;
+  readonly endpoint?: string | undefined;
+  readonly baseDir?: string | undefined;
+  readonly resourcesPath?: string | undefined;
+}
+
+export class MaboxRuntimeConfig extends Context.Reference<MaboxRuntimeOptions>(
+  "t3/mabox/MaboxRuntimeConfig",
+  { defaultValue: () => ({}) },
+) {}
+
+export interface MaboxStatusResult {
+  readonly available: boolean;
+  readonly binaryPath: string;
+  readonly endpoint: string;
+  readonly daemonHealthy: boolean;
+  readonly runtimeBackend: string | null;
+  readonly detail: string | null;
+}
+
+export interface MaboxForkInput {
+  readonly repoRoot: string;
+  readonly baseRef: string;
+  readonly branch?: string | undefined;
+  readonly worktreeName?: string | undefined;
+  readonly startFromOrigin?: boolean | undefined;
+  readonly template?: string | undefined;
+  readonly vcpu?: number | undefined;
+  readonly memoryMib?: number | undefined;
+  readonly eager?: boolean | undefined;
+  readonly baseDir?: string | undefined;
+}
+
+export interface MaboxForkResult {
+  readonly anchor: MaboxWorkspaceAnchor;
+  readonly worktreePath: string;
+  readonly branch: string;
+  readonly worktreeName: string;
+  readonly sandboxId: string | null;
+  readonly state: string;
+}
+
+export interface MaboxExecInput {
+  readonly command: string;
+  readonly args: ReadonlyArray<string>;
+  readonly cwd?: string | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly stdin?: string | undefined;
+  readonly timeoutMs?: number | undefined;
+  readonly maxOutputBytes?: number | undefined;
+  readonly onStdoutChunk?: ((chunk: Uint8Array) => void) | undefined;
+}
+
+export interface MaboxExecResult {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly stdoutTruncated: boolean;
+  readonly stderrTruncated: boolean;
+}
+
+export interface MaboxReadFileResult {
+  readonly relativePath: string;
+  readonly contents: string;
+  readonly byteLength: number;
+  readonly truncated: boolean;
+  readonly exists: boolean;
+  readonly isBinary: boolean;
+}
+
+export interface MaboxStatResult {
+  readonly kind: "file" | "directory" | "other";
+  readonly byteLength?: number | undefined;
+}
+
+export interface MaboxWorkspaceFileEntry {
+  readonly path: string;
+  readonly kind: "file" | "directory";
+}
+
+export interface MaboxDiffResult {
+  readonly worktreeName: string;
+  readonly filesChanged: number;
+  readonly insertions: number;
+  readonly deletions: number;
+  readonly added: ReadonlyArray<string>;
+  readonly modified: ReadonlyArray<string>;
+  readonly deleted: ReadonlyArray<string>;
+  readonly patch: string;
+}
+
+export interface MaboxStepResult {
+  readonly worktreeName: string;
+  readonly stepIndex: number;
+  readonly commitSha: string;
+  readonly message: string;
+}
+
+export interface MaboxPublishInput {
+  readonly mode?: "branch" | "working-tree" | "patch" | undefined;
+  readonly branch?: string | undefined;
+  readonly message?: string | undefined;
+  readonly verify?: boolean | undefined;
+  readonly force?: boolean | undefined;
+}
+
+export interface MaboxPublishResult {
+  readonly mode: "branch" | "working-tree" | "patch";
+  readonly branch: string | null;
+  readonly commitSha: string | null;
+  readonly filesChanged: number;
+  readonly insertions: number;
+  readonly deletions: number;
+  readonly patch: string | null;
+}
+
+export interface MaboxPreviewResult {
+  readonly worktreeName: string;
+  readonly guestPort: number;
+  readonly hostPort: number;
+  readonly url: string;
+}
+
+export interface MaboxShellSpawnSpec {
+  readonly executable: string;
+  readonly args: ReadonlyArray<string>;
+  readonly cwd: string;
+  readonly env: Readonly<Record<string, string>>;
+}
+
+interface RawSpawnOutput {
+  readonly exitCode: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly stdoutTruncated: boolean;
+  readonly stderrTruncated: boolean;
+  readonly timedOut: boolean;
+}
+
+function runSubprocess(input: {
+  readonly command: string;
+  readonly args: ReadonlyArray<string>;
+  readonly cwd: string;
+  readonly env?: NodeJS.ProcessEnv | undefined;
+  readonly stdin?: string | undefined;
+  readonly timeoutMs?: number | undefined;
+  readonly maxOutputBytes?: number | undefined;
+  readonly onStdoutChunk?: ((chunk: Uint8Array) => void) | undefined;
+}): Promise<RawSpawnOutput> {
+  return new Promise((resolve, reject) => {
+    const maxBytes = input.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
+    const timeoutMs = input.timeoutMs ?? DEFAULT_EXEC_TIMEOUT_MS;
+    const child = NodeChildProcess.spawn(input.command, [...input.args], {
+      cwd: input.cwd,
+      env: input.env ?? process.env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+
+    const stdoutChunks: Buffer[] = [];
+    const stderrChunks: Buffer[] = [];
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let stdoutTruncated = false;
+    let stderrTruncated = false;
+    let timedOut = false;
+    let settled = false;
+
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            child.kill("SIGTERM");
+            setTimeout(() => {
+              if (!settled) child.kill("SIGKILL");
+            }, 1500).unref();
+          }, timeoutMs)
+        : undefined;
+    timer?.unref();
+
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (input.onStdoutChunk) {
+        input.onStdoutChunk(chunk);
+      }
+      if (stdoutBytes < maxBytes) {
+        const remaining = maxBytes - stdoutBytes;
+        const slice = chunk.byteLength > remaining ? chunk.subarray(0, remaining) : chunk;
+        stdoutChunks.push(slice);
+        stdoutBytes += slice.byteLength;
+        if (chunk.byteLength > remaining) stdoutTruncated = true;
+      } else {
+        stdoutTruncated = true;
+      }
+    });
+
+    child.stderr.on("data", (chunk: Buffer) => {
+      if (stderrBytes < maxBytes) {
+        const remaining = maxBytes - stderrBytes;
+        const slice = chunk.byteLength > remaining ? chunk.subarray(0, remaining) : chunk;
+        stderrChunks.push(slice);
+        stderrBytes += slice.byteLength;
+        if (chunk.byteLength > remaining) stderrTruncated = true;
+      } else {
+        stderrTruncated = true;
+      }
+    });
+
+    child.on("error", (error) => {
+      if (timer) clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+
+    child.on("close", (code) => {
+      if (timer) clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      resolve({
+        exitCode: code,
+        stdout: Buffer.concat(stdoutChunks).toString("utf8"),
+        stderr: Buffer.concat(stderrChunks).toString("utf8"),
+        stdoutTruncated,
+        stderrTruncated,
+        timedOut,
+      });
+    });
+
+    if (input.stdin !== undefined) {
+      child.stdin.write(input.stdin);
+    }
+    child.stdin.end();
+  });
+}
+
+function checkEndpointHealth(endpoint: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let url: URL;
+    try {
+      url = new URL("/healthz", endpoint);
+    } catch {
+      resolve(false);
+      return;
+    }
+    const client = url.protocol === "https:" ? NodeHttps : NodeHttp;
+    const req = client.get(url, { timeout: 1500 }, (res) => {
+      res.resume();
+      resolve((res.statusCode ?? 500) >= 200 && (res.statusCode ?? 500) < 300);
+    });
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(false);
+    });
+    req.on("error", () => resolve(false));
+  });
+}
+
+function allocateFreeLoopbackPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = NodeNet.createServer();
+    server.unref();
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (address === null || typeof address === "string") {
+        server.close();
+        reject(new Error("Failed to allocate loopback port."));
+        return;
+      }
+      const { port } = address;
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve(port);
+      });
+    });
+  });
+}
+
+function shellSingleQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+function safeParseJson(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function readStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function readNumber(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+export class MaboxRuntime extends Context.Service<
+  MaboxRuntime,
+  {
+    readonly findAnchor: (cwd: string) => MaboxWorkspaceAnchor | null;
+    readonly status: () => Effect.Effect<MaboxStatusResult>;
+    readonly ensureDaemon: () => Effect.Effect<void, MaboxCommandError>;
+    readonly forkWorktree: (
+      input: MaboxForkInput,
+    ) => Effect.Effect<MaboxForkResult, MaboxCommandError>;
+    readonly exec: (
+      anchor: MaboxWorkspaceAnchor,
+      input: MaboxExecInput,
+    ) => Effect.Effect<MaboxExecResult, MaboxCommandError>;
+    readonly readFile: (
+      anchor: MaboxWorkspaceAnchor,
+      relativePath: string,
+      options?: {
+        readonly allowMissing?: boolean | undefined;
+        readonly maxBytes?: number | undefined;
+      },
+    ) => Effect.Effect<MaboxReadFileResult, MaboxCommandError | MaboxPathEscapeError>;
+    readonly writeFile: (
+      anchor: MaboxWorkspaceAnchor,
+      relativePath: string,
+      contents: string,
+    ) => Effect.Effect<{ readonly relativePath: string }, MaboxCommandError | MaboxPathEscapeError>;
+    readonly statPath: (
+      anchor: MaboxWorkspaceAnchor,
+      relativePath: string,
+    ) => Effect.Effect<MaboxStatResult | null, MaboxCommandError>;
+    readonly listFiles: (
+      anchor: MaboxWorkspaceAnchor,
+      options?: { readonly subdir?: string | undefined; readonly limit?: number | undefined },
+    ) => Effect.Effect<ReadonlyArray<MaboxWorkspaceFileEntry>, MaboxCommandError>;
+    readonly searchContents: (
+      anchor: MaboxWorkspaceAnchor,
+      input: {
+        readonly query: string;
+        readonly limit?: number | undefined;
+        readonly caseSensitive?: boolean | undefined;
+      },
+    ) => Effect.Effect<
+      ReadonlyArray<{
+        readonly path: string;
+        readonly line: number;
+        readonly column: number;
+        readonly preview: string;
+      }>,
+      MaboxCommandError
+    >;
+    readonly diff: (
+      anchor: MaboxWorkspaceAnchor,
+    ) => Effect.Effect<MaboxDiffResult, MaboxCommandError>;
+    readonly step: (
+      anchor: MaboxWorkspaceAnchor,
+      message: string,
+    ) => Effect.Effect<MaboxStepResult, MaboxCommandError>;
+    readonly rollback: (
+      anchor: MaboxWorkspaceAnchor,
+      step?: number | undefined,
+    ) => Effect.Effect<
+      { readonly worktreeName: string; readonly detail: string },
+      MaboxCommandError
+    >;
+    readonly publish: (
+      anchor: MaboxWorkspaceAnchor,
+      input?: MaboxPublishInput | undefined,
+    ) => Effect.Effect<MaboxPublishResult, MaboxCommandError>;
+    readonly startPreview: (
+      anchor: MaboxWorkspaceAnchor,
+      input: { readonly guestPort: number; readonly hostPort?: number | undefined },
+    ) => Effect.Effect<MaboxPreviewResult, MaboxCommandError>;
+    readonly stopPreviews: (worktreeName: string) => Effect.Effect<void>;
+    readonly removeWorktree: (
+      anchorDir: string,
+      options?: { readonly force?: boolean | undefined },
+    ) => Effect.Effect<void, MaboxCommandError>;
+    readonly buildShellSpawnSpec: (
+      anchor: MaboxWorkspaceAnchor,
+      options?: { readonly cwd?: string | undefined },
+    ) => MaboxShellSpawnSpec;
+  }
+>()("@t3tools/mabox-runtime/service/MaboxRuntime") {}
+
+export const make = Effect.gen(function* () {
+  const config = yield* MaboxRuntimeConfig;
+  const endpoint = resolveMaboxEndpoint(config.endpoint);
+  const defaultBaseDir = config.baseDir ?? NodePath.join(NodeOS.homedir(), ".t3-mabox");
+  const getBinaryPath = () =>
+    resolveMaboxBinaryPath({
+      explicitPath: config.binaryPath,
+      resourcesPath: config.resourcesPath,
+    });
+
+  let daemonProcess: NodeChildProcess.ChildProcess | null = null;
+  const activePreviews = new Map<
+    string,
+    Map<number, { hostPort: number; child: NodeChildProcess.ChildProcess }>
+  >();
+
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      for (const map of activePreviews.values()) {
+        for (const entry of map.values()) {
+          entry.child.kill("SIGTERM");
+        }
+      }
+      activePreviews.clear();
+      if (daemonProcess && daemonProcess.exitCode === null) {
+        daemonProcess.kill("SIGTERM");
+        daemonProcess = null;
+      }
+    }),
+  );
+
+  const runMaboxCli = Effect.fn("MaboxRuntime.runCli")(function* (input: {
+    readonly operation: string;
+    readonly args: ReadonlyArray<string>;
+    readonly cwd: string;
+    readonly stdin?: string | undefined;
+    readonly timeoutMs?: number | undefined;
+    readonly maxOutputBytes?: number | undefined;
+    readonly allowNonZeroExit?: boolean | undefined;
+    readonly onStdoutChunk?: ((chunk: Uint8Array) => void) | undefined;
+    readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
+  }) {
+    const binary = getBinaryPath();
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      MABOX_ENDPOINT: endpoint,
+      ...input.extraEnv,
+    };
+    const result = yield* Effect.tryPromise({
+      try: () =>
+        runSubprocess({
+          command: binary,
+          args: input.args,
+          cwd: input.cwd,
+          env,
+          stdin: input.stdin,
+          timeoutMs: input.timeoutMs,
+          maxOutputBytes: input.maxOutputBytes,
+          onStdoutChunk: input.onStdoutChunk,
+        }),
+      catch: (cause) =>
+        new MaboxCommandError({
+          operation: input.operation,
+          detail: `Failed to execute mabox binary '${binary}'.`,
+          cause,
+        }),
+    });
+
+    if (result.timedOut) {
+      return yield* new MaboxCommandError({
+        operation: input.operation,
+        exitCode: result.exitCode,
+        detail: `Timed out after ${input.timeoutMs ?? DEFAULT_EXEC_TIMEOUT_MS}ms.`,
+      });
+    }
+
+    if (!input.allowNonZeroExit && result.exitCode !== 0) {
+      const stderrLine = result.stderr.trim().slice(0, 800);
+      return yield* new MaboxCommandError({
+        operation: input.operation,
+        exitCode: result.exitCode,
+        detail: stderrLine || `Exited with code ${result.exitCode ?? "null"}.`,
+      });
+    }
+
+    return result;
+  });
+
+  const ensureDaemon: MaboxRuntime["Service"]["ensureDaemon"] = Effect.fn(
+    "MaboxRuntime.ensureDaemon",
+  )(function* () {
+    if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
+      return;
+    }
+    if (!isLocalMaboxEndpoint(endpoint)) {
+      return yield* new MaboxCommandError({
+        operation: "ensureDaemon",
+        detail: `Remote Mabox endpoint '${endpoint}' is not reachable.`,
+      });
+    }
+
+    const binary = getBinaryPath();
+    const parsedUrl = new URL(endpoint);
+    const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || "8080"}`;
+
+    if (daemonProcess === null || daemonProcess.exitCode !== null) {
+      daemonProcess = yield* Effect.try({
+        try: () =>
+          NodeChildProcess.spawn(binary, ["dev", "--listen", listenAddr], {
+            cwd: NodeOS.homedir(),
+            env: { ...process.env, MABOX_ENDPOINT: endpoint },
+            stdio: "ignore",
+          }),
+        catch: (cause) =>
+          new MaboxCommandError({
+            operation: "ensureDaemon",
+            detail: `Could not start 'mabox dev' using '${binary}'.`,
+            cause,
+          }),
+      });
+      daemonProcess.unref();
+    }
+
+    const deadline = (yield* Clock.currentTimeMillis) + DAEMON_START_TIMEOUT_MS;
+    while ((yield* Clock.currentTimeMillis) < deadline) {
+      if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
+        return;
+      }
+      if (daemonProcess && daemonProcess.exitCode !== null) {
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          exitCode: daemonProcess.exitCode,
+          detail: `'mabox dev' exited prematurely with code ${daemonProcess.exitCode}.`,
+        });
+      }
+      yield* Effect.sleep("150 millis");
+    }
+
+    return yield* new MaboxCommandError({
+      operation: "ensureDaemon",
+      detail: `Timed out waiting for 'mabox dev' at ${endpoint}.`,
+    });
+  });
+
+  const status: MaboxRuntime["Service"]["status"] = Effect.fn("MaboxRuntime.status")(function* () {
+    const binaryPath = getBinaryPath();
+    const daemonHealthy = yield* Effect.promise(() => checkEndpointHealth(endpoint));
+    const doctor = yield* runMaboxCli({
+      operation: "doctor",
+      args: ["doctor", "--json"],
+      cwd: NodeOS.homedir(),
+      timeoutMs: 8_000,
+      allowNonZeroExit: true,
+    }).pipe(Effect.option);
+
+    if (doctor._tag === "None") {
+      return {
+        available: false,
+        binaryPath,
+        endpoint,
+        daemonHealthy,
+        runtimeBackend: null,
+        detail: `Mabox binary '${binaryPath}' is not available.`,
+      } satisfies MaboxStatusResult;
+    }
+
+    const parsed = safeParseJson(doctor.value.stdout);
+    const runtimeBackend =
+      typeof parsed?.selected_backend === "string"
+        ? parsed.selected_backend
+        : typeof parsed?.runtime === "string"
+          ? parsed.runtime
+          : null;
+    const ok = doctor.value.exitCode === 0;
+    return {
+      available: ok,
+      binaryPath,
+      endpoint,
+      daemonHealthy,
+      runtimeBackend,
+      detail: ok ? null : doctor.value.stderr.trim().slice(0, 400) || null,
+    } satisfies MaboxStatusResult;
+  });
+
+  const exec: MaboxRuntime["Service"]["exec"] = Effect.fn("MaboxRuntime.exec")(
+    function* (anchor, input) {
+      const guestCwd =
+        input.cwd !== undefined
+          ? resolveGuestCwd(anchor, input.cwd)
+          : anchor.mountPath || DEFAULT_MABOX_GUEST_MOUNT_PATH;
+      const args: string[] = [
+        "wt",
+        "exec",
+        anchor.worktreeName,
+        "--endpoint",
+        anchor.endpoint ?? endpoint,
+        "--cwd",
+        guestCwd,
+      ];
+      if (input.timeoutMs !== undefined && input.timeoutMs > 0) {
+        args.push("--timeout-ms", String(Math.ceil(input.timeoutMs)));
+      }
+      if (input.env) {
+        for (const [key, value] of Object.entries(input.env)) {
+          if (value !== undefined && /^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+            args.push("-e", `${key}=${value}`);
+          }
+        }
+      }
+      args.push("--", input.command, ...input.args);
+
+      const out = yield* runMaboxCli({
+        operation: `exec(${input.command})`,
+        args,
+        cwd: anchor.repoRoot,
+        stdin: input.stdin,
+        timeoutMs: input.timeoutMs,
+        maxOutputBytes: input.maxOutputBytes,
+        allowNonZeroExit: true,
+        onStdoutChunk: input.onStdoutChunk,
+      });
+
+      return {
+        exitCode: out.exitCode ?? 1,
+        stdout: out.stdout,
+        stderr: out.stderr,
+        stdoutTruncated: out.stdoutTruncated,
+        stderrTruncated: out.stderrTruncated,
+      } satisfies MaboxExecResult;
+    },
+  );
+
+  const forkWorktree: MaboxRuntime["Service"]["forkWorktree"] = Effect.fn(
+    "MaboxRuntime.forkWorktree",
+  )(function* (input) {
+    const repoRoot = NodePath.resolve(input.repoRoot);
+    yield* ensureDaemon();
+
+    const workspaceConfigPath = NodePath.join(repoRoot, ".mabox", "workspace.toml");
+    if (!NodeFS.existsSync(workspaceConfigPath)) {
+      yield* runMaboxCli({
+        operation: "wt.init",
+        args: ["wt", "init", "--endpoint", endpoint, "--json"],
+        cwd: repoRoot,
+        timeoutMs: 30_000,
+      });
+    }
+
+    const nowMs = yield* Clock.currentTimeMillis;
+    const nowIso = DateTime.formatIso(yield* DateTime.now);
+    const worktreeName = sanitizeMaboxWorktreeName(
+      input.worktreeName ?? input.branch ?? `t3-${nowMs.toString(36)}`,
+    );
+    const branch = input.branch?.trim() || `t3/${worktreeName}`;
+    const forkArgs: string[] = [
+      "wt",
+      "fork",
+      worktreeName,
+      "--endpoint",
+      endpoint,
+      "--base",
+      input.baseRef,
+      "--json",
+    ];
+    if (input.startFromOrigin) forkArgs.push("--fetch");
+    if (input.template) forkArgs.push("--template", input.template);
+    if (input.vcpu !== undefined) forkArgs.push("--vcpu", String(input.vcpu));
+    if (input.memoryMib !== undefined) forkArgs.push("--memory", String(input.memoryMib));
+    if (input.eager) forkArgs.push("--eager");
+
+    const forkOut = yield* runMaboxCli({
+      operation: "wt.fork",
+      args: forkArgs,
+      cwd: repoRoot,
+      timeoutMs: 120_000,
+    });
+
+    const parsed = safeParseJson(forkOut.stdout);
+    const worktreeObj =
+      parsed && typeof parsed.worktree === "object" && parsed.worktree !== null
+        ? (parsed.worktree as Record<string, unknown>)
+        : null;
+    const mountPath =
+      typeof worktreeObj?.mount_path === "string" && worktreeObj.mount_path.length > 0
+        ? worktreeObj.mount_path
+        : DEFAULT_MABOX_GUEST_MOUNT_PATH;
+    const sandboxId = typeof worktreeObj?.sandbox_id === "string" ? worktreeObj.sandbox_id : null;
+    const state = typeof worktreeObj?.state === "string" ? worktreeObj.state : "staged";
+
+    const anchorDir = resolveMaboxAnchorDir({
+      baseDir: input.baseDir ?? defaultBaseDir,
+      repoRoot,
+      worktreeName,
+    });
+    const anchor = writeMaboxAnchorSync({
+      version: 1,
+      anchorDir,
+      repoRoot,
+      worktreeName,
+      branch,
+      baseRef: input.baseRef,
+      mountPath,
+      endpoint,
+      ...(input.template ? { template: input.template } : {}),
+      createdAt: nowIso,
+    });
+
+    // If the microVM is already running (eager mode), align the guest HEAD branch right away.
+    if (input.eager) {
+      yield* exec(anchor, {
+        command: "/bin/sh",
+        args: [
+          "-lc",
+          `git -c safe.directory='*' checkout -B ${shellSingleQuote(branch)} >/dev/null 2>&1 || true`,
+        ],
+        timeoutMs: 15_000,
+      }).pipe(Effect.ignore);
+    }
+
+    return {
+      anchor,
+      worktreePath: anchor.anchorDir,
+      branch,
+      worktreeName,
+      sandboxId,
+      state,
+    } satisfies MaboxForkResult;
+  });
+
+  const readFile: MaboxRuntime["Service"]["readFile"] = Effect.fn("MaboxRuntime.readFile")(
+    function* (anchor, relativePath, options) {
+      const resolved = resolveGuestPath(anchor, relativePath);
+      if (resolved === null || resolved.relativePath === ".") {
+        return yield* new MaboxPathEscapeError({
+          workspaceRoot: anchor.anchorDir,
+          requestedPath: relativePath,
+        });
+      }
+      const maxBytes = options?.maxBytes ?? PROJECT_READ_FILE_MAX_BYTES;
+      const script = [
+        `P=${shellSingleQuote(resolved.guestPath)}`,
+        'if [ ! -e "$P" ]; then echo "__MABOX_MISSING__"; exit 0; fi',
+        'if [ ! -f "$P" ]; then echo "__MABOX_NOT_FILE__"; exit 0; fi',
+        'SZ=$(wc -c < "$P" | tr -d " ")',
+        'echo "__MABOX_SIZE__:$SZ"',
+        `head -c ${Math.max(1, maxBytes)} "$P" | base64 | tr -d '\\n'`,
+      ].join("; ");
+
+      const out = yield* exec(anchor, {
+        command: "/bin/sh",
+        args: ["-lc", script],
+        timeoutMs: 20_000,
+      });
+
+      if (out.exitCode !== 0) {
+        return yield* new MaboxCommandError({
+          operation: "readFile",
+          exitCode: out.exitCode,
+          detail: out.stderr.trim() || `Failed reading '${resolved.relativePath}'.`,
+        });
+      }
+
+      const trimmed = out.stdout.trim();
+      if (trimmed === "__MABOX_MISSING__") {
+        if (options?.allowMissing) {
+          return {
+            relativePath: resolved.relativePath,
+            contents: "",
+            byteLength: 0,
+            truncated: false,
+            exists: false,
+            isBinary: false,
+          } satisfies MaboxReadFileResult;
+        }
+        return yield* new MaboxCommandError({
+          operation: "readFile",
+          detail: `File not found in microVM: ${resolved.relativePath}`,
+        });
+      }
+      if (trimmed === "__MABOX_NOT_FILE__") {
+        return yield* new MaboxCommandError({
+          operation: "readFile",
+          detail: `Path is not a regular file in microVM: ${resolved.relativePath}`,
+        });
+      }
+
+      const newlineIdx = out.stdout.indexOf("\n");
+      const header = newlineIdx === -1 ? out.stdout.trim() : out.stdout.slice(0, newlineIdx).trim();
+      const b64Body = newlineIdx === -1 ? "" : out.stdout.slice(newlineIdx + 1).trim();
+      const sizeMatch = /^__MABOX_SIZE__:(\d+)$/.exec(header);
+      const rawBytes = Buffer.from(b64Body, "base64");
+      const byteLength = sizeMatch ? Number.parseInt(sizeMatch[1]!, 10) : rawBytes.byteLength;
+      const truncated = byteLength > maxBytes;
+      if (rawBytes.includes(0)) {
+        return {
+          relativePath: resolved.relativePath,
+          contents: "",
+          byteLength,
+          truncated,
+          exists: true,
+          isBinary: true,
+        } satisfies MaboxReadFileResult;
+      }
+
+      const decoded = yield* Effect.try({
+        try: () =>
+          new TextDecoder("utf-8", { fatal: true }).decode(rawBytes, {
+            stream: truncated,
+          }),
+        catch: () => null,
+      }).pipe(Effect.option);
+      if (decoded._tag === "None") {
+        return {
+          relativePath: resolved.relativePath,
+          contents: "",
+          byteLength,
+          truncated,
+          exists: true,
+          isBinary: true,
+        } satisfies MaboxReadFileResult;
+      }
+      return {
+        relativePath: resolved.relativePath,
+        contents: decoded.value,
+        byteLength,
+        truncated,
+        exists: true,
+        isBinary: false,
+      } satisfies MaboxReadFileResult;
+    },
+  );
+
+  const writeFile: MaboxRuntime["Service"]["writeFile"] = Effect.fn("MaboxRuntime.writeFile")(
+    function* (anchor, relativePath, contents) {
+      const resolved = resolveGuestPath(anchor, relativePath);
+      if (
+        resolved === null ||
+        resolved.relativePath === "." ||
+        isGitMetadataRelativePath(resolved.relativePath)
+      ) {
+        return yield* new MaboxPathEscapeError({
+          workspaceRoot: anchor.anchorDir,
+          requestedPath: relativePath,
+        });
+      }
+      const parentDir = NodePath.posix.dirname(resolved.guestPath);
+      const b64 = Buffer.from(contents, "utf8").toString("base64");
+      const script = [
+        `mkdir -p ${shellSingleQuote(parentDir)}`,
+        `printf %s ${shellSingleQuote(b64)} | base64 -d > ${shellSingleQuote(resolved.guestPath)}`,
+      ].join(" && ");
+
+      const out = yield* exec(anchor, {
+        command: "/bin/sh",
+        args: ["-lc", script],
+        timeoutMs: 20_000,
+      });
+      if (out.exitCode !== 0) {
+        return yield* new MaboxCommandError({
+          operation: "writeFile",
+          exitCode: out.exitCode,
+          detail: out.stderr.trim() || `Failed writing '${resolved.relativePath}'.`,
+        });
+      }
+      return { relativePath: resolved.relativePath };
+    },
+  );
+
+  const statPath: MaboxRuntime["Service"]["statPath"] = Effect.fn("MaboxRuntime.statPath")(
+    function* (anchor, relativePath) {
+      const resolved = resolveGuestPath(anchor, relativePath);
+      if (resolved === null) return null;
+      const script = [
+        `P=${shellSingleQuote(resolved.guestPath)}`,
+        'if [ -d "$P" ]; then echo "dir:0"; elif [ -f "$P" ]; then echo "file:$(wc -c < "$P" | tr -d " ")"; elif [ -e "$P" ]; then echo "other:0"; else echo "missing:0"; fi',
+      ].join("; ");
+      const out = yield* exec(anchor, {
+        command: "/bin/sh",
+        args: ["-lc", script],
+        timeoutMs: 10_000,
+      });
+      if (out.exitCode !== 0) return null;
+      const [kind, sizeRaw] = out.stdout.trim().split(":");
+      if (kind === "dir") return { kind: "directory" } satisfies MaboxStatResult;
+      if (kind === "file") {
+        return {
+          kind: "file",
+          byteLength: Number.parseInt(sizeRaw ?? "0", 10) || 0,
+        } satisfies MaboxStatResult;
+      }
+      if (kind === "other") return { kind: "other" } satisfies MaboxStatResult;
+      return null;
+    },
+  );
+
+  const listFiles: MaboxRuntime["Service"]["listFiles"] = Effect.fn("MaboxRuntime.listFiles")(
+    function* (anchor, options) {
+      const limit = Math.max(1, Math.min(options?.limit ?? 2000, 10_000));
+      const target = options?.subdir ? resolveGuestPath(anchor, options.subdir) : null;
+      const subArg =
+        target && target.relativePath !== "." ? shellSingleQuote(target.relativePath) : ".";
+      const script = `git -c safe.directory='*' ls-files --cached --others --exclude-standard -- ${subArg} 2>/dev/null | head -n ${limit}`;
+      const out = yield* exec(anchor, {
+        command: "/bin/sh",
+        args: ["-lc", script],
+        timeoutMs: 20_000,
+      });
+      if (out.exitCode !== 0) {
+        return yield* new MaboxCommandError({
+          operation: "listFiles",
+          exitCode: out.exitCode,
+          detail: out.stderr.trim() || "Failed to list workspace files inside microVM.",
+        });
+      }
+      const seenDirs = new Set<string>();
+      const entries: MaboxWorkspaceFileEntry[] = [];
+      for (const rawLine of out.stdout.split(/\r?\n/)) {
+        const filePath = rawLine.trim();
+        if (!filePath) continue;
+        const parts = filePath.split("/");
+        for (let i = 1; i < parts.length; i += 1) {
+          const dir = parts.slice(0, i).join("/");
+          if (!seenDirs.has(dir)) {
+            seenDirs.add(dir);
+            entries.push({ path: dir, kind: "directory" });
+          }
+        }
+        entries.push({ path: filePath, kind: "file" });
+      }
+      return entries;
+    },
+  );
+
+  const searchContents: MaboxRuntime["Service"]["searchContents"] = Effect.fn(
+    "MaboxRuntime.searchContents",
+  )(function* (anchor, input) {
+    const query = input.query.trim();
+    if (!query) return [];
+    const limit = Math.max(1, Math.min(input.limit ?? 100, 500));
+    const caseFlag = input.caseSensitive ? "" : "-i ";
+    const script = `git -c safe.directory='*' grep -n --column -F ${caseFlag}-- ${shellSingleQuote(query)} 2>/dev/null | head -n ${limit}`;
+    const out = yield* exec(anchor, {
+      command: "/bin/sh",
+      args: ["-lc", script],
+      timeoutMs: 20_000,
+    });
+    if (out.exitCode !== 0 && out.exitCode !== 1) {
+      return yield* new MaboxCommandError({
+        operation: "searchContents",
+        exitCode: out.exitCode,
+        detail: out.stderr.trim() || "Failed to search contents inside microVM.",
+      });
+    }
+    const matches: Array<{
+      readonly path: string;
+      readonly line: number;
+      readonly column: number;
+      readonly preview: string;
+    }> = [];
+    for (const rawLine of out.stdout.split(/\r?\n/)) {
+      const m = /^([^:]+):(\d+):(\d+):(.*)$/.exec(rawLine);
+      if (!m) continue;
+      matches.push({
+        path: m[1]!,
+        line: Number.parseInt(m[2]!, 10),
+        column: Number.parseInt(m[3]!, 10),
+        preview: m[4]!.slice(0, 400),
+      });
+    }
+    return matches;
+  });
+
+  const diff: MaboxRuntime["Service"]["diff"] = Effect.fn("MaboxRuntime.diff")(function* (anchor) {
+    const out = yield* runMaboxCli({
+      operation: "wt.diff",
+      args: [
+        "wt",
+        "diff",
+        anchor.worktreeName,
+        "--endpoint",
+        anchor.endpoint ?? endpoint,
+        "--json",
+      ],
+      cwd: anchor.repoRoot,
+      timeoutMs: 60_000,
+    });
+    const parsed = safeParseJson(out.stdout);
+    const summary =
+      parsed && typeof parsed.summary === "object" && parsed.summary !== null
+        ? (parsed.summary as Record<string, unknown>)
+        : null;
+    return {
+      worktreeName: anchor.worktreeName,
+      filesChanged: readNumber(summary?.files_changed),
+      insertions: readNumber(summary?.insertions),
+      deletions: readNumber(summary?.deletions),
+      added: readStringArray(summary?.added),
+      modified: readStringArray(summary?.modified),
+      deleted: readStringArray(summary?.deleted),
+      patch: typeof parsed?.patch === "string" ? parsed.patch : "",
+    } satisfies MaboxDiffResult;
+  });
+
+  const step: MaboxRuntime["Service"]["step"] = Effect.fn("MaboxRuntime.step")(
+    function* (anchor, message) {
+      const out = yield* runMaboxCli({
+        operation: "wt.step",
+        args: [
+          "wt",
+          "step",
+          anchor.worktreeName,
+          "--endpoint",
+          anchor.endpoint ?? endpoint,
+          "-m",
+          message,
+          "--json",
+        ],
+        cwd: anchor.repoRoot,
+        timeoutMs: 60_000,
+      });
+      const parsed = safeParseJson(out.stdout);
+      return {
+        worktreeName: anchor.worktreeName,
+        stepIndex: readNumber(parsed?.step_index, 1),
+        commitSha: typeof parsed?.commit_sha === "string" ? parsed.commit_sha : "",
+        message: typeof parsed?.message === "string" ? parsed.message : message,
+      } satisfies MaboxStepResult;
+    },
+  );
+
+  const rollback: MaboxRuntime["Service"]["rollback"] = Effect.fn("MaboxRuntime.rollback")(
+    function* (anchor, targetStep) {
+      const args = [
+        "wt",
+        "rollback",
+        anchor.worktreeName,
+        "--endpoint",
+        anchor.endpoint ?? endpoint,
+        "--json",
+      ];
+      if (targetStep !== undefined) {
+        args.push(String(targetStep));
+      }
+      const out = yield* runMaboxCli({
+        operation: "wt.rollback",
+        args,
+        cwd: anchor.repoRoot,
+        timeoutMs: 60_000,
+      });
+      return {
+        worktreeName: anchor.worktreeName,
+        detail: out.stdout.trim() || `Rolled back ${anchor.worktreeName}.`,
+      };
+    },
+  );
+
+  const publish: MaboxRuntime["Service"]["publish"] = Effect.fn("MaboxRuntime.publish")(
+    function* (anchor, input) {
+      const mode = input?.mode ?? "branch";
+      const args: string[] = [
+        "wt",
+        "publish",
+        anchor.worktreeName,
+        "--endpoint",
+        anchor.endpoint ?? endpoint,
+        "--mode",
+        mode,
+        "--json",
+      ];
+      const targetBranch = input?.branch ?? anchor.branch;
+      if (mode === "branch" && targetBranch) {
+        args.push("--branch", targetBranch);
+      }
+      if (input?.message) args.push("-m", input.message);
+      if (input?.verify) args.push("--verify");
+      if (input?.force) args.push("--force");
+
+      const out = yield* runMaboxCli({
+        operation: "wt.publish",
+        args,
+        cwd: anchor.repoRoot,
+        timeoutMs: 120_000,
+      });
+      const parsed = safeParseJson(out.stdout);
+      const branchObj =
+        parsed && typeof parsed.branch === "object" && parsed.branch !== null
+          ? (parsed.branch as Record<string, unknown>)
+          : null;
+      const summary =
+        branchObj && typeof branchObj.summary === "object" && branchObj.summary !== null
+          ? (branchObj.summary as Record<string, unknown>)
+          : parsed && typeof parsed.summary === "object" && parsed.summary !== null
+            ? (parsed.summary as Record<string, unknown>)
+            : null;
+
+      return {
+        mode,
+        branch: typeof branchObj?.branch === "string" ? branchObj.branch : (targetBranch ?? null),
+        commitSha: typeof branchObj?.commit_sha === "string" ? branchObj.commit_sha : null,
+        filesChanged: readNumber(summary?.files_changed),
+        insertions: readNumber(summary?.insertions),
+        deletions: readNumber(summary?.deletions),
+        patch: typeof parsed?.patch === "string" ? parsed.patch : null,
+      } satisfies MaboxPublishResult;
+    },
+  );
+
+  const stopPreviews: MaboxRuntime["Service"]["stopPreviews"] = Effect.fn(
+    "MaboxRuntime.stopPreviews",
+  )(function* (worktreeName) {
+    yield* Effect.sync(() => {
+      const existing = activePreviews.get(worktreeName);
+      if (!existing) return;
+      for (const entry of existing.values()) {
+        entry.child.kill("SIGTERM");
+      }
+      activePreviews.delete(worktreeName);
+    });
+  });
+
+  const startPreview: MaboxRuntime["Service"]["startPreview"] = Effect.fn(
+    "MaboxRuntime.startPreview",
+  )(function* (anchor, input) {
+    let byPort = activePreviews.get(anchor.worktreeName);
+    if (!byPort) {
+      byPort = new Map();
+      activePreviews.set(anchor.worktreeName, byPort);
+    }
+    const existing = byPort.get(input.guestPort);
+    if (existing && existing.child.exitCode === null) {
+      return {
+        worktreeName: anchor.worktreeName,
+        guestPort: input.guestPort,
+        hostPort: existing.hostPort,
+        url: `http://127.0.0.1:${existing.hostPort}`,
+      } satisfies MaboxPreviewResult;
+    }
+
+    const hostPort =
+      input.hostPort ??
+      (yield* Effect.tryPromise({
+        try: allocateFreeLoopbackPort,
+        catch: (cause) =>
+          new MaboxCommandError({
+            operation: "wt.preview",
+            detail: "Could not allocate a free loopback port for preview forwarding.",
+            cause,
+          }),
+      }));
+
+    const binary = getBinaryPath();
+    const child = yield* Effect.try({
+      try: () =>
+        NodeChildProcess.spawn(
+          binary,
+          [
+            "wt",
+            "preview",
+            anchor.worktreeName,
+            `${hostPort}:${input.guestPort}`,
+            "--endpoint",
+            anchor.endpoint ?? endpoint,
+          ],
+          {
+            cwd: anchor.repoRoot,
+            env: { ...process.env, MABOX_ENDPOINT: anchor.endpoint ?? endpoint },
+            stdio: "ignore",
+          },
+        ),
+      catch: (cause) =>
+        new MaboxCommandError({
+          operation: "wt.preview",
+          detail: `Failed to spawn preview forwarder for port ${input.guestPort}.`,
+          cause,
+        }),
+    });
+    child.unref();
+    byPort.set(input.guestPort, { hostPort, child });
+
+    return {
+      worktreeName: anchor.worktreeName,
+      guestPort: input.guestPort,
+      hostPort,
+      url: `http://127.0.0.1:${hostPort}`,
+    } satisfies MaboxPreviewResult;
+  });
+
+  const removeWorktree: MaboxRuntime["Service"]["removeWorktree"] = Effect.fn(
+    "MaboxRuntime.removeWorktree",
+  )(function* (anchorDir, options) {
+    const anchor = findMaboxAnchorSync(anchorDir);
+    if (anchor === null) {
+      return;
+    }
+    yield* stopPreviews(anchor.worktreeName);
+    const args = [
+      "wt",
+      "rm",
+      anchor.worktreeName,
+      "--endpoint",
+      anchor.endpoint ?? endpoint,
+      "--json",
+    ];
+    if (options?.force !== false) {
+      args.push("--force");
+    }
+    yield* runMaboxCli({
+      operation: "wt.rm",
+      args,
+      cwd: anchor.repoRoot,
+      timeoutMs: 60_000,
+      allowNonZeroExit: true,
+    });
+    yield* Effect.sync(() => {
+      NodeFS.rmSync(anchor.anchorDir, { recursive: true, force: true });
+      invalidateMaboxAnchorCache(anchor.anchorDir);
+    });
+  });
+
+  const buildShellSpawnSpec: MaboxRuntime["Service"]["buildShellSpawnSpec"] = (anchor, options) => {
+    const guestCwd =
+      options?.cwd !== undefined
+        ? resolveGuestCwd(anchor, options.cwd)
+        : anchor.mountPath || DEFAULT_MABOX_GUEST_MOUNT_PATH;
+    return {
+      executable: getBinaryPath(),
+      args: [
+        "wt",
+        "shell",
+        anchor.worktreeName,
+        "--endpoint",
+        anchor.endpoint ?? endpoint,
+        "--cwd",
+        guestCwd,
+      ],
+      cwd: anchor.repoRoot,
+      env: {
+        MABOX_ENDPOINT: anchor.endpoint ?? endpoint,
+      },
+    };
+  };
+
+  return MaboxRuntime.of({
+    findAnchor: findMaboxAnchorSync,
+    status,
+    ensureDaemon,
+    forkWorktree,
+    exec,
+    readFile,
+    writeFile,
+    statPath,
+    listFiles,
+    searchContents,
+    diff,
+    step,
+    rollback,
+    publish,
+    startPreview,
+    stopPreviews,
+    removeWorktree,
+    buildShellSpawnSpec,
+  });
+});
+
+export const layer = Layer.effect(MaboxRuntime, make);
