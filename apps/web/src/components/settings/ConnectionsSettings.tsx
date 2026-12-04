@@ -47,6 +47,7 @@ import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
 import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
+import { ControlHubSection } from "./ControlHubSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { EnvironmentsMap } from "./EnvironmentsMap";
@@ -1473,6 +1474,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               </details>
             ) : null}
           </SettingsSection>
+
+          {canReadAccess || canWriteAccess ? (
+            <ControlHubSection environmentId={accessEnvironmentId} canWrite={canWriteAccess} />
+          ) : null}
 
           {canReadAccess || canWriteAccess ? (
             <FoldedSettingsSection

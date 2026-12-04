@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "backchat-control-hub",
+  "main": "src/cloudflareWorker.ts",
+  "compatibility_date": "2026-04-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CONTROL_HUB_ROOM",
+        "class_name": "ControlHubRoom",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ControlHubRoom"],
+    },
+  ],
+}

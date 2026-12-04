@@ -57,6 +57,7 @@ import * as MaboxAgentSpawner from "./mabox/MaboxAgentSpawner.ts";
 import * as MaboxPtyAdapter from "./mabox/MaboxPtyAdapter.ts";
 import * as MaboxVcsProcess from "./mabox/MaboxVcsProcess.ts";
 import * as MaboxWorkspaceLayer from "./mabox/MaboxWorkspaceLayer.ts";
+import * as ControlHubAgent from "./hub/ControlHubAgent.ts";
 import * as NodePtyAdapter from "./terminal/NodePtyAdapter.ts";
 import * as PullRequestHttp from "./pullRequest/http.ts";
 import * as SpeechModelStore from "./speech/SpeechModelStore.ts";
@@ -996,8 +997,8 @@ const layerMakeRoutes = Layer.mergeAll(
   ),
   // delegate_task to a linked environment, from /mcp and the follower above.
   Layer.provide(RemoteDelegation.layer.pipe(Layer.provide(ProjectionStoreV2.layer))),
-  // Links agents ask for: shown in a thread from /mcp, answered over WebSocket.
-  Layer.provide(PeerLinkRequests.layer),
+  // Links agents ask for & optional outbound Backchat Control Hub bridge.
+  Layer.provide(Layer.merge(PeerLinkRequests.layer, ControlHubAgent.layer)),
   // Moving a thread to a linked environment, from Settings, menus and agents,
   // and applying one moved here (t3_thread_import).
   Layer.provide(

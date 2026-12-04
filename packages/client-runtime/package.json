@@ -299,6 +299,10 @@
       "types": "./src/state/mabox.ts",
       "default": "./src/state/mabox.ts"
     },
+    "./state/controlHub": {
+      "types": "./src/state/controlHub.ts",
+      "default": "./src/state/controlHub.ts"
+    },
     "./state/command-output": {
       "types": "./src/state/commandOutput.ts",
       "default": "./src/state/commandOutput.ts"

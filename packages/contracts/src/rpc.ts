@@ -531,6 +531,12 @@ import {
   MaboxStepResult,
   MaboxWorkspaceInput,
 } from "./mabox.ts";
+import {
+  ControlHubGetStateInput,
+  ControlHubRpcError,
+  ControlHubStateResult,
+  ControlHubUpdateConfigInput,
+} from "./controlHub.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -609,6 +615,11 @@ export const WS_METHODS = {
   maboxPreviewList: "mabox.previewList",
   maboxPreviewStop: "mabox.previewStop",
   maboxProvisionAgent: "mabox.provisionAgent",
+
+  controlHubGetState: "controlHub.getState",
+  controlHubUpdateConfig: "controlHub.updateConfig",
+  controlHubDisconnect: "controlHub.disconnect",
+  controlHubClearAudit: "controlHub.clearAudit",
 
   gitRunStackedAction: "git.runStackedAction",
   gitResolvePullRequest: "git.resolvePullRequest",
@@ -2363,6 +2374,30 @@ const WsMaboxProvisionAgentRpc = Rpc.make(WS_METHODS.maboxProvisionAgent, {
   error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
 });
 
+const WsControlHubGetStateRpc = Rpc.make(WS_METHODS.controlHubGetState, {
+  payload: ControlHubGetStateInput,
+  success: ControlHubStateResult,
+  error: Schema.Union([ControlHubRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsControlHubUpdateConfigRpc = Rpc.make(WS_METHODS.controlHubUpdateConfig, {
+  payload: ControlHubUpdateConfigInput,
+  success: ControlHubStateResult,
+  error: Schema.Union([ControlHubRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsControlHubDisconnectRpc = Rpc.make(WS_METHODS.controlHubDisconnect, {
+  payload: ControlHubGetStateInput,
+  success: ControlHubStateResult,
+  error: Schema.Union([ControlHubRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsControlHubClearAuditRpc = Rpc.make(WS_METHODS.controlHubClearAudit, {
+  payload: ControlHubGetStateInput,
+  success: ControlHubStateResult,
+  error: Schema.Union([ControlHubRpcError, EnvironmentAuthorizationError]),
+});
+
 const WsOrchestrationV2DispatchCommandRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, {
   payload: OrchestrationV2RpcSchemas.dispatchCommand.input,
   success: OrchestrationV2RpcSchemas.dispatchCommand.output,
@@ -2954,6 +2989,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsMaboxPreviewListRpc,
   WsMaboxPreviewStopRpc,
   WsMaboxProvisionAgentRpc,
+  WsControlHubGetStateRpc,
+  WsControlHubUpdateConfigRpc,
+  WsControlHubDisconnectRpc,
+  WsControlHubClearAuditRpc,
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,
