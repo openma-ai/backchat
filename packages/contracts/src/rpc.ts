@@ -502,6 +502,21 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+import {
+  MaboxDiffResult,
+  MaboxPreviewInput,
+  MaboxPreviewResult,
+  MaboxPublishInput,
+  MaboxPublishResult,
+  MaboxRollbackInput,
+  MaboxRollbackResult,
+  MaboxRpcError,
+  MaboxStatusInput,
+  MaboxStatusResult,
+  MaboxStepInput,
+  MaboxStepResult,
+  MaboxWorkspaceInput,
+} from "./mabox.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -565,6 +580,13 @@ export const WS_METHODS = {
   vcsCreateRef: "vcs.createRef",
   vcsSwitchRef: "vcs.switchRef",
   vcsInit: "vcs.init",
+
+  maboxStatus: "mabox.status",
+  maboxDiff: "mabox.diff",
+  maboxStep: "mabox.step",
+  maboxRollback: "mabox.rollback",
+  maboxPublish: "mabox.publish",
+  maboxPreview: "mabox.preview",
 
   gitRunStackedAction: "git.runStackedAction",
   gitResolvePullRequest: "git.resolvePullRequest",
@@ -2235,6 +2257,42 @@ const WsSubscribeDeviceStateRpc = Rpc.make(WS_METHODS.subscribeDeviceState, {
   stream: true,
 });
 
+const WsMaboxStatusRpc = Rpc.make(WS_METHODS.maboxStatus, {
+  payload: MaboxStatusInput,
+  success: MaboxStatusResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxDiffRpc = Rpc.make(WS_METHODS.maboxDiff, {
+  payload: MaboxWorkspaceInput,
+  success: MaboxDiffResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxStepRpc = Rpc.make(WS_METHODS.maboxStep, {
+  payload: MaboxStepInput,
+  success: MaboxStepResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxRollbackRpc = Rpc.make(WS_METHODS.maboxRollback, {
+  payload: MaboxRollbackInput,
+  success: MaboxRollbackResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxPublishRpc = Rpc.make(WS_METHODS.maboxPublish, {
+  payload: MaboxPublishInput,
+  success: MaboxPublishResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
+const WsMaboxPreviewRpc = Rpc.make(WS_METHODS.maboxPreview, {
+  payload: MaboxPreviewInput,
+  success: MaboxPreviewResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
 const WsOrchestrationV2DispatchCommandRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, {
   payload: OrchestrationV2RpcSchemas.dispatchCommand.input,
   success: OrchestrationV2RpcSchemas.dispatchCommand.output,
@@ -2812,6 +2870,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsCreateRefRpc,
   WsVcsSwitchRefRpc,
   WsVcsInitRpc,
+  WsMaboxStatusRpc,
+  WsMaboxDiffRpc,
+  WsMaboxStepRpc,
+  WsMaboxRollbackRpc,
+  WsMaboxPublishRpc,
+  WsMaboxPreviewRpc,
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,

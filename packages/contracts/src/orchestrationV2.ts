@@ -878,6 +878,15 @@ export const OrchestrationV2ThreadLaunchWorkspaceStrategy = Schema.Union([
         }),
     ),
   }),
+  Schema.Struct({
+    type: Schema.Literal("mabox"),
+    baseRef: GitRefName,
+    branch: Schema.optional(GitRefName),
+    startFromOrigin: Schema.optional(Schema.Boolean),
+    template: Schema.optional(TrimmedNonEmptyString),
+    vcpu: Schema.optional(PositiveInt),
+    memoryMib: Schema.optional(PositiveInt),
+  }),
 ]);
 export type OrchestrationV2ThreadLaunchWorkspaceStrategy =
   typeof OrchestrationV2ThreadLaunchWorkspaceStrategy.Type;
