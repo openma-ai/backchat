@@ -109,7 +109,7 @@ jobs:
             --runner local-macos \
             --distribution "${{ steps.params.outputs.distribution }}" \
             --output-dir release/ios \
-            "${extra_args[@]}"
+            ${extra_args[@]+"${extra_args[@]}"}
 
       - name: Upload iOS IPA and manifest
         uses: actions/upload-artifact@v4
