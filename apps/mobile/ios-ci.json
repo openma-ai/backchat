@@ -1,0 +1,12 @@
+{
+  "projectType": "expo",
+  "projectDir": ".",
+  "appName": "BackchatMobile",
+  "bundleId": "dev.openma.backchat.mobile",
+  "scheme": "Backchat",
+  "version": "0.1.13",
+  "deploymentTarget": "17.0",
+  "defaultRunner": "github-macos",
+  "defaultDistribution": "unsigned",
+  "testflightGroup": "Internal"
+}

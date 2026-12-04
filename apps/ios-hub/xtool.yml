@@ -1,0 +1,5 @@
+version: 1
+bundleID: dev.openma.backchat.hub
+product: BackchatHubApp
+displayName: Backchat Hub
+infoPath: Info.plist

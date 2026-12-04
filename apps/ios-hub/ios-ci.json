@@ -1,0 +1,12 @@
+{
+  "projectType": "swiftpm",
+  "projectDir": ".",
+  "appName": "BackchatHub",
+  "bundleId": "dev.openma.backchat.hub",
+  "scheme": "BackchatHub",
+  "version": "0.1.0",
+  "deploymentTarget": "17.0",
+  "defaultRunner": "mabox-linux",
+  "defaultDistribution": "unsigned",
+  "testflightGroup": "Internal"
+}

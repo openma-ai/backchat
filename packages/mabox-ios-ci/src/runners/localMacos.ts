@@ -1,0 +1,336 @@
+// @effect-diagnostics globalDate:off nodeBuiltinImport:off -- standalone zero-dependency macOS xcodebuild runner driver.
+import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
+import { distributeTestFlightBuild, preflightAscCredentials } from "../appStoreConnect.ts";
+import {
+  commandExists,
+  packageAppBundleToIpa,
+  runCmd,
+  runCmdOrThrow,
+  sha256File,
+} from "../exec.ts";
+import { renderExportOptionsPlist, type MaboxIosBuildSpec } from "../spec.ts";
+import type {
+  IosBuildArtifactManifest,
+  IosBuildContext,
+  IosBuildRunner,
+  RunnerCheckItem,
+} from "./types.ts";
+
+function findFirstPathMatching(dir: string, suffix: string): string | null {
+  if (!NodeFS.existsSync(dir)) return null;
+  for (const entry of NodeFS.readdirSync(dir)) {
+    if (entry.endsWith(suffix)) {
+      return NodePath.join(dir, entry);
+    }
+  }
+  return null;
+}
+
+export const localMacosRunner: IosBuildRunner = {
+  kind: "local-macos",
+  supportsProjectType: () => true,
+
+  async doctor(spec) {
+    const checks: RunnerCheckItem[] = [];
+    // oxlint-disable-next-line t3code/no-global-process-runtime -- standalone non-Effect CI runner probes host OS directly
+    const platform = NodeOS.platform();
+    // oxlint-disable-next-line t3code/no-global-process-runtime -- standalone non-Effect CI runner probes host architecture directly
+    const arch = NodeOS.arch();
+    const isDarwin = platform === "darwin";
+    checks.push({
+      name: "macOS host",
+      ok: isDarwin,
+      detail: isDarwin ? `darwin (${arch})` : `Current OS is ${platform}`,
+    });
+
+    if (isDarwin) {
+      const xb = await runCmd("xcodebuild", ["-version"]);
+      checks.push({
+        name: "Xcode (xcodebuild)",
+        ok: xb.code === 0,
+        detail:
+          xb.code === 0
+            ? xb.stdout.trim().replaceAll("\n", " · ")
+            : "Install full Xcode.app and run xcode-select -s /Applications/Xcode.app",
+      });
+
+      if (spec?.projectType === "swiftpm") {
+        const xcodegen = await commandExists("xcodegen");
+        checks.push({
+          name: "xcodegen",
+          ok: Boolean(xcodegen),
+          detail: xcodegen ?? "Install via `brew install xcodegen`",
+        });
+      } else if (spec?.projectType === "expo") {
+        const pod = await commandExists("pod");
+        checks.push({
+          name: "CocoaPods (pod)",
+          ok: Boolean(pod),
+          detail: pod ?? "Install via `brew install cocoapods`",
+        });
+      }
+    }
+
+    return {
+      runner: "local-macos",
+      ready: checks.every((c) => c.ok),
+      checks,
+    };
+  },
+
+  async build(
+    spec: MaboxIosBuildSpec,
+    context: IosBuildContext,
+  ): Promise<IosBuildArtifactManifest> {
+    const needsAppleSigning = spec.distribution !== "unsigned";
+    const notes: string[] = [];
+
+    if (needsAppleSigning) {
+      if (!context.credentials) {
+        throw new Error(
+          `Distribution '${spec.distribution}' requires App Store Connect API credentials (APPLE_API_KEY_ID, APPLE_API_ISSUER, APPLE_API_KEY_BASE64).`,
+        );
+      }
+      if (!spec.teamId) {
+        throw new Error(
+          `Distribution '${spec.distribution}' requires APPLE_TEAM_ID (or --team-id).`,
+        );
+      }
+      if (!context.dryRun) {
+        const preflight = await preflightAscCredentials(context.credentials);
+        if (!preflight.ok) {
+          throw new Error(preflight.detail);
+        }
+        notes.push(preflight.detail);
+      }
+    }
+
+    if (context.dryRun) {
+      return {
+        appName: spec.appName,
+        bundleId: spec.bundleId,
+        version: spec.version,
+        buildNumber: spec.buildNumber,
+        runner: "local-macos",
+        distribution: spec.distribution,
+        ipaPath: null,
+        sha256: null,
+        uploadedToTestFlight: false,
+        notes: [
+          `Dry-run local-macos build for ${spec.projectType} (${spec.appName} ${spec.version} (${spec.buildNumber}))`,
+          `Signing mode: ${needsAppleSigning ? `automatic cloud signing (team=${spec.teamId})` : "unsigned (CODE_SIGNING_ALLOWED=NO)"}`,
+        ],
+      };
+    }
+
+    const workDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "mabox-ios-ci-"));
+    const archivePath = NodePath.join(workDir, `${spec.appName}.xcarchive`);
+    const exportDir = NodePath.join(workDir, "export");
+    const ephemeralKeyPath = NodePath.join(
+      workDir,
+      `AuthKey_${context.credentials?.keyId ?? "key"}.p8`,
+    );
+
+    try {
+      let xcodeContainerFlag: "-project" | "-workspace";
+      let xcodeContainerPath: string;
+
+      if (spec.projectType === "swiftpm") {
+        const projectYml = NodePath.join(spec.projectDir, "project.yml");
+        if (!NodeFS.existsSync(projectYml)) {
+          throw new Error(`Missing project.yml in ${spec.projectDir}`);
+        }
+        await runCmdOrThrow("xcodegen", ["generate", "--spec", projectYml], {
+          cwd: spec.projectDir,
+          streamOutput: context.verbose,
+        });
+        const xcodeproj = findFirstPathMatching(spec.projectDir, ".xcodeproj");
+        if (!xcodeproj) {
+          throw new Error(`xcodegen did not produce an .xcodeproj in ${spec.projectDir}`);
+        }
+        xcodeContainerFlag = "-project";
+        xcodeContainerPath = xcodeproj;
+      } else {
+        await runCmdOrThrow(
+          "npx",
+          ["expo", "prebuild", "--clean", "--platform", "ios", "--no-install"],
+          {
+            cwd: spec.projectDir,
+            env: {
+              APP_VARIANT: "production",
+              EXPO_NO_GIT_STATUS: "1",
+              T3CODE_IOS_PERSONAL_TEAM: "1",
+              T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: spec.bundleId,
+            },
+            streamOutput: context.verbose,
+          },
+        );
+        const iosDir = NodePath.join(spec.projectDir, "ios");
+        await runCmdOrThrow("pod", ["install", "--repo-update"], {
+          cwd: iosDir,
+          streamOutput: context.verbose,
+        });
+        const workspace = findFirstPathMatching(iosDir, ".xcworkspace");
+        if (!workspace) {
+          throw new Error(`pod install did not produce an .xcworkspace in ${iosDir}`);
+        }
+        xcodeContainerFlag = "-workspace";
+        xcodeContainerPath = workspace;
+      }
+
+      const authArgs: string[] = [];
+      if (needsAppleSigning && context.credentials) {
+        NodeFS.writeFileSync(ephemeralKeyPath, context.credentials.privateKeyPem, { mode: 0o600 });
+        authArgs.push(
+          "-authenticationKeyPath",
+          ephemeralKeyPath,
+          "-authenticationKeyID",
+          context.credentials.keyId,
+          "-authenticationKeyIssuerID",
+          context.credentials.issuerId,
+          "-allowProvisioningUpdates",
+        );
+      }
+
+      const archiveArgs: string[] = [
+        xcodeContainerFlag,
+        xcodeContainerPath,
+        "-scheme",
+        spec.scheme,
+        "-configuration",
+        "Release",
+        "-destination",
+        "generic/platform=iOS",
+        "-archivePath",
+        archivePath,
+        `PRODUCT_BUNDLE_IDENTIFIER=${spec.bundleId}`,
+        `MARKETING_VERSION=${spec.version}`,
+        `CURRENT_PROJECT_VERSION=${spec.buildNumber}`,
+        `IPHONEOS_DEPLOYMENT_TARGET=${spec.deploymentTarget}`,
+        ...authArgs,
+      ];
+
+      if (needsAppleSigning && spec.teamId) {
+        archiveArgs.push(`DEVELOPMENT_TEAM=${spec.teamId}`, "CODE_SIGN_STYLE=Automatic");
+      } else {
+        archiveArgs.push(
+          "CODE_SIGNING_ALLOWED=NO",
+          "CODE_SIGNING_REQUIRED=NO",
+          "CODE_SIGN_IDENTITY=",
+          "DEVELOPMENT_TEAM=",
+        );
+      }
+      archiveArgs.push("archive");
+
+      await runCmdOrThrow("xcodebuild", archiveArgs, {
+        cwd: spec.projectDir,
+        streamOutput: context.verbose,
+      });
+
+      const outIpaName = `${spec.appName}-${spec.version}-${spec.buildNumber}-${spec.distribution}.ipa`;
+      const finalIpaPath = NodePath.join(spec.outputDir, outIpaName);
+      NodeFS.mkdirSync(spec.outputDir, { recursive: true });
+
+      if (!needsAppleSigning) {
+        const appsDir = NodePath.join(archivePath, "Products/Applications");
+        const appBundle = findFirstPathMatching(appsDir, ".app");
+        if (!appBundle) {
+          throw new Error(`No .app bundle found inside archive at ${appsDir}`);
+        }
+        const packaged = await packageAppBundleToIpa({
+          appBundlePath: appBundle,
+          ipaOutputPath: finalIpaPath,
+          stagingDir: NodePath.join(workDir, "ipa-stage"),
+        });
+        notes.push(
+          `Packaged verified unsigned IPA (${packaged.entriesCount} entries, sha256=${packaged.sha256.slice(0, 12)}…).`,
+        );
+        return {
+          appName: spec.appName,
+          bundleId: spec.bundleId,
+          version: spec.version,
+          buildNumber: spec.buildNumber,
+          runner: "local-macos",
+          distribution: "unsigned",
+          ipaPath: packaged.ipaPath,
+          sha256: packaged.sha256,
+          uploadedToTestFlight: false,
+          notes,
+        };
+      }
+
+      const exportPlistPath = NodePath.join(
+        workDir,
+        `ExportOptions-${NodeCrypto.randomUUID()}.plist`,
+      );
+      const uploadDirect = spec.distribution === "testflight";
+      NodeFS.writeFileSync(
+        exportPlistPath,
+        renderExportOptionsPlist({
+          distribution: spec.distribution,
+          teamId: spec.teamId!,
+          uploadToTestFlight: uploadDirect,
+        }),
+        "utf8",
+      );
+
+      await runCmdOrThrow(
+        "xcodebuild",
+        [
+          "-exportArchive",
+          "-archivePath",
+          archivePath,
+          "-exportPath",
+          exportDir,
+          "-exportOptionsPlist",
+          exportPlistPath,
+          ...authArgs,
+        ],
+        {
+          cwd: spec.projectDir,
+          streamOutput: context.verbose,
+        },
+      );
+
+      let ipaPath: string | null = null;
+      let sha256: string | null = null;
+      const exportedIpa = findFirstPathMatching(exportDir, ".ipa");
+      if (exportedIpa) {
+        NodeFS.copyFileSync(exportedIpa, finalIpaPath);
+        ipaPath = finalIpaPath;
+        sha256 = sha256File(finalIpaPath);
+        notes.push(`Exported signed IPA (${sha256.slice(0, 12)}…).`);
+      }
+
+      if (uploadDirect && context.credentials) {
+        notes.push("Uploaded build to App Store Connect via cloud-managed signing.");
+        const tfResult = await distributeTestFlightBuild(context.credentials, {
+          bundleId: spec.bundleId,
+          buildNumber: spec.buildNumber,
+          groupName: spec.testflightGroup,
+          changelog: spec.changelog,
+        });
+        notes.push(tfResult.detail);
+      }
+
+      return {
+        appName: spec.appName,
+        bundleId: spec.bundleId,
+        version: spec.version,
+        buildNumber: spec.buildNumber,
+        runner: "local-macos",
+        distribution: spec.distribution,
+        ipaPath,
+        sha256,
+        uploadedToTestFlight: uploadDirect,
+        notes,
+      };
+    } finally {
+      NodeFS.rmSync(workDir, { recursive: true, force: true });
+    }
+  },
+};

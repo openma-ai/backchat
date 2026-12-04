@@ -1,0 +1,120 @@
+name: Mabox iOS CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Target iOS project
+        type: choice
+        default: ios-hub
+        options:
+          - ios-hub
+          - mobile
+      distribution:
+        description: Signing & distribution mode
+        type: choice
+        default: unsigned
+        options:
+          - unsigned
+          - testflight
+          - adhoc
+      bundle_id:
+        description: Optional Bundle ID override
+        type: string
+        default: ""
+  push:
+    tags:
+      - "ios-hub-v*"
+      - "ios-mobile-v*"
+
+concurrency:
+  group: mabox-ios-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build iOS IPA (Mabox iOS CI)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Resolve build parameters
+        id: params
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="${{ github.event.inputs.project || '' }}"
+          distribution="${{ github.event.inputs.distribution || '' }}"
+          bundle_id="${{ github.event.inputs.bundle_id || '' }}"
+          if [[ -z "$project" ]]; then
+            if [[ "${GITHUB_REF_NAME:-}" == ios-mobile-v* ]]; then
+              project="mobile"
+            else
+              project="ios-hub"
+            fi
+          fi
+          if [[ -z "$distribution" ]]; then
+            if [[ "${GITHUB_REF_NAME:-}" == *-tf* ]]; then
+              distribution="testflight"
+            else
+              distribution="unsigned"
+            fi
+          fi
+          if [[ "$project" == "mobile" ]]; then
+            spec_path="apps/mobile/ios-ci.json"
+          else
+            spec_path="apps/ios-hub/ios-ci.json"
+          fi
+          echo "project=$project" >> "$GITHUB_OUTPUT"
+          echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
+          echo "bundle_id=$bundle_id" >> "$GITHUB_OUTPUT"
+          echo "spec_path=$spec_path" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install xcodegen (for SwiftUI project)
+        if: steps.params.outputs.project == 'ios-hub'
+        shell: bash
+        run: brew install xcodegen
+
+      - name: Setup workspace dependencies (for Expo mobile project)
+        if: steps.params.outputs.project == 'mobile'
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Run Mabox iOS CI engine
+        shell: bash
+        env:
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ -n "${{ steps.params.outputs.bundle_id }}" ]]; then
+            extra_args+=(--bundle-id "${{ steps.params.outputs.bundle_id }}")
+          fi
+          node packages/mabox-ios-ci/src/cli.ts doctor --runner local-macos --spec "${{ steps.params.outputs.spec_path }}"
+          node packages/mabox-ios-ci/src/cli.ts build \
+            --spec "${{ steps.params.outputs.spec_path }}" \
+            --runner local-macos \
+            --distribution "${{ steps.params.outputs.distribution }}" \
+            --output-dir release/ios \
+            "${extra_args[@]}"
+
+      - name: Upload iOS IPA and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: mabox-ios-${{ steps.params.outputs.project }}-${{ steps.params.outputs.distribution }}-${{ github.run_number }}
+          path: release/ios/*
+          retention-days: 14
+          if-no-files-found: error
