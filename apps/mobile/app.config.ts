@@ -244,7 +244,7 @@ const config: ExpoConfig = {
   slug: "t3-code",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.4.1",
+  version: process.env.T3CODE_MOBILE_VERSION?.trim() || repoEnv.T3CODE_MOBILE_VERSION || "2.4.1",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -260,6 +260,7 @@ const config: ExpoConfig = {
   },
   ios: {
     icon: variant.assets.iosIcon,
+    buildNumber: process.env.T3CODE_MOBILE_BUILD_NUMBER?.trim() || "1",
     supportsTablet: true,
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
@@ -282,6 +283,7 @@ const config: ExpoConfig = {
       ],
     },
     infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
       UISupportedInterfaceOrientations: [
         "UIInterfaceOrientationPortrait",
         "UIInterfaceOrientationLandscapeLeft",

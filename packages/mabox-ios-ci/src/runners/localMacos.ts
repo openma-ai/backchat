@@ -165,12 +165,38 @@ export const localMacosRunner: IosBuildRunner = {
               EXPO_NO_GIT_STATUS: "1",
               T3CODE_IOS_PERSONAL_TEAM: "1",
               T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: spec.bundleId,
+              T3CODE_MOBILE_VERSION: spec.version,
+              T3CODE_MOBILE_BUILD_NUMBER: spec.buildNumber,
               ...(spec.teamId ? { APPLE_TEAM_ID: spec.teamId } : {}),
             },
             streamOutput: context.verbose,
           },
         );
         const iosDir = NodePath.join(spec.projectDir, "ios");
+        // Stamp monotonic CFBundleVersion / CFBundleShortVersionString onto all generated app/extension plists
+        // so TestFlight uploads never collide with Expo's default buildNumber ("1").
+        for (const entry of NodeFS.readdirSync(iosDir, { withFileTypes: true })) {
+          if (
+            !entry.isDirectory() ||
+            entry.name === "Pods" ||
+            entry.name.endsWith(".xcodeproj") ||
+            entry.name.endsWith(".xcworkspace")
+          ) {
+            continue;
+          }
+          const plistPath = NodePath.join(iosDir, entry.name, "Info.plist");
+          if (!NodeFS.existsSync(plistPath)) continue;
+          await runCmdOrThrow(
+            "/usr/libexec/PlistBuddy",
+            ["-c", `Set :CFBundleVersion ${spec.buildNumber}`, plistPath],
+            { cwd: iosDir, streamOutput: false },
+          ).catch(() => undefined);
+          await runCmdOrThrow(
+            "/usr/libexec/PlistBuddy",
+            ["-c", `Set :CFBundleShortVersionString ${spec.version}`, plistPath],
+            { cwd: iosDir, streamOutput: false },
+          ).catch(() => undefined);
+        }
         await runCmdOrThrow("pod", ["install", "--repo-update"], {
           cwd: iosDir,
           streamOutput: context.verbose,
