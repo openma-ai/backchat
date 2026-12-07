@@ -14,6 +14,13 @@ on:
         description: Publish signed & notarized artifacts to GitHub Releases (enables desktop auto-update)
         type: boolean
         default: false
+      runner_mode:
+        description: Runner pool (self-hosted Apple Silicon with warm cache, or github-hosted fallback)
+        type: choice
+        default: self-hosted
+        options:
+          - self-hosted
+          - github-hosted
   push:
     branches:
       - release/**
@@ -28,7 +35,7 @@ permissions:
 jobs:
   dmg:
     name: Build Backchat macOS arm64 DMG
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner_mode == 'github-hosted' && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 60
 
     steps:

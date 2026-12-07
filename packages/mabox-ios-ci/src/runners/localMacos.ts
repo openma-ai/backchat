@@ -78,10 +78,14 @@ function computeExpoNativeFingerprint(projectDir: string, spec: MaboxIosBuildSpe
   return hash.digest("hex").slice(0, 24);
 }
 
+function isEphemeralGithubHostedRunner(): boolean {
+  return process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT !== "self-hosted";
+}
+
 function resolveDefaultIosCacheDir(): string | null {
   const explicit = process.env.MABOX_IOS_CACHE_DIR?.trim();
   if (explicit) return explicit;
-  if (process.env.GITHUB_ACTIONS === "true") return null;
+  if (isEphemeralGithubHostedRunner()) return null;
   if (NodeFS.existsSync("/Volumes/Media")) {
     return "/Volumes/Media/mabox-ci/cache/ios";
   }
@@ -233,7 +237,7 @@ export const localMacosRunner: IosBuildRunner = {
         const existingWorkspace = findFirstPathMatching(iosDir, ".xcworkspace");
         const warmNativeHit =
           process.env.MABOX_IOS_FORCE_CLEAN !== "1" &&
-          process.env.GITHUB_ACTIONS !== "true" &&
+          !isEphemeralGithubHostedRunner() &&
           existingWorkspace !== null &&
           NodeFS.existsSync(NodePath.join(iosDir, "Pods")) &&
           NodeFS.existsSync(fingerprintPath) &&
