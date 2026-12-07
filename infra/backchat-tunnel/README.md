@@ -2,53 +2,44 @@
 
 Self-hosted transparent HTTP + WebSocket reverse tunnel relay on Cloudflare Workers + SQLite Durable Objects.
 
-- **Control Plane**: `https://api.backchat.openma.dev`
-- **Data Plane**: `https://bc-<slug>.openma.dev` (first-level subdomain under `openma.dev`, covered by Cloudflare's free SSL)
-- **Zero third-party tunnel binaries**: `apps/server` embeds an outbound TLS 443 WebSocket tunnel client (`apps/server/src/tunnel/BackchatTunnelClient.ts`) that forwards strictly to local loopback (`127.0.0.1:<port>` / `[::1]:<port>`).
-- **End-to-end Backchat auth preserved**: `Host`, `X-Forwarded-Proto: https`, `Authorization`, `DPoP`, `Cookie`, `Set-Cookie`, `Origin`, and `Sec-WebSocket-Protocol` pass through transparently so main `apps/mobile` and computer-to-computer `apps/desktop` work natively with ES256 DPoP sessions, pairing links, diff review, terminals, uploads, and previews.
+- **Control Plane & Web Admin**: `https://relay.backchat.openma.ai/admin` (alias: `https://api.backchat.openma.dev/admin`)
+- **Data Plane**: `https://bc-<slug>.openma.ai` (first-level wildcard under `openma.ai`, covered by Cloudflare's free SSL)
+- **Zero third-party tunnel binaries**: `apps/server` embeds an outbound TLS 443 WebSocket tunnel client (`apps/server/src/tunnel/BackchatTunnelClient.ts`) forwarding strictly to local loopback (`127.0.0.1:<port>` / `[::1]:<port>`).
+- **Non-tunnel `*.openma.ai` traffic untouched**: Any non-`bc-*` hostname on `openma.ai` (e.g. `backchat.openma.ai`, `app.openma.ai`, `www.openma.ai`, `docs.openma.ai`) passes straight through via `fetch(request)`.
 
-## Access Control (Fail-Closed)
+## One-Time DNS Setup on `openma.ai`
 
-1. `POST /api/admin/join-codes`, `GET /api/admin/nodes`, and `DELETE /api/admin/nodes/:slug` require `Authorization: Bearer <RELAY_ADMIN_SECRET>` (constant-time SHA-256 verification). If `RELAY_ADMIN_SECRET` is unset, admin routes return `503`.
-2. Join codes are 96-bit single-use tokens (`bcj_...`, default TTL 120s) stored only as SHA-256 hashes in `TunnelRegistryDO`.
-3. `POST /api/nodes/register` exchanges a valid join code for a 103-bit unenumerable `slug` (`bc-<20 chars>`) and a 256-bit revocable `nodeToken` (`bcn_...`) bound to the machine's `environmentId`.
-4. `DELETE /api/admin/nodes/:slug` revokes the node in `TunnelRegistryDO`, immediately closes the host tunnel socket (close code `4003`, preventing reconnect), terminates all active client WebSockets, and returns `404` on future requests.
+Add a single proxied wildcard DNS record in Cloudflare DNS for `openma.ai`:
 
-## Deploy
+- **Type**: `AAAA`
+- **Name**: `*`
+- **Content**: `100::`
+- **Proxy status**: `Proxied` (orange cloud)
 
-```bash
-cd infra/backchat-tunnel
-wrangler deploy
-wrangler secret put RELAY_ADMIN_SECRET
-```
+Once added, every new machine gets an instant `https://bc-<slug>.openma.ai` HTTPS endpoint in 0ms with zero API tokens and zero per-node DNS calls.
 
-Optional: set a Cloudflare API token with **Workers Scripts: Edit** permission to auto-bind per-node Custom Domains (`bc-<slug>.openma.dev`) on registration and remove them on revocation:
+## Modes (B + C) & Admin Console
 
-```bash
-wrangler secret put CF_API_TOKEN
-```
+Open `https://relay.backchat.openma.ai/admin` and sign in with:
 
-## Connect a Machine
+- **Username**: `admin`
+- **Password**: your `RELAY_ADMIN_SECRET` (saved locally at `~/.backchat/tunnel-admin-secret` on deploy)
 
-1. Mint a one-time join code (120s TTL):
+From the web admin dashboard (desktop or mobile browser), you can:
 
-```bash
-curl -sS -X POST https://api.backchat.openma.dev/api/admin/join-codes \
-  -H "Authorization: Bearer $(cat ~/.backchat/tunnel-admin-secret)" \
-  -H "Content-Type: application/json" \
-  -d '{"label":"my-mac"}'
-```
+1. Switch between **Mode B (Open Beta)** (no invite code required, IP rate-limited + capacity-capped) and **Mode C (Invite Code Only)** with 1 click.
+2. Mint single-use or multi-use beta invite codes (with custom or random codes, expiry, and usage limits) and copy in 1 click.
+3. View all online/offline machines and revoke any invite code or machine immediately.
 
-2. Register the machine (no server restart needed):
+## End-User Flow (Zero Terminal Needed)
+
+1. Open Backchat Desktop -> **Settings -> Sharing & access**.
+2. In **Remote access**, click **Turn on** (in Mode C, paste the beta invite code once).
+3. Scan the QR code with Backchat iOS (`apps/mobile`) or paste the pairing link on another Mac.
+
+CLI alternative:
 
 ```bash
-t3 tunnel join <joinCode>
+backchat tunnel join [invite-code]
+backchat pair
 ```
-
-3. Pair mobile (`apps/mobile`) or another desktop (`apps/desktop`):
-
-```bash
-t3 pair
-```
-
-Or open **Settings -> Sharing & access** in the Backchat desktop app to scan the `https://bc-<slug>.openma.dev` QR code directly.

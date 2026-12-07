@@ -86,24 +86,25 @@ const labelFlag = Flag.String("label").pipe(
 );
 
 const joinCommand = Command.make("join", {
-  joinCode: Argument.String("join-code"),
+  joinCode: Argument.String("join-code").pipe(Argument.optional),
   baseDir: baseDirFlag,
   relayUrl: relayUrlFlag,
   label: labelFlag,
 }).pipe(
   Command.withDescription(
-    "Register this machine with the Backchat L7 tunnel relay using a one-time join code.",
+    "Register this machine with the Backchat L7 tunnel relay (invite code optional during open beta).",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
       const paths = yield* resolveTunnelStateDir(Option.getOrUndefined(flags.baseDir));
       const environmentId = yield* readOrCreateEnvironmentId(paths.environmentIdPath);
       const label = Option.getOrElse(flags.label, () => NodeOS.hostname());
+      const joinCode = Option.getOrUndefined(flags.joinCode);
       const registered = yield* Effect.tryPromise({
         try: () =>
           registerWithBackchatTunnel({
             relayUrl: flags.relayUrl,
-            joinCode: flags.joinCode,
+            ...(joinCode ? { joinCode } : {}),
             environmentId,
             label,
           }),

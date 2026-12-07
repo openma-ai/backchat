@@ -7,17 +7,24 @@
     "enabled": true,
   },
   "vars": {
-    "CONTROL_HOST": "api.backchat.openma.dev",
-    "TUNNEL_DOMAIN": "openma.dev",
+    "CONTROL_HOST": "relay.backchat.openma.ai",
+    "EXTRA_CONTROL_HOSTS": "api.backchat.openma.dev",
+    "TUNNEL_DOMAIN": "openma.ai",
     "TUNNEL_SUBDOMAIN_PREFIX": "bc-",
-    "CF_ACCOUNT_ID": "44af79e51582ca20c9003eb926540242",
-    "CF_ZONE_ID": "e580bc46de7e1c6e3f9eefc4802b4482",
-    "CF_WORKER_SERVICE": "backchat-tunnel",
+    "ADMIN_USERNAME": "admin",
   },
   "routes": [
     {
+      "pattern": "relay.backchat.openma.ai",
+      "custom_domain": true,
+    },
+    {
       "pattern": "api.backchat.openma.dev",
       "custom_domain": true,
+    },
+    {
+      "pattern": "*.openma.ai/*",
+      "zone_name": "openma.ai",
     },
   ],
   "durable_objects": {

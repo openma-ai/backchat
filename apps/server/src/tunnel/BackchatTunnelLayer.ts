@@ -23,6 +23,21 @@ import {
 
 const TUNNEL_RECONCILE_INTERVAL = Duration.seconds(5);
 
+interface RuntimeTunnelHandle {
+  readonly reconcile: () => void;
+  readonly isConnected: () => boolean;
+}
+
+const runtimeHandles = new Map<string, RuntimeTunnelHandle>();
+
+export function triggerBackchatTunnelReconcile(stateDir: string): void {
+  runtimeHandles.get(stateDir)?.reconcile();
+}
+
+export function isBackchatTunnelConnected(stateDir: string): boolean {
+  return runtimeHandles.get(stateDir)?.isConnected() ?? false;
+}
+
 class BackchatTunnelRegisterError extends Schema.TaggedError<BackchatTunnelRegisterError>()(
   "BackchatTunnelRegisterError",
   { cause: Schema.Defect() },
@@ -71,7 +86,44 @@ export const layer = Layer.effectDiscard(
           }
         };
 
-        yield* Effect.addFinalizer(() => Effect.sync(stopActive));
+        const reconcileSync = () => {
+          const persisted = readPersistedTunnelConfig(config.stateDir);
+          if (!persisted || persisted.environmentId !== environmentId) {
+            if (activeClient) {
+              stopActive();
+            }
+            return;
+          }
+          const nextKey = tunnelKey(persisted);
+          if (activeClient && activeKey === nextKey) {
+            return;
+          }
+          stopActive();
+          const client = new BackchatTunnelClient({
+            relayUrl: persisted.relayUrl,
+            slug: persisted.slug,
+            publicUrl: persisted.publicUrl,
+            nodeToken: persisted.nodeToken,
+            environmentId: persisted.environmentId,
+            localPort,
+            localHost: loopbackHost,
+          });
+          client.start();
+          activeClient = client;
+          activeKey = nextKey;
+        };
+
+        runtimeHandles.set(config.stateDir, {
+          reconcile: reconcileSync,
+          isConnected: () => activeClient?.isConnected() ?? false,
+        });
+
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            runtimeHandles.delete(config.stateDir);
+            stopActive();
+          }),
+        );
 
         // Optional headless zero-touch first-boot join via BACKCHAT_TUNNEL_JOIN_CODE.
         const existingAtBoot = readPersistedTunnelConfig(config.stateDir);
@@ -106,33 +158,7 @@ export const layer = Layer.effectDiscard(
           );
         }
 
-        const reconcileOnce = Effect.sync(() => {
-          const persisted = readPersistedTunnelConfig(config.stateDir);
-          if (!persisted || persisted.environmentId !== environmentId) {
-            if (activeClient) {
-              stopActive();
-            }
-            return;
-          }
-          const nextKey = tunnelKey(persisted);
-          if (activeClient && activeKey === nextKey) {
-            return;
-          }
-          stopActive();
-          const client = new BackchatTunnelClient({
-            relayUrl: persisted.relayUrl,
-            slug: persisted.slug,
-            publicUrl: persisted.publicUrl,
-            nodeToken: persisted.nodeToken,
-            environmentId: persisted.environmentId,
-            localPort,
-            localHost: loopbackHost,
-          });
-          client.start();
-          activeClient = client;
-          activeKey = nextKey;
-        });
-
+        const reconcileOnce = Effect.sync(reconcileSync);
         yield* reconcileOnce;
         yield* Effect.sleep(TUNNEL_RECONCILE_INTERVAL).pipe(
           Effect.andThen(reconcileOnce),

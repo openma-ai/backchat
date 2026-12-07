@@ -146,6 +146,7 @@ import {
   NetworkAccessDescription,
   PairingClientsList,
 } from "./AuthorizedClientsSettings";
+import { BackchatTunnelSettingsRow } from "./BackchatTunnelSettings";
 import { ITEM_ROW_CLASSNAME } from "./itemRows";
 import {
   CloudLinkRow,
@@ -1409,6 +1410,14 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                     <LocalVersionStatusLabel />
                   ) : undefined
                 }
+              />
+            ) : null}
+            {isPrimaryAccess ? (
+              <BackchatTunnelSettingsRow
+                canWrite={canWriteAccess}
+                onChanged={() => {
+                  void refreshDesktopNetworkAccessState();
+                }}
               />
             ) : null}
             {canManageLocalBackend && desktopBridge ? (

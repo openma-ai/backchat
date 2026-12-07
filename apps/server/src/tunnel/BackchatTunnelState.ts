@@ -2,8 +2,15 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-export const DEFAULT_BACKCHAT_TUNNEL_RELAY_URL = "https://api.backchat.openma.dev";
+export const DEFAULT_BACKCHAT_TUNNEL_RELAY_URL = "https://relay.backchat.openma.ai";
 const BACKCHAT_TUNNEL_CONFIG_FILENAME = "backchat-tunnel.json";
+
+export interface BackchatTunnelPolicy {
+  readonly openBeta: boolean;
+  readonly inviteRequired: boolean;
+  readonly tunnelDomain: string;
+  readonly subdomainPrefix: string;
+}
 
 export interface PersistedBackchatTunnelConfig {
   readonly relayUrl: string;
@@ -96,13 +103,41 @@ export function removePersistedTunnelConfig(stateDir: string): boolean {
   }
 }
 
+export async function fetchBackchatTunnelPolicy(
+  relayUrl: string = DEFAULT_BACKCHAT_TUNNEL_RELAY_URL,
+): Promise<BackchatTunnelPolicy | null> {
+  try {
+    const normalized = normalizeRelayUrl(relayUrl);
+    const response = await fetch(`${normalized}/api/tunnel/policy`, {
+      headers: { accept: "application/json" },
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const payload = (await response.json()) as Partial<BackchatTunnelPolicy>;
+    if (typeof payload.openBeta !== "boolean") {
+      return null;
+    }
+    return {
+      openBeta: payload.openBeta,
+      inviteRequired: payload.inviteRequired ?? !payload.openBeta,
+      tunnelDomain: typeof payload.tunnelDomain === "string" ? payload.tunnelDomain : "openma.ai",
+      subdomainPrefix:
+        typeof payload.subdomainPrefix === "string" ? payload.subdomainPrefix : "bc-",
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function registerWithBackchatTunnel(input: {
   readonly relayUrl: string;
-  readonly joinCode: string;
+  readonly joinCode?: string;
   readonly environmentId: string;
   readonly label?: string;
 }): Promise<PersistedBackchatTunnelConfig> {
   const relayUrl = normalizeRelayUrl(input.relayUrl);
+  const trimmedCode = input.joinCode?.trim() ?? "";
   const response = await fetch(`${relayUrl}/api/nodes/register`, {
     method: "POST",
     headers: {
@@ -110,7 +145,7 @@ export async function registerWithBackchatTunnel(input: {
       accept: "application/json",
     },
     body: JSON.stringify({
-      joinCode: input.joinCode.trim(),
+      ...(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
       environmentId: input.environmentId.trim(),
       ...(input.label && input.label.trim().length > 0 ? { label: input.label.trim() } : {}),
     }),

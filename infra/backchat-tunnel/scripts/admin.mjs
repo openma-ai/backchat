@@ -4,11 +4,11 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 const RELAY_URL = (
-  process.env.BACKCHAT_TUNNEL_RELAY_URL ?? "https://api.backchat.openma.dev"
+  process.env.BACKCHAT_TUNNEL_RELAY_URL ?? "https://relay.backchat.openma.ai"
 ).replace(/\/+$/u, "");
 const ACCOUNT_ID = process.env.CF_ACCOUNT_ID ?? "44af79e51582ca20c9003eb926540242";
-const ZONE_ID = process.env.CF_ZONE_ID ?? "e580bc46de7e1c6e3f9eefc4802b4482";
-const TUNNEL_DOMAIN = process.env.TUNNEL_DOMAIN ?? "openma.dev";
+const ZONE_ID = process.env.CF_ZONE_ID ?? "150652341faa53aba0f73341275c097a";
+const TUNNEL_DOMAIN = process.env.TUNNEL_DOMAIN ?? "openma.ai";
 const SUBDOMAIN_PREFIX = process.env.TUNNEL_SUBDOMAIN_PREFIX ?? "bc-";
 const WORKER_SERVICE = process.env.CF_WORKER_SERVICE ?? "backchat-tunnel";
 

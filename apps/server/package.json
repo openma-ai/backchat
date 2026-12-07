@@ -1,6 +1,6 @@
 {
   "name": "t3",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -8,6 +8,7 @@
     "directory": "apps/server"
   },
   "bin": {
+    "backchat": "./dist/bin.mjs",
     "t3": "./dist/bin.mjs"
   },
   "files": [
