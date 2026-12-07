@@ -7,6 +7,7 @@ import type {
   AuthCreatePairingCredentialInput,
   AuthRevokeClientSessionInput,
   AuthRevokePairingLinkInput,
+  T3MigrationImportRequest,
 } from "@t3tools/contracts";
 import { WS_METHODS } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -17,9 +18,14 @@ import { Atom } from "effect/reactivity";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { subscribe } from "../rpc/client.ts";
 import { executeConnectedEnvironmentHttpRequest } from "./environmentHttpAuth.ts";
-import { createEnvironmentCommand, createEnvironmentSubscriptionAtomFamily } from "./runtime.ts";
+import {
+  createEnvironmentCommand,
+  createEnvironmentQueryAtomFamily,
+  createEnvironmentSubscriptionAtomFamily,
+} from "./runtime.ts";
 
 const ACCESS_REQUEST_TIMEOUT_MS = 8_000;
+const MIGRATION_IMPORT_TIMEOUT_MS = 180_000;
 
 export const EMPTY_AUTH_ACCESS_SNAPSHOT: AuthAccessSnapshot = {
   pairingLinks: [],
@@ -133,6 +139,29 @@ export function createAuthEnvironmentAtoms<R, E>(
           timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
           request: ({ client, headers }) => client.revokeOtherClients({ headers }),
         }).pipe(Effect.map((result) => result.revokedCount)),
+    }),
+    t3MigrationStatusAtom: createEnvironmentQueryAtomFamily(runtime, {
+      label: "environment-data:server:migration-t3-status",
+      staleTimeMs: 10_000,
+      execute: (_input: null) =>
+        executeConnectedEnvironmentHttpRequest({
+          group: "migration",
+          method: "GET",
+          url: (urls) => urls.t3Status(),
+          timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
+          request: ({ client, headers }) => client.t3Status({ headers }),
+        }),
+    }),
+    importFromT3Code: createEnvironmentCommand(runtime, {
+      label: "environment-data:server:migration-t3-import",
+      execute: (input: T3MigrationImportRequest) =>
+        executeConnectedEnvironmentHttpRequest({
+          group: "migration",
+          method: "POST",
+          url: (urls) => urls.t3Import(),
+          timeoutMs: MIGRATION_IMPORT_TIMEOUT_MS,
+          request: ({ client, headers }) => client.t3Import({ headers, payload: input }),
+        }),
     }),
     approveConnectDevice: createEnvironmentCommand(runtime, {
       label: "environment-data:server:auth-approve-connect-device",

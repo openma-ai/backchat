@@ -4,7 +4,7 @@
   "appName": "BackchatMobile",
   "bundleId": "ai.openma.backchat",
   "scheme": "T3Code",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "deploymentTarget": "17.0",
   "defaultRunner": "github-macos",
   "defaultDistribution": "unsigned",

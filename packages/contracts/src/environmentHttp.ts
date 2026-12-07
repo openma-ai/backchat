@@ -1105,6 +1105,65 @@ class EnvironmentWebhooksHttpApi extends HttpApiGroup.make("webhooks")
   .add(HttpApiEndpoint.get("webhookGet", WEBHOOK_PATH, webhookEndpoint))
   .annotate(HttpApi.RedactedNames, { params: ["token"] }) {}
 
+export const T3MigrationCounts = Schema.Struct({
+  projects: Schema.Number,
+  threads: Schema.Number,
+  messages: Schema.Number,
+  scheduledTasks: Schema.Number,
+});
+export type T3MigrationCounts = typeof T3MigrationCounts.Type;
+
+export const T3MigrationStatusResponse = Schema.Struct({
+  available: Schema.Boolean,
+  reason: Schema.NullOr(Schema.String),
+  sourceDir: Schema.String,
+  targetDir: Schema.String,
+  dbSizeBytes: Schema.Number,
+  counts: Schema.NullOr(T3MigrationCounts),
+  hasSettings: Schema.Boolean,
+  hasKeybindings: Schema.Boolean,
+  hasThemes: Schema.Boolean,
+  hasAttachments: Schema.Boolean,
+  hasWorkflows: Schema.Boolean,
+  alreadyMigrated: Schema.Boolean,
+  lastMigratedAt: Schema.NullOr(Schema.String),
+});
+export type T3MigrationStatusResponse = typeof T3MigrationStatusResponse.Type;
+
+export const T3MigrationImportRequest = Schema.Struct({
+  sourceDir: Schema.optional(Schema.String),
+});
+export type T3MigrationImportRequest = typeof T3MigrationImportRequest.Type;
+
+export const T3MigrationImportResponse = Schema.Struct({
+  ok: Schema.Literal(true),
+  staged: Schema.Boolean,
+  appliedImmediately: Schema.Boolean,
+  willRestart: Schema.Boolean,
+  sourceDir: Schema.String,
+  targetDir: Schema.String,
+  counts: T3MigrationCounts,
+  copiedItems: Schema.Array(Schema.String),
+});
+export type T3MigrationImportResponse = typeof T3MigrationImportResponse.Type;
+
+class EnvironmentMigrationHttpApi extends HttpApiGroup.make("migration")
+  .add(
+    HttpApiEndpoint.get("t3Status", "/api/migration/t3/status", {
+      headers: OptionalBearerHeaders,
+      success: T3MigrationStatusResponse,
+      error: EnvironmentHttpCloudErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("t3Import", "/api/migration/t3/import", {
+      headers: OptionalBearerHeaders,
+      payload: T3MigrationImportRequest,
+      success: T3MigrationImportResponse,
+      error: EnvironmentHttpCloudErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  ) {}
+
 export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentMetadataHttpApi)
   .add(EnvironmentAuthHttpApi)
@@ -1114,5 +1173,6 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentProjectsHttpApi)
   .add(EnvironmentVoiceHttpApi)
   .add(EnvironmentConnectHttpApi)
+  .add(EnvironmentMigrationHttpApi)
   .add(EnvironmentWebhooksHttpApi)
   .add(EnvironmentPeerLinkHttpApi) {}

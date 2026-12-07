@@ -41,6 +41,7 @@ import { servicePreflightCommand } from "./cli/servicePreflight.ts";
 import { themeCommand } from "./cli/theme.ts";
 import { traceCommand } from "./cli/trace.ts";
 import { triageCommand } from "./cli/triage.ts";
+import { migrateCommand } from "./cli/migrate.ts";
 import { tunnelCommand } from "./cli/tunnel.ts";
 import { connectCommand, statusCommand, upCommand } from "./cli/up.ts";
 
@@ -118,6 +119,7 @@ export const makeCli = ({ cloudEnabled = hasCloudPublicConfig } = {}) =>
       doctorCommand,
       policyCommand,
       triageCommand,
+      migrateCommand,
       tunnelCommand,
       cloudEnabled ? connectCommand : connectUnavailableCommand,
     ]),
