@@ -283,7 +283,6 @@ const config: ExpoConfig = {
       ],
     },
     infoPlist: {
-      ITSAppUsesNonExemptEncryption: false,
       UISupportedInterfaceOrientations: [
         "UIInterfaceOrientationPortrait",
         "UIInterfaceOrientationLandscapeLeft",

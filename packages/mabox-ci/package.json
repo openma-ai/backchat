@@ -1,0 +1,15 @@
+{
+  "name": "@t3tools/mabox-ci",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "mabox-ci": "./src/cli.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

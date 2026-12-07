@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mabox-ci",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "CONTROL_HOST": "ci.openma.ai",
+    "ADMIN_USERNAME": "admin",
+  },
+  "routes": [
+    {
+      "pattern": "ci.openma.ai",
+      "custom_domain": true,
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CI_COORDINATOR",
+        "class_name": "CiCoordinatorDO",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CiCoordinatorDO"],
+    },
+  ],
+}

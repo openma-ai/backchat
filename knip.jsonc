@@ -162,6 +162,10 @@
       "entry": ["src/worker.ts!", "scripts/admin.mjs"],
       "ignoreDependencies": ["@cloudflare/workers-types"],
     },
+    "infra/mabox-ci": {
+      "entry": ["src/worker.ts!"],
+      "ignoreDependencies": ["@cloudflare/workers-types"],
+    },
     "infra/relay": {
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
       "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],

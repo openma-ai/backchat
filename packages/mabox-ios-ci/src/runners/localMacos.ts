@@ -30,6 +30,78 @@ function findFirstPathMatching(dir: string, suffix: string): string | null {
   return null;
 }
 
+function hashPathRecursive(hash: NodeCrypto.Hash, rootDir: string, targetPath: string): void {
+  if (!NodeFS.existsSync(targetPath)) return;
+  const stat = NodeFS.lstatSync(targetPath);
+  const rel = NodePath.relative(rootDir, targetPath).replaceAll("\\", "/");
+  if (stat.isSymbolicLink()) {
+    hash.update(`symlink:${rel}:${NodeFS.readlinkSync(targetPath)}\n`);
+    return;
+  }
+  if (stat.isFile()) {
+    hash.update(`file:${rel}:`);
+    hash.update(NodeFS.readFileSync(targetPath));
+    hash.update("\n");
+    return;
+  }
+  if (!stat.isDirectory()) return;
+  const entries = NodeFS.readdirSync(targetPath).sort();
+  for (const entry of entries) {
+    if (entry === "node_modules" || entry === "build" || entry === ".git" || entry === "Pods") {
+      continue;
+    }
+    hashPathRecursive(hash, rootDir, NodePath.join(targetPath, entry));
+  }
+}
+
+/**
+ * Deterministic native-layer fingerprint for Expo iOS builds.
+ * When only JS/TS files change, this fingerprint stays identical so bare-metal
+ * runners can skip `expo prebuild --clean` and `pod install` completely (~90s builds).
+ */
+function computeExpoNativeFingerprint(projectDir: string, spec: MaboxIosBuildSpec): string {
+  const hash = NodeCrypto.createHash("sha256");
+  hash.update(`v1|${spec.bundleId}|${spec.deploymentTarget}|${spec.teamId ?? ""}|${spec.scheme}\n`);
+  for (const relPath of [
+    "app.config.ts",
+    "app.config.js",
+    "app.json",
+    "package.json",
+    "ios-ci.json",
+    "modules",
+    "plugins",
+    "assets",
+    "deps",
+  ]) {
+    hashPathRecursive(hash, projectDir, NodePath.join(projectDir, relPath));
+  }
+  return hash.digest("hex").slice(0, 24);
+}
+
+function resolveDefaultIosCacheDir(): string | null {
+  const explicit = process.env.MABOX_IOS_CACHE_DIR?.trim();
+  if (explicit) return explicit;
+  if (process.env.GITHUB_ACTIONS === "true") return null;
+  if (NodeFS.existsSync("/Volumes/Media")) {
+    return "/Volumes/Media/mabox-ci/cache/ios";
+  }
+  return NodePath.join(NodeOS.homedir(), ".cache", "mabox-ios-ci");
+}
+
+function resolveDeveloperDirEnv(): Record<string, string> {
+  if (process.env.DEVELOPER_DIR?.trim()) {
+    return {};
+  }
+  const externalXcode = "/Volumes/Media/Applications/Xcode.app/Contents/Developer";
+  if (
+    !NodeFS.existsSync("/Applications/Xcode.app/Contents/Developer") &&
+    NodeFS.existsSync(externalXcode)
+  ) {
+    return { DEVELOPER_DIR: externalXcode };
+  }
+  return {};
+}
+
 export const localMacosRunner: IosBuildRunner = {
   kind: "local-macos",
   supportsProjectType: () => true,
@@ -155,24 +227,50 @@ export const localMacosRunner: IosBuildRunner = {
         xcodeContainerFlag = "-project";
         xcodeContainerPath = xcodeproj;
       } else {
-        await runCmdOrThrow(
-          "npx",
-          ["expo", "prebuild", "--clean", "--platform", "ios", "--no-install"],
-          {
-            cwd: spec.projectDir,
-            env: {
-              APP_VARIANT: "production",
-              EXPO_NO_GIT_STATUS: "1",
-              T3CODE_IOS_PERSONAL_TEAM: "1",
-              T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: spec.bundleId,
-              T3CODE_MOBILE_VERSION: spec.version,
-              T3CODE_MOBILE_BUILD_NUMBER: spec.buildNumber,
-              ...(spec.teamId ? { APPLE_TEAM_ID: spec.teamId } : {}),
-            },
-            streamOutput: context.verbose,
-          },
-        );
         const iosDir = NodePath.join(spec.projectDir, "ios");
+        const fingerprintPath = NodePath.join(iosDir, ".mabox-native-fingerprint");
+        const nativeFingerprint = computeExpoNativeFingerprint(spec.projectDir, spec);
+        const existingWorkspace = findFirstPathMatching(iosDir, ".xcworkspace");
+        const warmNativeHit =
+          process.env.MABOX_IOS_FORCE_CLEAN !== "1" &&
+          process.env.GITHUB_ACTIONS !== "true" &&
+          existingWorkspace !== null &&
+          NodeFS.existsSync(NodePath.join(iosDir, "Pods")) &&
+          NodeFS.existsSync(fingerprintPath) &&
+          NodeFS.readFileSync(fingerprintPath, "utf8").trim() === nativeFingerprint;
+
+        if (warmNativeHit) {
+          notes.push(
+            `Native fingerprint HIT (${nativeFingerprint}): skipped expo prebuild & pod install`,
+          );
+        } else {
+          await runCmdOrThrow(
+            "npx",
+            ["expo", "prebuild", "--clean", "--platform", "ios", "--no-install"],
+            {
+              cwd: spec.projectDir,
+              env: {
+                APP_VARIANT: "production",
+                EXPO_NO_GIT_STATUS: "1",
+                T3CODE_IOS_PERSONAL_TEAM: "1",
+                T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: spec.bundleId,
+                T3CODE_MOBILE_VERSION: spec.version,
+                T3CODE_MOBILE_BUILD_NUMBER: spec.buildNumber,
+                ...(spec.teamId ? { APPLE_TEAM_ID: spec.teamId } : {}),
+              },
+              streamOutput: context.verbose,
+            },
+          );
+          await runCmdOrThrow("pod", ["install", "--repo-update"], {
+            cwd: iosDir,
+            streamOutput: context.verbose,
+          });
+          NodeFS.writeFileSync(fingerprintPath, `${nativeFingerprint}\n`);
+          notes.push(
+            `Native fingerprint MISS (${nativeFingerprint}): ran full prebuild + pod install`,
+          );
+        }
+
         // Stamp monotonic CFBundleVersion / CFBundleShortVersionString onto all generated app/extension plists
         // so TestFlight uploads never collide with Expo's default buildNumber ("1").
         for (const entry of NodeFS.readdirSync(iosDir, { withFileTypes: true })) {
@@ -197,10 +295,6 @@ export const localMacosRunner: IosBuildRunner = {
             { cwd: iosDir, streamOutput: false },
           ).catch(() => undefined);
         }
-        await runCmdOrThrow("pod", ["install", "--repo-update"], {
-          cwd: iosDir,
-          streamOutput: context.verbose,
-        });
         const workspace = findFirstPathMatching(iosDir, ".xcworkspace");
         if (!workspace) {
           throw new Error(`pod install did not produce an .xcworkspace in ${iosDir}`);
@@ -223,11 +317,8 @@ export const localMacosRunner: IosBuildRunner = {
         );
       }
 
-      const cacheBase =
-        process.env.MABOX_IOS_CACHE_DIR?.trim() ||
-        (process.env.GITHUB_ACTIONS === "true"
-          ? null
-          : NodePath.join(NodeOS.homedir(), ".cache", "mabox-ios-ci"));
+      const developerDirEnv = resolveDeveloperDirEnv();
+      const cacheBase = resolveDefaultIosCacheDir();
       const derivedDataPath = cacheBase
         ? NodePath.join(cacheBase, "derived", spec.appName.toLowerCase())
         : null;
@@ -264,6 +355,7 @@ export const localMacosRunner: IosBuildRunner = {
 
       await runCmdOrThrow("xcodebuild", archiveArgs, {
         cwd: spec.projectDir,
+        env: developerDirEnv,
         streamOutput: context.verbose,
       });
 
@@ -328,6 +420,7 @@ export const localMacosRunner: IosBuildRunner = {
         ],
         {
           cwd: spec.projectDir,
+          env: developerDirEnv,
           streamOutput: context.verbose,
         },
       );

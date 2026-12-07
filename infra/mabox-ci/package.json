@@ -1,0 +1,12 @@
+{
+  "name": "@t3tools/mabox-ci-control",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260601.1",
+    "@types/node": "catalog:"
+  }
+}
