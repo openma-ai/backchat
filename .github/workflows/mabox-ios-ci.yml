@@ -76,13 +76,24 @@ jobs:
           echo "bundle_id=$bundle_id" >> "$GITHUB_OUTPUT"
           echo "spec_path=$spec_path" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Node.js
+      - name: Setup Node.js (github-hosted)
+        if: inputs.runner_mode == 'github-hosted'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
 
-      - name: Setup workspace dependencies (for Expo mobile project)
+      - name: Setup workspace dependencies (github-hosted)
+        if: inputs.runner_mode == 'github-hosted'
         uses: ./.github/actions/setup-ci-deps
+
+      - name: Setup workspace dependencies (self-hosted warm cache)
+        if: inputs.runner_mode != 'github-hosted'
+        shell: bash
+        run: |
+          set -euo pipefail
+          store_dir="${MABOX_PNPM_STORE_DIR:-/Volumes/Media/mabox-ci/cache/pnpm-store}"
+          mkdir -p "$store_dir"
+          pnpm install --frozen-lockfile --prefer-offline --store-dir "$store_dir"
 
       - name: Run Mabox iOS CI engine
         shell: bash
