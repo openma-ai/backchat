@@ -37,7 +37,7 @@ permissions:
 jobs:
   build-ios:
     name: Build iOS IPA (Mabox iOS CI)
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:
