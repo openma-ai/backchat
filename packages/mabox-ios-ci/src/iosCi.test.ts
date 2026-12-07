@@ -14,6 +14,7 @@ import {
   loadIosBuildSpec,
   normalizeAscPrivateKeyPem,
   packageAppBundleToIpa,
+  planMaboxCloudBuild,
   planMaboxLinuxBuild,
   preflightAscCredentials,
   renderExportOptionsPlist,
@@ -174,6 +175,33 @@ describe("@t3tools/mabox-ios-ci", () => {
       });
       expect(dryManifest.runner).toBe("mabox-linux");
       expect(dryManifest.notes.join("\n")).toContain("Dry-run plan");
+
+      const cloudSpec = loadIosBuildSpec(specPath, {
+        repoRoot: tempRoot,
+        runner: "mabox-cloud",
+        buildNumber: "10051",
+        maboxEndpoint: "https://mabox.example.com/",
+        maboxLinuxPool: "default",
+        maboxMacosPool: "macos-arm64",
+      });
+      const cloudPlan = planMaboxCloudBuild(cloudSpec);
+      expect(cloudPlan.endpoint).toBe("https://mabox.example.com");
+      expect(cloudPlan.linuxPool).toBe("default");
+      expect(cloudPlan.macosPool).toBe("macos-arm64");
+      expect(cloudPlan.createArgs).toContain("--ephemeral");
+      expect(cloudPlan.execArgsPrefix).toContain("--auto-apple");
+      expect(cloudPlan.execArgsPrefix).toContain("macos-arm64");
+      expect(cloudPlan.guestCommands.join("\n")).toContain("--runner local-macos");
+
+      const cloudRunner = getIosRunner("mabox-cloud");
+      expect(cloudRunner.supportsProjectType("swiftpm")).toBe(true);
+      expect(cloudRunner.supportsProjectType("expo")).toBe(true);
+      const cloudDry = await cloudRunner.build(cloudSpec, {
+        credentials: null,
+        dryRun: true,
+      });
+      expect(cloudDry.runner).toBe("mabox-cloud");
+      expect(cloudDry.notes.join("\n")).toContain("linuxPool=default -> macosPool=macos-arm64");
     } finally {
       NodeFS.rmSync(tempRoot, { recursive: true, force: true });
     }

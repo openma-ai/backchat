@@ -52,10 +52,10 @@ function printUsage(): void {
       "mabox-ios-ci: Zero-click iOS packaging CI for Mabox, Mabox Cloud, and GitHub Actions",
       "",
       "Usage:",
-      "  mabox-ios-ci doctor [--runner mabox-linux|local-macos|github-macos] [--spec path]",
+      "  mabox-ios-ci doctor [--runner mabox-cloud|mabox-linux|local-macos|github-macos] [--spec path]",
       "  mabox-ios-ci preflight",
       "  mabox-ios-ci build --spec <ios-ci.json> [--runner ...] [--distribution unsigned|adhoc|testflight] [--output-dir dir] [--dry-run]",
-      "  mabox-ios-ci ship  --spec <ios-ci.json> [--runner github-macos] [--distribution unsigned|testflight] [--dry-run]",
+      "  mabox-ios-ci ship  --spec <ios-ci.json> [--runner github-macos|mabox-cloud] [--distribution unsigned|testflight] [--dry-run]",
       "",
     ].join("\n"),
   );
@@ -115,6 +115,9 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
     const changelogFlag = flagString(flags, "changelog");
     const githubRepoFlag = flagString(flags, "repo");
     const githubRefFlag = flagString(flags, "ref");
+    const maboxEndpointFlag = flagString(flags, "endpoint");
+    const maboxLinuxPoolFlag = flagString(flags, "linux-pool");
+    const maboxMacosPoolFlag = flagString(flags, "macos-pool");
 
     const spec = loadIosBuildSpec(specPath, {
       ...(runnerFlag ? { runner: runnerFlag } : {}),
@@ -127,6 +130,9 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
       ...(changelogFlag ? { changelog: changelogFlag } : {}),
       ...(githubRepoFlag ? { githubRepo: githubRepoFlag } : {}),
       ...(githubRefFlag ? { githubRef: githubRefFlag } : {}),
+      ...(maboxEndpointFlag ? { maboxEndpoint: maboxEndpointFlag } : {}),
+      ...(maboxLinuxPoolFlag ? { maboxLinuxPool: maboxLinuxPoolFlag } : {}),
+      ...(maboxMacosPoolFlag ? { maboxMacosPool: maboxMacosPoolFlag } : {}),
     });
 
     const runner = getIosRunner(spec.runner);

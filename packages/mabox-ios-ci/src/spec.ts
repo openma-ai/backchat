@@ -3,7 +3,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 export type IosProjectType = "swiftpm" | "expo";
-export type IosRunnerKind = "mabox-linux" | "local-macos" | "github-macos";
+export type IosRunnerKind = "mabox-linux" | "mabox-cloud" | "local-macos" | "github-macos";
 export type IosDistributionMode = "testflight" | "adhoc" | "unsigned";
 
 export interface MaboxIosBuildSpec {
@@ -23,6 +23,9 @@ export interface MaboxIosBuildSpec {
   readonly changelog?: string | undefined;
   readonly byoSdkPath?: string | undefined;
   readonly maboxBin?: string | undefined;
+  readonly maboxEndpoint?: string | undefined;
+  readonly maboxLinuxPool?: string | undefined;
+  readonly maboxMacosPool?: string | undefined;
   readonly repoRoot?: string | undefined;
   readonly githubRepo?: string | undefined;
   readonly githubRef?: string | undefined;
@@ -100,7 +103,12 @@ export function loadIosBuildSpec(
       : specDir;
 
   const runner = (overrides.runner ?? raw.defaultRunner ?? "local-macos") as IosRunnerKind;
-  if (runner !== "mabox-linux" && runner !== "local-macos" && runner !== "github-macos") {
+  if (
+    runner !== "mabox-linux" &&
+    runner !== "mabox-cloud" &&
+    runner !== "local-macos" &&
+    runner !== "github-macos"
+  ) {
     throw new Error(`Unsupported runner '${String(runner)}'`);
   }
 
@@ -130,6 +138,10 @@ export function loadIosBuildSpec(
     changelog: overrides.changelog,
     byoSdkPath: overrides.byoSdkPath ?? env.MABOX_IOS_DARWIN_SDK?.trim() ?? "/opt/mabox-ios-sdk",
     maboxBin: overrides.maboxBin ?? env.MABOX_BIN?.trim() ?? "mabox",
+    maboxEndpoint:
+      overrides.maboxEndpoint ?? env.MABOX_ENDPOINT?.trim() ?? env.MABOX_CONTROL_URL?.trim(),
+    maboxLinuxPool: overrides.maboxLinuxPool ?? env.MABOX_LINUX_POOL?.trim(),
+    maboxMacosPool: overrides.maboxMacosPool ?? env.MABOX_MACOS_POOL?.trim(),
     repoRoot: overrides.repoRoot ?? process.cwd(),
     githubRepo: overrides.githubRepo ?? env.MABOX_IOS_GITHUB_REPO?.trim(),
     githubRef: overrides.githubRef ?? env.MABOX_IOS_GITHUB_REF?.trim(),

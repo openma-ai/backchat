@@ -2,6 +2,14 @@ name: Build macOS DMG
 
 on:
   workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing mode ('auto' uses Developer ID + notarization when secrets exist; 'adhoc' builds an ad-hoc preview DMG)
+        type: choice
+        default: auto
+        options:
+          - auto
+          - adhoc
   push:
     branches:
       - release/**
@@ -26,6 +34,7 @@ jobs:
       - name: Preflight Apple Developer notarization credentials
         shell: bash
         env:
+          SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
@@ -33,6 +42,10 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
+          if [[ "$SIGNING_INPUT" == "adhoc" ]]; then
+            echo "Ad-hoc signing requested via workflow_dispatch; skipping Apple Notary API preflight."
+            exit 0
+          fi
           if [[ -n "${MAC_CSC_LINK:-}" && -n "${MAC_CSC_KEY_PASSWORD:-}" && -n "${APPLE_API_KEY_BASE64:-}" && -n "${APPLE_API_KEY_ID:-}" && -n "${APPLE_API_ISSUER:-}" ]]; then
             key_path="$RUNNER_TEMP/preflight-AuthKey_${APPLE_API_KEY_ID}.p8"
             (umask 077 && printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$key_path")
@@ -115,6 +128,7 @@ jobs:
       - name: Build Backchat macOS DMG and ZIP
         shell: bash
         env:
+          SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
@@ -133,7 +147,7 @@ jobs:
             --verbose
           )
 
-          if [[ -n "${MAC_CSC_LINK:-}" && -n "${MAC_CSC_KEY_PASSWORD:-}" && -n "${APPLE_API_KEY_BASE64:-}" && -n "${APPLE_API_KEY_ID:-}" && -n "${APPLE_API_ISSUER:-}" ]]; then
+          if [[ "$SIGNING_INPUT" != "adhoc" && -n "${MAC_CSC_LINK:-}" && -n "${MAC_CSC_KEY_PASSWORD:-}" && -n "${APPLE_API_KEY_BASE64:-}" && -n "${APPLE_API_KEY_ID:-}" && -n "${APPLE_API_ISSUER:-}" ]]; then
             export CSC_LINK="$MAC_CSC_LINK"
             export CSC_KEY_PASSWORD="$MAC_CSC_KEY_PASSWORD"
             key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
