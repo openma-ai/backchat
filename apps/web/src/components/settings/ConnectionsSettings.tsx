@@ -58,7 +58,6 @@ import { usePeerLinkHosts } from "~/state/peerLinks";
 import { LoadBalancingSettings } from "./LoadBalancingSettings";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { Input } from "../ui/input";
-import { Badge } from "../ui/badge";
 import {
   Dialog,
   DialogClose,
@@ -1146,18 +1145,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
 
   const renderTailscaleRow = () => (
     <SettingsRow
-      title={
-        !hasCloudPublicConfig() ? (
-          <span className="inline-flex items-center gap-2">
-            <span>{searchableSetting("tailscale-https").title}</span>
-            <Badge variant="success" size="sm">
-              <T>Recommended · Direct P2P</T>
-            </Badge>
-          </span>
-        ) : (
-          searchableSetting("tailscale-https").title
-        )
-      }
+      title={searchableSetting("tailscale-https").title}
       description={
         tailscaleHttpsEndpoint
           ? tailscaleHttpsEndpoint.status === "available"
@@ -1422,10 +1410,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             ) : null}
             {canManageLocalBackend && desktopBridge ? (
               <>
-                {!hasCloudPublicConfig() ? renderTailscaleRow() : null}
                 {renderNetworkAccessRow()}
                 {renderEndpointRows()}
-                {hasCloudPublicConfig() ? renderTailscaleRow() : null}
+                {renderTailscaleRow()}
                 {renderWslRow()}
               </>
             ) : canManageLocalBackend ? (

@@ -1,4 +1,5 @@
 import { T, useGT } from "gt-react";
+import { QrCodeIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { readDesktopPrimaryBearerToken } from "~/environments/primary/desktopAuth";
@@ -6,6 +7,7 @@ import { resolvePrimaryEnvironmentHttpUrl } from "~/environments/primary/target"
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { QRCodeSvg } from "../ui/qr-code";
 import { Spinner } from "../ui/spinner";
 import { SettingsRow } from "./settingsLayout";
 
@@ -27,7 +29,21 @@ interface TunnelStatusPayload {
   readonly policy: TunnelPolicyPayload | null;
 }
 
-async function fetchPrimaryTunnelJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+interface IssuedPairingLinkPayload {
+  readonly id: string;
+  readonly credential: string;
+  readonly expiresAt: string;
+}
+
+function buildTunnelPairingUrl(publicUrl: string, credential: string): string {
+  const url = new URL(publicUrl);
+  url.pathname = "/pair";
+  url.search = "";
+  url.hash = new URLSearchParams([["token", credential]]).toString();
+  return url.toString();
+}
+
+async function fetchPrimaryJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const url = resolvePrimaryEnvironmentHttpUrl(path);
   const headers = new Headers(init.headers);
   headers.set("accept", "application/json");
@@ -70,19 +86,47 @@ export function BackchatTunnelSettingsRow({
   const [status, setStatus] = useState<TunnelStatusPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [mintingPair, setMintingPair] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [pairingLink, setPairingLink] = useState<{
+    readonly url: string;
+    readonly code: string;
+    readonly expiresAt: string;
+  } | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
-  const refreshStatus = async () => {
+  const refreshStatus = async (): Promise<TunnelStatusPayload | null> => {
     try {
-      const next = await fetchPrimaryTunnelJson<TunnelStatusPayload>("/api/tunnel/status");
+      const next = await fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/status");
       setStatus(next);
       setError(null);
+      return next;
     } catch (err) {
       setError(err instanceof Error ? err.message : gt`Could not load tunnel status.`);
+      return null;
     } finally {
       setLoading(false);
+    }
+  };
+
+  const mintPairingQr = async (publicUrl: string) => {
+    setMintingPair(true);
+    setError(null);
+    try {
+      const issued = await fetchPrimaryJson<IssuedPairingLinkPayload>("/api/auth/pairing-token", {
+        method: "POST",
+        body: JSON.stringify({ label: gt`Remote access QR` }),
+      });
+      setPairingLink({
+        url: buildTunnelPairingUrl(publicUrl, issued.credential),
+        code: issued.credential,
+        expiresAt: issued.expiresAt,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : gt`Could not create a pairing QR code.`);
+    } finally {
+      setMintingPair(false);
     }
   };
 
@@ -90,7 +134,7 @@ export function BackchatTunnelSettingsRow({
   useEffect(() => {
     let cancelled = false;
     const poll = () => {
-      void fetchPrimaryTunnelJson<TunnelStatusPayload>("/api/tunnel/status")
+      void fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/status")
         .then((next) => {
           if (cancelled) return;
           setStatus(next);
@@ -121,13 +165,16 @@ export function BackchatTunnelSettingsRow({
     setBusy(true);
     setError(null);
     try {
-      await fetchPrimaryTunnelJson<TunnelStatusPayload>("/api/tunnel/enable", {
+      const enabled = await fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/enable", {
         method: "POST",
         body: JSON.stringify(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
       });
       setInviteCode("");
       await refreshStatus();
       onChanged?.();
+      if (enabled.publicUrl) {
+        await mintPairingQr(enabled.publicUrl);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : gt`Could not enable remote access.`);
     } finally {
@@ -139,7 +186,8 @@ export function BackchatTunnelSettingsRow({
     setBusy(true);
     setError(null);
     try {
-      await fetchPrimaryTunnelJson("/api/tunnel/disable", { method: "POST" });
+      await fetchPrimaryJson("/api/tunnel/disable", { method: "POST" });
+      setPairingLink(null);
       await refreshStatus();
       onChanged?.();
     } catch (err) {
@@ -149,11 +197,11 @@ export function BackchatTunnelSettingsRow({
     }
   };
 
-  const handleCopyUrl = () => {
-    if (!status?.publicUrl) return;
-    void navigator.clipboard.writeText(status.publicUrl);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+  const handleCopyPairingLink = () => {
+    if (!pairingLink) return;
+    void navigator.clipboard.writeText(pairingLink.url);
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 1500);
   };
 
   const openBeta = status?.policy?.openBeta === true;
@@ -169,43 +217,111 @@ export function BackchatTunnelSettingsRow({
   }
 
   if (status?.configured && status.publicUrl) {
+    const activePublicUrl = status.publicUrl;
     return (
-      <SettingsRow
-        title={gt`Remote access`}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <Badge variant={status.connected ? "success" : "secondary"}>
-              {status.connected ? <T>Connected</T> : <T>Connecting...</T>}
-            </Badge>
-            <span className="font-mono text-xs break-all">{status.publicUrl}</span>
-          </span>
-        }
-        status={error ? <span className="block text-destructive">{error}</span> : null}
-        control={
-          <div className="flex items-center gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={handleCopyUrl}>
-              {copied ? <T>Copied</T> : <T>Copy URL</T>}
-            </Button>
-            {canWrite ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void handleDisable()}
-              >
-                {busy ? <Spinner size="sm" /> : <T>Turn off</T>}
-              </Button>
-            ) : null}
+      <>
+        <SettingsRow
+          title={
+            <span className="inline-flex items-center gap-2">
+              <span>{gt`Remote access`}</span>
+              <Badge variant={status.connected ? "success" : "secondary"} size="sm">
+                {status.connected ? <T>Connected</T> : <T>Connecting...</T>}
+              </Badge>
+            </span>
+          }
+          description={<span className="font-mono text-xs break-all">{activePublicUrl}</span>}
+          status={error ? <span className="block text-destructive">{error}</span> : null}
+          control={
+            <div className="flex items-center gap-2">
+              {canWrite ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={pairingLink ? "outline" : "default"}
+                  disabled={mintingPair || busy}
+                  onClick={() => {
+                    if (pairingLink) {
+                      setPairingLink(null);
+                      return;
+                    }
+                    void mintPairingQr(activePublicUrl);
+                  }}
+                >
+                  {mintingPair ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <>
+                      <QrCodeIcon className="size-3.5" aria-hidden />
+                      {pairingLink ? <T>Hide QR</T> : <T>Pair device</T>}
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              {canWrite ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void handleDisable()}
+                >
+                  {busy ? <Spinner size="sm" /> : <T>Turn off</T>}
+                </Button>
+              ) : null}
+            </div>
+          }
+        />
+        {pairingLink ? (
+          <div className="flex flex-wrap items-center gap-4 border-t border-border/60 bg-muted/20 px-4 py-4">
+            <div className="shrink-0 rounded-lg border border-border bg-white p-2 shadow-xs">
+              <QRCodeSvg
+                value={pairingLink.url}
+                size={148}
+                marginSize={2}
+                title={gt`Remote access pairing QR code`}
+              />
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-sm font-medium text-foreground">
+                <T>Scan with Backchat on iPhone</T>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                <T>
+                  Or copy this one-time pairing link to paste directly into Backchat on another Mac
+                  or phone.
+                </T>
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button type="button" size="sm" onClick={handleCopyPairingLink}>
+                  {copiedLink ? <T>Copied pairing link</T> : <T>Copy pairing link</T>}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={mintingPair}
+                  onClick={() => void mintPairingQr(activePublicUrl)}
+                >
+                  {mintingPair ? <Spinner size="sm" /> : <T>New code</T>}
+                </Button>
+              </div>
+            </div>
           </div>
-        }
-      />
+        ) : null}
+      </>
     );
   }
 
   return (
     <SettingsRow
-      title={gt`Remote access`}
+      title={
+        <span className="inline-flex items-center gap-2">
+          <span>{gt`Remote access`}</span>
+          <Badge variant="success" size="sm">
+            <T>Recommended</T>
+          </Badge>
+        </span>
+      }
       description={
         openBeta
           ? gt`Connect your phone or another Mac from anywhere over HTTPS. Open beta is active; invite code is optional.`
