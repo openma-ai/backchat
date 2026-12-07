@@ -183,7 +183,15 @@ jobs:
             dmg_p12="$RUNNER_TEMP/dmg-cert.p12"
             dmg_keychain="$RUNNER_TEMP/dmg-signing.keychain-db"
             dmg_keychain_pass=$(openssl rand -hex 24)
+            orig_keychains=()
+            while IFS= read -r kc; do
+              kc=$(printf '%s' "$kc" | sed 's/^[[:space:]]*"//; s/"[[:space:]]*$//')
+              [[ -n "$kc" ]] && orig_keychains+=("$kc")
+            done < <(security list-keychains -d user)
             cleanup_dmg_signing() {
+              if [[ ${#orig_keychains[@]} -gt 0 ]]; then
+                security list-keychains -d user -s "${orig_keychains[@]}" >/dev/null 2>&1 || true
+              fi
               security delete-keychain "$dmg_keychain" >/dev/null 2>&1 || true
               rm -f "$dmg_p12"
             }
@@ -192,6 +200,7 @@ jobs:
             security create-keychain -p "$dmg_keychain_pass" "$dmg_keychain"
             security set-keychain-settings -lut 21600 "$dmg_keychain"
             security unlock-keychain -p "$dmg_keychain_pass" "$dmg_keychain"
+            security list-keychains -d user -s "$dmg_keychain" "${orig_keychains[@]}"
             security import "$dmg_p12" -P "$MAC_CSC_KEY_PASSWORD" -A -t cert -f pkcs12 -k "$dmg_keychain"
             security set-key-partition-list -S apple-tool:,apple: -k "$dmg_keychain_pass" "$dmg_keychain" >/dev/null
             sign_identity=$(security find-identity -v -p codesigning "$dmg_keychain" | awk '/Developer ID Application:/ {print $2; exit}')
