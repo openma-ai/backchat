@@ -8,7 +8,10 @@ const { Children, harness } = vi.hoisted(() => ({
   harness: {
     // The app-wide error slot other features (composer sends, branch refreshes) write to.
     pendingConnectionError: null as string | null,
-    connectPress: vi.fn(),
+    connectPress: vi.fn(async () => ({ ok: true as const, error: null })),
+    clipboardText: "",
+    cameraPermissionGranted: false,
+    latestOnBarcodeScanned: null as ((result: { readonly data: string }) => void) | null,
   },
 }));
 
@@ -35,12 +38,40 @@ vi.mock("@react-navigation/native", () => ({
 vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
 vi.mock("@clerk/expo", () => ({ useAuth: () => ({ isLoaded: false, isSignedIn: false }) }));
 vi.mock("expo-camera", () => ({
-  CameraView: () => null,
-  useCameraPermissions: () => [null, vi.fn()],
+  CameraView: ({
+    onBarcodeScanned,
+  }: {
+    readonly onBarcodeScanned?: (result: { readonly data: string }) => void;
+  }) => {
+    harness.latestOnBarcodeScanned = onBarcodeScanned ?? null;
+    return null;
+  },
+  useCameraPermissions: () => [
+    harness.cameraPermissionGranted ? { granted: true, canAskAgain: true } : null,
+    vi.fn(),
+  ],
+}));
+vi.mock("expo-clipboard", () => ({
+  getStringAsync: vi.fn(async () => harness.clipboardText),
 }));
 vi.mock("expo-haptics", () => ({
   notificationAsync: vi.fn(async () => {}),
   NotificationFeedbackType: { Success: "success", Error: "error" },
+}));
+vi.mock("../../components/ui/Button", () => ({
+  Button: ({
+    label,
+    disabled,
+    onPress,
+  }: {
+    readonly label: string;
+    readonly disabled?: boolean;
+    readonly onPress: () => void;
+  }) => (
+    <button type="button" disabled={disabled} onClick={onPress}>
+      {label}
+    </button>
+  ),
 }));
 vi.mock("../../components/ui/ListRow", () => ({ ListRow: () => null }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: vi.fn() }));
@@ -113,7 +144,7 @@ it("does not show another feature's error as a pairing failure", () => {
   act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
 
   expect(container.textContent).not.toContain("Could not send the message.");
-  expect(container.textContent).toContain("For machines on your local network or tailnet.");
+  expect(container.textContent).toContain("Paste a full pairing link into Address");
 
   act(() => root.unmount());
   // Leaving the form must not wipe an error that belongs to another screen.
@@ -153,6 +184,71 @@ it("splits a pasted pairing link and preserves the code during address edits", (
       expect(code.value).toBe("replacement-code");
     }
   } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("pastes a full pairing link from clipboard and connects immediately", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.connectPress.mockClear();
+  harness.connectPress.mockResolvedValueOnce({ ok: true, error: null });
+  harness.clipboardText = "https://bc-abcdefghijklmnopqrst.openma.ai/pair#token=paste-secret";
+
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
+    const pasteButton = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent === "Paste pairing link",
+    );
+    expect(pasteButton).toBeDefined();
+
+    await act(async () => {
+      pasteButton!.click();
+      await Promise.resolve();
+    });
+
+    expect(harness.connectPress).toHaveBeenCalledTimes(1);
+    expect(harness.connectPress).toHaveBeenCalledWith(
+      "https://bc-abcdefghijklmnopqrst.openma.ai/#token=paste-secret",
+      undefined,
+    );
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("auto-connects immediately after scanning a valid pairing QR code", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.cameraPermissionGranted = true;
+  harness.latestOnBarcodeScanned = null;
+  harness.connectPress.mockClear();
+  harness.connectPress.mockResolvedValueOnce({ ok: true, error: null });
+
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
+    expect(harness.latestOnBarcodeScanned).not.toBeNull();
+
+    await act(async () => {
+      harness.latestOnBarcodeScanned!({
+        data: "https://bc-abcdefghijklmnopqrst.openma.ai/pair#token=qr-secret",
+      });
+      await Promise.resolve();
+    });
+
+    expect(harness.connectPress).toHaveBeenCalledTimes(1);
+    expect(harness.connectPress).toHaveBeenCalledWith(
+      "https://bc-abcdefghijklmnopqrst.openma.ai/#token=qr-secret",
+      undefined,
+    );
+  } finally {
+    harness.cameraPermissionGranted = false;
     act(() => root.unmount());
   }
 });
