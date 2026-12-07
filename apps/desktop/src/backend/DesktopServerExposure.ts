@@ -1,3 +1,7 @@
+// @effect-diagnostics nodeBuiltinImport:off - Reads optional local Backchat Tunnel state for advertised endpoints.
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
 import {
   createAdvertisedEndpoint,
   type CreateAdvertisedEndpointInput,
@@ -60,6 +64,57 @@ const DESKTOP_MANUAL_ENDPOINT_PROVIDER: AdvertisedEndpointProvider = {
   label: "Manual",
   kind: "manual",
   isAddon: false,
+};
+
+const BACKCHAT_TUNNEL_ENDPOINT_PROVIDER: AdvertisedEndpointProvider = {
+  id: "backchat-tunnel",
+  label: "Backchat Tunnel",
+  kind: "tunnel",
+  isAddon: false,
+};
+
+const readBackchatTunnelAdvertisedEndpoint = (input: {
+  readonly t3Home: Option.Option<string>;
+  readonly devServerUrl: Option.Option<URL>;
+  readonly remoteAllowed: boolean;
+}): AdvertisedEndpoint | null => {
+  if (!input.remoteAllowed) {
+    return null;
+  }
+  const configuredHome = Option.getOrUndefined(input.t3Home)?.trim();
+  const baseDir =
+    configuredHome && configuredHome.length > 0
+      ? configuredHome
+      : NodePath.join(NodeOS.homedir(), ".backchat");
+  const candidateDirs =
+    Option.isSome(input.devServerUrl) && !configuredHome
+      ? [NodePath.join(baseDir, "dev"), NodePath.join(baseDir, "userdata")]
+      : [NodePath.join(baseDir, "userdata")];
+
+  for (const stateDir of candidateDirs) {
+    const filePath = NodePath.join(stateDir, "backchat-tunnel.json");
+    try {
+      const raw = NodeFS.readFileSync(filePath, "utf8");
+      const parsed = JSON.parse(raw) as { publicUrl?: unknown; slug?: unknown };
+      if (typeof parsed.publicUrl !== "string" || !isHttpsEndpointUrl(parsed.publicUrl)) {
+        continue;
+      }
+      const normalizedUrl = new URL(parsed.publicUrl).origin;
+      return createAdvertisedEndpoint({
+        id: `backchat-tunnel:${typeof parsed.slug === "string" ? parsed.slug : normalizedUrl}`,
+        label: "Backchat Tunnel",
+        httpBaseUrl: normalizedUrl,
+        reachability: "public",
+        hostedHttpsCompatibility: "compatible",
+        status: "available",
+        isDefault: true,
+        description: "End-to-end authenticated HTTPS tunnel reachable from anywhere.",
+        provider: BACKCHAT_TUNNEL_ENDPOINT_PROVIDER,
+        source: "server",
+      });
+    } catch {}
+  }
+  return null;
 };
 
 const normalizeOptionalHost = (value: string | undefined): string | undefined => {
@@ -609,10 +664,23 @@ export const make = Effect.gen(function* () {
       exposure: toResolvedExposure(state),
       customHttpsEndpointUrls: config.desktopHttpsEndpointUrls,
     });
+    const tunnelEndpoint = readBackchatTunnelAdvertisedEndpoint({
+      t3Home: config.t3Home,
+      devServerUrl: config.devServerUrl,
+      remoteAllowed,
+    });
+    const baseEndpoints = tunnelEndpoint
+      ? [
+          tunnelEndpoint,
+          ...coreEndpoints.map((endpoint) =>
+            endpoint.isDefault ? { ...endpoint, isDefault: false } : endpoint,
+          ),
+        ]
+      : coreEndpoints;
 
     // Spawning Mac App Store Tailscale can prompt for TCC access even when exposure is disabled.
     if (state.mode !== "network-accessible" && !state.tailscaleServeEnabled) {
-      return coreEndpoints;
+      return baseEndpoints;
     }
 
     const tailscaleEndpoints = yield* resolveTailscaleAdvertisedEndpoints({
@@ -628,7 +696,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner),
       Effect.provideService(HttpClient.HttpClient, httpClient),
     );
-    return [...coreEndpoints, ...tailscaleEndpoints];
+    return [...baseEndpoints, ...tailscaleEndpoints];
   }).pipe(Effect.withSpan("desktop.serverExposure.getAdvertisedEndpoints"));
 
   return DesktopServerExposure.of({

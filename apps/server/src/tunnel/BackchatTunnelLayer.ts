@@ -1,0 +1,145 @@
+// @effect-diagnostics nodeBuiltinImport:off - Reads hostname and manages loopback tunnel watcher.
+import * as NodeOS from "node:os";
+import * as Config from "effect/Config";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { HttpServer } from "effect/http";
+
+import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as ServerActivation from "../serverActivation.ts";
+import { loopbackUrlHostForAddress } from "../startupAccess.ts";
+import { BackchatTunnelClient } from "./BackchatTunnelClient.ts";
+import {
+  DEFAULT_BACKCHAT_TUNNEL_RELAY_URL,
+  readPersistedTunnelConfig,
+  registerWithBackchatTunnel,
+  writePersistedTunnelConfig,
+  type PersistedBackchatTunnelConfig,
+} from "./BackchatTunnelState.ts";
+
+const TUNNEL_RECONCILE_INTERVAL = Duration.seconds(5);
+
+class BackchatTunnelRegisterError extends Schema.TaggedError<BackchatTunnelRegisterError>()(
+  "BackchatTunnelRegisterError",
+  { cause: Schema.Defect() },
+) {}
+
+function tunnelKey(config: PersistedBackchatTunnelConfig): string {
+  return `${config.relayUrl}|${config.slug}|${config.nodeToken}|${config.environmentId}`;
+}
+
+export const layer = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const config = yield* ServerConfig.ServerConfig;
+    const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
+      .getEnvironmentId;
+    const envJoinCode = yield* Config.String("BACKCHAT_TUNNEL_JOIN_CODE").pipe(
+      Config.option,
+      Effect.map((opt) => Option.getOrUndefined(opt)?.trim() ?? ""),
+    );
+    const envRelayUrl = yield* Config.String("BACKCHAT_TUNNEL_RELAY_URL").pipe(
+      Config.option,
+      Effect.map((opt) => Option.getOrUndefined(opt)?.trim() || DEFAULT_BACKCHAT_TUNNEL_RELAY_URL),
+    );
+    const envLabel = yield* Config.String("BACKCHAT_TUNNEL_LABEL").pipe(
+      Config.option,
+      Effect.map((opt) => Option.getOrUndefined(opt)?.trim() || NodeOS.hostname()),
+    );
+
+    yield* ServerActivation.forkParked(
+      Effect.gen(function* () {
+        const server = yield* HttpServer.HttpServer;
+        const address = server.address;
+        if (typeof address === "string" || !("port" in address)) {
+          return;
+        }
+        const loopbackHost = loopbackUrlHostForAddress(address) === "[::1]" ? "::1" : "127.0.0.1";
+        const localPort = address.port;
+
+        let activeClient: BackchatTunnelClient | null = null;
+        let activeKey: string | null = null;
+
+        const stopActive = () => {
+          if (activeClient) {
+            activeClient.stop();
+            activeClient = null;
+            activeKey = null;
+          }
+        };
+
+        yield* Effect.addFinalizer(() => Effect.sync(stopActive));
+
+        // Optional headless zero-touch first-boot join via BACKCHAT_TUNNEL_JOIN_CODE.
+        const existingAtBoot = readPersistedTunnelConfig(config.stateDir);
+        if (
+          envJoinCode.length > 0 &&
+          (!existingAtBoot || existingAtBoot.environmentId !== environmentId)
+        ) {
+          yield* Effect.tryPromise({
+            try: () =>
+              registerWithBackchatTunnel({
+                relayUrl: envRelayUrl,
+                joinCode: envJoinCode,
+                environmentId,
+                label: envLabel,
+              }),
+            catch: (cause) => new BackchatTunnelRegisterError({ cause }),
+          }).pipe(
+            Effect.tap((registered) =>
+              Effect.sync(() => writePersistedTunnelConfig(config.stateDir, registered)),
+            ),
+            Effect.tap((registered) =>
+              Effect.logInfo("Registered Backchat Tunnel from BACKCHAT_TUNNEL_JOIN_CODE", {
+                publicUrl: registered.publicUrl,
+                slug: registered.slug,
+              }),
+            ),
+            Effect.catch((cause) =>
+              Effect.logWarning("Failed to register Backchat Tunnel from environment join code", {
+                cause,
+              }),
+            ),
+          );
+        }
+
+        const reconcileOnce = Effect.sync(() => {
+          const persisted = readPersistedTunnelConfig(config.stateDir);
+          if (!persisted || persisted.environmentId !== environmentId) {
+            if (activeClient) {
+              stopActive();
+            }
+            return;
+          }
+          const nextKey = tunnelKey(persisted);
+          if (activeClient && activeKey === nextKey) {
+            return;
+          }
+          stopActive();
+          const client = new BackchatTunnelClient({
+            relayUrl: persisted.relayUrl,
+            slug: persisted.slug,
+            publicUrl: persisted.publicUrl,
+            nodeToken: persisted.nodeToken,
+            environmentId: persisted.environmentId,
+            localPort,
+            localHost: loopbackHost,
+          });
+          client.start();
+          activeClient = client;
+          activeKey = nextKey;
+        });
+
+        yield* reconcileOnce;
+        yield* Effect.sleep(TUNNEL_RECONCILE_INTERVAL).pipe(
+          Effect.andThen(reconcileOnce),
+          Effect.forever,
+          Effect.forkScoped,
+        );
+      }),
+    );
+  }),
+);

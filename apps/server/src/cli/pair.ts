@@ -46,6 +46,7 @@ import {
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
+import { readPersistedTunnelConfig } from "../tunnel/BackchatTunnelState.ts";
 import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
@@ -582,20 +583,35 @@ export const pairCommand = Command.make("pair", {
         pairingBaseUrl = resolved.baseUrl;
         notes.push(...resolved.notes);
       } else {
-        pairingBaseUrl = resolveDirectPairingBaseUrl(target.state, yield* HostProcess.Platform);
-        if (isLoopbackHost(new URL(pairingBaseUrl).hostname)) {
-          notes.push(
-            "This URL is only reachable from this machine. To reach it from your other devices, run `t3 up`, or re-run with --tailscale.",
-          );
-        } else if (target.state.privateNetworkOnly) {
-          notes.push(
-            "This URL works only from this machine's local network. From elsewhere, re-run with --tailscale or use T3 Connect.",
-          );
-        }
-        if (target.variant === "dev" && target.state.devUrl === undefined) {
-          notes.push(
-            "This dev server did not record its web URL; restart it so pairing can go through the web origin.",
-          );
+        const configForTunnel = yield* ServerConfig.deriveServerPaths(
+          target.baseDir,
+          target.variant === "dev" ? DEV_VARIANT_PLACEHOLDER_URL : undefined,
+          {},
+        );
+        const persistedTunnel = readPersistedTunnelConfig(configForTunnel.stateDir);
+        if (
+          persistedTunnel &&
+          persistedTunnel.environmentId === target.descriptor.environmentId &&
+          target.state.devUrl === undefined
+        ) {
+          pairingBaseUrl = persistedTunnel.publicUrl;
+          notes.push(`Pairing through Backchat Tunnel (${persistedTunnel.publicUrl}).`);
+        } else {
+          pairingBaseUrl = resolveDirectPairingBaseUrl(target.state, yield* HostProcess.Platform);
+          if (isLoopbackHost(new URL(pairingBaseUrl).hostname)) {
+            notes.push(
+              "This URL is only reachable from this machine. To reach it from your other devices, run `t3 tunnel join <join-code>` or `t3 up`.",
+            );
+          } else if (target.state.privateNetworkOnly) {
+            notes.push(
+              "This URL works only from this machine's local network. From elsewhere, run `t3 tunnel join <join-code>`.",
+            );
+          }
+          if (target.variant === "dev" && target.state.devUrl === undefined) {
+            notes.push(
+              "This dev server did not record its web URL; restart it so pairing can go through the web origin.",
+            );
+          }
         }
       }
 

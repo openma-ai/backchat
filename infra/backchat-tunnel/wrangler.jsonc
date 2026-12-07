@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "backchat-tunnel",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    "CONTROL_HOST": "api.backchat.openma.dev",
+    "TUNNEL_DOMAIN": "openma.dev",
+    "TUNNEL_SUBDOMAIN_PREFIX": "bc-",
+    "CF_ACCOUNT_ID": "44af79e51582ca20c9003eb926540242",
+    "CF_ZONE_ID": "e580bc46de7e1c6e3f9eefc4802b4482",
+    "CF_WORKER_SERVICE": "backchat-tunnel",
+  },
+  "routes": [
+    {
+      "pattern": "api.backchat.openma.dev",
+      "custom_domain": true,
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TUNNEL_REGISTRY",
+        "class_name": "TunnelRegistryDO",
+      },
+      {
+        "name": "TUNNEL_NODE",
+        "class_name": "TunnelNodeDO",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["TunnelRegistryDO", "TunnelNodeDO"],
+    },
+  ],
+}

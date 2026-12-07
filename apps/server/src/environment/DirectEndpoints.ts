@@ -24,6 +24,7 @@ import {
 } from "@t3tools/shared/hostClassification";
 
 import * as ServerConfig from "../config.ts";
+import { readPersistedTunnelConfig } from "../tunnel/BackchatTunnelState.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import {
   isLoopbackHost,
@@ -193,7 +194,15 @@ export const make = Effect.gen(function* () {
             Effect.provideService(FileSystem.FileSystem, fileSystem),
           )
         : undefined;
-    const endpoints = [
+    const endpoints: Array<ServerDirectEndpoint> = [];
+    const tunnelConfig = readPersistedTunnelConfig(config.stateDir);
+    if (tunnelConfig && tunnelConfig.environmentId === environmentId) {
+      endpoints.push({
+        kind: "tunnel",
+        httpBaseUrl: `${tunnelConfig.publicUrl.replace(/\/+$/u, "")}/`,
+      });
+    }
+    endpoints.push(
       ...resolveBoundEndpoints({
         platform,
         host: config.host,
@@ -202,7 +211,7 @@ export const make = Effect.gen(function* () {
         onCloudVm: yield* onCloudVm,
         ...(isolatedBridges === undefined ? {} : { isolatedBridges }),
       }),
-    ];
+    );
     const servedUrl = yield* Ref.get(servedEndpoint);
     if (Option.isSome(servedUrl)) endpoints.push({ kind: "tailnet", httpBaseUrl: servedUrl.value });
     return endpoints;

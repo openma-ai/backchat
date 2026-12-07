@@ -1,0 +1,155 @@
+// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalFetch:off - Persists owner-only tunnel credentials and registers via HTTP outside Effect runtime.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
+export const DEFAULT_BACKCHAT_TUNNEL_RELAY_URL = "https://api.backchat.openma.dev";
+const BACKCHAT_TUNNEL_CONFIG_FILENAME = "backchat-tunnel.json";
+
+export interface PersistedBackchatTunnelConfig {
+  readonly relayUrl: string;
+  readonly slug: string;
+  readonly publicUrl: string;
+  readonly nodeToken: string;
+  readonly environmentId: string;
+  readonly label?: string;
+  readonly registeredAt: string;
+}
+
+export function backchatTunnelConfigPath(stateDir: string): string {
+  return NodePath.join(stateDir, BACKCHAT_TUNNEL_CONFIG_FILENAME);
+}
+
+function normalizeRelayUrl(raw: string): string {
+  const trimmed = raw.trim();
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error(`Unsupported tunnel relay protocol: ${parsed.protocol}`);
+  }
+  return parsed.origin;
+}
+
+export function readPersistedTunnelConfig(stateDir: string): PersistedBackchatTunnelConfig | null {
+  const filePath = backchatTunnelConfigPath(stateDir);
+  try {
+    const raw = NodeFS.readFileSync(filePath, "utf8");
+    const parsed = JSON.parse(raw) as Partial<PersistedBackchatTunnelConfig>;
+    if (
+      typeof parsed.relayUrl !== "string" ||
+      typeof parsed.slug !== "string" ||
+      typeof parsed.publicUrl !== "string" ||
+      typeof parsed.nodeToken !== "string" ||
+      typeof parsed.environmentId !== "string" ||
+      typeof parsed.registeredAt !== "string"
+    ) {
+      return null;
+    }
+    if (
+      parsed.relayUrl.trim().length === 0 ||
+      parsed.slug.trim().length === 0 ||
+      parsed.publicUrl.trim().length === 0 ||
+      parsed.nodeToken.trim().length === 0 ||
+      parsed.environmentId.trim().length === 0
+    ) {
+      return null;
+    }
+    return {
+      relayUrl: normalizeRelayUrl(parsed.relayUrl),
+      slug: parsed.slug.trim().toLowerCase(),
+      publicUrl: new URL(parsed.publicUrl).origin,
+      nodeToken: parsed.nodeToken.trim(),
+      environmentId: parsed.environmentId.trim(),
+      ...(typeof parsed.label === "string" && parsed.label.trim().length > 0
+        ? { label: parsed.label.trim() }
+        : {}),
+      registeredAt: parsed.registeredAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writePersistedTunnelConfig(
+  stateDir: string,
+  config: PersistedBackchatTunnelConfig,
+): string {
+  NodeFS.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+  const filePath = backchatTunnelConfigPath(stateDir);
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  NodeFS.writeFileSync(tmpPath, `${JSON.stringify(config, null, 2)}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  NodeFS.renameSync(tmpPath, filePath);
+  try {
+    NodeFS.chmodSync(filePath, 0o600);
+  } catch {}
+  return filePath;
+}
+
+export function removePersistedTunnelConfig(stateDir: string): boolean {
+  const filePath = backchatTunnelConfigPath(stateDir);
+  try {
+    NodeFS.unlinkSync(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function registerWithBackchatTunnel(input: {
+  readonly relayUrl: string;
+  readonly joinCode: string;
+  readonly environmentId: string;
+  readonly label?: string;
+}): Promise<PersistedBackchatTunnelConfig> {
+  const relayUrl = normalizeRelayUrl(input.relayUrl);
+  const response = await fetch(`${relayUrl}/api/nodes/register`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      joinCode: input.joinCode.trim(),
+      environmentId: input.environmentId.trim(),
+      ...(input.label && input.label.trim().length > 0 ? { label: input.label.trim() } : {}),
+    }),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    slug?: string;
+    publicUrl?: string;
+    nodeToken?: string;
+    environmentId?: string;
+    label?: string | null;
+    createdAt?: string;
+    error?: string;
+    message?: string;
+  };
+
+  if (!response.ok) {
+    throw new Error(
+      `Tunnel registration failed (${response.status}): ${payload.message ?? payload.error ?? response.statusText}`,
+    );
+  }
+  if (
+    typeof payload.slug !== "string" ||
+    typeof payload.publicUrl !== "string" ||
+    typeof payload.nodeToken !== "string" ||
+    typeof payload.environmentId !== "string"
+  ) {
+    throw new Error("Tunnel relay returned an incomplete registration payload.");
+  }
+
+  return {
+    relayUrl,
+    slug: payload.slug.trim().toLowerCase(),
+    publicUrl: new URL(payload.publicUrl).origin,
+    nodeToken: payload.nodeToken.trim(),
+    environmentId: payload.environmentId.trim(),
+    ...(typeof payload.label === "string" && payload.label.trim().length > 0
+      ? { label: payload.label.trim() }
+      : {}),
+    registeredAt: payload.createdAt ?? new Date().toISOString(),
+  };
+}
