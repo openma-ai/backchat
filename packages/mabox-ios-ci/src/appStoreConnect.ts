@@ -129,11 +129,29 @@ export async function preflightAscCredentials(
     fetchImpl,
   );
   if (res.status >= 200 && res.status < 300) {
+    const certRes = await ascRequest<{ readonly data?: ReadonlyArray<unknown> }>(
+      creds,
+      "GET",
+      "/v1/certificates?limit=1",
+      undefined,
+      fetchImpl,
+    );
+    if (certRes.status < 200 || certRes.status >= 300) {
+      const roleHint =
+        certRes.status === 403
+          ? " Cloud signing requires an App Store Connect Team API Key with the 'Admin' role."
+          : "";
+      return {
+        ok: false,
+        status: certRes.status,
+        detail: `App Store Connect certificate permission preflight failed (HTTP ${certRes.status}): ${certRes.rawError ?? "unknown error"}.${roleHint}`,
+      };
+    }
     return {
       ok: true,
       status: res.status,
       appCount: res.data?.data?.length ?? 0,
-      detail: `App Store Connect API reachable (${res.data?.data?.length ?? 0} app(s) visible).`,
+      detail: `App Store Connect API reachable (${res.data?.data?.length ?? 0} app(s) visible, cloud certificate access verified).`,
     };
   }
   const agreementHint =

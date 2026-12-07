@@ -78,6 +78,22 @@ describe("@t3tools/mabox-ios-ci", () => {
     expect(agreementBlocked.ok).toBe(false);
     expect(agreementBlocked.detail).toContain("Agreements");
 
+    const nonAdminKey = await preflightAscCredentials(creds, async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/v1/apps")) {
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+      }
+      return new Response('{"errors":[{"title":"Forbidden"}]}', { status: 403 });
+    });
+    expect(nonAdminKey.ok).toBe(false);
+    expect(nonAdminKey.detail).toContain("Admin");
+
+    const adminKeyOk = await preflightAscCredentials(creds, async () => {
+      return new Response(JSON.stringify({ data: [{ id: "1" }] }), { status: 200 });
+    });
+    expect(adminKeyOk.ok).toBe(true);
+    expect(adminKeyOk.detail).toContain("cloud certificate access verified");
+
     const attachedRequests: string[] = [];
     const mockFetch: typeof fetch = async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
