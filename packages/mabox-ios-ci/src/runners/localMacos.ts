@@ -209,6 +209,9 @@ export const localMacosRunner: IosBuildRunner = {
         notes.push(`Bare-metal warm DerivedData cache: ${derivedDataPath}`);
       }
 
+      // Always archive unsigned so headless CI teams with zero registered
+      // development devices never fail on iOS App Development profile lookups;
+      // `-exportArchive` below handles App Store Connect cloud distribution signing.
       const archiveArgs: string[] = [
         xcodeContainerFlag,
         xcodeContainerPath,
@@ -225,20 +228,12 @@ export const localMacosRunner: IosBuildRunner = {
         `MARKETING_VERSION=${spec.version}`,
         `CURRENT_PROJECT_VERSION=${spec.buildNumber}`,
         `IPHONEOS_DEPLOYMENT_TARGET=${spec.deploymentTarget}`,
-        ...authArgs,
+        "CODE_SIGNING_ALLOWED=NO",
+        "CODE_SIGNING_REQUIRED=NO",
+        "CODE_SIGN_IDENTITY=",
+        "DEVELOPMENT_TEAM=",
+        "archive",
       ];
-
-      if (needsAppleSigning && spec.teamId) {
-        archiveArgs.push(`DEVELOPMENT_TEAM=${spec.teamId}`, "CODE_SIGN_STYLE=Automatic");
-      } else {
-        archiveArgs.push(
-          "CODE_SIGNING_ALLOWED=NO",
-          "CODE_SIGNING_REQUIRED=NO",
-          "CODE_SIGN_IDENTITY=",
-          "DEVELOPMENT_TEAM=",
-        );
-      }
-      archiveArgs.push("archive");
 
       await runCmdOrThrow("xcodebuild", archiveArgs, {
         cwd: spec.projectDir,
