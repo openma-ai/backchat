@@ -10,6 +10,10 @@ on:
         options:
           - auto
           - adhoc
+      publish_release:
+        description: Publish signed & notarized artifacts to GitHub Releases (enables desktop auto-update)
+        type: boolean
+        default: false
   push:
     branches:
       - release/**
@@ -19,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   dmg:
@@ -217,6 +221,23 @@ jobs:
               --issuer "$APPLE_API_ISSUER" \
               --wait
             xcrun stapler staple "$dmg_file"
+
+            if [[ -f release/latest-mac.yml ]]; then
+              node -e '
+                const fs = require("node:fs");
+                const path = require("node:path");
+                const crypto = require("node:crypto");
+                const dmgPath = process.argv[1];
+                const ymlPath = "release/latest-mac.yml";
+                const dmgBuf = fs.readFileSync(dmgPath);
+                const sha512 = crypto.createHash("sha512").update(dmgBuf).digest("base64");
+                const size = dmgBuf.length;
+                const dmgName = path.basename(dmgPath).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                const yml = fs.readFileSync(ymlPath, "utf8");
+                const re = new RegExp(`(- url: ${dmgName}\\n\\s+sha512: )[^\\n]+(\\n\\s+size: )\\d+`);
+                fs.writeFileSync(ymlPath, yml.replace(re, `$1${sha512}$2${size}`));
+              ' "$dmg_file"
+            fi
           fi
 
       - name: Verify packaged Backchat.app, DMG, signature, notarization, and Mabox
@@ -307,3 +328,36 @@ jobs:
             release/*.blockmap
             release/*.yml
           if-no-files-found: error
+
+      - name: Publish signed artifacts to GitHub Release (auto-update feed)
+        if: |
+          env.BACKCHAT_MAC_SIGNING == 'developer-id' &&
+          (github.event.inputs.publish_release == 'true' || startsWith(github.ref, 'refs/heads/release/'))
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -f release/latest-mac.yml
+          version=$(awk '/^version:[[:space:]]*/ {print $2; exit}' release/latest-mac.yml | tr -d "\"'")
+          test -n "$version"
+          tag="v${version}"
+
+          assets=()
+          for pattern in "release/Backchat-*.dmg" "release/Backchat-*.dmg.blockmap" "release/Backchat-*.zip" "release/Backchat-*.zip.blockmap" "release/latest-mac.yml"; do
+            for f in $pattern; do
+              [[ -f "$f" ]] && assets+=("$f")
+            done
+          done
+          test ${#assets[@]} -gt 0
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Updating existing GitHub Release $tag with signed macOS arm64 artifacts..."
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            echo "Creating GitHub Release $tag with signed macOS arm64 artifacts..."
+            gh release create "$tag" "${assets[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "Backchat $tag" \
+              --notes "Signed and Apple-notarized Backchat macOS arm64 release with bundled Mabox runtime and Squirrel.Mac auto-update metadata."
+          fi
