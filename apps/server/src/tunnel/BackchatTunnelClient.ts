@@ -23,6 +23,7 @@ const MAX_RECONNECT_DELAY_MS = 30_000;
 const REVOKED_CLOSE_CODE = 4003;
 
 const HOP_BY_HOP_REQUEST_HEADERS = new Set([
+  "accept-encoding",
   "connection",
   "keep-alive",
   "proxy-authenticate",

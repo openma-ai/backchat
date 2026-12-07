@@ -58,6 +58,7 @@ describe("backchat-tunnel protocol", () => {
         "cf-connecting-ip": "203.0.113.42",
         "x-forwarded-proto": "http",
         "x-forwarded-host": "spoofed.evil",
+        "accept-encoding": "br, gzip",
         connection: "keep-alive, x-custom-hop",
         "x-custom-hop": "drop-me",
       },
@@ -71,6 +72,7 @@ describe("backchat-tunnel protocol", () => {
     expect(map.get("x-forwarded-proto")).toBe("https");
     expect(map.get("x-forwarded-host")).toBe("bc-abcdef1234567890abcd.openma.dev");
     expect(map.get("x-forwarded-for")).toBe("203.0.113.42");
+    expect(map.has("accept-encoding")).toBe(false);
     expect(map.has("x-custom-hop")).toBe(false);
     expect(map.has("connection")).toBe(false);
   });

@@ -155,6 +155,7 @@ export function parseTunnelSlugFromHost(
 }
 
 const HOP_BY_HOP_REQUEST_HEADERS = new Set([
+  "accept-encoding",
   "connection",
   "keep-alive",
   "proxy-authenticate",
