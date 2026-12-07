@@ -165,6 +165,7 @@ export const localMacosRunner: IosBuildRunner = {
               EXPO_NO_GIT_STATUS: "1",
               T3CODE_IOS_PERSONAL_TEAM: "1",
               T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: spec.bundleId,
+              ...(spec.teamId ? { APPLE_TEAM_ID: spec.teamId } : {}),
             },
             streamOutput: context.verbose,
           },

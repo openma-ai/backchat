@@ -2,7 +2,7 @@
   "projectType": "expo",
   "projectDir": ".",
   "appName": "BackchatMobile",
-  "bundleId": "dev.openma.backchat.mobile",
+  "bundleId": "ai.openma.backchat",
   "scheme": "T3Code",
   "version": "0.1.13",
   "deploymentTarget": "17.0",
