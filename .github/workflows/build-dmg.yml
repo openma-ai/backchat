@@ -178,6 +178,29 @@ jobs:
           if [[ "${BACKCHAT_MAC_SIGNING:-}" == "developer-id" ]]; then
             dmg_file=$(find release -maxdepth 1 -type f -name 'Backchat-*-arm64.dmg' | head -n 1)
             test -f "$dmg_file"
+
+            echo "Signing outer DMG container with Developer ID: $dmg_file"
+            dmg_p12="$RUNNER_TEMP/dmg-cert.p12"
+            dmg_keychain="$RUNNER_TEMP/dmg-signing.keychain-db"
+            dmg_keychain_pass=$(openssl rand -hex 24)
+            cleanup_dmg_signing() {
+              security delete-keychain "$dmg_keychain" >/dev/null 2>&1 || true
+              rm -f "$dmg_p12"
+            }
+            trap cleanup_dmg_signing EXIT
+            (umask 077 && printf '%s' "${MAC_CSC_LINK#*,}" | tr -d '[:space:]' | base64 --decode > "$dmg_p12")
+            security create-keychain -p "$dmg_keychain_pass" "$dmg_keychain"
+            security set-keychain-settings -lut 21600 "$dmg_keychain"
+            security unlock-keychain -p "$dmg_keychain_pass" "$dmg_keychain"
+            security import "$dmg_p12" -P "$MAC_CSC_KEY_PASSWORD" -A -t cert -f pkcs12 -k "$dmg_keychain"
+            security set-key-partition-list -S apple-tool:,apple: -k "$dmg_keychain_pass" "$dmg_keychain" >/dev/null
+            sign_identity=$(security find-identity -v -p codesigning "$dmg_keychain" | awk '/Developer ID Application:/ {print $2; exit}')
+            test -n "$sign_identity"
+            /usr/bin/codesign --force --sign "$sign_identity" --timestamp --keychain "$dmg_keychain" "$dmg_file"
+            /usr/bin/codesign --verify --verbose=2 "$dmg_file"
+            cleanup_dmg_signing
+            trap - EXIT
+
             echo "Notarizing and stapling DMG: $dmg_file"
             xcrun notarytool submit "$dmg_file" \
               --key "$APPLE_API_KEY" \
