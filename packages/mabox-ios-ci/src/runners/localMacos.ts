@@ -67,7 +67,6 @@ function computeExpoNativeFingerprint(projectDir: string, spec: MaboxIosBuildSpe
     "app.config.js",
     "app.json",
     "package.json",
-    "ios-ci.json",
     "modules",
     "plugins",
     "assets",
