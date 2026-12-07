@@ -19,10 +19,9 @@ node packages/mabox-ios-ci/src/cli.ts doctor --runner local-macos
 node packages/mabox-ios-ci/src/cli.ts preflight
 
 # Build unsigned IPA or signed TestFlight IPA from ios-ci.json
-node packages/mabox-ios-ci/src/cli.ts build --spec apps/ios-hub/ios-ci.json --runner mabox-cloud --distribution unsigned
-node packages/mabox-ios-ci/src/cli.ts build --spec apps/ios-hub/ios-ci.json --runner local-macos --distribution unsigned
-node packages/mabox-ios-ci/src/cli.ts build --spec apps/ios-hub/ios-ci.json --runner mabox-linux --distribution unsigned
+node packages/mabox-ios-ci/src/cli.ts build --spec apps/mobile/ios-ci.json --runner mabox-cloud --distribution unsigned
+node packages/mabox-ios-ci/src/cli.ts build --spec apps/mobile/ios-ci.json --runner local-macos --distribution testflight
 
-# One-command remote build over GitHub Actions macos-15
-node packages/mabox-ios-ci/src/cli.ts ship --spec apps/ios-hub/ios-ci.json --runner github-macos --distribution unsigned
+# One-command remote build over GitHub Actions macos-26
+node packages/mabox-ios-ci/src/cli.ts ship --spec apps/mobile/ios-ci.json --runner github-macos --distribution testflight
 ```

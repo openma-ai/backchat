@@ -1,7 +1,6 @@
 import * as MaboxRuntime from "@t3tools/mabox-runtime";
 import {
   AgentToolsListError,
-  ControlHubRpcError,
   GitCommandError,
   MaboxRpcError,
   OrchestrationDispatchCommandError,
@@ -20,7 +19,6 @@ import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
-import * as ControlHubAgent from "./hub/ControlHubAgent.ts";
 
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -1599,17 +1597,6 @@ export const layerWsRpc = (
       const directEndpoints = yield* DirectEndpoints.DirectEndpoints;
       const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
       const maboxRuntime = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
-      const controlHub = yield* Effect.serviceOption(ControlHubAgent.ControlHubAgent);
-      const requireControlHub = (operation: string) =>
-        Effect.fromOption(controlHub).pipe(
-          Effect.mapError(
-            () =>
-              new ControlHubRpcError({
-                operation,
-                detail: "Control Hub agent is not enabled on this server.",
-              }),
-          ),
-        );
       const requireMabox = (operation: string) =>
         Effect.fromOption(maboxRuntime).pipe(
           Effect.mapError(
@@ -3825,16 +3812,6 @@ export const layerWsRpc = (
                   }),
             ),
           ),
-        [WS_METHODS.controlHubGetState]: () =>
-          requireControlHub("getState").pipe(Effect.flatMap((hub) => hub.getState())),
-        [WS_METHODS.controlHubUpdateConfig]: (input) =>
-          requireControlHub("updateConfig").pipe(Effect.flatMap((hub) => hub.updateConfig(input))),
-        [WS_METHODS.controlHubPair]: (input) =>
-          requireControlHub("pair").pipe(Effect.flatMap((hub) => hub.pair(input))),
-        [WS_METHODS.controlHubDisconnect]: () =>
-          requireControlHub("disconnect").pipe(Effect.flatMap((hub) => hub.disconnect())),
-        [WS_METHODS.controlHubClearAudit]: () =>
-          requireControlHub("clearAudit").pipe(Effect.flatMap((hub) => hub.clearAudit())),
         [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),
         [WS_METHODS.reviewGetDiffPreview]: (input) => review.getDiffPreview(input),
         [WS_METHODS.reviewGetDiffFileContents]: (input) => review.getDiffFileContents(input),
@@ -4245,7 +4222,6 @@ export const layer = Layer.unwrap(
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
     const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;
     const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
-    const controlHub = yield* Effect.serviceOption(ControlHubAgent.ControlHubAgent);
     const sql = yield* SqlClient.SqlClient;
     return HttpRouter.add(
       "GET",
@@ -4355,12 +4331,6 @@ export const layer = Layer.unwrap(
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
               Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
               Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
-              Layer.provide(
-                Option.match(controlHub, {
-                  onNone: () => Layer.empty,
-                  onSome: (hub) => Layer.succeed(ControlHubAgent.ControlHubAgent, hub),
-                }),
-              ),
               Layer.provide(
                 SourceControlDiscovery.layer.pipe(
                   Layer.provide(

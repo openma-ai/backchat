@@ -7,10 +7,6 @@
       "types": "./src/png.ts",
       "import": "./src/png.ts"
     },
-    "./controlHub": {
-      "types": "./src/controlHub.ts",
-      "import": "./src/controlHub.ts"
-    },
     "./pullRequestAnchor": {
       "types": "./src/pullRequestAnchor.ts",
       "import": "./src/pullRequestAnchor.ts"

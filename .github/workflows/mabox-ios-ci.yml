@@ -6,17 +6,16 @@ on:
       project:
         description: Target iOS project
         type: choice
-        default: ios-hub
+        default: mobile
         options:
-          - ios-hub
           - mobile
       distribution:
         description: Signing & distribution mode
         type: choice
-        default: unsigned
+        default: testflight
         options:
-          - unsigned
           - testflight
+          - unsigned
           - adhoc
       bundle_id:
         description: Optional Bundle ID override
@@ -24,7 +23,6 @@ on:
         default: ""
   push:
     tags:
-      - "ios-hub-v*"
       - "ios-mobile-v*"
 
 concurrency:
@@ -53,11 +51,7 @@ jobs:
           distribution="${{ github.event.inputs.distribution || '' }}"
           bundle_id="${{ github.event.inputs.bundle_id || '' }}"
           if [[ -z "$project" ]]; then
-            if [[ "${GITHUB_REF_NAME:-}" == ios-mobile-v* ]]; then
-              project="mobile"
-            else
-              project="ios-hub"
-            fi
+            project="mobile"
           fi
           if [[ -z "$distribution" ]]; then
             if [[ "${GITHUB_REF_NAME:-}" == *-tf* ]]; then
@@ -66,11 +60,7 @@ jobs:
               distribution="unsigned"
             fi
           fi
-          if [[ "$project" == "mobile" ]]; then
-            spec_path="apps/mobile/ios-ci.json"
-          else
-            spec_path="apps/ios-hub/ios-ci.json"
-          fi
+          spec_path="apps/mobile/ios-ci.json"
           echo "project=$project" >> "$GITHUB_OUTPUT"
           echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
           echo "bundle_id=$bundle_id" >> "$GITHUB_OUTPUT"
@@ -81,13 +71,7 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Install xcodegen (for SwiftUI project)
-        if: steps.params.outputs.project == 'ios-hub'
-        shell: bash
-        run: brew install xcodegen
-
       - name: Setup workspace dependencies (for Expo mobile project)
-        if: steps.params.outputs.project == 'mobile'
         uses: ./.github/actions/setup-ci-deps
 
       - name: Run Mabox iOS CI engine

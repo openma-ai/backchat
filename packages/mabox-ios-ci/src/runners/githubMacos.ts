@@ -44,7 +44,7 @@ export const githubMacosRunner: IosBuildRunner = {
   ): Promise<IosBuildArtifactManifest> {
     const repo = spec.githubRepo || "openma-ai/backchat";
     const ref = spec.githubRef || "feat/backchat-v2";
-    const projectKey = spec.projectType === "expo" ? "mobile" : "ios-hub";
+    const projectKey = "mobile";
 
     const args = [
       "workflow",
