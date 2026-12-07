@@ -244,37 +244,122 @@ export async function distributeTestFlightBuild(
     };
   }
 
+  const requestedGroups = input.groupName
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+
   const groupsRes = await ascRequest<{
     readonly data?: ReadonlyArray<{
       readonly id: string;
-      readonly attributes?: { readonly name?: string };
+      readonly attributes?: {
+        readonly name?: string;
+        readonly isInternalGroup?: boolean;
+        readonly publicLink?: string | null;
+      };
     }>;
   }>(creds, "GET", `/v1/apps/${encodeURIComponent(appId)}/betaGroups`, undefined, fetchImpl);
-  const group = groupsRes.data?.data?.find(
-    (g) => g.attributes?.name?.toLowerCase() === input.groupName?.trim().toLowerCase(),
-  );
-  if (!group) {
-    return {
-      distributed: false,
-      detail: `TestFlight beta group '${input.groupName}' not found on app '${input.bundleId}'.`,
-    };
+  const existingGroups = groupsRes.data?.data ?? [];
+
+  const summaryParts: string[] = [];
+  let attachedCount = 0;
+  let needsExternalReview = false;
+
+  for (const targetName of requestedGroups) {
+    let group = existingGroups.find(
+      (g) => g.attributes?.name?.toLowerCase() === targetName.toLowerCase(),
+    );
+
+    if (!group && targetName.toLowerCase() !== "internal") {
+      const created = await ascRequest<{
+        readonly data?: {
+          readonly id: string;
+          readonly attributes?: {
+            readonly name?: string;
+            readonly isInternalGroup?: boolean;
+            readonly publicLink?: string | null;
+          };
+        };
+      }>(
+        creds,
+        "POST",
+        "/v1/betaGroups",
+        {
+          data: {
+            type: "betaGroups",
+            attributes: {
+              name: targetName,
+              isInternalGroup: false,
+              publicLinkEnabled: true,
+              feedbackEnabled: true,
+            },
+            relationships: {
+              app: { data: { type: "apps", id: appId } },
+            },
+          },
+        },
+        fetchImpl,
+      );
+      if (created.status >= 200 && created.status < 300 && created.data?.data) {
+        group = created.data.data;
+        summaryParts.push(`created external group '${targetName}'`);
+      }
+    }
+
+    if (!group) {
+      summaryParts.push(`group '${targetName}' not found`);
+      continue;
+    }
+
+    const attachRes = await ascRequest(
+      creds,
+      "POST",
+      `/v1/betaGroups/${encodeURIComponent(group.id)}/relationships/builds`,
+      { data: [{ type: "builds", id: build.id }] },
+      fetchImpl,
+    );
+    if (attachRes.status >= 200 && attachRes.status < 300) {
+      attachedCount += 1;
+      const publicLink = group.attributes?.publicLink;
+      summaryParts.push(
+        publicLink
+          ? `attached to '${targetName}' (publicLink=${publicLink})`
+          : `attached to '${targetName}'`,
+      );
+      if (group.attributes?.isInternalGroup === false) {
+        needsExternalReview = true;
+      }
+    } else {
+      summaryParts.push(`failed to attach '${targetName}' (HTTP ${attachRes.status})`);
+    }
   }
 
-  const attachRes = await ascRequest(
-    creds,
-    "POST",
-    `/v1/betaGroups/${encodeURIComponent(group.id)}/relationships/builds`,
-    { data: [{ type: "builds", id: build.id }] },
-    fetchImpl,
-  );
-  if (attachRes.status >= 200 && attachRes.status < 300) {
-    return {
-      distributed: true,
-      detail: `Attached build ${input.buildNumber} to TestFlight group '${input.groupName}'.`,
-    };
+  if (needsExternalReview) {
+    const reviewRes = await ascRequest(
+      creds,
+      "POST",
+      "/v1/betaAppReviewSubmissions",
+      {
+        data: {
+          type: "betaAppReviewSubmissions",
+          relationships: {
+            build: { data: { type: "builds", id: build.id } },
+          },
+        },
+      },
+      fetchImpl,
+    );
+    if (reviewRes.status >= 200 && reviewRes.status < 300) {
+      summaryParts.push("submitted for Beta App Review");
+    } else if (reviewRes.status === 409) {
+      summaryParts.push("Beta App Review already submitted");
+    } else {
+      summaryParts.push(`Beta App Review submission returned HTTP ${reviewRes.status}`);
+    }
   }
+
   return {
-    distributed: false,
-    detail: `Failed to attach build ${input.buildNumber} to '${input.groupName}' (HTTP ${attachRes.status}).`,
+    distributed: attachedCount > 0,
+    detail: `Build ${input.buildNumber}: ${summaryParts.join("; ")}.`,
   };
 }

@@ -8,5 +8,5 @@
   "deploymentTarget": "17.0",
   "defaultRunner": "github-macos",
   "defaultDistribution": "unsigned",
-  "testflightGroup": "Internal"
+  "testflightGroup": "Internal,Beta"
 }

@@ -111,14 +111,40 @@ describe("@t3tools/mabox-ios-ci", () => {
         return new Response("{}", { status: 201 });
       }
       if (url.includes("/betaGroups") && !url.includes("/relationships/")) {
+        if (init?.method === "POST") {
+          attachedRequests.push("createGroup:POST");
+          return new Response(
+            JSON.stringify({
+              data: {
+                id: "grp-beta",
+                attributes: {
+                  name: "Beta",
+                  isInternalGroup: false,
+                  publicLink: "https://testflight.apple.com/join/DEMO1234",
+                },
+              },
+            }),
+            { status: 201 },
+          );
+        }
         return new Response(
-          JSON.stringify({ data: [{ id: "grp-1", attributes: { name: "Internal" } }] }),
+          JSON.stringify({
+            data: [{ id: "grp-1", attributes: { name: "Internal", isInternalGroup: true } }],
+          }),
           { status: 200 },
         );
       }
       if (url.includes("/betaGroups/grp-1/relationships/builds")) {
-        attachedRequests.push(`attach:${init?.method ?? "GET"}`);
+        attachedRequests.push(`attach:Internal:${init?.method ?? "GET"}`);
         return new Response(null, { status: 204 });
+      }
+      if (url.includes("/betaGroups/grp-beta/relationships/builds")) {
+        attachedRequests.push(`attach:Beta:${init?.method ?? "GET"}`);
+        return new Response(null, { status: 204 });
+      }
+      if (url.includes("/v1/betaAppReviewSubmissions")) {
+        attachedRequests.push(`review:${init?.method ?? "GET"}`);
+        return new Response("{}", { status: 201 });
       }
       return new Response("not found", { status: 404 });
     };
@@ -128,13 +154,20 @@ describe("@t3tools/mabox-ios-ci", () => {
       {
         bundleId: "dev.openma.backchat.hub",
         buildNumber: "10042",
-        groupName: "Internal",
+        groupName: "Internal,Beta",
         changelog: "Zero-click TestFlight release",
       },
       mockFetch,
     );
     expect(dist.distributed).toBe(true);
-    expect(attachedRequests).toEqual(["whatsNew:POST", "attach:POST"]);
+    expect(dist.detail).toContain("https://testflight.apple.com/join/DEMO1234");
+    expect(attachedRequests).toEqual([
+      "whatsNew:POST",
+      "attach:Internal:POST",
+      "createGroup:POST",
+      "attach:Beta:POST",
+      "review:POST",
+    ]);
   });
 
   it("generates monotonic build numbers, automatic cloud signing plists, and Mabox Linux xtool plans", async () => {
