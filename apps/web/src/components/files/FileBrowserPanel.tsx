@@ -12,8 +12,14 @@ import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
-import { T, useGT, useMessages } from "gt-react";
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { T, useGT, useMessages, Var } from "gt-react";
+import {
+  BookOpenIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  FileTextIcon,
+  FolderTreeIcon,
+} from "lucide-react";
 import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -48,6 +54,12 @@ import { buildFileTreePathUpdates, shouldRebuildFileTree } from "./fileTreePathR
 import { loadFileAncestors } from "./loadFileAncestors";
 import { useDirectoryEntries } from "./useDirectoryEntries";
 import { useFileDownload } from "./useFileDownload";
+import {
+  readProjectDirectoryTreeEnabled,
+  selectProjectDocEntries,
+  type SessionDeliveredFile,
+  writeProjectDirectoryTreeEnabled,
+} from "./sessionDeliveredFiles";
 import { useProjectPathSearch } from "~/state/queries";
 import { isMacPlatform } from "~/lib/utils";
 import { type PreviewAction, subscribePreviewAction } from "../preview/previewActionBus";
@@ -67,6 +79,10 @@ interface FileBrowserPanelProps {
   onRefreshSelectedFile?: () => void;
   workspaceMutationId: string | null;
   answersPanelFind?: boolean;
+  /** Files delivered, edited, or linked in the current conversation. */
+  deliveredFiles?: ReadonlyArray<SessionDeliveredFile>;
+  /** Hide the full directory tree by default per project and show delivered files + README docs instead. */
+  docsOnlyByDefault?: boolean;
 }
 
 function treePath(entry: ProjectEntry): string {
@@ -182,6 +198,8 @@ export default function FileBrowserPanel({
   workspaceMutationId,
   hostFolder = false,
   answersPanelFind = false,
+  deliveredFiles = [],
+  docsOnlyByDefault = false,
 }: FileBrowserPanelProps) {
   const panelPath = (relativePath: string) =>
     hostFolder ? joinHostPath(cwd, relativePath) : relativePath;
@@ -203,6 +221,22 @@ export default function FileBrowserPanel({
   } = useDirectoryEntries(environmentId, cwd);
   const [query, setQuery] = useState("");
   const [expandAll, setExpandAll] = useState(false);
+  const expansionRoot = `${environmentId}:${cwd}`;
+  const [directoryTreeEnabled, setDirectoryTreeEnabled] = useState(() =>
+    docsOnlyByDefault && !hostFolder ? readProjectDirectoryTreeEnabled(expansionRoot) : true,
+  );
+  const showDirectoryTree =
+    !docsOnlyByDefault || hostFolder || directoryTreeEnabled || query.trim().length > 0;
+  const toggleDirectoryTree = () => {
+    setDirectoryTreeEnabled((current) => {
+      const next = !current;
+      writeProjectDirectoryTreeEnabled(expansionRoot, next);
+      return next;
+    });
+  };
+  const projectDocEntries = showDirectoryTree ? [] : selectProjectDocEntries(directoryEntries);
+  const deliveredPathSet = new Set(deliveredFiles.map((file) => file.path));
+  const extraProjectDocs = projectDocEntries.filter((entry) => !deliveredPathSet.has(entry.path));
   const pathSearch = useProjectPathSearch(
     { environmentId, cwd: hostFolder ? null : cwd, query: query.slice(0, 256) },
     200,
@@ -412,7 +446,6 @@ export default function FileBrowserPanel({
     return subscribePreviewAction(onPanelAction);
   }, [answersPanelFind]);
   const expandedPathsRef = useRef(new Set<string>());
-  const expansionRoot = `${environmentId}:${cwd}`;
   // Folders expanded when the panel last unmounted; each reopens once lazy loading lists it.
   const [pendingExpandedPaths] = useState(() => new Set(readExpandedDirectories(expansionRoot)));
   // Folders just opened and not listed yet, with how many only-child folders may open below each.
@@ -420,6 +453,7 @@ export default function FileBrowserPanel({
   const openingPathsRef = useRef(new Map<string, number>());
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the Pierre tree model to load directories as they are expanded
   useEffect(() => {
+    if (!showDirectoryTree) return;
     const currentPaths = new Set(directoryPaths);
     for (const path of expandedPathsRef.current) {
       if (!currentPaths.has(path)) expandedPathsRef.current.delete(path);
@@ -484,7 +518,15 @@ export default function FileBrowserPanel({
     });
     loadExpanded();
     return model.subscribe(loadExpanded);
-  }, [directoryEntries, directoryPaths, expansionRoot, load, model, pendingExpandedPaths]);
+  }, [
+    directoryEntries,
+    directoryPaths,
+    expansionRoot,
+    load,
+    model,
+    pendingExpandedPaths,
+    showDirectoryTree,
+  ]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes ignored-file status into the imperative Pierre tree model
   useEffect(() => {
     model.setGitStatus(
@@ -677,7 +719,28 @@ export default function FileBrowserPanel({
           onValueChange={handleSearchValueChange}
           onClose={closeSearch}
         />
-        {directoryPaths.length > 0 && !hostFolder ? (
+        {docsOnlyByDefault && !hostFolder ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="icon-xs"
+                variant={directoryTreeEnabled ? "secondary" : "ghost"}
+                aria-pressed={directoryTreeEnabled}
+                aria-label={
+                  directoryTreeEnabled
+                    ? gt`Hide directory tree for this project`
+                    : gt`Show directory tree for this project`
+                }
+                onClick={toggleDirectoryTree}
+              />
+            }
+            label={directoryTreeEnabled ? gt`Hide directory tree` : gt`Show directory tree`}
+          >
+            <FolderTreeIcon className="size-3.5" />
+          </SharedTooltipTrigger>
+        ) : null}
+        {showDirectoryTree && directoryPaths.length > 0 && !hostFolder ? (
           <SharedTooltipTrigger
             render={
               <Button
@@ -732,7 +795,108 @@ export default function FileBrowserPanel({
           <T>Loading files…</T>
         </div>
       )}
-      {hasNoSearchMatches ? (
+      {!showDirectoryTree ? (
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2">
+          {deliveredFiles.length > 0 ? (
+            <div className="mb-3">
+              <div className="px-2 pb-1 text-2xs font-medium text-muted-foreground">
+                <T>
+                  Delivered in this chat (<Var>{deliveredFiles.length}</Var>)
+                </T>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {deliveredFiles.map((item) => {
+                  const slashIndex = item.path.lastIndexOf("/");
+                  const fileName = slashIndex === -1 ? item.path : item.path.slice(slashIndex + 1);
+                  const dirName = slashIndex === -1 ? "" : item.path.slice(0, slashIndex);
+                  const isSelected = selectedPath === item.path;
+                  return (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => {
+                        if (onOpenFilePreview && isMarkdownPreviewFile(item.path)) {
+                          onOpenFilePreview(panelPath(item.path));
+                        } else {
+                          onOpenFile(panelPath(item.path));
+                        }
+                      }}
+                      className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent/60 ${
+                        isSelected ? "bg-accent text-accent-foreground" : "text-foreground"
+                      }`}
+                    >
+                      <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="font-medium">{fileName}</span>
+                        {dirName ? (
+                          <span className="ml-1.5 text-2xs text-muted-foreground">{dirName}</span>
+                        ) : null}
+                      </span>
+                      {item.additions !== undefined && item.deletions !== undefined ? (
+                        <span className="shrink-0 font-mono text-3xs text-muted-foreground">
+                          <span className="text-success">+{item.additions}</span>{" "}
+                          <span className="text-destructive">-{item.deletions}</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {extraProjectDocs.length > 0 ? (
+            <div className="mb-3">
+              <div className="px-2 pb-1 text-2xs font-medium text-muted-foreground">
+                <T>Project docs</T>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {extraProjectDocs.map((entry) => {
+                  const isSelected = selectedPath === entry.path;
+                  return (
+                    <button
+                      key={entry.path}
+                      type="button"
+                      onClick={() => {
+                        if (onOpenFilePreview && isMarkdownPreviewFile(entry.path)) {
+                          onOpenFilePreview(panelPath(entry.path));
+                        } else {
+                          onOpenFile(panelPath(entry.path));
+                        }
+                      }}
+                      className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent/60 ${
+                        isSelected ? "bg-accent text-accent-foreground" : "text-foreground"
+                      }`}
+                    >
+                      <BookOpenIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{entry.path}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {deliveredFiles.length === 0 && extraProjectDocs.length === 0 && ready ? (
+            <div className="px-2 py-4 text-xs leading-relaxed text-muted-foreground">
+              <T>Files delivered in this chat and root READMEs appear here.</T>
+            </div>
+          ) : null}
+
+          <div className="mt-auto border-t border-border/50 pt-2">
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="xs"
+              className="w-full justify-start"
+              onClick={toggleDirectoryTree}
+            >
+              <FolderTreeIcon className="size-3.5" />
+              <T>Browse full directory tree</T>
+            </Button>
+          </div>
+        </div>
+      ) : hasNoSearchMatches ? (
         ready && !isPending && !pathSearch.isPending && !error && !pathSearch.error ? (
           <div role="status" className="px-3 py-4 text-xs text-muted-foreground">
             <T>No matching files.</T>

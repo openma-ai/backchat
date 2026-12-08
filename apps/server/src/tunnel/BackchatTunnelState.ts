@@ -108,9 +108,14 @@ export async function fetchBackchatTunnelPolicy(
 ): Promise<BackchatTunnelPolicy | null> {
   try {
     const normalized = normalizeRelayUrl(relayUrl);
-    const response = await fetch(`${normalized}/api/tunnel/policy`, {
+    let response = await fetch(`${normalized}/api/v1/config`, {
       headers: { accept: "application/json" },
     });
+    if (response.status === 404) {
+      response = await fetch(`${normalized}/api/tunnel/policy`, {
+        headers: { accept: "application/json" },
+      });
+    }
     if (!response.ok) {
       return null;
     }
@@ -138,18 +143,23 @@ export async function registerWithBackchatTunnel(input: {
 }): Promise<PersistedBackchatTunnelConfig> {
   const relayUrl = normalizeRelayUrl(input.relayUrl);
   const trimmedCode = input.joinCode?.trim() ?? "";
-  const response = await fetch(`${relayUrl}/api/nodes/register`, {
+  const body = JSON.stringify({
+    ...(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
+    environmentId: input.environmentId.trim(),
+    ...(input.label && input.label.trim().length > 0 ? { label: input.label.trim() } : {}),
+  });
+  const init: RequestInit = {
     method: "POST",
     headers: {
       "content-type": "application/json",
       accept: "application/json",
     },
-    body: JSON.stringify({
-      ...(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
-      environmentId: input.environmentId.trim(),
-      ...(input.label && input.label.trim().length > 0 ? { label: input.label.trim() } : {}),
-    }),
-  });
+    body,
+  };
+  let response = await fetch(`${relayUrl}/api/v1/devices/register`, init);
+  if (response.status === 404) {
+    response = await fetch(`${relayUrl}/api/nodes/register`, init);
+  }
 
   const payload = (await response.json().catch(() => ({}))) as {
     slug?: string;

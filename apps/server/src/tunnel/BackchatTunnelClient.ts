@@ -178,10 +178,13 @@ interface HttpResponseBuffer {
   flushTimer: ReturnType<typeof setTimeout> | null;
 }
 
-function buildConnectWsUrl(relayUrl: string): string {
+function buildConnectWsUrl(
+  relayUrl: string,
+  pathname: "/api/v1/stream" | "/api/tunnel/connect" = "/api/v1/stream",
+): string {
   const url = new URL(relayUrl);
   url.protocol = url.protocol === "http:" ? "ws:" : "wss:";
-  url.pathname = "/api/tunnel/connect";
+  url.pathname = pathname;
   url.search = "";
   url.hash = "";
   return url.toString();
@@ -336,6 +339,9 @@ function parseP2pPunchSignal(raw: string): BackchatP2pPunchSignal | null {
 
 export class BackchatTunnelClient {
   private readonly relayWsUrl: string;
+  private readonly legacyRelayWsUrl: string;
+  private useLegacyConnectPath = false;
+  private hasEverConnected = false;
   private readonly publicHost: string;
   private readonly localHost: "127.0.0.1" | "::1";
   private readonly options: BackchatTunnelClientOptions;
@@ -369,7 +375,8 @@ export class BackchatTunnelClient {
 
   constructor(options: BackchatTunnelClientOptions) {
     this.options = options;
-    this.relayWsUrl = buildConnectWsUrl(options.relayUrl);
+    this.relayWsUrl = buildConnectWsUrl(options.relayUrl, "/api/v1/stream");
+    this.legacyRelayWsUrl = buildConnectWsUrl(options.relayUrl, "/api/tunnel/connect");
     this.publicHost = new URL(options.publicUrl).host.toLowerCase();
     this.localHost = options.localHost ?? "127.0.0.1";
     this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS;
@@ -943,7 +950,8 @@ export class BackchatTunnelClient {
       headers["x-backchat-rtt-ms"] = String(rttHint);
     }
 
-    const ws = new UndiciWebSocket(this.relayWsUrl, {
+    const connectUrl = this.useLegacyConnectPath ? this.legacyRelayWsUrl : this.relayWsUrl;
+    const ws = new UndiciWebSocket(connectUrl, {
       headers,
     });
     ws.binaryType = "arraybuffer";
@@ -953,6 +961,7 @@ export class BackchatTunnelClient {
       if (laneState.ws !== ws) {
         return;
       }
+      this.hasEverConnected = true;
       if (laneState.hasConnectedOnce) {
         this.reconnectCount += 1;
       }
@@ -1002,6 +1011,10 @@ export class BackchatTunnelClient {
       this.cleanupLaneStreams(laneState.lane);
 
       if (!this.stopped && !this.revoked) {
+        // Fall back to the legacy path if an older relay rejects /api/v1/stream before ever connecting.
+        if (!this.hasEverConnected && !this.useLegacyConnectPath) {
+          this.useLegacyConnectPath = true;
+        }
         this.options.logger?.warn("Backchat tunnel lane disconnected; scheduling reconnect", {
           lane: laneState.lane,
           code: event.code,

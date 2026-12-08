@@ -483,7 +483,10 @@ async function handleControlRequest(
     );
   }
 
-  if (request.method === "GET" && url.pathname === "/api/tunnel/policy") {
+  if (
+    request.method === "GET" &&
+    (url.pathname === "/api/v1/config" || url.pathname === "/api/tunnel/policy")
+  ) {
     const now = Date.now();
     if (cachedTunnelPolicy && cachedTunnelPolicy.expiresAt > now) {
       return jsonResponse(
@@ -785,7 +788,10 @@ async function handleControlRequest(
     return revokeRes;
   }
 
-  if (request.method === "POST" && url.pathname === "/api/nodes/register") {
+  if (
+    request.method === "POST" &&
+    (url.pathname === "/api/v1/devices/register" || url.pathname === "/api/nodes/register")
+  ) {
     let rawBody: Record<string, unknown>;
     try {
       rawBody = (await request.json()) as Record<string, unknown>;
@@ -878,7 +884,7 @@ async function handleControlRequest(
   }
 
   if (
-    url.pathname === "/api/tunnel/warm-bootstrap" &&
+    (url.pathname === "/api/v1/bootstrap" || url.pathname === "/api/tunnel/warm-bootstrap") &&
     (request.method === "PUT" || request.method === "DELETE")
   ) {
     const auth = await authenticateNodeRequest(request, env, { allowCache: true });
@@ -925,7 +931,10 @@ async function handleControlRequest(
     });
   }
 
-  if (request.method === "GET" && url.pathname === "/api/tunnel/connect") {
+  if (
+    request.method === "GET" &&
+    (url.pathname === "/api/v1/stream" || url.pathname === "/api/tunnel/connect")
+  ) {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
       return jsonResponse({ error: "websocket_upgrade_required" }, 426);
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { TunnelNodeDO } from "./nodeDo.ts";
-import { isBlockedScannerPath } from "./worker.ts";
+import worker, { isBlockedScannerPath } from "./worker.ts";
 
 describe("Worker edge scanner shield", () => {
   it("blocks common vulnerability scanner probe paths before waking Durable Objects", () => {
@@ -17,6 +17,49 @@ describe("Worker edge scanner shield", () => {
     expect(isBlockedScannerPath("/ws")).toBe(false);
     expect(isBlockedScannerPath("/api/coordinator/pulse")).toBe(false);
     expect(isBlockedScannerPath("/assets/main-abcd1234.js")).toBe(false);
+  });
+
+  it("serves neutral /api/v1/config with the same edge-cached policy payload as /api/tunnel/policy", async () => {
+    let registryCalls = 0;
+    const fakeEnv = {
+      TUNNEL_REGISTRY: {
+        idFromName: () => ({ toString: () => "registry" }),
+        get: () => ({
+          fetch: async () => {
+            registryCalls += 1;
+            return new Response(JSON.stringify({ openBeta: true, inviteRequired: false }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          },
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: () => ({ toString: () => "node" }),
+        get: () => ({ fetch: async () => new Response("ok") }),
+      },
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+    } as never;
+
+    const first = await worker.fetch(
+      new Request("https://relay.backchat.openma.ai/api/v1/config", { method: "GET" }),
+      fakeEnv,
+    );
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({
+      openBeta: true,
+      inviteRequired: false,
+      tunnelDomain: "openma.ai",
+      subdomainPrefix: "bc-",
+    });
+
+    const second = await worker.fetch(
+      new Request("https://relay.backchat.openma.ai/api/tunnel/policy", { method: "GET" }),
+      fakeEnv,
+    );
+    expect(second.status).toBe(200);
+    expect(registryCalls).toBe(1);
   });
 });
 
