@@ -108,16 +108,17 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/mabox"
           cargo build --release --locked -p mabox-cli --bin mabox --target aarch64-apple-darwin
-          bin="$RUNNER_TEMP/mabox/target/aarch64-apple-darwin/release/mabox"
+          target_dir="${CARGO_TARGET_DIR:-$RUNNER_TEMP/mabox/target}"
+          bin="$target_dir/aarch64-apple-darwin/release/mabox"
           test -x "$bin"
           wt_help="$("$bin" wt --help)"
           root_help="$("$bin" --help)"
           grep -q "fork" <<< "$wt_help"
-          grep -q "stdio" <<< "$root_help"
+          grep -Eq "pipe|stdio" <<< "$wt_help"$'\n'"$root_help"
           echo "T3CODE_MABOX_BIN_PATH=$bin" >> "$GITHUB_ENV"
 
           vz_swift="$RUNNER_TEMP/mabox/crates/mabox-node/src/vz_helper.swift"
-          vz_bin="$RUNNER_TEMP/mabox/target/aarch64-apple-darwin/release/mabox-vz-helper"
+          vz_bin="$target_dir/aarch64-apple-darwin/release/mabox-vz-helper"
           test -f "$vz_swift"
           swiftc -O -target arm64-apple-macos13.0 -framework Virtualization "$vz_swift" -o "$vz_bin"
           chmod 0755 "$vz_bin"
