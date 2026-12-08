@@ -74,6 +74,102 @@ it.effect("inspects, stages, preserves Backchat auth, and atomically applies T3 
       NodeFS.mkdirSync(NodePath.join(t3Base, "workflows"), { recursive: true });
       NodeFS.mkdirSync(backchatUserdata, { recursive: true });
 
+      // Provider profiles (Antigravity isolated GEMINI_HOME + bulky dirs that must be skipped).
+      const agyProfileDir = NodePath.join(
+        t3Userdata,
+        "providers",
+        "antigravity",
+        "ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32",
+      );
+      NodeFS.mkdirSync(NodePath.join(agyProfileDir, "antigravity-acp", "cache"), {
+        recursive: true,
+      });
+      NodeFS.mkdirSync(NodePath.join(agyProfileDir, "antigravity-acp", "brain", "huge-session"), {
+        recursive: true,
+      });
+      NodeFS.mkdirSync(NodePath.join(agyProfileDir, "antigravity-acp", "conversations"), {
+        recursive: true,
+      });
+      NodeFS.mkdirSync(NodePath.join(agyProfileDir, "config"), { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(agyProfileDir, "t3-runtime-modes.json"),
+        '{"authMethod":"oauth-personal","modes":["auto"]}',
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(agyProfileDir, "antigravity-acp", "antigravity-oauth-token"),
+        "oauth-token-fixture",
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(agyProfileDir, "antigravity-acp", "cache", "acp-auth-state.json"),
+        '{"methodId":"oauth-personal"}',
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(agyProfileDir, "antigravity-acp", "brain", "huge-session", "dump.bin"),
+        "skip-me",
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(agyProfileDir, "antigravity-acp", "conversations", "conv1.pb"),
+        "skip-me",
+      );
+      NodeFS.writeFileSync(NodePath.join(agyProfileDir, "config", "config.json"), '{"ok":true}');
+
+      // Provider OAuth secrets vs server identity secrets.
+      NodeFS.mkdirSync(NodePath.join(t3Userdata, "secrets"), { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(t3Userdata, "secrets", "provider-auth-deadbeef.bin"),
+        "codex-oauth-secret",
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(t3Userdata, "secrets", "server-signing-key.bin"),
+        "t3-server-key",
+      );
+      NodeFS.mkdirSync(NodePath.join(backchatUserdata, "secrets"), { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(backchatUserdata, "secrets", "server-signing-key.bin"),
+        "backchat-server-key",
+      );
+
+      // Model manifest + provider status caches + managed tools.
+      NodeFS.writeFileSync(
+        NodePath.join(t3Userdata, "model-manifest.json"),
+        '{"fetchedAtMs":123,"manifest":{"version":1}}',
+      );
+      NodeFS.mkdirSync(NodePath.join(t3Base, "caches", "worktree-checkouts"), { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(t3Base, "caches", "antigravity.json"),
+        '{"instanceId":"antigravity","models":[{"slug":"gemini-4-carbon"}]}',
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(t3Base, "caches", "worktree-checkouts", "ignore.txt"),
+        "skip-subdir",
+      );
+
+      const agyToolVersionDir = NodePath.join(
+        t3Base,
+        "tools",
+        "antigravity-acp",
+        "darwin-arm64",
+        "versions",
+        "0c48778d",
+      );
+      NodeFS.mkdirSync(agyToolVersionDir, { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(t3Base, "tools", "antigravity-acp", "darwin-arm64", "active.json"),
+        '{"releaseId":"0c48778d"}',
+      );
+      const agyBinPath = NodePath.join(agyToolVersionDir, "antigravity");
+      NodeFS.writeFileSync(agyBinPath, "#!/bin/sh\necho ok\n");
+      if (NodePath.sep === "/") {
+        NodeFS.chmodSync(agyBinPath, 0o755);
+      }
+      NodeFS.mkdirSync(NodePath.join(t3Base, "tools", "chrome-headless-shell"), {
+        recursive: true,
+      });
+      NodeFS.writeFileSync(
+        NodePath.join(t3Base, "tools", "chrome-headless-shell", "chrome"),
+        "skip-browser",
+      );
+
       createT3FixtureDb(NodePath.join(t3Userdata, "statev2.sqlite"));
       createBackchatFixtureDb(NodePath.join(backchatUserdata, "statev2.sqlite"));
 
@@ -198,6 +294,79 @@ it.effect("inspects, stages, preserves Backchat auth, and atomically applies T3 
       assert.equal(
         NodeFS.readFileSync(NodePath.join(t3Userdata, "settings.json"), "utf8"),
         '{"theme":"t3-dark"}',
+      );
+
+      // 5b. Verify Antigravity profile auth/config, model manifest, caches, provider secrets, and managed runtime migrated safely.
+      const migratedAgyProfile = NodePath.join(
+        backchatUserdata,
+        "providers",
+        "antigravity",
+        "ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32",
+      );
+      assert.equal(
+        NodeFS.readFileSync(
+          NodePath.join(migratedAgyProfile, "antigravity-acp", "antigravity-oauth-token"),
+          "utf8",
+        ),
+        "oauth-token-fixture",
+      );
+      assert.equal(
+        NodeFS.readFileSync(
+          NodePath.join(migratedAgyProfile, "antigravity-acp", "cache", "acp-auth-state.json"),
+          "utf8",
+        ),
+        '{"methodId":"oauth-personal"}',
+      );
+      assert.equal(
+        NodeFS.existsSync(NodePath.join(migratedAgyProfile, "antigravity-acp", "brain")),
+        false,
+      );
+      assert.equal(
+        NodeFS.existsSync(NodePath.join(migratedAgyProfile, "antigravity-acp", "conversations")),
+        false,
+      );
+      assert.equal(
+        NodeFS.readFileSync(NodePath.join(backchatUserdata, "model-manifest.json"), "utf8"),
+        '{"fetchedAtMs":123,"manifest":{"version":1}}',
+      );
+      assert.equal(
+        NodeFS.readFileSync(NodePath.join(backchatBase, "caches", "antigravity.json"), "utf8"),
+        '{"instanceId":"antigravity","models":[{"slug":"gemini-4-carbon"}]}',
+      );
+      assert.equal(
+        NodeFS.existsSync(NodePath.join(backchatBase, "caches", "worktree-checkouts")),
+        false,
+      );
+      assert.equal(
+        NodeFS.readFileSync(
+          NodePath.join(backchatUserdata, "secrets", "provider-auth-deadbeef.bin"),
+          "utf8",
+        ),
+        "codex-oauth-secret",
+      );
+      assert.equal(
+        NodeFS.readFileSync(
+          NodePath.join(backchatUserdata, "secrets", "server-signing-key.bin"),
+          "utf8",
+        ),
+        "backchat-server-key",
+      );
+      const migratedAgyBin = NodePath.join(
+        backchatBase,
+        "tools",
+        "antigravity-acp",
+        "darwin-arm64",
+        "versions",
+        "0c48778d",
+        "antigravity",
+      );
+      assert.equal(NodeFS.existsSync(migratedAgyBin), true);
+      if (NodePath.sep === "/") {
+        assert.notEqual(NodeFS.statSync(migratedAgyBin).mode & 0o111, 0);
+      }
+      assert.equal(
+        NodeFS.existsSync(NodePath.join(backchatBase, "tools", "chrome-headless-shell")),
+        false,
       );
 
       // 6. Inspect after apply reports alreadyMigrated = true.

@@ -25,12 +25,31 @@ const CONFIG_FILES = [
   "keybindings.json",
   "client-settings.json",
   "desktop-settings.json",
+  "model-manifest.json",
 ] as const;
 const AUTH_TABLES_TO_PRESERVE = [
   "auth_sessions",
   "auth_connect_devices",
   "auth_pairing_links",
 ] as const;
+const PROVIDER_AUTH_SECRET_PATTERN = /^provider-auth-[a-f0-9]+\.bin$/u;
+const ANTIGRAVITY_ACP_SKIP_ENTRIES = new Set([
+  "brain",
+  "conversations",
+  "log",
+  "crashes",
+  "daemon",
+  "persistent_terminals",
+  "tmp",
+  "implicit",
+  "annotations",
+  "builtin",
+  "bin",
+  "conversation_summaries.db",
+  "conversation_summaries.db-shm",
+  "conversation_summaries.db-wal",
+]);
+const MANAGED_TOOLS_SKIP_ENTRIES = new Set(["chrome-headless-shell", "cloudflared"]);
 
 export class T3MigrationError extends Schema.TaggedError<T3MigrationError>()("T3MigrationError", {
   detail: Schema.String,
@@ -380,6 +399,253 @@ function copyDirectoryRecursive(srcDir: string, destDir: string): void {
   NodeFS.cpSync(srcDir, destDir, { recursive: true, force: true });
 }
 
+function copyFileCow(
+  srcFile: string,
+  destFile: string,
+  options?: { readonly mode?: number },
+): void {
+  NodeFS.mkdirSync(NodePath.dirname(destFile), { recursive: true });
+  try {
+    NodeFS.copyFileSync(srcFile, destFile, NodeFS.constants.COPYFILE_FICLONE);
+  } catch {
+    NodeFS.copyFileSync(srcFile, destFile);
+  }
+  try {
+    const mode = options?.mode;
+    if (mode !== undefined) {
+      NodeFS.chmodSync(destFile, mode);
+    } else {
+      const stat = NodeFS.lstatSync(srcFile);
+      const isExecutable = (stat.mode & 0o111) !== 0;
+      NodeFS.chmodSync(destFile, isExecutable ? 0o700 : 0o600);
+    }
+  } catch {
+    // Best-effort POSIX permission preservation; ignored on filesystems without chmod support.
+  }
+}
+
+function copyTreeSafe(
+  srcDir: string,
+  destDir: string,
+  options?: {
+    readonly skipNames?: ReadonlySet<string>;
+    readonly skipPrefix?: ReadonlyArray<string>;
+    readonly fileMode?: number;
+  },
+): number {
+  let copiedCount = 0;
+  let entries: NodeFS.Dirent[];
+  try {
+    entries = NodeFS.readdirSync(srcDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+
+  for (const entry of entries) {
+    const name = entry.name;
+    if (name.endsWith(".lock")) continue;
+    if (options?.skipNames?.has(name)) continue;
+    if (options?.skipPrefix?.some((prefix) => name.startsWith(prefix))) continue;
+
+    const srcPath = NodePath.join(srcDir, name);
+    const destPath = NodePath.join(destDir, name);
+
+    let stat: NodeFS.Stats;
+    try {
+      stat = NodeFS.lstatSync(srcPath);
+    } catch {
+      continue;
+    }
+
+    // Never follow symlinks or touch live sockets/FIFOs during migration.
+    if (stat.isSymbolicLink()) continue;
+
+    if (stat.isDirectory()) {
+      NodeFS.mkdirSync(destPath, { recursive: true, mode: 0o700 });
+      copiedCount += copyTreeSafe(srcPath, destPath, options);
+    } else if (stat.isFile()) {
+      NodeFS.mkdirSync(destDir, { recursive: true, mode: 0o700 });
+      copyFileCow(
+        srcPath,
+        destPath,
+        options?.fileMode !== undefined ? { mode: options.fileMode } : undefined,
+      );
+      copiedCount += 1;
+    }
+  }
+
+  return copiedCount;
+}
+
+function copyProvidersSafe(srcProvidersDir: string, destProvidersDir: string): number {
+  let copiedCount = 0;
+  let driverDirs: NodeFS.Dirent[];
+  try {
+    driverDirs = NodeFS.readdirSync(srcProvidersDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+
+  for (const driverDir of driverDirs) {
+    const srcDriverPath = NodePath.join(srcProvidersDir, driverDir.name);
+    let stat: NodeFS.Stats;
+    try {
+      stat = NodeFS.lstatSync(srcDriverPath);
+    } catch {
+      continue;
+    }
+    if (stat.isSymbolicLink() || !stat.isDirectory()) continue;
+
+    const destDriverPath = NodePath.join(destProvidersDir, driverDir.name);
+    if (driverDir.name === "antigravity") {
+      // Copy Antigravity auth/config state per profile while skipping multi-GB transcripts/logs and live daemon sockets.
+      let profiles: NodeFS.Dirent[];
+      try {
+        profiles = NodeFS.readdirSync(srcDriverPath, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const profile of profiles) {
+        const srcProfileDir = NodePath.join(srcDriverPath, profile.name);
+        let profileStat: NodeFS.Stats;
+        try {
+          profileStat = NodeFS.lstatSync(srcProfileDir);
+        } catch {
+          continue;
+        }
+        if (profileStat.isSymbolicLink() || !profileStat.isDirectory()) continue;
+        const destProfileDir = NodePath.join(destDriverPath, profile.name);
+        NodeFS.mkdirSync(destProfileDir, { recursive: true, mode: 0o700 });
+
+        let profileEntries: NodeFS.Dirent[];
+        try {
+          profileEntries = NodeFS.readdirSync(srcProfileDir, { withFileTypes: true });
+        } catch {
+          continue;
+        }
+        for (const entry of profileEntries) {
+          if (entry.name.endsWith(".lock") || entry.name === "usage-home") continue;
+          const srcEntry = NodePath.join(srcProfileDir, entry.name);
+          const destEntry = NodePath.join(destProfileDir, entry.name);
+          let entryStat: NodeFS.Stats;
+          try {
+            entryStat = NodeFS.lstatSync(srcEntry);
+          } catch {
+            continue;
+          }
+          if (entryStat.isSymbolicLink()) continue;
+          if (entryStat.isFile()) {
+            copyFileCow(srcEntry, destEntry, { mode: 0o600 });
+            copiedCount += 1;
+          } else if (entryStat.isDirectory()) {
+            copiedCount += copyTreeSafe(srcEntry, destEntry, {
+              ...(entry.name === "antigravity-acp"
+                ? { skipNames: ANTIGRAVITY_ACP_SKIP_ENTRIES }
+                : {}),
+              fileMode: 0o600,
+            });
+          }
+        }
+      }
+    } else {
+      copiedCount += copyTreeSafe(srcDriverPath, destDriverPath, { fileMode: 0o600 });
+    }
+  }
+
+  return copiedCount;
+}
+
+function copyProviderAuthSecrets(srcSecretsDir: string, destSecretsDir: string): number {
+  let copiedCount = 0;
+  let entries: NodeFS.Dirent[];
+  try {
+    entries = NodeFS.readdirSync(srcSecretsDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (!PROVIDER_AUTH_SECRET_PATTERN.test(entry.name)) continue;
+    const srcFile = NodePath.join(srcSecretsDir, entry.name);
+    let stat: NodeFS.Stats;
+    try {
+      stat = NodeFS.lstatSync(srcFile);
+    } catch {
+      continue;
+    }
+    if (stat.isSymbolicLink() || !stat.isFile()) continue;
+    NodeFS.mkdirSync(destSecretsDir, { recursive: true, mode: 0o700 });
+    copyFileCow(srcFile, NodePath.join(destSecretsDir, entry.name), { mode: 0o600 });
+    copiedCount += 1;
+  }
+  return copiedCount;
+}
+
+function copyProviderStatusCaches(srcCachesDir: string, destCachesDir: string): number {
+  let copiedCount = 0;
+  let entries: NodeFS.Dirent[];
+  try {
+    entries = NodeFS.readdirSync(srcCachesDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (!entry.name.endsWith(".json")) continue;
+    const srcFile = NodePath.join(srcCachesDir, entry.name);
+    let stat: NodeFS.Stats;
+    try {
+      stat = NodeFS.lstatSync(srcFile);
+    } catch {
+      continue;
+    }
+    if (stat.isSymbolicLink() || !stat.isFile()) continue;
+    NodeFS.mkdirSync(destCachesDir, { recursive: true, mode: 0o700 });
+    copyFileCow(srcFile, NodePath.join(destCachesDir, entry.name), { mode: 0o600 });
+    copiedCount += 1;
+  }
+  return copiedCount;
+}
+
+function copyManagedProviderTools(
+  srcToolsDir: string,
+  destToolsDir: string,
+  existingTargetToolsDir: string,
+): number {
+  let copiedCount = 0;
+  let entries: NodeFS.Dirent[];
+  try {
+    entries = NodeFS.readdirSync(srcToolsDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (entry.name.endsWith(".lock")) continue;
+    if (MANAGED_TOOLS_SKIP_ENTRIES.has(entry.name)) continue;
+    if (entry.name.startsWith("staging-") || entry.name.startsWith("tmp")) continue;
+    if (NodeFS.existsSync(NodePath.join(existingTargetToolsDir, entry.name))) continue;
+
+    const srcPath = NodePath.join(srcToolsDir, entry.name);
+    const destPath = NodePath.join(destToolsDir, entry.name);
+    let stat: NodeFS.Stats;
+    try {
+      stat = NodeFS.lstatSync(srcPath);
+    } catch {
+      continue;
+    }
+    if (stat.isSymbolicLink()) continue;
+    if (stat.isDirectory()) {
+      NodeFS.mkdirSync(destPath, { recursive: true, mode: 0o700 });
+      copiedCount += copyTreeSafe(srcPath, destPath, {
+        skipPrefix: ["staging-", "tmp"],
+      });
+    } else if (stat.isFile()) {
+      NodeFS.mkdirSync(destToolsDir, { recursive: true, mode: 0o700 });
+      copyFileCow(srcPath, destPath);
+      copiedCount += 1;
+    }
+  }
+  return copiedCount;
+}
+
 export const stageT3Migration = Effect.fn("t3Migration.stage")(function* (input: {
   readonly targetStateDir: string;
   readonly sourceDir?: string;
@@ -461,10 +727,34 @@ export const stageT3Migration = Effect.fn("t3Migration.stage")(function* (input:
         items.push("attachments");
       }
 
-      const srcWorkflows = NodePath.join(NodePath.dirname(sourceDir), "workflows");
+      const srcBaseDir = NodePath.dirname(sourceDir);
+      const srcWorkflows = NodePath.join(srcBaseDir, "workflows");
       if (directoryHasEntries(srcWorkflows)) {
         copyDirectoryRecursive(srcWorkflows, NodePath.join(stagingDir, "workflows"));
         items.push("workflows");
+      }
+
+      const srcProviders = NodePath.join(sourceDir, "providers");
+      if (copyProvidersSafe(srcProviders, NodePath.join(stagingDir, "providers")) > 0) {
+        items.push("providers");
+      }
+
+      const srcSecrets = NodePath.join(sourceDir, "secrets");
+      if (copyProviderAuthSecrets(srcSecrets, NodePath.join(stagingDir, "provider-secrets")) > 0) {
+        items.push("provider-secrets");
+      }
+
+      const srcCaches = NodePath.join(srcBaseDir, "caches");
+      if (copyProviderStatusCaches(srcCaches, NodePath.join(stagingDir, "caches")) > 0) {
+        items.push("caches");
+      }
+
+      const srcTools = NodePath.join(srcBaseDir, "tools");
+      const targetToolsDir = NodePath.join(NodePath.dirname(targetDir), "tools");
+      if (
+        copyManagedProviderTools(srcTools, NodePath.join(stagingDir, "tools"), targetToolsDir) > 0
+      ) {
+        items.push("tools");
       }
 
       const manifest: StagingManifest = {
@@ -561,11 +851,58 @@ export const applyPendingT3Import = Effect.fn("t3Migration.applyPending")(functi
         copyDirectoryRecursive(stagedAttachments, NodePath.join(targetStateDir, "attachments"));
       }
 
+      const targetBaseDir = NodePath.dirname(targetStateDir);
+
       // Merge workflows into `<baseDir>/workflows`.
       const stagedWorkflows = NodePath.join(stagingDir, "workflows");
       if (NodeFS.existsSync(stagedWorkflows)) {
-        const targetWorkflowsDir = NodePath.join(NodePath.dirname(targetStateDir), "workflows");
+        const targetWorkflowsDir = NodePath.join(targetBaseDir, "workflows");
         copyDirectoryRecursive(stagedWorkflows, targetWorkflowsDir);
+      }
+
+      // Merge isolated provider profiles (e.g., Antigravity OAuth profile, Codex shadow homes).
+      const stagedProviders = NodePath.join(stagingDir, "providers");
+      if (NodeFS.existsSync(stagedProviders)) {
+        copyTreeSafe(stagedProviders, NodePath.join(targetStateDir, "providers"), {
+          fileMode: 0o600,
+        });
+      }
+
+      // Merge provider OAuth secrets (`provider-auth-*.bin`) without touching Backchat server identity secrets.
+      const stagedProviderSecrets = NodePath.join(stagingDir, "provider-secrets");
+      if (NodeFS.existsSync(stagedProviderSecrets)) {
+        const targetSecretsDir = NodePath.join(targetStateDir, "secrets");
+        NodeFS.mkdirSync(targetSecretsDir, { recursive: true, mode: 0o700 });
+        copyTreeSafe(stagedProviderSecrets, targetSecretsDir, { fileMode: 0o600 });
+      }
+
+      // Merge provider status & model caches into `<baseDir>/caches`.
+      const stagedCaches = NodePath.join(stagingDir, "caches");
+      if (NodeFS.existsSync(stagedCaches)) {
+        const targetCachesDir = NodePath.join(targetBaseDir, "caches");
+        NodeFS.mkdirSync(targetCachesDir, { recursive: true, mode: 0o700 });
+        copyTreeSafe(stagedCaches, targetCachesDir, { fileMode: 0o600 });
+      }
+
+      // Install managed provider runtimes (e.g., `antigravity-acp`) if Backchat does not already have them.
+      const stagedTools = NodePath.join(stagingDir, "tools");
+      if (NodeFS.existsSync(stagedTools)) {
+        const targetToolsDir = NodePath.join(targetBaseDir, "tools");
+        NodeFS.mkdirSync(targetToolsDir, { recursive: true, mode: 0o700 });
+        for (const entry of NodeFS.readdirSync(stagedTools, { withFileTypes: true })) {
+          const destToolPath = NodePath.join(targetToolsDir, entry.name);
+          if (NodeFS.existsSync(destToolPath)) continue;
+          const srcToolPath = NodePath.join(stagedTools, entry.name);
+          try {
+            NodeFS.renameSync(srcToolPath, destToolPath);
+          } catch {
+            if (entry.isDirectory()) {
+              copyTreeSafe(srcToolPath, destToolPath);
+            } else if (entry.isFile()) {
+              copyFileCow(srcToolPath, destToolPath);
+            }
+          }
+        }
       }
 
       const appliedMarker: AppliedMarker = {
