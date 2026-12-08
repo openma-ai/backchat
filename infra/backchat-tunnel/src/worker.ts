@@ -39,6 +39,32 @@ const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const RESOLVE_CACHE_ACTIVE_TTL_MS = 30_000;
 const RESOLVE_CACHE_INACTIVE_TTL_MS = 5_000;
 const NODE_AUTH_CACHE_TTL_MS = 30_000;
+const IMMUTABLE_ASSET_PATH_RE = /^\/assets\/.+-[\w-]{8}\.[^/]+$/;
+
+interface EdgeCacheLike {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
+function getEdgeCache(): EdgeCacheLike | null {
+  const maybeCaches = (globalThis as { readonly caches?: { readonly default?: EdgeCacheLike } })
+    .caches;
+  return maybeCaches?.default ?? null;
+}
+
+function isPublicImmutableCacheControl(headerValue: string | null): boolean {
+  if (!headerValue) {
+    return false;
+  }
+  const directives = new Set(
+    headerValue
+      .toLowerCase()
+      .split(",")
+      .map((part) => part.trim().split("=")[0]?.trim() ?? "")
+      .filter((part) => part.length > 0),
+  );
+  return directives.has("public") && directives.has("immutable");
+}
 
 interface CachedSlugResolution {
   readonly active: boolean;
@@ -465,6 +491,9 @@ async function handleControlRequest(
         let totalRequests = 0;
         let bytesIn = 0;
         let bytesOut = 0;
+        let rawBytesIn = 0;
+        let rawBytesOut = 0;
+        let savedBytes = 0;
         let activeWebSockets = 0;
         let heldWebhooks = 0;
         if (node.active) {
@@ -481,6 +510,9 @@ async function handleControlRequest(
               totalRequests?: number;
               bytesIn?: number;
               bytesOut?: number;
+              rawBytesIn?: number;
+              rawBytesOut?: number;
+              savedBytes?: number;
               activeWebSockets?: number;
               heldWebhooks?: number;
             };
@@ -492,6 +524,9 @@ async function handleControlRequest(
             totalRequests = status.totalRequests ?? 0;
             bytesIn = status.bytesIn ?? 0;
             bytesOut = status.bytesOut ?? 0;
+            rawBytesIn = status.rawBytesIn ?? 0;
+            rawBytesOut = status.rawBytesOut ?? 0;
+            savedBytes = status.savedBytes ?? 0;
             activeWebSockets = status.activeWebSockets ?? 0;
             heldWebhooks = status.heldWebhooks ?? 0;
           } catch {}
@@ -508,6 +543,9 @@ async function handleControlRequest(
           totalRequests,
           bytesIn,
           bytesOut,
+          rawBytesIn,
+          rawBytesOut,
+          savedBytes,
           activeWebSockets,
           heldWebhooks,
           pushDevices: slugPush?.devices ?? 0,
@@ -705,8 +743,10 @@ async function handleDataPlaneRequest(
   url: URL,
   slug: string,
   env: TunnelWorkerEnv,
+  ctx?: ExecutionContext,
 ): Promise<Response> {
-  if (request.method.toUpperCase() === "CONNECT") {
+  const method = request.method.toUpperCase();
+  if (method === "CONNECT") {
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
@@ -716,17 +756,69 @@ async function handleDataPlaneRequest(
   }
 
   const publicHost = (request.headers.get("host") ?? url.host).trim().toLowerCase();
+  const isImmutableAssetCandidate =
+    (method === "GET" || method === "HEAD") &&
+    request.headers.get("upgrade")?.toLowerCase() !== "websocket" &&
+    !request.headers.has("range") &&
+    IMMUTABLE_ASSET_PATH_RE.test(url.pathname);
+
+  const edgeCache = isImmutableAssetCandidate ? getEdgeCache() : null;
+  const cacheKey = edgeCache
+    ? new Request(`https://${publicHost}${url.pathname}${url.search}`, { method: "GET" })
+    : null;
+
+  if (edgeCache && cacheKey) {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        if (method === "HEAD") {
+          return new Response(null, {
+            status: cached.status,
+            statusText: cached.statusText,
+            headers: cached.headers,
+          });
+        }
+        return cached;
+      }
+    } catch {}
+  }
+
   const forwardedHeaders = new Headers(request.headers);
   forwardedHeaders.set("x-backchat-public-host", publicHost);
 
   const forwardedRequest = new Request(request, {
     headers: forwardedHeaders,
   });
-  return getNodeStub(env, slug, resolved.locationHint).fetch(forwardedRequest);
+  const response = await getNodeStub(env, slug, resolved.locationHint).fetch(forwardedRequest);
+
+  if (
+    edgeCache &&
+    cacheKey &&
+    method === "GET" &&
+    response.status === 200 &&
+    !response.headers.has("set-cookie") &&
+    isPublicImmutableCacheControl(response.headers.get("cache-control"))
+  ) {
+    const cleanHeaders = new Headers(response.headers);
+    cleanHeaders.delete("set-cookie");
+    const cacheable = new Response(response.clone().body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: cleanHeaders,
+    });
+    const putPromise = edgeCache.put(cacheKey, cacheable).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(putPromise);
+    } else {
+      void putPromise;
+    }
+  }
+
+  return response;
 }
 
 export default {
-  async fetch(request: Request, env: TunnelWorkerEnv): Promise<Response> {
+  async fetch(request: Request, env: TunnelWorkerEnv, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const hostHeader = request.headers.get("host") ?? url.host;
     const normalizedHost = hostHeader.trim().toLowerCase().replace(/:\d+$/, "");
@@ -747,7 +839,7 @@ export default {
 
     const dataSlug = parseTunnelSlugFromHost(hostHeader, tunnelDomain, subdomainPrefix);
     if (dataSlug !== null) {
-      return handleDataPlaneRequest(request, url, dataSlug, env);
+      return handleDataPlaneRequest(request, url, dataSlug, env, ctx);
     }
 
     // Pass through non-tunnel subdomains on *.openma.ai (e.g. backchat.openma.ai, app.openma.ai, www.openma.ai)

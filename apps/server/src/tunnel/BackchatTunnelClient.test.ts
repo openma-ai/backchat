@@ -1,20 +1,31 @@
-// @effect-diagnostics nodeBuiltinImport:off - Uses raw Node HTTP/TCP servers to test tunnel framing end to end.
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Local HTTP/WS test harness uses Node net/http/ws/zlib timers directly.
 import * as NodeCrypto from "node:crypto";
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Local HTTP/WS test harness uses Node net/http/ws timers directly.
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
+import * as NodeZlib from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 
 import { BackchatTunnelClient } from "./BackchatTunnelClient.ts";
 import {
+  CLIENT_TUNNEL_CAPABILITIES,
   decodeBinaryFrame,
+  decodeWsTextBatch,
   encodeBinaryFrame,
+  encodeWsTextBatch,
   FRAME_HTTP_REQ_BODY,
   FRAME_HTTP_RES_BODY,
   FRAME_WS_BIN,
+  FRAME_WS_TXT,
+  FRAME_WS_TXT_BATCH,
+  isCompressibleContentType,
   parseControlMessage,
+  type DecodedBinaryFrame,
   type TunnelControlMessage,
 } from "./BackchatTunnelProtocol.ts";
+
+function inflateFramePayload(frame: DecodedBinaryFrame): Buffer {
+  return frame.compressed ? NodeZlib.inflateRawSync(frame.payload) : Buffer.from(frame.payload);
+}
 
 /** Minimal RFC 6455 frame builder (server -> client, unmasked). */
 function buildServerWsFrame(opcode: number, payload: Uint8Array): Buffer {
@@ -166,10 +177,11 @@ describe("BackchatTunnelClient", () => {
     let relayAuthHeader: string | undefined;
     let relaySlugHeader: string | undefined;
     let relayEnvHeader: string | undefined;
+    let relayCapsHeader: string | undefined;
     const relaySockets = new Set<NodeNet.Socket>();
     let relaySocket: NodeNet.Socket | undefined;
     const receivedControls: Array<TunnelControlMessage> = [];
-    const receivedBinary: Array<{ frameType: number; streamId: number; payload: Uint8Array }> = [];
+    const receivedBinary: Array<DecodedBinaryFrame> = [];
     let onRelayConnected!: () => void;
     const relayConnectedPromise = new Promise<void>((resolve) => {
       onRelayConnected = resolve;
@@ -203,6 +215,10 @@ describe("BackchatTunnelClient", () => {
       relayEnvHeader =
         typeof req.headers["x-backchat-environment-id"] === "string"
           ? req.headers["x-backchat-environment-id"]
+          : undefined;
+      relayCapsHeader =
+        typeof req.headers["x-backchat-caps"] === "string"
+          ? req.headers["x-backchat-caps"]
           : undefined;
       const upgraded = socket as NodeNet.Socket;
       relaySocket = upgraded;
@@ -245,6 +261,7 @@ describe("BackchatTunnelClient", () => {
       expect(relayAuthHeader).toBe("Bearer bcn_test_secret_token");
       expect(relaySlugHeader).toBe("abcdef1234567890abcd");
       expect(relayEnvHeader).toBe("env-test-123");
+      expect(relayCapsHeader).toBe(CLIENT_TUNNEL_CAPABILITIES);
 
       const sendToAgentControl = (msg: TunnelControlMessage) => {
         relaySocket!.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(msg), "utf8")));
@@ -279,7 +296,7 @@ describe("BackchatTunnelClient", () => {
       const bodyBytes = Buffer.concat(
         receivedBinary
           .filter((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 1)
-          .map((f) => Buffer.from(f.payload)),
+          .map((f) => inflateFramePayload(f)),
       );
       expect(JSON.parse(bodyBytes.toString("utf8"))).toEqual({
         host: "bc-abcdef1234567890abcd.openma.dev",
@@ -323,7 +340,12 @@ describe("BackchatTunnelClient", () => {
 
       sendToAgentControl({ t: "ws_txt", id: 10, data: "ping-rpc" });
       await waitUntil(() =>
-        receivedControls.some((m) => m.t === "ws_txt" && m.id === 10 && m.data === "echo:ping-rpc"),
+        receivedBinary.some(
+          (f) =>
+            f.frameType === FRAME_WS_TXT &&
+            f.streamId === 10 &&
+            inflateFramePayload(f).toString("utf8") === "echo:ping-rpc",
+        ),
       );
 
       sendToAgentBin(FRAME_WS_BIN, 10, new Uint8Array([1, 2, 3, 4]));
@@ -332,7 +354,7 @@ describe("BackchatTunnelClient", () => {
           (f) =>
             f.frameType === FRAME_WS_BIN &&
             f.streamId === 10 &&
-            Array.from(f.payload).join(",") === "4,3,2,1",
+            Array.from(inflateFramePayload(f)).join(",") === "4,3,2,1",
         ),
       );
 
@@ -511,7 +533,7 @@ describe("BackchatTunnelClient", () => {
     let relaySocket: NodeNet.Socket | undefined;
     const relaySockets = new Set<NodeNet.Socket>();
     const receivedControls: Array<TunnelControlMessage> = [];
-    const receivedBinary: Array<{ frameType: number; streamId: number; payload: Uint8Array }> = [];
+    const receivedBinary: Array<DecodedBinaryFrame> = [];
     let onConnected!: () => void;
     const connectedPromise = new Promise<void>((resolve) => {
       onConnected = resolve;
@@ -646,7 +668,7 @@ describe("BackchatTunnelClient", () => {
     let relaySocket: NodeNet.Socket | undefined;
     const relaySockets = new Set<NodeNet.Socket>();
     const receivedControls: Array<TunnelControlMessage> = [];
-    const receivedBinary: Array<{ frameType: number; streamId: number; payload: Uint8Array }> = [];
+    const receivedBinary: Array<DecodedBinaryFrame> = [];
     let onConnected!: () => void;
     const connectedPromise = new Promise<void>((resolve) => {
       onConnected = resolve;
@@ -760,11 +782,348 @@ describe("BackchatTunnelClient", () => {
 
       const totalBytesReceived = receivedBinary
         .filter((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 88)
-        .reduce((sum, f) => sum + f.payload.byteLength, 0);
+        .reduce((sum, f) => sum + inflateFramePayload(f).byteLength, 0);
       expect(totalBytesReceived).toBe(totalChunks * chunkPayload.byteLength);
     } finally {
       client.stop();
       for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("encodes and decodes compressed binary frames, WS text batches, and content-type heuristics", () => {
+    const sample = new TextEncoder().encode("payload-bytes");
+    for (const frameType of [
+      FRAME_HTTP_REQ_BODY,
+      FRAME_HTTP_RES_BODY,
+      FRAME_WS_BIN,
+      FRAME_WS_TXT,
+      FRAME_WS_TXT_BATCH,
+    ]) {
+      const uncompressed = encodeBinaryFrame(frameType, 42, sample, false);
+      const decodedPlain = decodeBinaryFrame(uncompressed);
+      expect(decodedPlain).toEqual({
+        frameType,
+        compressed: false,
+        streamId: 42,
+        payload: sample,
+      });
+
+      const compressed = encodeBinaryFrame(frameType, 99, sample, true);
+      const decodedCompressed = decodeBinaryFrame(compressed);
+      expect(decodedCompressed).toEqual({
+        frameType,
+        compressed: true,
+        streamId: 99,
+        payload: sample,
+      });
+    }
+
+    expect(decodeBinaryFrame(encodeBinaryFrame(0x00, 1, sample))).toBeNull();
+    expect(decodeBinaryFrame(encodeBinaryFrame(0x06, 1, sample))).toBeNull();
+
+    const batchInputs = [
+      new TextEncoder().encode("first"),
+      new TextEncoder().encode(""),
+      new TextEncoder().encode("third-🚀-utf8"),
+    ];
+    const encodedBatch = encodeWsTextBatch(batchInputs);
+    const decodedBatch = decodeWsTextBatch(encodedBatch);
+    expect(decodedBatch?.map((b) => new TextDecoder().decode(b))).toEqual([
+      "first",
+      "",
+      "third-🚀-utf8",
+    ]);
+    expect(decodeWsTextBatch(encodedBatch.subarray(0, encodedBatch.byteLength - 2))).toBeNull();
+
+    expect(isCompressibleContentType("application/json; charset=utf-8")).toBe(true);
+    expect(isCompressibleContentType("text/plain")).toBe(true);
+    expect(isCompressibleContentType("image/svg+xml")).toBe(true);
+    expect(isCompressibleContentType("application/json", "identity")).toBe(true);
+    expect(isCompressibleContentType("application/json", "gzip")).toBe(false);
+    expect(isCompressibleContentType("image/png")).toBe(false);
+    expect(isCompressibleContentType("image/jpeg")).toBe(false);
+    expect(isCompressibleContentType("video/mp4")).toBe(false);
+    expect(isCompressibleContentType("audio/mpeg")).toBe(false);
+    expect(isCompressibleContentType("font/woff2")).toBe(false);
+    expect(isCompressibleContentType("application/gzip")).toBe(false);
+    expect(isCompressibleContentType("application/x-gzip")).toBe(false);
+    expect(isCompressibleContentType("application/zip")).toBe(false);
+    expect(isCompressibleContentType("application/zstd")).toBe(false);
+    expect(isCompressibleContentType("application/br")).toBe(false);
+    expect(isCompressibleContentType("application/pdf")).toBe(false);
+  });
+
+  it("compresses compressible HTTP/WS payloads with deflate-raw, skips incompressible PNG, batches WS text preserving boundaries, and tracks savedBytes", async () => {
+    const largeJsonBody = JSON.stringify({
+      items: Array.from({ length: 200 }, (_, i) => ({
+        id: i,
+        name: `workspace-item-${i}`,
+        status: "running",
+        description: "repeated tunnel payload text for adaptive deflate-raw compression testing",
+      })),
+    });
+    const pngBytes = NodeCrypto.randomBytes(8 * 1024);
+    const receivedUploadBodies: Array<string> = [];
+    const receivedLocalWsTexts: Array<string> = [];
+
+    const localServer = NodeHttp.createServer((req, res) => {
+      if (req.url === "/large-json") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        // Stream in tiny chunks to exercise HTTP response coalescing + compression.
+        const full = Buffer.from(largeJsonBody, "utf8");
+        for (let offset = 0; offset < full.byteLength; offset += 512) {
+          res.write(full.subarray(offset, Math.min(offset + 512, full.byteLength)));
+        }
+        res.end();
+        return;
+      }
+      if (req.url === "/image.png") {
+        res.writeHead(200, { "content-type": "image/png" });
+        res.end(pngBytes);
+        return;
+      }
+      if (req.url === "/upload" && req.method === "POST") {
+        const chunks: Array<Buffer> = [];
+        req.on("data", (chunk: Buffer) => chunks.push(chunk));
+        req.on("end", () => {
+          receivedUploadBodies.push(Buffer.concat(chunks).toString("utf8"));
+          res.writeHead(200, { "content-type": "text/plain" });
+          res.end("uploaded");
+        });
+        return;
+      }
+      res.writeHead(404);
+      res.end("not found");
+    });
+
+    const localUpgradedSockets = new Set<NodeNet.Socket>();
+    localServer.on("upgrade", (req, socket) => {
+      const netSocket = socket as NodeNet.Socket;
+      localUpgradedSockets.add(netSocket);
+      netSocket.on("close", () => localUpgradedSockets.delete(netSocket));
+      acceptUpgrade(req, netSocket);
+      attachServerWsParser(netSocket, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const text = payload.toString("utf8");
+          receivedLocalWsTexts.push(text);
+          if (text === "burst") {
+            // Send 5 distinct messages synchronously so BackchatTunnelClient micro-batches them.
+            for (let i = 0; i < 5; i += 1) {
+              const msg = JSON.stringify({ seq: i, payload: "x".repeat(400) });
+              netSocket.write(buildServerWsFrame(0x01, Buffer.from(msg, "utf8")));
+            }
+          } else if (text === "order-check") {
+            netSocket.write(buildServerWsFrame(0x01, Buffer.from("before-bin", "utf8")));
+            netSocket.write(buildServerWsFrame(0x02, Buffer.from([9, 8, 7])));
+          }
+        } else if (opcode === 0x08) {
+          netSocket.end();
+        }
+      });
+    });
+
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    let relaySocket: NodeNet.Socket | undefined;
+    const relaySockets = new Set<NodeNet.Socket>();
+    const receivedControls: Array<TunnelControlMessage> = [];
+    const receivedBinary: Array<DecodedBinaryFrame> = [];
+    let onConnected!: () => void;
+    const connectedPromise = new Promise<void>((resolve) => {
+      onConnected = resolve;
+    });
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const upgraded = socket as NodeNet.Socket;
+      relaySocket = upgraded;
+      relaySockets.add(upgraded);
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            receivedControls.push(parsed);
+            notify();
+          }
+        } else if (opcode === 0x02) {
+          const frame = decodeBinaryFrame(payload);
+          if (frame) {
+            receivedBinary.push(frame);
+            notify();
+          }
+        }
+      });
+      onConnected();
+    });
+
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+      wsBatchFlushMs: 25,
+    });
+
+    try {
+      client.start();
+      await connectedPromise;
+
+      const sendControl = (msg: TunnelControlMessage) => {
+        relaySocket!.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(msg), "utf8")));
+      };
+      const sendBin = (
+        frameType: number,
+        streamId: number,
+        payload: Uint8Array,
+        compressed = false,
+      ) => {
+        relaySocket!.write(
+          buildServerWsFrame(
+            0x02,
+            Buffer.from(encodeBinaryFrame(frameType, streamId, payload, compressed)),
+          ),
+        );
+      };
+
+      // 1. Compressible JSON response should be compressed with deflate-raw.
+      sendControl({
+        t: "http_req",
+        id: 101,
+        method: "GET",
+        path: "/large-json",
+        headers: [],
+        hasBody: false,
+      });
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_res_end" && m.id === 101));
+      const jsonFrames = receivedBinary.filter(
+        (f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 101,
+      );
+      expect(jsonFrames.length).toBeGreaterThan(0);
+      expect(jsonFrames.some((f) => f.compressed)).toBe(true);
+      const wireJsonBytes = jsonFrames.reduce((sum, f) => sum + f.payload.byteLength, 0);
+      const decodedJsonBody = Buffer.concat(jsonFrames.map(inflateFramePayload)).toString("utf8");
+      expect(decodedJsonBody).toBe(largeJsonBody);
+      expect(wireJsonBytes).toBeLessThan(Buffer.byteLength(largeJsonBody, "utf8") * 0.5);
+
+      // 2. Incompressible image/png response should NOT be compressed.
+      sendControl({
+        t: "http_req",
+        id: 102,
+        method: "GET",
+        path: "/image.png",
+        headers: [],
+        hasBody: false,
+      });
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_res_end" && m.id === 102));
+      const pngFrames = receivedBinary.filter(
+        (f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 102,
+      );
+      expect(pngFrames.length).toBeGreaterThan(0);
+      expect(pngFrames.every((f) => !f.compressed)).toBe(true);
+      expect(Buffer.concat(pngFrames.map((f) => Buffer.from(f.payload))).equals(pngBytes)).toBe(
+        true,
+      );
+
+      // 3. Incoming compressed FRAME_HTTP_REQ_BODY from relay is inflated properly.
+      const uploadText = "compressed-upload-body-".repeat(200);
+      const compressedUpload = NodeZlib.deflateRawSync(Buffer.from(uploadText, "utf8"), {
+        level: 3,
+      });
+      sendControl({
+        t: "http_req",
+        id: 103,
+        method: "POST",
+        path: "/upload",
+        headers: [["content-type", "text/plain"]],
+        hasBody: true,
+      });
+      sendBin(FRAME_HTTP_REQ_BODY, 103, compressedUpload, true);
+      sendControl({ t: "http_req_end", id: 103 });
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_res_end" && m.id === 103));
+      expect(receivedUploadBodies).toEqual([uploadText]);
+
+      // 4. WebSocket micro-batching (FRAME_WS_TXT_BATCH), incoming compressed batch, and ordering.
+      sendControl({
+        t: "ws_open",
+        id: 201,
+        path: "/ws",
+        headers: [],
+      });
+      await waitUntil(() => receivedControls.some((m) => m.t === "ws_opened" && m.id === 201));
+
+      // Relay -> client incoming compressed FRAME_WS_TXT_BATCH
+      const inboundBatch = encodeWsTextBatch([
+        new TextEncoder().encode("inbound-1"),
+        new TextEncoder().encode("inbound-2-" + "z".repeat(1500)),
+      ]);
+      const inboundCompressed = NodeZlib.deflateRawSync(inboundBatch, { level: 3 });
+      sendBin(FRAME_WS_TXT_BATCH, 201, inboundCompressed, true);
+
+      // Trigger local server 5-message text burst via incoming FRAME_WS_TXT
+      sendBin(FRAME_WS_TXT, 201, new TextEncoder().encode("burst"), false);
+      await waitUntil(() =>
+        receivedBinary.some((f) => f.frameType === FRAME_WS_TXT_BATCH && f.streamId === 201),
+      );
+      const batchFrame = receivedBinary.find(
+        (f) => f.frameType === FRAME_WS_TXT_BATCH && f.streamId === 201,
+      )!;
+      expect(batchFrame.compressed).toBe(true);
+      const unpacked = decodeWsTextBatch(inflateFramePayload(batchFrame));
+      expect(unpacked?.map((m) => new TextDecoder().decode(m))).toEqual(
+        Array.from({ length: 5 }, (_, i) => JSON.stringify({ seq: i, payload: "x".repeat(400) })),
+      );
+      expect(receivedLocalWsTexts.slice(0, 3)).toEqual([
+        "inbound-1",
+        `inbound-2-${"z".repeat(1500)}`,
+        "burst",
+      ]);
+
+      // Ordering: text message followed immediately by binary frame flushes text BEFORE binary!
+      const startIndex = receivedBinary.length;
+      sendBin(FRAME_WS_TXT, 201, new TextEncoder().encode("order-check"), false);
+      await waitUntil(() =>
+        receivedBinary
+          .slice(startIndex)
+          .some((f) => f.frameType === FRAME_WS_BIN && f.streamId === 201),
+      );
+      const orderedFrames = receivedBinary.slice(startIndex).filter((f) => f.streamId === 201);
+      expect(orderedFrames.map((f) => f.frameType)).toEqual([FRAME_WS_TXT, FRAME_WS_BIN]);
+      expect(inflateFramePayload(orderedFrames[0]!).toString("utf8")).toBe("before-bin");
+      expect(Array.from(inflateFramePayload(orderedFrames[1]!))).toEqual([9, 8, 7]);
+
+      const metrics = client.getMetrics();
+      expect(metrics.rawBytesIn).toBeGreaterThan(metrics.bytesIn);
+      expect(metrics.rawBytesOut).toBeGreaterThan(metrics.bytesOut);
+      expect(metrics.savedBytes).toBeGreaterThan(0);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      for (const s of localUpgradedSockets) s.destroy();
       relayServer.closeAllConnections();
       localServer.closeAllConnections();
       await new Promise<void>((resolve) => relayServer.close(() => resolve()));

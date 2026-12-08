@@ -3,20 +3,33 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { TunnelNodeDO } from "./nodeDo.ts";
 import {
   buildWorkerResponseHeaders,
+  CAP_BIN_WS_TXT,
+  CAP_DEFLATE_RAW,
+  CAP_WS_TXT_BATCH,
   decodeBinaryFrame,
+  decodeWsTextBatch,
+  deflateRawWeb,
   deriveLocationHint,
   encodeBinaryFrame,
+  encodeWsTextBatch,
   extractForwardedRequestHeaders,
+  FRAME_FLAG_DEFLATE_RAW,
   FRAME_HTTP_REQ_BODY,
   FRAME_HTTP_RES_BODY,
   FRAME_WS_BIN,
+  FRAME_WS_TXT,
+  FRAME_WS_TXT_BATCH,
+  inflateRawWeb,
+  isCompressibleContentType,
   parseControlMessage,
+  parseTunnelCapabilities,
   parseTunnelSlugFromHost,
   sanitizeWebSocketCloseCode,
   timingSafeEqualStrings,
   type TunnelControlMessage,
 } from "./protocol.ts";
 import { TunnelRegistryDO } from "./registryDo.ts";
+import worker, { type TunnelWorkerEnv } from "./worker.ts";
 
 class MockWebSocket {
   static readonly CONNECTING = 0;
@@ -268,10 +281,106 @@ describe("backchat-tunnel protocol", () => {
 
     const wsFrame = decodeBinaryFrame(encodeBinaryFrame(FRAME_WS_BIN, 7, new Uint8Array([9, 8])));
     expect(wsFrame?.frameType).toBe(FRAME_WS_BIN);
+    expect(wsFrame?.compressed).toBe(false);
     expect(wsFrame?.streamId).toBe(7);
     expect(Array.from(wsFrame?.payload ?? [])).toEqual([9, 8]);
 
     expect(decodeBinaryFrame(new Uint8Array([FRAME_HTTP_REQ_BODY, 0, 0, 1]))).toBeNull();
+    expect(decodeBinaryFrame(new Uint8Array([0x00, 0, 0, 0, 1]))).toBeNull();
+    expect(decodeBinaryFrame(new Uint8Array([0x06, 0, 0, 0, 1]))).toBeNull();
+  });
+
+  it("round-trips FRAME_WS_TXT and FRAME_WS_TXT_BATCH and rejects malformed batches", () => {
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    const singleBytes = encoder.encode('{"event":"delta","text":"你好"}');
+    const singleEncoded = encodeBinaryFrame(FRAME_WS_TXT, 99, singleBytes);
+    const singleDecoded = decodeBinaryFrame(singleEncoded);
+    expect(singleDecoded).not.toBeNull();
+    expect(singleDecoded?.frameType).toBe(FRAME_WS_TXT);
+    expect(singleDecoded?.compressed).toBe(false);
+    expect(singleDecoded?.streamId).toBe(99);
+    expect(decoder.decode(singleDecoded?.payload)).toBe('{"event":"delta","text":"你好"}');
+
+    const batchInputs = [
+      encoder.encode("msg-1"),
+      encoder.encode(""),
+      encoder.encode('{"seq":3,"emoji":"🚀"}'),
+    ];
+    const packed = encodeWsTextBatch(batchInputs);
+    const batchFrame = decodeBinaryFrame(encodeBinaryFrame(FRAME_WS_TXT_BATCH, 42, packed));
+    expect(batchFrame?.frameType).toBe(FRAME_WS_TXT_BATCH);
+    expect(batchFrame?.streamId).toBe(42);
+    const unpacked = decodeWsTextBatch(batchFrame!.payload);
+    expect(unpacked?.map((m) => decoder.decode(m))).toEqual([
+      "msg-1",
+      "",
+      '{"seq":3,"emoji":"🚀"}',
+    ]);
+
+    // Truncated header (< 4 bytes remaining)
+    expect(decodeWsTextBatch(new Uint8Array([0, 0, 1]))).toBeNull();
+    // Truncated body (declared length 10, only 3 bytes follow)
+    expect(decodeWsTextBatch(new Uint8Array([0, 0, 0, 10, 1, 2, 3]))).toBeNull();
+    // Valid first item followed by truncated second item header
+    expect(decodeWsTextBatch(new Uint8Array([0, 0, 0, 1, 65, 0, 0]))).toBeNull();
+  });
+
+  it("round-trips deflateRawWeb / inflateRawWeb with FRAME_FLAG_DEFLATE_RAW", async () => {
+    const originalText = JSON.stringify({
+      type: "stream_delta",
+      payload: "backchat tunnel adaptive compression ".repeat(120),
+    });
+    const raw = new TextEncoder().encode(originalText);
+    const deflated = await deflateRawWeb(raw);
+    expect(deflated.byteLength).toBeLessThan(raw.byteLength * 0.2);
+
+    const frameBytes = encodeBinaryFrame(FRAME_HTTP_RES_BODY, 1234, deflated, true);
+    expect(frameBytes[0]).toBe(FRAME_HTTP_RES_BODY | FRAME_FLAG_DEFLATE_RAW);
+
+    const decoded = decodeBinaryFrame(frameBytes);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.frameType).toBe(FRAME_HTTP_RES_BODY);
+    expect(decoded?.compressed).toBe(true);
+    expect(decoded?.streamId).toBe(1234);
+
+    const inflated = await inflateRawWeb(decoded!.payload);
+    expect(new TextDecoder().decode(inflated)).toBe(originalText);
+  });
+
+  it("classifies compressible content types and parses capability headers", () => {
+    // Non-compressible already-compressed media/archives/fonts/encodings
+    expect(isCompressibleContentType("image/png")).toBe(false);
+    expect(isCompressibleContentType("image/jpeg; charset=binary")).toBe(false);
+    expect(isCompressibleContentType("video/mp4")).toBe(false);
+    expect(isCompressibleContentType("audio/mpeg")).toBe(false);
+    expect(isCompressibleContentType("font/woff")).toBe(false);
+    expect(isCompressibleContentType("font/woff2")).toBe(false);
+    expect(isCompressibleContentType("application/gzip")).toBe(false);
+    expect(isCompressibleContentType("application/x-gzip")).toBe(false);
+    expect(isCompressibleContentType("application/zip")).toBe(false);
+    expect(isCompressibleContentType("application/zstd")).toBe(false);
+    expect(isCompressibleContentType("application/br")).toBe(false);
+    expect(isCompressibleContentType("application/pdf")).toBe(false);
+    expect(isCompressibleContentType("application/json", "gzip")).toBe(false);
+    expect(isCompressibleContentType("text/javascript", "br")).toBe(false);
+
+    // Compressible types
+    expect(isCompressibleContentType("application/json; charset=utf-8")).toBe(true);
+    expect(isCompressibleContentType("application/json", "identity")).toBe(true);
+    expect(isCompressibleContentType("application/javascript")).toBe(true);
+    expect(isCompressibleContentType("text/css")).toBe(true);
+    expect(isCompressibleContentType("text/plain")).toBe(true);
+    expect(isCompressibleContentType("image/svg+xml")).toBe(true);
+    expect(isCompressibleContentType("application/wasm")).toBe(true);
+    expect(isCompressibleContentType(null)).toBe(true);
+
+    const caps = parseTunnelCapabilities(" BIN-WS-TXT , ws-txt-batch, deflate-raw , ");
+    expect(caps.has(CAP_BIN_WS_TXT)).toBe(true);
+    expect(caps.has(CAP_WS_TXT_BATCH)).toBe(true);
+    expect(caps.has(CAP_DEFLATE_RAW)).toBe(true);
+    expect(parseTunnelCapabilities(null).size).toBe(0);
   });
 
   it("parses http_res_cancel and ping/pong with optional ts", () => {
@@ -815,5 +924,405 @@ describe("TunnelNodeDO", () => {
 
     await reader.cancel("client navigated away");
     expect(receivedControls).toContainEqual({ t: "http_res_cancel", id: 1 });
+  });
+
+  it("enforces strict per-stream FIFO ordering when compressed FRAME_HTTP_RES_BODY is followed synchronously by http_res_end and reports bandwidth savings", async () => {
+    installCfGlobals();
+    const state = createMockDoState();
+    const nodeDo = new TunnelNodeDO(state.ctx);
+    state.setDO(nodeDo);
+
+    const connectRes = (await nodeDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-caps": "bin-ws-txt,ws-txt-batch,deflate-raw",
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const hostWs = connectRes.webSocket;
+    hostWs.accept();
+
+    const largePart1 = `START:${"compressible-json-chunk-".repeat(600)}:MID`;
+    const tailPart2 = ":TAIL_UNCOMPRESSED_END";
+    const compressedPart1 = await deflateRawWeb(new TextEncoder().encode(largePart1));
+    expect(compressedPart1.byteLength).toBeLessThan(largePart1.length * 0.15);
+
+    hostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data !== "string") return;
+      const msg = parseControlMessage(data);
+      if (msg?.t === "http_req") {
+        // Send headers, then large compressed chunk, then uncompressed chunk, then http_res_end ALL synchronously!
+        hostWs.send(
+          JSON.stringify({
+            t: "http_res",
+            id: msg.id,
+            status: 200,
+            headers: [["content-type", "text/plain; charset=utf-8"]],
+            hasBody: true,
+          }),
+        );
+        hostWs.send(encodeBinaryFrame(FRAME_HTTP_RES_BODY, msg.id, compressedPart1, true));
+        hostWs.send(
+          encodeBinaryFrame(
+            FRAME_HTTP_RES_BODY,
+            msg.id,
+            new TextEncoder().encode(tailPart2),
+            false,
+          ),
+        );
+        hostWs.send(JSON.stringify({ t: "http_res_end", id: msg.id }));
+      }
+    });
+
+    const response = await nodeDo.fetch(new Request("https://bc-test.openma.dev/api/large"));
+    expect(response.status).toBe(200);
+    const bodyText = await response.text();
+    expect(bodyText).toBe(largePart1 + tailPart2);
+
+    const status = (await (
+      await nodeDo.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as {
+      bytesOut: number;
+      rawBytesOut: number;
+      savedBytes: number;
+    };
+    expect(status.rawBytesOut).toBeGreaterThan(status.bytesOut);
+    expect(status.savedBytes).toBeGreaterThan(0);
+  });
+
+  it("unpacks FRAME_WS_TXT_BATCH into separate client WS messages, uses binary WS frames for capable hosts across hibernation, and preserves legacy fallback", async () => {
+    installCfGlobals();
+
+    // 1. Modern host advertising bin-ws-txt, ws-txt-batch, deflate-raw
+    const state = createMockDoState();
+    const do1 = new TunnelNodeDO(state.ctx);
+    state.setDO(do1);
+
+    const hostConnectRes = (await do1.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-caps": "bin-ws-txt,ws-txt-batch,deflate-raw",
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const hostWs = hostConnectRes.webSocket;
+    hostWs.accept();
+
+    const hostReceivedBinary: Array<ReturnType<typeof decodeBinaryFrame>> = [];
+    const hostReceivedControls: Array<TunnelControlMessage> = [];
+    hostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        const msg = parseControlMessage(data);
+        if (msg) {
+          hostReceivedControls.push(msg);
+          if (msg.t === "ws_open") {
+            hostWs.send(JSON.stringify({ t: "ws_opened", id: msg.id, protocol: "t3" }));
+          }
+        }
+      } else {
+        hostReceivedBinary.push(decodeBinaryFrame(data));
+      }
+    });
+
+    const clientUpgradeRes = (await do1.fetch(
+      new Request("https://bc-test.openma.dev/ws", {
+        headers: { upgrade: "websocket", "sec-websocket-protocol": "t3" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    expect(clientUpgradeRes.status).toBe(101);
+    const clientWs = clientUpgradeRes.webSocket;
+    clientWs.accept();
+
+    const clientMessages: Array<string> = [];
+    clientWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        clientMessages.push(data);
+      }
+    });
+
+    // Simulate hibernation: caps must survive in host WS attachment!
+    const do2 = new TunnelNodeDO(state.ctx);
+    state.setDO(do2);
+
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    // Host sends compressed FRAME_WS_TXT_BATCH followed synchronously by uncompressed FRAME_WS_TXT
+    const batchPayload = encodeWsTextBatch([
+      enc.encode('{"seq":1,"text":"' + "alpha ".repeat(120) + '"}'),
+      enc.encode('{"seq":2,"text":"' + "beta ".repeat(120) + '"}'),
+      enc.encode('{"seq":3,"text":"gamma"}'),
+    ]);
+    const compressedBatch = await deflateRawWeb(batchPayload);
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT_BATCH, 1, compressedBatch, true));
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT, 1, enc.encode('{"seq":4,"text":"delta"}'), false));
+    await state.flushWaitUntil();
+
+    expect(clientMessages).toEqual([
+      '{"seq":1,"text":"' + "alpha ".repeat(120) + '"}',
+      '{"seq":2,"text":"' + "beta ".repeat(120) + '"}',
+      '{"seq":3,"text":"gamma"}',
+      '{"seq":4,"text":"delta"}',
+    ]);
+
+    // Client sends large compressible text immediately followed by small text -> must arrive in FIFO order as FRAME_WS_TXT!
+    const largeClientMsg = '{"client":"big","data":"' + "hello-world-".repeat(200) + '"}';
+    const smallClientMsg = '{"client":"small"}';
+    clientWs.send(largeClientMsg);
+    clientWs.send(smallClientMsg);
+    await state.flushWaitUntil();
+
+    expect(hostReceivedBinary.length).toBe(2);
+    expect(hostReceivedBinary[0]?.frameType).toBe(FRAME_WS_TXT);
+    expect(hostReceivedBinary[0]?.compressed).toBe(true);
+    expect(dec.decode(await inflateRawWeb(hostReceivedBinary[0]!.payload))).toBe(largeClientMsg);
+    expect(hostReceivedBinary[1]?.frameType).toBe(FRAME_WS_TXT);
+    expect(hostReceivedBinary[1]?.compressed).toBe(false);
+    expect(dec.decode(hostReceivedBinary[1]!.payload)).toBe(smallClientMsg);
+    expect(hostReceivedControls.some((m) => m.t === "ws_txt")).toBe(false);
+
+    // 2. Legacy host (no x-backchat-caps header) still receives legacy { t: "ws_txt" }
+    const legacyState = createMockDoState();
+    const legacyDo = new TunnelNodeDO(legacyState.ctx);
+    legacyState.setDO(legacyDo);
+
+    const legacyConnectRes = (await legacyDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: { upgrade: "websocket" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const legacyHostWs = legacyConnectRes.webSocket;
+    legacyHostWs.accept();
+
+    const legacyControls: Array<TunnelControlMessage> = [];
+    const legacyBinaries: Array<Uint8Array> = [];
+    legacyHostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        const msg = parseControlMessage(data);
+        if (msg) {
+          legacyControls.push(msg);
+          if (msg.t === "ws_open") {
+            legacyHostWs.send(JSON.stringify({ t: "ws_opened", id: msg.id }));
+          }
+        }
+      } else {
+        legacyBinaries.push(new Uint8Array(data));
+      }
+    });
+
+    const legacyClientRes = (await legacyDo.fetch(
+      new Request("https://bc-test.openma.dev/ws", { headers: { upgrade: "websocket" } }),
+    )) as Response & { webSocket: MockWebSocket };
+    const legacyClientWs = legacyClientRes.webSocket;
+    legacyClientWs.accept();
+    legacyClientWs.send("legacy-hello");
+
+    expect(legacyControls).toContainEqual({ t: "ws_txt", id: 1, data: "legacy-hello" });
+    expect(legacyBinaries).toHaveLength(0);
+  });
+
+  it("compresses compressible client HTTP request bodies when host supports deflate-raw", async () => {
+    installCfGlobals();
+    const state = createMockDoState();
+    const nodeDo = new TunnelNodeDO(state.ctx);
+    state.setDO(nodeDo);
+
+    const connectRes = (await nodeDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-caps": "deflate-raw",
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const hostWs = connectRes.webSocket;
+    hostWs.accept();
+
+    const receivedFrames: Array<ReturnType<typeof decodeBinaryFrame>> = [];
+    hostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data !== "string") {
+        receivedFrames.push(decodeBinaryFrame(data));
+        return;
+      }
+      const msg = parseControlMessage(data);
+      if (msg?.t === "http_req_end") {
+        hostWs.send(
+          JSON.stringify({
+            t: "http_res",
+            id: msg.id,
+            status: 200,
+            headers: [],
+            hasBody: false,
+          }),
+        );
+      }
+    });
+
+    const jsonPayload = JSON.stringify({ payload: "upload-data-".repeat(300) });
+    const res1 = await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/api/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: jsonPayload,
+      }),
+    );
+    expect(res1.status).toBe(200);
+    expect(receivedFrames[0]?.frameType).toBe(FRAME_HTTP_REQ_BODY);
+    expect(receivedFrames[0]?.compressed).toBe(true);
+    expect(new TextDecoder().decode(await inflateRawWeb(receivedFrames[0]!.payload))).toBe(
+      jsonPayload,
+    );
+
+    // Non-compressible content-type (image/png) is sent uncompressed even if bytes are repetitive
+    const fakePng = new Uint8Array(2048).fill(0x42);
+    const res2 = await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/api/image", {
+        method: "POST",
+        headers: { "content-type": "image/png" },
+        body: fakePng,
+      }),
+    );
+    expect(res2.status).toBe(200);
+    expect(receivedFrames[1]?.frameType).toBe(FRAME_HTTP_REQ_BODY);
+    expect(receivedFrames[1]?.compressed).toBe(false);
+    expect(receivedFrames[1]?.payload.byteLength).toBe(2048);
+  });
+});
+
+describe("worker immutable asset edge cache", () => {
+  it("caches public immutable hashed assets on Cloudflare Edge and bypasses TunnelNodeDO on hit", async () => {
+    const originalCaches = (globalThis as Record<string, unknown>).caches;
+    const cacheStore = new Map<string, Response>();
+    const waitUntilPromises: Array<Promise<unknown>> = [];
+
+    const mockCache = {
+      async match(req: Request): Promise<Response | undefined> {
+        const hit = cacheStore.get(req.url);
+        return hit ? hit.clone() : undefined;
+      },
+      async put(req: Request, res: Response): Promise<void> {
+        cacheStore.set(req.url, res.clone());
+      },
+    };
+    (globalThis as Record<string, unknown>).caches = { default: mockCache };
+
+    let nodeFetchCount = 0;
+    const slug = "edgecache1234567890a";
+    const env = {
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+      TUNNEL_REGISTRY: {
+        idFromName: () => "global",
+        get: () => ({
+          fetch: async () =>
+            new Response(JSON.stringify({ active: true, locationHint: "apac" }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: async (req: Request) => {
+            nodeFetchCount += 1;
+            const reqUrl = new URL(req.url);
+            if (reqUrl.pathname === "/assets/with-cookie-Ab12Cd34.js") {
+              return new Response("console.log('cookie');", {
+                status: 200,
+                headers: {
+                  "content-type": "application/javascript",
+                  "cache-control": "public, max-age=31536000, immutable",
+                  "set-cookie": "session=secret",
+                },
+              });
+            }
+            return new Response("console.log('cached-bundle');", {
+              status: 200,
+              headers: {
+                "content-type": "application/javascript",
+                "cache-control": "public, max-age=31536000, immutable",
+              },
+            });
+          },
+        }),
+      },
+    } as unknown as TunnelWorkerEnv;
+
+    const ctx = {
+      waitUntil(promise: Promise<unknown>) {
+        waitUntilPromises.push(promise);
+      },
+    } as unknown as ExecutionContext;
+
+    try {
+      const assetUrl = `https://bc-${slug}.openma.ai/assets/index-Ab12Cd34.js`;
+
+      // 1st GET: cache miss -> goes to DO and writes to caches.default
+      const first = await worker.fetch(
+        new Request(assetUrl, {
+          headers: { host: `bc-${slug}.openma.ai`, cookie: "t3_session=abc" },
+        }),
+        env,
+        ctx,
+      );
+      expect(first.status).toBe(200);
+      expect(await first.text()).toBe("console.log('cached-bundle');");
+      expect(nodeFetchCount).toBe(1);
+      await Promise.all(waitUntilPromises.splice(0, waitUntilPromises.length));
+
+      // 2nd GET (even with different cookie): cache hit -> ZERO DO round-trip!
+      const second = await worker.fetch(
+        new Request(assetUrl, {
+          headers: { host: `bc-${slug}.openma.ai`, cookie: "t3_session=other" },
+        }),
+        env,
+        ctx,
+      );
+      expect(second.status).toBe(200);
+      expect(await second.text()).toBe("console.log('cached-bundle');");
+      expect(nodeFetchCount).toBe(1);
+
+      // HEAD request also served from edge cache with empty body
+      const headRes = await worker.fetch(
+        new Request(assetUrl, {
+          method: "HEAD",
+          headers: { host: `bc-${slug}.openma.ai` },
+        }),
+        env,
+        ctx,
+      );
+      expect(headRes.status).toBe(200);
+      expect(await headRes.text()).toBe("");
+      expect(nodeFetchCount).toBe(1);
+
+      // Response containing Set-Cookie is NEVER cached
+      const cookieAssetUrl = `https://bc-${slug}.openma.ai/assets/with-cookie-Ab12Cd34.js`;
+      await worker.fetch(
+        new Request(cookieAssetUrl, { headers: { host: `bc-${slug}.openma.ai` } }),
+        env,
+        ctx,
+      );
+      await Promise.all(waitUntilPromises.splice(0, waitUntilPromises.length));
+      await worker.fetch(
+        new Request(cookieAssetUrl, { headers: { host: `bc-${slug}.openma.ai` } }),
+        env,
+        ctx,
+      );
+      expect(nodeFetchCount).toBe(3);
+    } finally {
+      if (originalCaches === undefined) {
+        delete (globalThis as Record<string, unknown>).caches;
+      } else {
+        (globalThis as Record<string, unknown>).caches = originalCaches;
+      }
+    }
   });
 });

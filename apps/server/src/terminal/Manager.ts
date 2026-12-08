@@ -88,7 +88,10 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as PortScanner from "../preview/PortScanner.ts";
 import * as NativeTelemetryClient from "../resourceTelemetry/NativeTelemetryClient.ts";
 import { terminalOutputStream } from "./OutputProtocol.ts";
+import { collapseCarriageReturnProgress } from "./ProgressCoalescer.ts";
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
+
+const MAX_COALESCED_OUTPUT_CHARS = 64 * 1024;
 
 export {
   TerminalCwdError,
@@ -2849,17 +2852,51 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
         session.pendingProcessEvents[session.pendingProcessEventIndex] = undefined;
         session.pendingProcessEventIndex += 1;
-        if (session.pendingProcessEventIndex * 2 >= session.pendingProcessEvents.length) {
-          session.pendingProcessEvents = session.pendingProcessEvents.slice(
-            session.pendingProcessEventIndex,
-          );
-          session.pendingProcessEventIndex = 0;
-        }
 
         if (nextEvent.type === "output") {
+          let combined = nextEvent.data;
+          if (
+            combined.length < MAX_COALESCED_OUTPUT_CHARS &&
+            session.pendingProcessEventIndex < session.pendingProcessEvents.length
+          ) {
+            let chunks: Array<string> | null = null;
+            let combinedLength = combined.length;
+            while (
+              combinedLength < MAX_COALESCED_OUTPUT_CHARS &&
+              session.pendingProcessEventIndex < session.pendingProcessEvents.length
+            ) {
+              const peekEvent = session.pendingProcessEvents[session.pendingProcessEventIndex];
+              if (!peekEvent || peekEvent.type !== "output") {
+                break;
+              }
+              if (combinedLength + peekEvent.data.length > MAX_COALESCED_OUTPUT_CHARS) {
+                break;
+              }
+              session.pendingProcessEvents[session.pendingProcessEventIndex] = undefined;
+              session.pendingProcessEventIndex += 1;
+              if (chunks === null) {
+                chunks = [combined, peekEvent.data];
+              } else {
+                chunks.push(peekEvent.data);
+              }
+              combinedLength += peekEvent.data.length;
+            }
+            if (chunks !== null) {
+              combined = chunks.join("");
+            }
+          }
+
+          if (session.pendingProcessEventIndex * 2 >= session.pendingProcessEvents.length) {
+            session.pendingProcessEvents = session.pendingProcessEvents.slice(
+              session.pendingProcessEventIndex,
+            );
+            session.pendingProcessEventIndex = 0;
+          }
+
+          const outputData = collapseCarriageReturnProgress(combined);
           const sanitized = sanitizeTerminalHistoryChunk(
             session.pendingHistoryControlSequence,
-            nextEvent.data,
+            outputData,
           );
           session.pendingHistoryControlSequence = sanitized.pendingControlSequence;
           if (sanitized.visibleText.length > 0) {
@@ -2873,8 +2910,15 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
             terminalId: session.terminalId,
             sequence: eventStamp.sequence,
             history: sanitized.visibleText.length > 0 ? session.history : null,
-            data: nextEvent.data,
+            data: outputData,
           } as const;
+        }
+
+        if (session.pendingProcessEventIndex * 2 >= session.pendingProcessEvents.length) {
+          session.pendingProcessEvents = session.pendingProcessEvents.slice(
+            session.pendingProcessEventIndex,
+          );
+          session.pendingProcessEventIndex = 0;
         }
 
         const process = session.process;

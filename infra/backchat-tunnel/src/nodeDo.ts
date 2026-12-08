@@ -1,20 +1,34 @@
 import {
   buildWorkerResponseHeaders,
+  CAP_BIN_WS_TXT,
+  CAP_DEFLATE_RAW,
+  COMPRESS_MAX_RATIO,
+  COMPRESS_MIN_BYTES,
   decodeBinaryFrame,
+  decodeWsTextBatch,
+  deflateRawWeb,
   encodeBinaryFrame,
   extractForwardedRequestHeaders,
   FRAME_HTTP_REQ_BODY,
   FRAME_HTTP_RES_BODY,
   FRAME_WS_BIN,
+  FRAME_WS_TXT,
+  FRAME_WS_TXT_BATCH,
+  inflateRawWeb,
+  isCompressibleContentType,
   isNullBodyStatus,
   MAX_TUNNEL_BODY_BYTES,
   parseControlMessage,
+  parseTunnelCapabilities,
   randomBase64Url,
   sanitizeWebSocketCloseCode,
   TUNNEL_CHUNK_BYTES,
   type TunnelControlMessage,
   type TunnelHeaderEntry,
 } from "./protocol.ts";
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
 
 const HTTP_HEADER_TIMEOUT_MS = 120_000;
 const WS_OPEN_TIMEOUT_MS = 15_000;
@@ -32,6 +46,7 @@ interface HostWsAttachment {
   readonly role: "host";
   readonly connectedAt: number;
   readonly colo: string | null;
+  readonly caps?: ReadonlyArray<string>;
 }
 
 interface ClientWsAttachment {
@@ -120,10 +135,14 @@ function readWsAttachment(ws: WebSocket): TunnelWsAttachment | null {
     }
     const candidate = raw as Record<string, unknown>;
     if (candidate.role === "host" && typeof candidate.connectedAt === "number") {
+      const caps = Array.isArray(candidate.caps)
+        ? candidate.caps.filter((entry): entry is string => typeof entry === "string")
+        : [];
       return {
         role: "host",
         connectedAt: candidate.connectedAt,
         colo: typeof candidate.colo === "string" ? candidate.colo : null,
+        caps,
       };
     }
     if (candidate.role === "client" && typeof candidate.streamId === "number") {
@@ -189,14 +208,17 @@ export class TunnelNodeDO {
 
   private hostSocket: WebSocket | null = null;
   private hostConnectedAt: number | null = null;
+  private hostCaps = new Set<string>();
   private lastDisconnectedAt: number | null = null;
   private colo: string | null = null;
   private rttMs: number | null = null;
   private hasConnectedOnce = false;
   private reconnectCount = 0;
   private totalRequests = 0;
-  private bytesIn = 0;
-  private bytesOut = 0;
+  private rawBytesIn = 0;
+  private wireBytesIn = 0;
+  private rawBytesOut = 0;
+  private wireBytesOut = 0;
   private revoked = false;
   private replayingWebhooks = false;
 
@@ -204,6 +226,8 @@ export class TunnelNodeDO {
   private readonly pendingHttp = new Map<number, PendingHttpStream>();
   private readonly pendingWs = new Map<number, PendingWsUpgrade>();
   private readonly activeWs = new Map<number, WebSocket>();
+  private readonly streamQueues = new Map<number, Promise<void>>();
+  private readonly clientStreamQueues = new Map<number, Promise<void>>();
   private readonly hostConnectWaiters = new Set<(connected: boolean) => void>();
   private readonly webhookReplayAttempts = new Map<string, number>();
 
@@ -243,6 +267,75 @@ export class TunnelNodeDO {
     `);
   }
 
+  private applyHostAttachment(attachment: HostWsAttachment): void {
+    this.hostConnectedAt = attachment.connectedAt;
+    if (attachment.colo !== null) {
+      this.colo = attachment.colo;
+    }
+    this.hostCaps = new Set(attachment.caps ?? []);
+  }
+
+  private hasHostCap(cap: string): boolean {
+    this.getHostSocket();
+    return this.hostCaps.has(cap);
+  }
+
+  private enqueueStreamWork(
+    streamId: number,
+    needsAsync: boolean,
+    fn: () => void | Promise<void>,
+  ): void {
+    const existing = this.streamQueues.get(streamId);
+    if (!existing && !needsAsync) {
+      fn();
+      return;
+    }
+    const run = async () => {
+      if (existing) {
+        await existing;
+      }
+      await fn();
+    };
+    const next = run().catch(() => {});
+    this.streamQueues.set(streamId, next);
+    void next.finally(() => {
+      if (this.streamQueues.get(streamId) === next) {
+        this.streamQueues.delete(streamId);
+      }
+    });
+    if (this.ctx && typeof this.ctx.waitUntil === "function") {
+      this.ctx.waitUntil(next);
+    }
+  }
+
+  private enqueueClientStreamWork(
+    streamId: number,
+    needsAsync: boolean,
+    fn: () => void | Promise<void>,
+  ): void {
+    const existing = this.clientStreamQueues.get(streamId);
+    if (!existing && !needsAsync) {
+      fn();
+      return;
+    }
+    const run = async () => {
+      if (existing) {
+        await existing;
+      }
+      await fn();
+    };
+    const next = run().catch(() => {});
+    this.clientStreamQueues.set(streamId, next);
+    void next.finally(() => {
+      if (this.clientStreamQueues.get(streamId) === next) {
+        this.clientStreamQueues.delete(streamId);
+      }
+    });
+    if (this.ctx && typeof this.ctx.waitUntil === "function") {
+      this.ctx.waitUntil(next);
+    }
+  }
+
   private getHostSocket(): WebSocket | null {
     if (isSocketOpen(this.hostSocket)) {
       return this.hostSocket;
@@ -259,10 +352,7 @@ export class TunnelNodeDO {
           this.hasConnectedOnce = true;
           const attachment = readWsAttachment(candidate);
           if (attachment?.role === "host") {
-            this.hostConnectedAt = attachment.connectedAt;
-            if (attachment.colo !== null) {
-              this.colo = attachment.colo;
-            }
+            this.applyHostAttachment(attachment);
           }
           return candidate;
         }
@@ -355,10 +445,7 @@ export class TunnelNodeDO {
         this.hasConnectedOnce = true;
         const attachment = readWsAttachment(ws);
         if (attachment?.role === "host") {
-          this.hostConnectedAt = attachment.connectedAt;
-          if (attachment.colo !== null) {
-            this.colo = attachment.colo;
-          }
+          this.applyHostAttachment(attachment);
         }
       }
       this.onHostMessage(ws, message);
@@ -383,11 +470,13 @@ export class TunnelNodeDO {
       return;
     }
     this.activeWs.delete(resolved.streamId);
-    this.sendControl({
-      t: "ws_close",
-      id: resolved.streamId,
-      code: sanitizeWebSocketCloseCode(code),
-      reason,
+    this.enqueueClientStreamWork(resolved.streamId, false, () => {
+      this.sendControl({
+        t: "ws_close",
+        id: resolved.streamId,
+        code: sanitizeWebSocketCloseCode(code),
+        reason,
+      });
     });
   }
 
@@ -403,20 +492,47 @@ export class TunnelNodeDO {
       return;
     }
     this.activeWs.delete(resolved.streamId);
-    this.sendControl({
-      t: "ws_close",
-      id: resolved.streamId,
-      code: 1011,
-      reason: "Client WS error",
+    this.enqueueClientStreamWork(resolved.streamId, false, () => {
+      this.sendControl({
+        t: "ws_close",
+        id: resolved.streamId,
+        code: 1011,
+        reason: "Client WS error",
+      });
     });
   }
 
   private onClientWsMessage(streamId: number, data: string | ArrayBuffer): void {
     if (typeof data === "string") {
-      this.sendControl({ t: "ws_txt", id: streamId, data });
-    } else {
-      this.sendBinary(FRAME_WS_BIN, streamId, new Uint8Array(data));
+      if (!this.hasHostCap(CAP_BIN_WS_TXT)) {
+        this.enqueueClientStreamWork(streamId, false, () => {
+          this.sendControl({ t: "ws_txt", id: streamId, data });
+        });
+        return;
+      }
+      const bytes = textEncoder.encode(data);
+      if (this.hasHostCap(CAP_DEFLATE_RAW) && bytes.byteLength >= COMPRESS_MIN_BYTES) {
+        this.enqueueClientStreamWork(streamId, true, async () => {
+          try {
+            const deflated = await deflateRawWeb(bytes);
+            if (deflated.byteLength < bytes.byteLength * COMPRESS_MAX_RATIO) {
+              this.sendBinary(FRAME_WS_TXT, streamId, deflated, true, bytes.byteLength);
+              return;
+            }
+          } catch {}
+          this.sendBinary(FRAME_WS_TXT, streamId, bytes, false, bytes.byteLength);
+        });
+        return;
+      }
+      this.enqueueClientStreamWork(streamId, false, () => {
+        this.sendBinary(FRAME_WS_TXT, streamId, bytes, false, bytes.byteLength);
+      });
+      return;
     }
+    const binary = new Uint8Array(data);
+    this.enqueueClientStreamWork(streamId, false, () => {
+      this.sendBinary(FRAME_WS_BIN, streamId, binary, false, binary.byteLength);
+    });
   }
 
   private resolveHostConnectWaiters(connected: boolean): void {
@@ -677,12 +793,41 @@ export class TunnelNodeDO {
     }
 
     if (hasBody) {
+      let contentType: string | null = null;
+      let contentEncoding: string | null = null;
+      for (const [name, value] of headers) {
+        const lower = name.toLowerCase();
+        if (lower === "content-type" && contentType === null) {
+          contentType = value;
+        } else if (lower === "content-encoding" && contentEncoding === null) {
+          contentEncoding = value;
+        }
+      }
+      const canCompress =
+        this.hasHostCap(CAP_DEFLATE_RAW) && isCompressibleContentType(contentType, contentEncoding);
+
       for (let offset = 0; offset < bodyBytes.byteLength; offset += TUNNEL_CHUNK_BYTES) {
         const slice = bodyBytes.subarray(
           offset,
           Math.min(offset + TUNNEL_CHUNK_BYTES, bodyBytes.byteLength),
         );
-        if (!this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice)) {
+        let sentOk: boolean;
+        if (canCompress && slice.byteLength >= COMPRESS_MIN_BYTES) {
+          let deflated: Uint8Array | null = null;
+          try {
+            deflated = await deflateRawWeb(slice);
+          } catch {
+            deflated = null;
+          }
+          if (deflated && deflated.byteLength < slice.byteLength * COMPRESS_MAX_RATIO) {
+            sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, deflated, true, slice.byteLength);
+          } else {
+            sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+          }
+        } else {
+          sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+        }
+        if (!sentOk) {
           const stream = this.pendingHttp.get(id);
           if (stream) {
             clearTimeout(stream.timeoutId);
@@ -763,6 +908,10 @@ export class TunnelNodeDO {
     if (url.pathname === "/__tunnel/status" && request.method === "GET") {
       const host = this.getHostSocket();
       this.syncClientSocketsFromHibernation();
+      const savedBytes = Math.max(
+        0,
+        this.rawBytesIn + this.rawBytesOut - (this.wireBytesIn + this.wireBytesOut),
+      );
       return jsonResponse({
         online: host !== null,
         connectedAt:
@@ -775,8 +924,11 @@ export class TunnelNodeDO {
         rttMs: this.rttMs,
         reconnectCount: this.reconnectCount,
         totalRequests: this.totalRequests,
-        bytesIn: this.bytesIn,
-        bytesOut: this.bytesOut,
+        bytesIn: this.wireBytesIn,
+        bytesOut: this.wireBytesOut,
+        rawBytesIn: this.rawBytesIn,
+        rawBytesOut: this.rawBytesOut,
+        savedBytes,
         heldWebhooks: this.getHeldWebhookCount(),
       });
     }
@@ -843,21 +995,29 @@ export class TunnelNodeDO {
     try {
       const encoded = JSON.stringify(message);
       host.send(encoded);
-      this.bytesIn += encoded.length;
+      this.wireBytesIn += encoded.length;
+      this.rawBytesIn += encoded.length;
       return true;
     } catch {
       return false;
     }
   }
 
-  private sendBinary(frameType: number, streamId: number, payload: Uint8Array): boolean {
+  private sendBinary(
+    frameType: number,
+    streamId: number,
+    payload: Uint8Array,
+    compressed = false,
+    rawByteLength = payload.byteLength,
+  ): boolean {
     const host = this.getHostSocket();
     if (!host) {
       return false;
     }
     try {
-      host.send(encodeBinaryFrame(frameType, streamId, payload));
-      this.bytesIn += payload.byteLength;
+      host.send(encodeBinaryFrame(frameType, streamId, payload, compressed));
+      this.wireBytesIn += payload.byteLength;
+      this.rawBytesIn += rawByteLength;
       return true;
     } catch {
       return false;
@@ -898,15 +1058,24 @@ export class TunnelNodeDO {
       this.rttMs = reportedRtt;
     }
 
+    const caps = parseTunnelCapabilities(request.headers.get("x-backchat-caps"));
+    this.hostCaps = caps;
+    const hostAttachment: HostWsAttachment = {
+      role: "host",
+      connectedAt: now,
+      colo: this.colo,
+      caps: Array.from(caps),
+    };
+
     this.hostSocket = server;
     this.hostConnectedAt = now;
 
     if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
       this.ctx.acceptWebSocket(server, ["host"]);
-      writeWsAttachment(server, { role: "host", connectedAt: now, colo: this.colo });
+      writeWsAttachment(server, hostAttachment);
     } else {
       server.accept();
-      writeWsAttachment(server, { role: "host", connectedAt: now, colo: this.colo });
+      writeWsAttachment(server, hostAttachment);
       server.addEventListener("message", (event) => {
         this.webSocketMessage(server, event.data as string | ArrayBuffer);
       });
@@ -952,6 +1121,9 @@ export class TunnelNodeDO {
     const existing = this.hostSocket ?? this.getHostSocket();
     this.hostSocket = null;
     this.hostConnectedAt = null;
+    this.hostCaps.clear();
+    this.streamQueues.clear();
+    this.clientStreamQueues.clear();
     if (options.markDisconnected) {
       this.lastDisconnectedAt = Date.now();
     }
@@ -1002,28 +1174,92 @@ export class TunnelNodeDO {
       if (!frame) {
         return;
       }
-      this.bytesOut += frame.payload.byteLength;
-      if (frame.frameType === FRAME_HTTP_RES_BODY) {
-        const stream = this.pendingHttp.get(frame.streamId);
-        if (stream?.bodyController) {
-          try {
-            stream.bodyController.enqueue(frame.payload);
-          } catch {}
+      this.wireBytesOut += frame.payload.byteLength;
+
+      const dispatchBinaryPayload = (payload: Uint8Array): void => {
+        if (frame.frameType === FRAME_HTTP_RES_BODY) {
+          const stream = this.pendingHttp.get(frame.streamId);
+          if (stream?.bodyController) {
+            try {
+              stream.bodyController.enqueue(payload);
+            } catch {}
+          }
+          return;
         }
+        if (frame.frameType === FRAME_WS_BIN) {
+          const clientWs = this.getClientSocket(frame.streamId);
+          if (clientWs) {
+            try {
+              clientWs.send(payload);
+            } catch {}
+          }
+          return;
+        }
+        if (frame.frameType === FRAME_WS_TXT) {
+          const clientWs = this.getClientSocket(frame.streamId);
+          if (clientWs) {
+            try {
+              clientWs.send(textDecoder.decode(payload));
+            } catch {}
+          }
+          return;
+        }
+        if (frame.frameType === FRAME_WS_TXT_BATCH) {
+          const batch = decodeWsTextBatch(payload);
+          if (!batch) {
+            return;
+          }
+          const clientWs = this.getClientSocket(frame.streamId);
+          if (!clientWs) {
+            return;
+          }
+          for (const msgBytes of batch) {
+            try {
+              clientWs.send(textDecoder.decode(msgBytes));
+            } catch {
+              break;
+            }
+          }
+        }
+      };
+
+      if (!frame.compressed) {
+        this.rawBytesOut += frame.payload.byteLength;
+        this.enqueueStreamWork(frame.streamId, false, () => {
+          dispatchBinaryPayload(frame.payload);
+        });
         return;
       }
-      if (frame.frameType === FRAME_WS_BIN) {
-        const clientWs = this.getClientSocket(frame.streamId);
-        if (clientWs) {
-          try {
-            clientWs.send(frame.payload);
-          } catch {}
+
+      this.enqueueStreamWork(frame.streamId, true, async () => {
+        try {
+          const inflated = await inflateRawWeb(frame.payload);
+          this.rawBytesOut += inflated.byteLength;
+          dispatchBinaryPayload(inflated);
+        } catch (error) {
+          if (frame.frameType === FRAME_HTTP_RES_BODY) {
+            const stream = this.pendingHttp.get(frame.streamId);
+            if (stream) {
+              clearTimeout(stream.timeoutId);
+              stream.transportError = true;
+              this.pendingHttp.delete(frame.streamId);
+              this.sendControl({ t: "http_res_cancel", id: frame.streamId });
+              if (stream.bodyController) {
+                try {
+                  stream.bodyController.error(
+                    error instanceof Error ? error : new Error("Failed to decompress tunnel frame"),
+                  );
+                } catch {}
+              }
+            }
+          }
         }
-      }
+      });
       return;
     }
 
-    this.bytesOut += raw.length;
+    this.wireBytesOut += raw.length;
+    this.rawBytesOut += raw.length;
     const message = parseControlMessage(raw);
     if (!message) {
       return;
@@ -1044,159 +1280,178 @@ export class TunnelNodeDO {
         return;
       }
       case "http_res": {
-        const stream = this.pendingHttp.get(message.id);
-        if (!stream || stream.resolved) {
-          return;
-        }
-        clearTimeout(stream.timeoutId);
-        stream.resolved = true;
-        const headers = buildWorkerResponseHeaders(message.headers);
-        const noBody =
-          !message.hasBody || stream.method === "HEAD" || isNullBodyStatus(message.status);
+        this.enqueueStreamWork(message.id, false, () => {
+          const stream = this.pendingHttp.get(message.id);
+          if (!stream || stream.resolved) {
+            return;
+          }
+          clearTimeout(stream.timeoutId);
+          stream.resolved = true;
+          const headers = buildWorkerResponseHeaders(message.headers);
+          const noBody =
+            !message.hasBody || stream.method === "HEAD" || isNullBodyStatus(message.status);
 
-        if (noBody) {
-          this.pendingHttp.delete(message.id);
-          stream.resolveResponse(new Response(null, { status: message.status, headers }));
-          return;
-        }
-
-        const body = new ReadableStream<Uint8Array>({
-          start: (controller) => {
-            stream.bodyController = controller;
-          },
-          cancel: () => {
+          if (noBody) {
             this.pendingHttp.delete(message.id);
-            this.sendControl({
-              t: "http_res_cancel",
-              id: message.id,
-            });
-          },
+            stream.resolveResponse(new Response(null, { status: message.status, headers }));
+            return;
+          }
+
+          const body = new ReadableStream<Uint8Array>({
+            start: (controller) => {
+              stream.bodyController = controller;
+            },
+            cancel: () => {
+              this.pendingHttp.delete(message.id);
+              this.sendControl({
+                t: "http_res_cancel",
+                id: message.id,
+              });
+            },
+          });
+          stream.resolveResponse(new Response(body, { status: message.status, headers }));
         });
-        stream.resolveResponse(new Response(body, { status: message.status, headers }));
         return;
       }
       case "http_res_end": {
-        const stream = this.pendingHttp.get(message.id);
-        if (!stream) {
-          return;
-        }
-        clearTimeout(stream.timeoutId);
-        this.pendingHttp.delete(message.id);
-        if (stream.bodyController) {
-          try {
-            stream.bodyController.close();
-          } catch {}
-        }
+        this.enqueueStreamWork(message.id, false, () => {
+          const stream = this.pendingHttp.get(message.id);
+          if (!stream) {
+            return;
+          }
+          clearTimeout(stream.timeoutId);
+          this.pendingHttp.delete(message.id);
+          if (stream.bodyController) {
+            try {
+              stream.bodyController.close();
+            } catch {}
+          }
+        });
         return;
       }
       case "http_err": {
-        const stream = this.pendingHttp.get(message.id);
-        if (!stream) {
-          return;
-        }
-        clearTimeout(stream.timeoutId);
-        stream.transportError = true;
-        this.pendingHttp.delete(message.id);
-        if (!stream.resolved) {
-          stream.resolved = true;
-          stream.resolveResponse(
-            jsonResponse(
-              { error: "tunnel_upstream_error", message: message.message },
-              message.status ?? 502,
-            ),
-          );
-        } else if (stream.bodyController) {
-          try {
-            stream.bodyController.error(new Error(message.message));
-          } catch {}
-        }
+        this.enqueueStreamWork(message.id, false, () => {
+          const stream = this.pendingHttp.get(message.id);
+          if (!stream) {
+            return;
+          }
+          clearTimeout(stream.timeoutId);
+          stream.transportError = true;
+          this.pendingHttp.delete(message.id);
+          if (!stream.resolved) {
+            stream.resolved = true;
+            stream.resolveResponse(
+              jsonResponse(
+                { error: "tunnel_upstream_error", message: message.message },
+                message.status ?? 502,
+              ),
+            );
+          } else if (stream.bodyController) {
+            try {
+              stream.bodyController.error(new Error(message.message));
+            } catch {}
+          }
+        });
         return;
       }
       case "ws_opened": {
-        const pending = this.pendingWs.get(message.id);
-        if (!pending) {
-          this.sendControl({ t: "ws_close", id: message.id, code: 1000, reason: "Stale upgrade" });
-          return;
-        }
-        clearTimeout(pending.timeoutId);
-        this.pendingWs.delete(message.id);
+        this.enqueueStreamWork(message.id, false, () => {
+          const pending = this.pendingWs.get(message.id);
+          if (!pending) {
+            this.sendControl({
+              t: "ws_close",
+              id: message.id,
+              code: 1000,
+              reason: "Stale upgrade",
+            });
+            return;
+          }
+          clearTimeout(pending.timeoutId);
+          this.pendingWs.delete(message.id);
 
-        const pair = new WebSocketPair();
-        const client = pair[0];
-        const server = pair[1];
-        this.activeWs.set(message.id, server);
+          const pair = new WebSocketPair();
+          const client = pair[0];
+          const server = pair[1];
+          this.activeWs.set(message.id, server);
 
-        if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
-          this.ctx.acceptWebSocket(server, ["client", String(message.id)]);
-          writeWsAttachment(server, { role: "client", streamId: message.id });
-        } else {
-          server.accept();
-          writeWsAttachment(server, { role: "client", streamId: message.id });
-          server.addEventListener("message", (event) => {
-            this.webSocketMessage(server, event.data as string | ArrayBuffer);
-          });
-          server.addEventListener("close", (event) => {
-            const closeEvent = event as CloseEvent;
-            this.webSocketClose(
-              server,
-              typeof closeEvent.code === "number" ? closeEvent.code : 1000,
-              typeof closeEvent.reason === "string" ? closeEvent.reason : "",
-              Boolean(closeEvent.wasClean),
-            );
-          });
-          server.addEventListener("error", (event) => {
-            this.webSocketError(server, event);
-          });
-        }
+          if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
+            this.ctx.acceptWebSocket(server, ["client", String(message.id)]);
+            writeWsAttachment(server, { role: "client", streamId: message.id });
+          } else {
+            server.accept();
+            writeWsAttachment(server, { role: "client", streamId: message.id });
+            server.addEventListener("message", (event) => {
+              this.webSocketMessage(server, event.data as string | ArrayBuffer);
+            });
+            server.addEventListener("close", (event) => {
+              const closeEvent = event as CloseEvent;
+              this.webSocketClose(
+                server,
+                typeof closeEvent.code === "number" ? closeEvent.code : 1000,
+                typeof closeEvent.reason === "string" ? closeEvent.reason : "",
+                Boolean(closeEvent.wasClean),
+              );
+            });
+            server.addEventListener("error", (event) => {
+              this.webSocketError(server, event);
+            });
+          }
 
-        const headers = buildWorkerResponseHeaders(message.headers ?? []);
-        if (message.protocol) {
-          headers.set("sec-websocket-protocol", message.protocol);
-        }
-        pending.resolve(
-          new Response(null, {
-            status: 101,
-            webSocket: client,
-            headers,
-          }),
-        );
+          const headers = buildWorkerResponseHeaders(message.headers ?? []);
+          if (message.protocol) {
+            headers.set("sec-websocket-protocol", message.protocol);
+          }
+          pending.resolve(
+            new Response(null, {
+              status: 101,
+              webSocket: client,
+              headers,
+            }),
+          );
+        });
         return;
       }
       case "ws_reject": {
-        const pending = this.pendingWs.get(message.id);
-        if (!pending) {
-          return;
-        }
-        clearTimeout(pending.timeoutId);
-        this.pendingWs.delete(message.id);
-        pending.resolve(
-          new Response(message.message ?? "WebSocket upgrade rejected", {
-            status: message.status || 403,
-          }),
-        );
+        this.enqueueStreamWork(message.id, false, () => {
+          const pending = this.pendingWs.get(message.id);
+          if (!pending) {
+            return;
+          }
+          clearTimeout(pending.timeoutId);
+          this.pendingWs.delete(message.id);
+          pending.resolve(
+            new Response(message.message ?? "WebSocket upgrade rejected", {
+              status: message.status || 403,
+            }),
+          );
+        });
         return;
       }
       case "ws_txt": {
-        const clientWs = this.getClientSocket(message.id);
-        if (clientWs) {
-          try {
-            clientWs.send(message.data);
-          } catch {}
-        }
+        this.enqueueStreamWork(message.id, false, () => {
+          const clientWs = this.getClientSocket(message.id);
+          if (clientWs) {
+            try {
+              clientWs.send(message.data);
+            } catch {}
+          }
+        });
         return;
       }
       case "ws_close": {
-        const clientWs = this.getClientSocket(message.id);
-        if (!clientWs) {
-          return;
-        }
-        this.activeWs.delete(message.id);
-        try {
-          clientWs.close(
-            sanitizeWebSocketCloseCode(message.code),
-            (message.reason ?? "").slice(0, 120),
-          );
-        } catch {}
+        this.enqueueStreamWork(message.id, false, () => {
+          const clientWs = this.getClientSocket(message.id);
+          if (!clientWs) {
+            return;
+          }
+          this.activeWs.delete(message.id);
+          try {
+            clientWs.close(
+              sanitizeWebSocketCloseCode(message.code),
+              (message.reason ?? "").slice(0, 120),
+            );
+          } catch {}
+        });
         return;
       }
       default:
@@ -1277,6 +1532,12 @@ export class TunnelNodeDO {
     }
 
     if (hasBody && request.body) {
+      const canCompressReqBody =
+        this.hasHostCap(CAP_DEFLATE_RAW) &&
+        isCompressibleContentType(
+          request.headers.get("content-type"),
+          request.headers.get("content-encoding"),
+        );
       const reader = request.body.getReader();
       let totalBytes = 0;
       try {
@@ -1304,7 +1565,23 @@ export class TunnelNodeDO {
               offset,
               Math.min(offset + TUNNEL_CHUNK_BYTES, value.byteLength),
             );
-            if (!this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice)) {
+            let sentOk: boolean;
+            if (canCompressReqBody && slice.byteLength >= COMPRESS_MIN_BYTES) {
+              let deflated: Uint8Array | null = null;
+              try {
+                deflated = await deflateRawWeb(slice);
+              } catch {
+                deflated = null;
+              }
+              if (deflated && deflated.byteLength < slice.byteLength * COMPRESS_MAX_RATIO) {
+                sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, deflated, true, slice.byteLength);
+              } else {
+                sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+              }
+            } else {
+              sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+            }
+            if (!sentOk) {
               throw new Error("Host tunnel closed during request upload");
             }
           }

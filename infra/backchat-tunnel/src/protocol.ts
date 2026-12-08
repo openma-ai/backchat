@@ -1,6 +1,18 @@
 export const FRAME_HTTP_REQ_BODY = 0x01;
 export const FRAME_HTTP_RES_BODY = 0x02;
 export const FRAME_WS_BIN = 0x03;
+export const FRAME_WS_TXT = 0x04;
+export const FRAME_WS_TXT_BATCH = 0x05;
+
+export const FRAME_FLAG_DEFLATE_RAW = 0x80;
+export const FRAME_TYPE_MASK = 0x7f;
+
+export const COMPRESS_MIN_BYTES = 1024;
+export const COMPRESS_MAX_RATIO = 0.92;
+
+export const CAP_BIN_WS_TXT = "bin-ws-txt";
+export const CAP_WS_TXT_BATCH = "ws-txt-batch";
+export const CAP_DEFLATE_RAW = "deflate-raw";
 
 export const MAX_TUNNEL_BODY_BYTES = 50 * 1024 * 1024;
 export const TUNNEL_CHUNK_BYTES = 64 * 1024;
@@ -67,6 +79,7 @@ export type TunnelControlMessage =
 
 export interface DecodedBinaryFrame {
   readonly frameType: number;
+  readonly compressed: boolean;
   readonly streamId: number;
   readonly payload: Uint8Array;
 }
@@ -75,9 +88,10 @@ export function encodeBinaryFrame(
   frameType: number,
   streamId: number,
   payload: Uint8Array,
+  compressed = false,
 ): Uint8Array {
   const out = new Uint8Array(5 + payload.byteLength);
-  out[0] = frameType & 0xff;
+  out[0] = (frameType & FRAME_TYPE_MASK) | (compressed ? FRAME_FLAG_DEFLATE_RAW : 0);
   const view = new DataView(out.buffer, out.byteOffset, 5);
   view.setUint32(1, streamId >>> 0, false);
   out.set(payload, 5);
@@ -89,12 +103,155 @@ export function decodeBinaryFrame(raw: ArrayBuffer | Uint8Array): DecodedBinaryF
   if (bytes.byteLength < 5) {
     return null;
   }
+  const byte0 = bytes[0] ?? 0;
+  const frameType = byte0 & FRAME_TYPE_MASK;
+  if (frameType < FRAME_HTTP_REQ_BODY || frameType > FRAME_WS_TXT_BATCH) {
+    return null;
+  }
+  const compressed = (byte0 & FRAME_FLAG_DEFLATE_RAW) !== 0;
   const view = new DataView(bytes.buffer, bytes.byteOffset, 5);
   return {
-    frameType: bytes[0] ?? 0,
+    frameType,
+    compressed,
     streamId: view.getUint32(1, false),
     payload: bytes.subarray(5),
   };
+}
+
+export function encodeWsTextBatch(messages: ReadonlyArray<Uint8Array>): Uint8Array {
+  let totalLength = 0;
+  for (const msg of messages) {
+    totalLength += 4 + msg.byteLength;
+  }
+  const out = new Uint8Array(totalLength);
+  const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
+  let offset = 0;
+  for (const msg of messages) {
+    view.setUint32(offset, msg.byteLength >>> 0, false);
+    out.set(msg, offset + 4);
+    offset += 4 + msg.byteLength;
+  }
+  return out;
+}
+
+export function decodeWsTextBatch(payload: Uint8Array): Array<Uint8Array> | null {
+  const out: Array<Uint8Array> = [];
+  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  let offset = 0;
+  while (offset < payload.byteLength) {
+    if (payload.byteLength - offset < 4) {
+      return null;
+    }
+    const len = view.getUint32(offset, false);
+    offset += 4;
+    if (len > payload.byteLength - offset) {
+      return null;
+    }
+    out.push(payload.subarray(offset, offset + len));
+    offset += len;
+  }
+  return out;
+}
+
+export function parseTunnelCapabilities(headerValue: string | null): Set<string> {
+  const caps = new Set<string>();
+  if (!headerValue) {
+    return caps;
+  }
+  for (const rawToken of headerValue.split(",")) {
+    const token = rawToken.trim().toLowerCase();
+    if (token.length > 0) {
+      caps.add(token);
+    }
+  }
+  return caps;
+}
+
+const NON_COMPRESSIBLE_EXACT_TYPES = new Set([
+  "font/woff",
+  "font/woff2",
+  "application/font-woff",
+  "application/font-woff2",
+  "application/gzip",
+  "application/x-gzip",
+  "application/zip",
+  "application/zstd",
+  "application/br",
+  "application/pdf",
+]);
+
+export function isCompressibleContentType(
+  contentType: string | null,
+  contentEncoding?: string | null,
+): boolean {
+  const encoding = contentEncoding?.trim().toLowerCase() ?? "";
+  if (encoding.length > 0 && encoding !== "identity") {
+    return false;
+  }
+  const mime = (contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  if (mime.length === 0) {
+    return true;
+  }
+  if (mime === "image/svg+xml") {
+    return true;
+  }
+  if (mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/")) {
+    return false;
+  }
+  if (NON_COMPRESSIBLE_EXACT_TYPES.has(mime)) {
+    return false;
+  }
+  return true;
+}
+
+async function runWebCompressionTransform(
+  input: Uint8Array,
+  transform: CompressionStream | DecompressionStream,
+): Promise<Uint8Array> {
+  const writer = transform.writable.getWriter();
+  const writePromise = (async () => {
+    await writer.write(input as Uint8Array<ArrayBuffer>);
+    await writer.close();
+  })();
+  writePromise.catch(() => {});
+
+  const reader = transform.readable.getReader();
+  const chunks: Array<Uint8Array> = [];
+  let totalLength = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    if (value && value.byteLength > 0) {
+      const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+      chunks.push(bytes);
+      totalLength += bytes.byteLength;
+    }
+  }
+  await writePromise;
+
+  if (chunks.length === 0) {
+    return new Uint8Array(0);
+  }
+  if (chunks.length === 1) {
+    return chunks[0]!;
+  }
+  const out = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+export async function deflateRawWeb(input: Uint8Array): Promise<Uint8Array> {
+  return runWebCompressionTransform(input, new CompressionStream("deflate-raw"));
+}
+
+export async function inflateRawWeb(input: Uint8Array): Promise<Uint8Array> {
+  return runWebCompressionTransform(input, new DecompressionStream("deflate-raw"));
 }
 
 export function parseControlMessage(raw: string): TunnelControlMessage | null {

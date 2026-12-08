@@ -376,7 +376,11 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
         const regionText = [n.locationHint || "-", n.colo || ""].filter(Boolean).join(" / ");
         const rttText = typeof n.rttMs === "number" ? (n.rttMs + "ms") : "-";
         const trafficText = fmtBytes((n.bytesIn || 0) + (n.bytesOut || 0));
-        const metricsLine = "RTT " + rttText + " · " + trafficText
+        const rawBytes = (n.rawBytesIn || 0) + (n.rawBytesOut || 0);
+        const savedBytes = n.savedBytes || 0;
+        const savedPct = rawBytes > 0 && savedBytes > 0 ? Math.round((savedBytes / rawBytes) * 100) : 0;
+        const savingsText = savedPct > 0 ? (" · 省流 " + savedPct + "%") : "";
+        const metricsLine = "RTT " + rttText + " · " + trafficText + savingsText
           + (n.activeWebSockets ? (" · " + n.activeWebSockets + " WS") : "")
           + (n.heldWebhooks ? (" · " + n.heldWebhooks + " 暂存Hook") : "")
           + (n.pushDevices ? (" · " + n.pushDevices + " 推送") : "");
