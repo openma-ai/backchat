@@ -1,3 +1,4 @@
+import { handleP2pInternalRequest, P2pSignalingStore } from "./p2p.ts";
 import {
   buildWorkerResponseHeaders,
   CAP_BIN_WS_TXT,
@@ -269,6 +270,7 @@ export class TunnelNodeDO {
   private readonly resumableByStreamId = new Map<number, ResumableWsSession>();
   private readonly streamQueues = new Map<number, Promise<void>>();
   private readonly clientStreamQueues = new Map<number, Promise<void>>();
+  private readonly p2pStore = new P2pSignalingStore();
   private readonly hostConnectWaiters = new Set<(connected: boolean) => void>();
   private readonly webhookReplayAttempts = new Map<string, number>();
 
@@ -1288,9 +1290,24 @@ export class TunnelNodeDO {
     }
     if (url.pathname === "/__tunnel/revoke" && request.method === "POST") {
       this.revoked = true;
+      this.p2pStore.clearHostAdvertisement();
       this.resolveHostConnectWaiters(false);
       this.teardownAllHostLanes(4003, "Tunnel node revoked", 404, { markDisconnected: true });
       return jsonResponse({ ok: true });
+    }
+    if (url.pathname.startsWith("/__tunnel/p2p/")) {
+      return handleP2pInternalRequest(request, this.p2pStore, (signal) => {
+        const target = this.getHostSocket("interactive");
+        if (!target) {
+          return false;
+        }
+        try {
+          target.socket.send(JSON.stringify(signal));
+          return true;
+        } catch {
+          return false;
+        }
+      });
     }
     if (url.pathname === "/__tunnel/status" && request.method === "GET") {
       const lanes = this.getOpenLanes();
@@ -1319,6 +1336,7 @@ export class TunnelNodeDO {
         rawBytesOut: this.rawBytesOut,
         savedBytes,
         heldWebhooks: this.getHeldWebhookCount(),
+        p2p: this.p2pStore.getStats(),
       });
     }
     if (url.pathname === "/__tunnel/held-webhooks") {

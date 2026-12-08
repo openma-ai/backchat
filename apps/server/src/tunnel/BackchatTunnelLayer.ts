@@ -75,6 +75,10 @@ export const layer = Layer.effectDiscard(
       Config.option,
       Effect.map((opt) => Option.getOrUndefined(opt)?.trim() || NodeOS.hostname()),
     );
+    const strictE2eeOnly = yield* Config.String("BACKCHAT_TUNNEL_STRICT_E2EE").pipe(
+      Config.option,
+      Effect.map((opt) => Option.getOrUndefined(opt)?.trim() === "1"),
+    );
 
     yield* ServerActivation.forkParked(
       Effect.gen(function* () {
@@ -118,6 +122,7 @@ export const layer = Layer.effectDiscard(
             environmentId: persisted.environmentId,
             localPort,
             localHost: loopbackHost,
+            strictE2eeOnly,
           });
           client.start();
           activeClient = client;

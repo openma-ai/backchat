@@ -706,6 +706,10 @@
     "./assistantInsights": {
       "types": "./src/assistantInsights.ts",
       "import": "./src/assistantInsights.ts"
+    },
+    "./e2eeChannel": {
+      "types": "./src/e2eeChannel.ts",
+      "import": "./src/e2eeChannel.ts"
     }
   },
   "scripts": {

@@ -103,6 +103,12 @@ export interface BackchatTunnelMetrics {
   readonly lastPongAt: number | null;
 }
 
+export interface BackchatP2pPunchSignal {
+  readonly sessionId: string;
+  readonly candidates: ReadonlyArray<unknown>;
+  readonly clientCertSha256?: string;
+}
+
 export interface BackchatTunnelClientOptions {
   readonly relayUrl: string;
   readonly slug: string;
@@ -112,7 +118,9 @@ export interface BackchatTunnelClientOptions {
   readonly localPort: number;
   readonly localHost?: "127.0.0.1" | "::1";
   readonly dualLane?: boolean;
+  readonly strictE2eeOnly?: boolean;
   readonly onConnectionChange?: (connected: boolean) => void;
+  readonly onP2pPunch?: (signal: BackchatP2pPunchSignal) => void;
   readonly logger?: BackchatTunnelLogger;
   readonly heartbeatIntervalMs?: number;
   readonly pongTimeoutMs?: number;
@@ -287,6 +295,43 @@ function maybeCompressPayload(
     // Fall back to uncompressed payload if deflate fails unexpectedly.
   }
   return { bytes: payload, compressed: false };
+}
+
+const STRICT_E2EE_ALLOWED_HTTP_PREFIXES = [
+  "/api/tunnel/e2ee/",
+  "/api/tunnel/p2p/",
+  "/assets/",
+  "/healthz",
+] as const;
+
+function isPathAllowedUnderStrictE2ee(safePath: string): boolean {
+  const pathname = (safePath.split("?")[0] ?? safePath).toLowerCase();
+  if (pathname === "/" || pathname === "/index.html") {
+    return true;
+  }
+  return STRICT_E2EE_ALLOWED_HTTP_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+function parseP2pPunchSignal(raw: string): BackchatP2pPunchSignal | null {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (
+      parsed.t !== "p2p_punch" ||
+      typeof parsed.sessionId !== "string" ||
+      !Array.isArray(parsed.candidates)
+    ) {
+      return null;
+    }
+    return {
+      sessionId: parsed.sessionId,
+      candidates: parsed.candidates,
+      ...(typeof parsed.clientCertSha256 === "string"
+        ? { clientCertSha256: parsed.clientCertSha256 }
+        : {}),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export class BackchatTunnelClient {
@@ -1058,6 +1103,12 @@ export class BackchatTunnelClient {
     this.rawBytesIn += byteLen;
     const message = parseControlMessage(raw);
     if (!message) {
+      const punch = parseP2pPunchSignal(raw);
+      if (punch) {
+        try {
+          this.options.onP2pPunch?.(punch);
+        } catch {}
+      }
       return;
     }
 
@@ -1148,6 +1199,15 @@ export class BackchatTunnelClient {
         id: message.id,
         status: 400,
         message: "Invalid request path",
+      });
+      return;
+    }
+    if (this.options.strictE2eeOnly && !isPathAllowedUnderStrictE2ee(safePath)) {
+      this.sendControl(lane, {
+        t: "http_err",
+        id: message.id,
+        status: 403,
+        message: "e2ee_required: plaintext HTTP API blocked under strict E2EE mode",
       });
       return;
     }

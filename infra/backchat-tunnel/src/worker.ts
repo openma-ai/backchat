@@ -717,6 +717,28 @@ async function handleControlRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
+  if (
+    url.pathname === "/api/p2p/host" ||
+    url.pathname === "/api/p2p/offer" ||
+    url.pathname === "/api/p2p/stats"
+  ) {
+    const auth = await authenticateNodeRequest(request, env, {
+      allowCache: true,
+    });
+    if (!auth.ok) {
+      return auth.response;
+    }
+    const suffix = url.pathname.slice("/api/p2p".length);
+    const nodeStub = getNodeStub(env, auth.slug, auth.locationHint);
+    return nodeStub.fetch(`https://node.internal/__tunnel/p2p${suffix}`, {
+      method: request.method,
+      headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+      ...(request.method !== "GET" && request.method !== "HEAD"
+        ? { body: await request.text() }
+        : {}),
+    });
+  }
+
   if (request.method === "GET" && url.pathname === "/api/tunnel/connect") {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
       return jsonResponse({ error: "websocket_upgrade_required" }, 426);

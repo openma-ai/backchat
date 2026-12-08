@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Reads hostname as default tunnel machine label.
+// @effect-diagnostics nodeBuiltinImport:off globalFetch:off - Reads hostname as default tunnel machine label and proxies P2P offer signaling to relay.
 import * as NodeOS from "node:os";
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@t3tools/contracts";
 import {
@@ -13,6 +13,11 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import {
+  buildE2eePairingUrl,
+  createServerE2eeSession,
+  getOrCreateBackchatE2eeIdentity,
+} from "./BackchatE2eeIdentity.ts";
 import {
   fetchBackchatPushSnapshot,
   forwardLiveActivityRegistration,
@@ -38,6 +43,13 @@ import {
 const NO_STORE = { "cache-control": "no-store" } as const;
 const decodePushDeviceRequest = Schema.decodeUnknownOption(RelayDeviceRegistrationRequest);
 const decodeLiveActivityRequest = Schema.decodeUnknownOption(RelayLiveActivityRegistrationRequest);
+const E2eeHandshakeRequestSchema = Schema.Struct({
+  v: Schema.Literal(1),
+  t: Schema.Literal("e2ee_hello"),
+  clientX25519Pub: Schema.String,
+  clientNonce: Schema.String,
+});
+const decodeE2eeHandshakeRequest = Schema.decodeUnknownOption(E2eeHandshakeRequestSchema);
 
 class TunnelHttpOperationError extends Schema.TaggedError<TunnelHttpOperationError>()(
   "TunnelHttpOperationError",
@@ -332,6 +344,106 @@ const pushSnapshotRoute = HttpRouter.add(
   }),
 );
 
+const e2eeIdentityRoute = HttpRouter.add(
+  "GET",
+  "/api/tunnel/e2ee/identity",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessReadScope);
+    if (!authResult.ok) return authResult.response;
+
+    const config = yield* ServerConfig.ServerConfig;
+    const identity = getOrCreateBackchatE2eeIdentity(config.stateDir);
+    const persisted = readPersistedTunnelConfig(config.stateDir);
+    return json({
+      publicKeyBase64Url: identity.publicKeyBase64Url,
+      fingerprint: identity.fingerprint,
+      pairingUrl: persisted ? buildE2eePairingUrl(persisted.publicUrl, config.stateDir) : null,
+      createdAt: identity.createdAt,
+    });
+  }),
+);
+
+const e2eeHandshakeRoute = HttpRouter.add(
+  "POST",
+  "/api/tunnel/e2ee/handshake",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessWriteScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    const decoded = decodeE2eeHandshakeRequest(rawBody);
+    if (decoded._tag === "None") {
+      return json({ error: "invalid_e2ee_hello" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
+      .getEnvironmentId;
+    try {
+      const { serverHello } = createServerE2eeSession(
+        config.stateDir,
+        environmentId,
+        decoded.value,
+      );
+      return json(serverHello);
+    } catch {
+      return json({ error: "e2ee_handshake_failed" }, 400);
+    }
+  }),
+);
+
+const p2pOfferRoute = HttpRouter.add(
+  "POST",
+  "/api/tunnel/p2p/offer",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessWriteScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    if (typeof rawBody !== "object" || rawBody === null) {
+      return json({ error: "invalid_p2p_offer" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const persisted = readPersistedTunnelConfig(config.stateDir);
+    if (!persisted) {
+      return json({ error: "tunnel_not_configured" }, 503);
+    }
+
+    const relayBase = persisted.relayUrl.replace(/\/+$/, "");
+    const forwarded = yield* Effect.tryPromise({
+      try: async () => {
+        const res = await fetch(`${relayBase}/api/p2p/offer`, {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${persisted.nodeToken}`,
+            "x-backchat-slug": persisted.slug,
+            "x-backchat-environment-id": persisted.environmentId,
+            "content-type": "application/json",
+            accept: "application/json",
+          },
+          body: JSON.stringify(rawBody),
+        });
+        const data = (await res.json().catch(() => ({}))) as unknown;
+        return { status: res.status, data };
+      },
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+    }).pipe(
+      Effect.orElseSucceed(() => ({
+        status: 502,
+        data: { error: "p2p_signaling_unreachable" },
+      })),
+    );
+
+    return json(forwarded.data, forwarded.status);
+  }),
+);
+
 export const layer = Layer.mergeAll(
   statusRoute,
   enableRoute,
@@ -340,4 +452,7 @@ export const layer = Layer.mergeAll(
   pushUnregisterDeviceRoute,
   pushRegisterLiveActivityRoute,
   pushSnapshotRoute,
+  e2eeIdentityRoute,
+  e2eeHandshakeRoute,
+  p2pOfferRoute,
 );
