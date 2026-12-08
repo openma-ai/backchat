@@ -267,6 +267,7 @@ import {
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarCoordinatorPin } from "./coordinator/SidebarCoordinatorPin";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
   composerDraftHasUserContent,
@@ -3461,6 +3462,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
+            {scopedProjectGroups.length === 1 &&
+            scopedProjectGroups[0]?.memberProjectRefs[0]?.projectId ? (
+              <SidebarCoordinatorPin
+                projectId={scopedProjectGroups[0].memberProjectRefs[0].projectId}
+                projectName={scopedProjectGroups[0].displayName}
+                onStartCoordinatorThread={handleNewThreadClick}
+              />
+            ) : null}
           </SidebarGroup>
         }
       >

@@ -1,0 +1,170 @@
+import { readDesktopPrimaryBearerToken } from "~/environments/primary/desktopAuth";
+import { resolvePrimaryEnvironmentHttpUrl } from "~/environments/primary/target";
+
+export interface CoordinatorRouteTargetDto {
+  readonly providerInstanceId: string;
+  readonly model?: string;
+}
+
+export interface CoordinatorPlannedIssueDto {
+  readonly node: {
+    readonly key: string;
+    readonly title: string;
+    readonly state: string;
+    readonly labels: ReadonlyArray<string>;
+    readonly url?: string | null;
+    readonly milestone?: string | null;
+    readonly threadId?: string | null;
+    readonly prNumber?: number | null;
+  };
+  readonly lane:
+    | "done"
+    | "in_review"
+    | "running"
+    | "ready"
+    | "blocked"
+    | "blocked_by_failure"
+    | "failed";
+  readonly blockedBy: ReadonlyArray<string>;
+  readonly blocks: ReadonlyArray<string>;
+  readonly criticalPathDepth: number;
+  readonly onCriticalPath: boolean;
+}
+
+export interface CoordinatorFrontierItemDto {
+  readonly issue: CoordinatorPlannedIssueDto;
+  readonly route: {
+    readonly status: "ready" | "fallback" | "unavailable";
+    readonly target: CoordinatorRouteTargetDto;
+    readonly source: string;
+    readonly reason?: string;
+  };
+  readonly isolation: "mabox" | "worktree";
+  readonly branchFromDep: string | null;
+}
+
+export interface CoordinatorPulseDto {
+  readonly projectId: string;
+  readonly backend: "linear" | "github" | "gitlab" | "local";
+  readonly remoteSlug: string | null;
+  readonly scratchpadDir: string;
+  readonly config: {
+    readonly maxConcurrency: number;
+    readonly autopilot: boolean;
+    readonly maboxPreferred: boolean;
+  };
+  readonly plan: {
+    readonly hasCycle: boolean;
+    readonly cyclePath: ReadonlyArray<string>;
+    readonly criticalPath: ReadonlyArray<string>;
+    readonly issues: ReadonlyArray<CoordinatorPlannedIssueDto>;
+    readonly readyFrontier: ReadonlyArray<CoordinatorPlannedIssueDto>;
+    readonly counts: {
+      readonly total: number;
+      readonly done: number;
+      readonly inReview: number;
+      readonly running: number;
+      readonly ready: number;
+      readonly blocked: number;
+      readonly failed: number;
+      readonly blockedByFailure: number;
+    };
+  };
+  readonly dispatchPlan: {
+    readonly items: ReadonlyArray<CoordinatorFrontierItemDto>;
+    readonly availableSlots: number;
+    readonly maboxAvailable: boolean;
+    readonly recommendMabox: boolean;
+    readonly maboxRecommendationReason: string | null;
+  };
+  readonly needsYou: ReadonlyArray<{
+    readonly threadId: string;
+    readonly title: string;
+    readonly status: string;
+    readonly pendingPrompt?: string | null;
+  }>;
+  readonly conflicts: ReadonlyArray<{
+    readonly filePath: string;
+    readonly threadIds: ReadonlyArray<string>;
+  }>;
+  readonly unreadEvents: ReadonlyArray<{
+    readonly eventId: string;
+    readonly kind: string;
+    readonly summary: string;
+    readonly createdAt: string;
+  }>;
+  readonly decision: "silent" | "wake";
+}
+
+async function fetchCoordinatorJson<T>(pathname: string, init?: RequestInit): Promise<T> {
+  const token = readDesktopPrimaryBearerToken();
+  const headers = new Headers(init?.headers);
+  if (token) headers.set("authorization", `Bearer ${token}`);
+  if (init?.body && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+  const url = resolvePrimaryEnvironmentHttpUrl(pathname);
+  const response = await fetch(url, {
+    ...init,
+    credentials: "include",
+    headers,
+  });
+  const payload = (await response.json()) as T & { readonly error?: string };
+  if (!response.ok) {
+    throw new Error(payload.error ?? `Coordinator request failed (${response.status})`);
+  }
+  return payload;
+}
+
+export function fetchCoordinatorPulse(projectId: string): Promise<CoordinatorPulseDto> {
+  return fetchCoordinatorJson<CoordinatorPulseDto>(
+    `/api/coordinator/pulse?projectId=${encodeURIComponent(projectId)}`,
+  );
+}
+
+export function createCoordinatorIssue(input: {
+  readonly projectId: string;
+  readonly title: string;
+  readonly labels?: ReadonlyArray<string>;
+  readonly isolation?: "mabox" | "worktree";
+  readonly providerInstanceId?: string;
+}): Promise<{ readonly ok: boolean }> {
+  return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/issues", {
+    method: "POST",
+    body: JSON.stringify({
+      projectId: input.projectId,
+      title: input.title,
+      ...(input.labels && input.labels.length > 0 ? { labels: input.labels } : {}),
+      meta: {
+        version: 1,
+        ...(input.isolation ? { isolation: input.isolation } : {}),
+        ...(input.providerInstanceId
+          ? { route: { providerInstanceId: input.providerInstanceId } }
+          : {}),
+      },
+    }),
+  });
+}
+
+export function addCoordinatorBlockEdge(input: {
+  readonly projectId: string;
+  readonly fromKey: string;
+  readonly toKey: string;
+}): Promise<{ readonly ok: boolean }> {
+  return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/blocks", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateCoordinatorConfig(input: {
+  readonly projectId: string;
+  readonly maboxPreferred?: boolean;
+  readonly autopilot?: boolean;
+  readonly maxConcurrency?: number;
+}): Promise<{ readonly ok: boolean }> {
+  return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/config", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

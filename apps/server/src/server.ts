@@ -182,6 +182,7 @@ import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as BackchatPushBridge from "./tunnel/BackchatPushBridge.ts";
 import * as BackchatTunnelLayer from "./tunnel/BackchatTunnelLayer.ts";
+import * as CoordinatorHttp from "./coordinator/http.ts";
 import * as MigrationHttp from "./migration/http.ts";
 import * as BackchatTunnelHttp from "./tunnel/http.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
@@ -977,6 +978,7 @@ const layerMakeRoutes = Layer.mergeAll(
     GuestHttp.layer,
     LinkThreadHttp.layer,
     BackchatTunnelHttp.layer,
+    CoordinatorHttp.layer,
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
