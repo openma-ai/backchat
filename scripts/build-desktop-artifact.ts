@@ -2356,9 +2356,13 @@ export const stageLinuxCaptureHelper = Effect.fn("stageLinuxCaptureHelper")(func
   const reuseHelpers = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS").pipe(
     Config.withDefault(false),
   );
+  const cargoTargetDirOption = yield* Config.String("CARGO_TARGET_DIR").pipe(Config.option);
+  const cargoTargetDir =
+    Option.isSome(cargoTargetDirOption) && cargoTargetDirOption.value.trim().length > 0
+      ? cargoTargetDirOption.value.trim()
+      : path.join(input.repoRoot, `native/${input.backend}-snap-shot/target`);
   const binaryPath = path.join(
-    input.repoRoot,
-    `native/${input.backend}-snap-shot/target`,
+    cargoTargetDir,
     rustTarget!,
     `release/t3-${input.backend}-snap-shot`,
   );
@@ -2419,6 +2423,11 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   const reuseResourceMonitor = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
     Config.withDefault(false),
   );
+  const cargoTargetDirOption = yield* Config.String("CARGO_TARGET_DIR").pipe(Config.option);
+  const cargoTargetDir =
+    Option.isSome(cargoTargetDirOption) && cargoTargetDirOption.value.trim().length > 0
+      ? cargoTargetDirOption.value.trim()
+      : path.join(input.repoRoot, "native/resource-monitor/target");
   const builtBinaries: string[] = [];
 
   for (const rustTarget of rustTargets) {
@@ -2444,13 +2453,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
       );
     }
 
-    const binaryPath = path.join(
-      input.repoRoot,
-      "native/resource-monitor/target",
-      rustTarget,
-      "release",
-      executableName,
-    );
+    const binaryPath = path.join(cargoTargetDir, rustTarget, "release", executableName);
     if (!(yield* fs.exists(binaryPath))) {
       return yield* new ResourceMonitorBuildOutputMissingError({
         binaryPath,
