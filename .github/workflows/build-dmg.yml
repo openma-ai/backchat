@@ -90,6 +90,7 @@ jobs:
 
       - name: Restore Cargo registry and Mabox target cache
         id: mabox_cache
+        if: runner.environment != 'self-hosted'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -126,7 +127,7 @@ jobs:
           echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$vz_bin" >> "$GITHUB_ENV"
 
       - name: Save Cargo registry and Mabox target cache
-        if: steps.mabox_cache.outputs.cache-hit != 'true'
+        if: runner.environment != 'self-hosted' && steps.mabox_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -138,6 +139,8 @@ jobs:
 
       - name: Setup Vite+ and workspace dependencies
         uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: ${{ runner.environment != 'self-hosted' }}
 
       - name: Build Backchat macOS DMG and ZIP
         shell: bash

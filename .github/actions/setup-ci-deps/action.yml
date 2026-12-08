@@ -73,7 +73,7 @@ runs:
       run: vp pm cache dir
 
     - name: Save Vite+
-      if: steps.vp.outputs.version != '' && steps.vp_cache.outputs.cache-hit != 'true'
+      if: runner.environment != 'self-hosted' && steps.vp.outputs.version != '' && steps.vp_cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.vite-plus
@@ -106,7 +106,7 @@ runs:
     # against 9s plus an 11s restore.
     - name: Restore pnpm store
       id: pnpm_cache
-      if: inputs.install == 'true'
+      if: runner.environment != 'self-hosted' && inputs.install == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.pnpm_store.outputs.path }}
@@ -120,7 +120,7 @@ runs:
     # a cached record skips fetching registry metadata for every package.
     - name: Restore lockfile verification
       id: pnpm_verified
-      if: inputs.install == 'true'
+      if: runner.environment != 'self-hosted' && inputs.install == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.pnpm_store.outputs.verified }}
@@ -135,7 +135,7 @@ runs:
       run: vp install $INSTALL_ARGS
 
     - name: Save lockfile verification
-      if: inputs.install == 'true' && steps.pnpm_verified.outputs.cache-hit != 'true'
+      if: runner.environment != 'self-hosted' && inputs.install == 'true' && steps.pnpm_verified.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.pnpm_store.outputs.verified }}
@@ -148,6 +148,7 @@ runs:
     # compress the store for nothing; all but one pass save-pnpm-store: false.
     - name: Save pnpm store
       if: >-
+        runner.environment != 'self-hosted' &&
         inputs.install == 'true' && inputs.save-pnpm-store == 'true' &&
         (github.event_name != 'pull_request' || github.base_ref == github.event.repository.default_branch) &&
         steps.pnpm_cache.outputs.cache-hit != 'true' &&
