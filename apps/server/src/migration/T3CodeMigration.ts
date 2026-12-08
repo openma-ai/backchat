@@ -5,9 +5,15 @@ import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeWorkerThreads from "node:worker_threads";
 
-import type { T3MigrationCounts, T3MigrationStatusResponse } from "@t3tools/contracts";
+import {
+  KeybindingRule,
+  type T3MigrationCounts,
+  type T3MigrationStatusResponse,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+
+const decodeKeybindingRule = Schema.decodeUnknownOption(KeybindingRule);
 
 const STAGING_DIR_NAME = ".t3-import-staging";
 const READY_MANIFEST_NAME = "READY.json";
@@ -352,6 +358,23 @@ const runDatabaseSnapshotWorker = Effect.fn("t3Migration.runDatabaseSnapshotWork
   },
 );
 
+function copyKeybindingsSanitized(srcFile: string, destFile: string): void {
+  const raw = NodeFS.readFileSync(srcFile, "utf8");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    NodeFS.copyFileSync(srcFile, destFile);
+    return;
+  }
+  if (!Array.isArray(parsed)) {
+    NodeFS.copyFileSync(srcFile, destFile);
+    return;
+  }
+  const compatible = parsed.filter((entry) => decodeKeybindingRule(entry)._tag === "Some");
+  NodeFS.writeFileSync(destFile, `${JSON.stringify(compatible, null, 2)}\n`, "utf8");
+}
+
 function copyDirectoryRecursive(srcDir: string, destDir: string): void {
   NodeFS.mkdirSync(destDir, { recursive: true });
   NodeFS.cpSync(srcDir, destDir, { recursive: true, force: true });
@@ -416,7 +439,12 @@ export const stageT3Migration = Effect.fn("t3Migration.stage")(function* (input:
       for (const fileName of CONFIG_FILES) {
         const srcFile = NodePath.join(sourceDir, fileName);
         if (NodeFS.existsSync(srcFile)) {
-          NodeFS.copyFileSync(srcFile, NodePath.join(stagingDir, fileName));
+          const destFile = NodePath.join(stagingDir, fileName);
+          if (fileName === "keybindings.json") {
+            copyKeybindingsSanitized(srcFile, destFile);
+          } else {
+            NodeFS.copyFileSync(srcFile, destFile);
+          }
           items.push(fileName);
         }
       }

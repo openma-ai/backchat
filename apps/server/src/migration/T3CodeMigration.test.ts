@@ -78,7 +78,13 @@ it.effect("inspects, stages, preserves Backchat auth, and atomically applies T3 
       createBackchatFixtureDb(NodePath.join(backchatUserdata, "statev2.sqlite"));
 
       NodeFS.writeFileSync(NodePath.join(t3Userdata, "settings.json"), '{"theme":"t3-dark"}');
-      NodeFS.writeFileSync(NodePath.join(t3Userdata, "keybindings.json"), '[{"key":"cmd+k"}]');
+      NodeFS.writeFileSync(
+        NodePath.join(t3Userdata, "keybindings.json"),
+        JSON.stringify([
+          { key: "mod+k", command: "commandPalette.toggle" },
+          { key: "mod+enter", command: "composer.sendAndNextThread" },
+        ]),
+      );
       NodeFS.writeFileSync(NodePath.join(t3Userdata, "themes", "nord.json"), '{"name":"Nord"}');
       NodeFS.writeFileSync(NodePath.join(t3Userdata, "attachments", "img.png"), "png-bytes");
       NodeFS.writeFileSync(NodePath.join(t3Base, "workflows", "ci.py"), "# workflow");
@@ -170,6 +176,12 @@ it.effect("inspects, stages, preserves Backchat auth, and atomically applies T3 
       assert.equal(
         NodeFS.readFileSync(NodePath.join(backchatUserdata, "settings.json"), "utf8"),
         '{"theme":"t3-dark"}',
+      );
+      assert.deepEqual(
+        JSON.parse(
+          NodeFS.readFileSync(NodePath.join(backchatUserdata, "keybindings.json"), "utf8"),
+        ),
+        [{ key: "mod+k", command: "commandPalette.toggle" }],
       );
       assert.equal(
         NodeFS.readFileSync(NodePath.join(backchatUserdata, "themes", "nord.json"), "utf8"),
