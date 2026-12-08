@@ -5,24 +5,28 @@ import {
 } from "@electron/osx-sign";
 
 const VZ_HELPER_SUFFIX = "/Contents/Resources/mabox/mabox-vz-helper";
-const SERVER_COMPILE_CACHE_SEGMENT = "/Contents/Resources/server-compile-cache/";
+const NON_EXECUTABLE_RESOURCE_SEGMENTS = [
+  "/Contents/Resources/server-compile-cache/",
+  "/Contents/Resources/app.asar.unpacked/apps/server/dist/client/assets/",
+] as const;
 
-function shouldIgnoreCompileCache(filePath: string): boolean {
-  return filePath.includes(SERVER_COMPILE_CACHE_SEGMENT);
+function shouldIgnoreNonExecutableData(filePath: string): boolean {
+  return NON_EXECUTABLE_RESOURCE_SEGMENTS.some((segment) => filePath.includes(segment));
 }
 
 function mergeIgnore(existing: SignOptions["ignore"]): SignOptions["ignore"] {
-  if (!existing) return shouldIgnoreCompileCache;
+  if (!existing) return shouldIgnoreNonExecutableData;
   if (typeof existing === "function") {
-    return (filePath: string) => shouldIgnoreCompileCache(filePath) || existing(filePath);
+    return (filePath: string) => shouldIgnoreNonExecutableData(filePath) || existing(filePath);
   }
   if (existing instanceof RegExp) {
-    return (filePath: string) => shouldIgnoreCompileCache(filePath) || existing.test(filePath);
+    return (filePath: string) => shouldIgnoreNonExecutableData(filePath) || existing.test(filePath);
   }
   if (typeof existing === "string") {
-    return (filePath: string) => shouldIgnoreCompileCache(filePath) || filePath.includes(existing);
+    return (filePath: string) =>
+      shouldIgnoreNonExecutableData(filePath) || filePath.includes(existing);
   }
-  return [...existing, shouldIgnoreCompileCache] as SignOptions["ignore"];
+  return [...existing, shouldIgnoreNonExecutableData] as SignOptions["ignore"];
 }
 
 export default async function sign(options: SignOptions): Promise<void> {
