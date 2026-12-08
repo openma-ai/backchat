@@ -110,8 +110,10 @@ jobs:
           cargo build --release --locked -p mabox-cli --bin mabox --target aarch64-apple-darwin
           bin="$RUNNER_TEMP/mabox/target/aarch64-apple-darwin/release/mabox"
           test -x "$bin"
-          "$bin" wt --help | grep -q "pipe"
-          "$bin" wt --help | grep -q "fork"
+          wt_help="$("$bin" wt --help)"
+          root_help="$("$bin" --help)"
+          grep -q "fork" <<< "$wt_help"
+          grep -q "stdio" <<< "$root_help"
           echo "T3CODE_MABOX_BIN_PATH=$bin" >> "$GITHUB_ENV"
 
           vz_swift="$RUNNER_TEMP/mabox/crates/mabox-node/src/vz_helper.swift"
