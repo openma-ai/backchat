@@ -5,8 +5,8 @@ import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
 
 import {
-  AuthAccessReadScope,
-  AuthAccessWriteScope,
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
   type OrchestrationV2ThreadShell,
   type ProjectId,
 } from "@t3tools/contracts";
@@ -54,7 +54,7 @@ const json = (body: unknown, status = 200) =>
   HttpServerResponse.jsonUnsafe(body, { status, headers: NO_STORE });
 
 const authenticate = Effect.fn("CoordinatorHttp.authenticate")(function* (
-  requiredScope: typeof AuthAccessReadScope | typeof AuthAccessWriteScope,
+  requiredScope: typeof AuthOrchestrationReadScope | typeof AuthOrchestrationOperateScope,
 ) {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const auth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -268,7 +268,7 @@ const pulseRoute = HttpRouter.add(
   "GET",
   "/api/coordinator/pulse",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessReadScope);
+    const authResult = yield* authenticate(AuthOrchestrationReadScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -319,7 +319,7 @@ const promptRoute = HttpRouter.add(
   "GET",
   "/api/coordinator/prompt",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessReadScope);
+    const authResult = yield* authenticate(AuthOrchestrationReadScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -378,7 +378,7 @@ const createIssueRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/issues",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessWriteScope);
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -414,7 +414,7 @@ const addBlockEdgeRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/blocks",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessWriteScope);
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -450,7 +450,7 @@ const updateMetaRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/issues/meta",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessWriteScope);
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -486,7 +486,7 @@ const updateConfigRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/config",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessWriteScope);
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -509,7 +509,7 @@ const ackEventRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/events/ack",
   Effect.gen(function* () {
-    const authResult = yield* authenticate(AuthAccessWriteScope);
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
     if (!authResult.ok) return authResult.response;
 
     const request = yield* HttpServerRequest.HttpServerRequest;

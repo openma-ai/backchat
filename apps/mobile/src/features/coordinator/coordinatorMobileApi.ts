@@ -121,14 +121,57 @@ export function buildCoordinatorEndpointUrl(baseUrl: string, path: string): stri
   return `${normalizedBase}${normalizedPath}`;
 }
 
-export function buildCoordinatorAuthHeaders(
+async function signMobileDpopProof(input: {
+  readonly method: string;
+  readonly url: string;
+  readonly accessToken: string;
+}): Promise<string> {
+  const [{ DpopProof }, Effect, { loadOrCreateProofKey }, { runtime }] = await Promise.all([
+    import("@t3tools/client-runtime/relay"),
+    import("effect/Effect"),
+    import("../cloud/dpop"),
+    import("../../lib/runtime"),
+  ]);
+  return runtime.runPromise(
+    Effect.gen(function* () {
+      const key = yield* loadOrCreateProofKey();
+      return yield* DpopProof.createProof({
+        method: input.method,
+        url: input.url,
+        accessToken: input.accessToken,
+        key,
+      });
+    }),
+  );
+}
+
+export async function buildCoordinatorAuthHeaders(
   connection: Pick<SavedRemoteConnection, "bearerToken" | "dpopAccessToken">,
-): Record<string, string> {
+  options?: {
+    readonly method?: string;
+    readonly url?: string;
+    readonly signDpopProof?: (input: {
+      readonly method: string;
+      readonly url: string;
+      readonly accessToken: string;
+    }) => Promise<string>;
+  },
+): Promise<Record<string, string>> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (connection.bearerToken) {
     headers.authorization = `Bearer ${connection.bearerToken}`;
   } else if (connection.dpopAccessToken) {
-    headers.authorization = `Bearer ${connection.dpopAccessToken}`;
+    const sign = options?.signDpopProof ?? signMobileDpopProof;
+    if (options?.url) {
+      headers.authorization = `DPoP ${connection.dpopAccessToken}`;
+      headers.dpop = await sign({
+        method: (options.method ?? "GET").toUpperCase(),
+        url: options.url,
+        accessToken: connection.dpopAccessToken,
+      });
+    } else {
+      headers.authorization = `DPoP ${connection.dpopAccessToken}`;
+    }
   }
   return headers;
 }
@@ -139,10 +182,13 @@ async function requestJson<T>(
   init?: RequestInit,
 ): Promise<T> {
   const url = buildCoordinatorEndpointUrl(connection.httpBaseUrl, path);
+  const method = (init?.method ?? "GET").toUpperCase();
+  const authHeaders = await buildCoordinatorAuthHeaders(connection, { method, url });
   const response = await fetch(url, {
     ...init,
+    method,
     headers: {
-      ...buildCoordinatorAuthHeaders(connection),
+      ...authHeaders,
       ...(init?.headers as Record<string, string> | undefined),
     },
   });

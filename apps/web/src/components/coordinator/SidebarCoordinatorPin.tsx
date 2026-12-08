@@ -9,7 +9,7 @@ import { ProjectCoordinatorDeck } from "./ProjectCoordinatorDeck";
 interface SidebarCoordinatorPinProps {
   readonly projectId: string;
   readonly projectName: string;
-  readonly onStartCoordinatorThread?: () => void;
+  readonly onStartCoordinatorThread?: (pulse: CoordinatorPulseDto | null) => void | Promise<void>;
 }
 
 /** Pinned Project Coordinator bot row shown below the sidebar search bar when filtering a project. */
@@ -93,9 +93,9 @@ export function SidebarCoordinatorPin({
         onClose={() => setDeckOpen(false)}
         {...(onStartCoordinatorThread
           ? {
-              onStartCoordinatorThread: () => {
+              onStartCoordinatorThread: async (currentPulse) => {
+                await onStartCoordinatorThread(currentPulse);
                 setDeckOpen(false);
-                onStartCoordinatorThread();
               },
             }
           : {})}

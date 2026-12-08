@@ -28,7 +28,7 @@ interface ProjectCoordinatorDeckProps {
   readonly projectId: string;
   readonly projectName: string;
   readonly onClose: () => void;
-  readonly onStartCoordinatorThread?: () => void;
+  readonly onStartCoordinatorThread?: (pulse: CoordinatorPulseDto | null) => void | Promise<void>;
 }
 
 export function ProjectCoordinatorDeck({
@@ -157,6 +157,19 @@ export function ProjectCoordinatorDeck({
     }
   };
 
+  const handleStartSteward = async () => {
+    if (!onStartCoordinatorThread) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onStartCoordinatorThread(pulse);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <Dialog
       open={open}
@@ -195,7 +208,12 @@ export function ProjectCoordinatorDeck({
           </div>
           <div className="flex items-center gap-1.5">
             {onStartCoordinatorThread ? (
-              <Button size="sm" variant="default" onClick={onStartCoordinatorThread}>
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => void handleStartSteward()}
+                disabled={submitting}
+              >
                 <BotIcon className="mr-1.5 size-3.5" />
                 <T>Chat with Steward</T>
               </Button>

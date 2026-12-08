@@ -61,7 +61,7 @@ import {
   type ContextMenuSource,
   ProjectId,
   type ScopedThreadRef,
-  type ThreadId,
+  ThreadId,
 } from "@t3tools/contracts";
 import {
   resolveListedAncestorThreadRef,
@@ -267,6 +267,11 @@ import {
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import {
+  fetchCoordinatorPrompt,
+  updateCoordinatorConfig,
+  type CoordinatorPulseDto,
+} from "./coordinator/coordinatorApi";
 import { SidebarCoordinatorPin } from "./coordinator/SidebarCoordinatorPin";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
@@ -3149,6 +3154,34 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
     : null;
 
+  const handleStartCoordinatorThread = async (
+    projectRef: ScopedProjectRef,
+    pulse: CoordinatorPulseDto | null,
+  ) => {
+    const existingId = pulse?.config.coordinatorThreadId;
+    if (existingId) {
+      const existingRef = scopeThreadRef(projectRef.environmentId, ThreadId.make(existingId));
+      const existingThread = threadByKey.get(scopedThreadKey(existingRef));
+      if (existingThread) {
+        if (isMobile) setOpenMobile(false);
+        navigateToThread(existingRef);
+        return;
+      }
+    }
+    const promptPayload = await fetchCoordinatorPrompt(projectRef.projectId).catch(() => null);
+    if (isMobile) setOpenMobile(false);
+    const created = await handleNewThread(
+      projectRef,
+      promptPayload ? { prompt: promptPayload.systemPrompt } : undefined,
+    );
+    if (created?.threadId) {
+      void updateCoordinatorConfig({
+        projectId: projectRef.projectId,
+        coordinatorThreadId: created.threadId,
+      }).catch(() => undefined);
+    }
+  };
+
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
@@ -3462,12 +3495,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
-            {scopedProjectGroups.length === 1 &&
-            scopedProjectGroups[0]?.memberProjectRefs[0]?.projectId ? (
+            {scopedProjectGroups.length === 1 && scopedProjectGroups[0]?.memberProjectRefs[0] ? (
               <SidebarCoordinatorPin
                 projectId={scopedProjectGroups[0].memberProjectRefs[0].projectId}
                 projectName={scopedProjectGroups[0].displayName}
-                onStartCoordinatorThread={handleNewThreadClick}
+                onStartCoordinatorThread={(pulse) =>
+                  handleStartCoordinatorThread(scopedProjectGroups[0]!.memberProjectRefs[0]!, pulse)
+                }
               />
             ) : null}
           </SidebarGroup>
