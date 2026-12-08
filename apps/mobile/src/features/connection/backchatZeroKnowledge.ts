@@ -55,10 +55,22 @@ export interface BackchatTransportSelection {
   readonly p2pSessionId?: string;
 }
 
+export type BackchatP2pPolicy = "lan_only" | "lan_and_wan" | "relay_only";
+
+export interface BackchatCachedLanTarget {
+  readonly candidates: ReadonlyArray<BackchatP2pCandidate>;
+  readonly certSha256: string;
+  readonly alpn?: string;
+}
+
 export interface NegotiateBackchatTransportInput {
   readonly relayPublicUrl: string;
   readonly authHeader: string;
   readonly e2eeFingerprint: string | null;
+  /** Default `lan_only`: zero external STUN/UDP traffic; `lan_and_wan` enables opt-in WAN P2P. */
+  readonly p2pPolicy?: BackchatP2pPolicy;
+  /** Optional cached LAN endpoint for 0-RTT local QUIC connect before touching the overseas relay. */
+  readonly cachedLanTarget?: BackchatCachedLanTarget | null;
   readonly p2pTimeoutMs?: number;
   readonly stunHost?: string;
   readonly stunPort?: number;
@@ -244,17 +256,28 @@ async function connectP2pWithTimeout(
   }
 }
 
+function filterCandidatesByP2pPolicy(
+  candidates: ReadonlyArray<BackchatP2pCandidate>,
+  policy: BackchatP2pPolicy,
+): ReadonlyArray<BackchatP2pCandidate> {
+  if (policy === "relay_only") return [];
+  if (policy === "lan_only") {
+    return candidates.filter((candidate) => candidate.kind.toLowerCase() === "lan");
+  }
+  return candidates;
+}
+
 /**
  * Attempts to upgrade a Backchat connection to a direct certificate-pinned QUIC P2P tunnel
- * via the native iOS module, enforcing fail-closed E2EE fingerprint verification against
- * relay MITM attacks and transparently falling back to `e2ee_relay` on unavailability,
- * unsupported signaling, or punch timeout.
+ * via the native iOS module. Defaults to `lan_only` (zero external STUN/UDP signature);
+ * callers can opt into `lan_and_wan` for WAN IPv6/STUN hole punching or `relay_only` for pure TLS 443.
  */
 export async function negotiateBackchatTransport(
   input: NegotiateBackchatTransportInput,
 ): Promise<BackchatTransportSelection> {
   const relayBaseUrl = normalizeBaseUrl(input.relayPublicUrl);
   const pinnedFingerprint = normalizeFingerprint(input.e2eeFingerprint);
+  const p2pPolicy: BackchatP2pPolicy = input.p2pPolicy ?? "lan_only";
   const timeoutMs =
     typeof input.p2pTimeoutMs === "number" &&
     Number.isFinite(input.p2pTimeoutMs) &&
@@ -268,6 +291,10 @@ export async function negotiateBackchatTransport(
     wsBaseUrl: toWebSocketBaseUrl(relayBaseUrl),
     e2eeFingerprint: pinnedFingerprint,
   };
+
+  if (p2pPolicy === "relay_only") {
+    return relayFallback;
+  }
 
   const nativeModule =
     input.nativeModule !== undefined ? input.nativeModule : await loadBackchatQuicP2pNativeModule();
@@ -285,22 +312,61 @@ export async function negotiateBackchatTransport(
     return relayFallback;
   }
 
-  const stunHost = input.stunHost?.trim() || DEFAULT_BACKCHAT_STUN_HOST;
-  const stunPort =
-    typeof input.stunPort === "number" &&
-    Number.isInteger(input.stunPort) &&
-    input.stunPort >= 1 &&
-    input.stunPort <= 65_535
+  // 0-RTT cached LAN race: connect directly on local Wi-Fi without touching the overseas relay.
+  if (input.cachedLanTarget && SHA256_HEX_RE.test(input.cachedLanTarget.certSha256)) {
+    const cachedLanCandidates = filterCandidatesByP2pPolicy(
+      input.cachedLanTarget.candidates,
+      "lan_only",
+    );
+    if (cachedLanCandidates.length > 0) {
+      try {
+        const fastLanResult = await connectP2pWithTimeout(
+          nativeModule,
+          {
+            candidates: cachedLanCandidates,
+            expectedCertSha256: input.cachedLanTarget.certSha256,
+            alpn: input.cachedLanTarget.alpn ?? DEFAULT_BACKCHAT_P2P_ALPN,
+            timeoutMs: Math.min(timeoutMs, 150),
+          },
+          Math.min(timeoutMs, 150),
+        );
+        if (fastLanResult.connected && fastLanResult.sessionId) {
+          const localProxyUrl = normalizeBaseUrl(fastLanResult.localProxyUrl);
+          if (localProxyUrl) {
+            return {
+              mode: "quic_p2p",
+              httpBaseUrl: localProxyUrl,
+              wsBaseUrl: toWebSocketBaseUrl(localProxyUrl),
+              e2eeFingerprint: pinnedFingerprint,
+              p2pSessionId: fastLanResult.sessionId,
+            };
+          }
+        }
+      } catch {
+        // Fall through to relay-signaled negotiation.
+      }
+    }
+  }
+
+  const wanEnabled = p2pPolicy === "lan_and_wan";
+  const stunHost = wanEnabled ? input.stunHost?.trim() || DEFAULT_BACKCHAT_STUN_HOST : "";
+  const stunPort = wanEnabled
+    ? typeof input.stunPort === "number" &&
+      Number.isInteger(input.stunPort) &&
+      input.stunPort >= 1 &&
+      input.stunPort <= 65_535
       ? input.stunPort
-      : DEFAULT_BACKCHAT_STUN_PORT;
+      : DEFAULT_BACKCHAT_STUN_PORT
+    : 0;
 
   let localCandidates: ReadonlyArray<BackchatP2pCandidate> = [];
   try {
-    localCandidates = await nativeModule.discoverCandidates(
+    const discovered = await nativeModule.discoverCandidates(
       stunHost,
       stunPort,
       Math.min(timeoutMs, DEFAULT_BACKCHAT_P2P_TIMEOUT_MS),
     );
+    localCandidates = filterCandidatesByP2pPolicy(discovered, p2pPolicy);
   } catch {
     return relayFallback;
   }
@@ -358,7 +424,8 @@ export async function negotiateBackchatTransport(
     });
   }
 
-  if (!SHA256_HEX_RE.test(hostAnswer.certSha256) || hostAnswer.candidates.length === 0) {
+  const allowedHostCandidates = filterCandidatesByP2pPolicy(hostAnswer.candidates, p2pPolicy);
+  if (!SHA256_HEX_RE.test(hostAnswer.certSha256) || allowedHostCandidates.length === 0) {
     return relayFallback;
   }
 
@@ -367,7 +434,7 @@ export async function negotiateBackchatTransport(
     connectResult = await connectP2pWithTimeout(
       nativeModule,
       {
-        candidates: hostAnswer.candidates,
+        candidates: allowedHostCandidates,
         expectedCertSha256: hostAnswer.certSha256,
         alpn: hostAnswer.alpn,
         timeoutMs,

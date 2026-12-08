@@ -105,6 +105,18 @@ type HeldWebhookMetaRow = {
   readonly body_b64_len: number;
 };
 
+const WARM_BOOTSTRAP_MAX_BYTES = 64 * 1024;
+const WARM_BOOTSTRAP_TTL_MS = 120_000;
+
+interface WarmBootstrapEntry {
+  readonly seq: number;
+  readonly contentType: string;
+  readonly encoding: string | null;
+  readonly encrypted: boolean;
+  readonly body: Uint8Array;
+  readonly updatedAt: number;
+}
+
 interface PendingHttpStream {
   readonly id: number;
   readonly method: string;
@@ -271,6 +283,7 @@ export class TunnelNodeDO {
   private readonly streamQueues = new Map<number, Promise<void>>();
   private readonly clientStreamQueues = new Map<number, Promise<void>>();
   private readonly p2pStore = new P2pSignalingStore();
+  private warmBootstrap: WarmBootstrapEntry | null = null;
   private readonly hostConnectWaiters = new Set<(connected: boolean) => void>();
   private readonly webhookReplayAttempts = new Map<string, number>();
 
@@ -1291,9 +1304,61 @@ export class TunnelNodeDO {
     if (url.pathname === "/__tunnel/revoke" && request.method === "POST") {
       this.revoked = true;
       this.p2pStore.clearHostAdvertisement();
+      this.warmBootstrap = null;
       this.resolveHostConnectWaiters(false);
       this.teardownAllHostLanes(4003, "Tunnel node revoked", 404, { markDisconnected: true });
       return jsonResponse({ ok: true });
+    }
+    if (url.pathname === "/__tunnel/warm-bootstrap") {
+      if (request.method === "PUT") {
+        const raw = new Uint8Array(await request.arrayBuffer());
+        if (raw.byteLength === 0 || raw.byteLength > WARM_BOOTSTRAP_MAX_BYTES) {
+          return jsonResponse({ error: "warm_bootstrap_size_invalid" }, 413);
+        }
+        const encrypted = request.headers.get("x-backchat-warm-encrypted") === "1";
+        if (!encrypted) {
+          return jsonResponse({ error: "warm_bootstrap_must_be_encrypted" }, 400);
+        }
+        const seqHeader = Number(request.headers.get("x-backchat-warm-seq") ?? "0");
+        const seq = Number.isInteger(seqHeader) && seqHeader >= 0 ? seqHeader : 0;
+        this.warmBootstrap = {
+          seq,
+          contentType: request.headers.get("content-type") ?? "application/octet-stream",
+          encoding: request.headers.get("content-encoding"),
+          encrypted: true,
+          body: raw,
+          updatedAt: Date.now(),
+        };
+        return jsonResponse({ ok: true, seq, bytes: raw.byteLength });
+      }
+      if (request.method === "DELETE") {
+        this.warmBootstrap = null;
+        return jsonResponse({ ok: true });
+      }
+      return jsonResponse({ error: "method_not_allowed" }, 405);
+    }
+    if (url.pathname === "/__backchat/warm-bootstrap" && request.method === "GET") {
+      const hasAuth =
+        Boolean(request.headers.get("authorization")) || Boolean(request.headers.get("cookie"));
+      if (!hasAuth) {
+        return jsonResponse({ error: "unauthorized" }, 401);
+      }
+      const entry = this.warmBootstrap;
+      if (!entry || !entry.encrypted || Date.now() - entry.updatedAt > WARM_BOOTSTRAP_TTL_MS) {
+        this.warmBootstrap = null;
+        return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+      }
+      const headers = new Headers({
+        "content-type": entry.contentType,
+        "cache-control": "no-store",
+        "x-backchat-warm-seq": String(entry.seq),
+        "x-backchat-warm-encrypted": "1",
+        "x-backchat-warm-age-ms": String(Math.max(0, Date.now() - entry.updatedAt)),
+      });
+      if (entry.encoding) {
+        headers.set("content-encoding", entry.encoding);
+      }
+      return new Response(entry.body, { status: 200, headers });
     }
     if (url.pathname.startsWith("/__tunnel/p2p/")) {
       return handleP2pInternalRequest(request, this.p2pStore, (signal) => {

@@ -41,18 +41,34 @@ const ADMIN_COOKIE_NAME = "bc_relay_admin";
 const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const RESOLVE_CACHE_ACTIVE_TTL_MS = 30_000;
 const RESOLVE_CACHE_INACTIVE_TTL_MS = 5_000;
+const RESOLVE_EDGE_CACHE_TTL_SECONDS = 300;
+const ENTRY_HTML_EDGE_TTL_SECONDS = 30;
 const NODE_AUTH_CACHE_TTL_MS = 30_000;
 const IMMUTABLE_ASSET_PATH_RE = /^\/assets\/.+-[\w-]{8}\.[^/]+$/;
 
 interface EdgeCacheLike {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
+  delete?(request: Request): Promise<boolean>;
 }
 
 function getEdgeCache(): EdgeCacheLike | null {
   const maybeCaches = (globalThis as { readonly caches?: { readonly default?: EdgeCacheLike } })
     .caches;
   return maybeCaches?.default ?? null;
+}
+
+function slugResolveEdgeCacheKey(slug: string): Request {
+  return new Request(
+    `https://backchat-edge-cache.internal/v1/resolve/${encodeURIComponent(slug)}`,
+    {
+      method: "GET",
+    },
+  );
+}
+
+function isCacheableEntryHtmlPath(pathname: string): boolean {
+  return pathname === "/" || pathname === "/index.html";
 }
 
 function isPublicImmutableCacheControl(headerValue: string | null): boolean {
@@ -83,11 +99,20 @@ interface CachedNodeAuth {
 const slugResolveCache = new Map<string, CachedSlugResolution>();
 const nodeAuthCache = new Map<string, CachedNodeAuth>();
 
-function invalidateSlugCaches(slug: string): void {
+function invalidateSlugCaches(slug: string, ctx?: ExecutionContext): void {
   slugResolveCache.delete(slug);
   for (const key of nodeAuthCache.keys()) {
     if (key.startsWith(`${slug}:`)) {
       nodeAuthCache.delete(key);
+    }
+  }
+  const edgeCache = getEdgeCache();
+  if (edgeCache && typeof edgeCache.delete === "function") {
+    const deletePromise = edgeCache.delete(slugResolveEdgeCacheKey(slug)).catch(() => false);
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(deletePromise);
+    } else {
+      void deletePromise;
     }
   }
 }
@@ -148,11 +173,39 @@ function getNodeStub(
 async function resolveSlugCached(
   slug: string,
   env: TunnelWorkerEnv,
+  ctx?: ExecutionContext,
 ): Promise<{ readonly active: boolean; readonly locationHint: TunnelLocationHint | null }> {
   const now = Date.now();
   const cached = slugResolveCache.get(slug);
   if (cached && cached.expiresAt > now) {
     return { active: cached.active, locationHint: cached.locationHint };
+  }
+
+  // Zero-cost Edge Cache lookup avoids a cross-region RegistryDO hop on cold Worker isolates.
+  const edgeCache = getEdgeCache();
+  const edgeKey = edgeCache ? slugResolveEdgeCacheKey(slug) : null;
+  if (edgeCache && edgeKey) {
+    try {
+      const edgeHit = await edgeCache.match(edgeKey);
+      if (edgeHit && edgeHit.ok) {
+        const parsed = (await edgeHit.json()) as {
+          active?: boolean;
+          locationHint?: string | null;
+        };
+        if (parsed.active === true) {
+          const locationHint =
+            typeof parsed.locationHint === "string" && isValidLocationHint(parsed.locationHint)
+              ? parsed.locationHint
+              : null;
+          slugResolveCache.set(slug, {
+            active: true,
+            locationHint,
+            expiresAt: now + RESOLVE_CACHE_ACTIVE_TTL_MS,
+          });
+          return { active: true, locationHint };
+        }
+      }
+    } catch {}
   }
 
   const registry = getRegistryStub(env);
@@ -179,6 +232,21 @@ async function resolveSlugCached(
     locationHint,
     expiresAt: now + (active ? RESOLVE_CACHE_ACTIVE_TTL_MS : RESOLVE_CACHE_INACTIVE_TTL_MS),
   });
+  if (active && edgeCache && edgeKey) {
+    const edgeResponse = new Response(JSON.stringify({ active: true, locationHint }), {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": `public, max-age=${RESOLVE_EDGE_CACHE_TTL_SECONDS}`,
+      },
+    });
+    const putPromise = edgeCache.put(edgeKey, edgeResponse).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(putPromise);
+    } else {
+      void putPromise;
+    }
+  }
   return { active, locationHint };
 }
 
@@ -624,7 +692,7 @@ async function handleControlRequest(
     const revokeRes = await registry.fetch(`https://registry.internal/internal/nodes/${slug}`, {
       method: "DELETE",
     });
-    invalidateSlugCaches(slug);
+    invalidateSlugCaches(slug, ctx);
     if (revokeRes.ok) {
       await getNodeStub(env, slug, resolvedBefore?.locationHint).fetch(
         "https://node.internal/__tunnel/revoke",
@@ -670,7 +738,7 @@ async function handleControlRequest(
       locationHint?: string | null;
       createdAt: string;
     };
-    invalidateSlugCaches(data.slug);
+    invalidateSlugCaches(data.slug, ctx);
     const hostname = buildPublicHostname(data.slug, env);
     return jsonResponse(
       {
@@ -726,6 +794,32 @@ async function handleControlRequest(
       });
     }
     return jsonResponse({ error: "method_not_allowed" }, 405);
+  }
+
+  if (
+    url.pathname === "/api/tunnel/warm-bootstrap" &&
+    (request.method === "PUT" || request.method === "DELETE")
+  ) {
+    const auth = await authenticateNodeRequest(request, env, { allowCache: true });
+    if (!auth.ok) {
+      return auth.response;
+    }
+    const nodeStub = getNodeStub(env, auth.slug, auth.locationHint);
+    const forwardHeaders = new Headers();
+    for (const headerName of [
+      "content-type",
+      "content-encoding",
+      "x-backchat-warm-seq",
+      "x-backchat-warm-encrypted",
+    ]) {
+      const value = request.headers.get(headerName);
+      if (value) forwardHeaders.set(headerName, value);
+    }
+    return nodeStub.fetch("https://node.internal/__tunnel/warm-bootstrap", {
+      method: request.method,
+      headers: forwardHeaders,
+      ...(request.method === "PUT" ? { body: await request.arrayBuffer() } : {}),
+    });
   }
 
   if (
@@ -797,19 +891,28 @@ async function handleDataPlaneRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
-  const resolved = await resolveSlugCached(slug, env);
+  const resolved = await resolveSlugCached(slug, env, ctx);
   if (!resolved.active) {
     return jsonResponse({ error: "not_found" }, 404);
   }
 
   const publicHost = (request.headers.get("host") ?? url.host).trim().toLowerCase();
+  const isGetOrHead = method === "GET" || method === "HEAD";
+  const isNotUpgrade = request.headers.get("upgrade")?.toLowerCase() !== "websocket";
   const isImmutableAssetCandidate =
-    (method === "GET" || method === "HEAD") &&
-    request.headers.get("upgrade")?.toLowerCase() !== "websocket" &&
+    isGetOrHead &&
+    isNotUpgrade &&
     !request.headers.has("range") &&
     IMMUTABLE_ASSET_PATH_RE.test(url.pathname);
+  const isEntryHtmlCandidate =
+    isGetOrHead &&
+    isNotUpgrade &&
+    !request.headers.has("authorization") &&
+    !request.headers.has("range") &&
+    isCacheableEntryHtmlPath(url.pathname) &&
+    url.search === "";
 
-  const edgeCache = isImmutableAssetCandidate ? getEdgeCache() : null;
+  const edgeCache = isImmutableAssetCandidate || isEntryHtmlCandidate ? getEdgeCache() : null;
   const cacheKey = edgeCache
     ? new Request(`https://${publicHost}${url.pathname}${url.search}`, { method: "GET" })
     : null;
@@ -838,16 +941,31 @@ async function handleDataPlaneRequest(
   });
   const response = await getNodeStub(env, slug, resolved.locationHint).fetch(forwardedRequest);
 
+  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+  const shouldEdgeCacheImmutable =
+    isImmutableAssetCandidate &&
+    isPublicImmutableCacheControl(response.headers.get("cache-control"));
+  const shouldEdgeCacheEntryHtml =
+    isEntryHtmlCandidate &&
+    contentType.includes("text/html") &&
+    !response.headers.get("cache-control")?.toLowerCase().includes("private");
+
   if (
     edgeCache &&
     cacheKey &&
     method === "GET" &&
     response.status === 200 &&
     !response.headers.has("set-cookie") &&
-    isPublicImmutableCacheControl(response.headers.get("cache-control"))
+    (shouldEdgeCacheImmutable || shouldEdgeCacheEntryHtml)
   ) {
     const cleanHeaders = new Headers(response.headers);
     cleanHeaders.delete("set-cookie");
+    if (shouldEdgeCacheEntryHtml) {
+      cleanHeaders.set(
+        "cache-control",
+        `public, max-age=${ENTRY_HTML_EDGE_TTL_SECONDS}, stale-while-revalidate=300`,
+      );
+    }
     const cacheable = new Response(response.clone().body, {
       status: response.status,
       statusText: response.statusText,

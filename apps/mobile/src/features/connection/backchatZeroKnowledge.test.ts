@@ -109,6 +109,7 @@ describe("negotiateBackchatTransport", () => {
       relayPublicUrl: "https://relay.backchat.dev/",
       authHeader: "Bearer test-token",
       e2eeFingerprint: VALID_E2EE_FINGERPRINT,
+      p2pPolicy: "lan_and_wan",
       p2pTimeoutMs: 300,
       fetchFn,
       nativeModule,
@@ -268,6 +269,7 @@ describe("negotiateBackchatTransport", () => {
       relayPublicUrl: "https://relay.backchat.dev",
       authHeader: "Bearer test-token",
       e2eeFingerprint: VALID_E2EE_FINGERPRINT,
+      p2pPolicy: "lan_and_wan",
       p2pTimeoutMs: 100,
       fetchFn,
       nativeModule,
@@ -280,6 +282,86 @@ describe("negotiateBackchatTransport", () => {
       e2eeFingerprint: VALID_E2EE_FINGERPRINT,
     });
     expect(nativeModule.connectP2p).toHaveBeenCalledOnce();
+  });
+
+  it("defaults to lan_only with zero external STUN and drops WAN srflx candidates", async () => {
+    const nativeModule = createMockNativeModule();
+    const fetchFn = vi.fn<typeof fetch>(async (_input, init) => {
+      const sentBody = JSON.parse(String(init?.body)) as {
+        candidates: ReadonlyArray<BackchatP2pCandidate>;
+      };
+      expect(sentBody.candidates).toEqual([
+        { kind: "lan", ip: "192.168.1.42", port: 51234, priority: 90 },
+      ]);
+      return new Response(
+        JSON.stringify({
+          certSha256: VALID_CERT_SHA256,
+          e2eeFingerprint: VALID_E2EE_FINGERPRINT,
+          candidates: [
+            { kind: "srflx", ip: "198.51.100.7", port: 4433, priority: 100 },
+            { kind: "lan", ip: "192.168.1.99", port: 4433, priority: 300 },
+          ],
+          alpn: "backchat-p2p/1",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    const selection = await negotiateBackchatTransport({
+      relayPublicUrl: "https://relay.backchat.dev",
+      authHeader: "Bearer test-token",
+      e2eeFingerprint: VALID_E2EE_FINGERPRINT,
+      fetchFn,
+      nativeModule,
+    });
+
+    expect(nativeModule.discoverCandidates).toHaveBeenCalledWith("", 0, 300);
+    expect(nativeModule.connectP2p).toHaveBeenCalledWith({
+      candidates: [{ kind: "lan", ip: "192.168.1.99", port: 4433, priority: 300 }],
+      expectedCertSha256: VALID_CERT_SHA256,
+      alpn: "backchat-p2p/1",
+      timeoutMs: 300,
+    });
+    expect(selection.mode).toBe("quic_p2p");
+  });
+
+  it("connects via 0-RTT cachedLanTarget without touching the overseas relay", async () => {
+    const nativeModule = createMockNativeModule();
+    const fetchFn = vi.fn<typeof fetch>();
+
+    const selection = await negotiateBackchatTransport({
+      relayPublicUrl: "https://relay.backchat.dev",
+      authHeader: "Bearer test-token",
+      e2eeFingerprint: VALID_E2EE_FINGERPRINT,
+      cachedLanTarget: {
+        candidates: [{ kind: "lan", ip: "192.168.1.99", port: 4433, priority: 300 }],
+        certSha256: VALID_CERT_SHA256,
+      },
+      fetchFn,
+      nativeModule,
+    });
+
+    expect(selection.mode).toBe("quic_p2p");
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(nativeModule.discoverCandidates).not.toHaveBeenCalled();
+  });
+
+  it("skips P2P completely when p2pPolicy is relay_only", async () => {
+    const nativeModule = createMockNativeModule();
+    const fetchFn = vi.fn<typeof fetch>();
+
+    const selection = await negotiateBackchatTransport({
+      relayPublicUrl: "https://relay.backchat.dev",
+      authHeader: "Bearer test-token",
+      e2eeFingerprint: VALID_E2EE_FINGERPRINT,
+      p2pPolicy: "relay_only",
+      fetchFn,
+      nativeModule,
+    });
+
+    expect(selection.mode).toBe("e2ee_relay");
+    expect(nativeModule.isAvailable).not.toHaveBeenCalled();
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 
