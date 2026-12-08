@@ -12,7 +12,7 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerActivation from "../serverActivation.ts";
 import { loopbackUrlHostForAddress } from "../startupAccess.ts";
-import { BackchatTunnelClient } from "./BackchatTunnelClient.ts";
+import { BackchatTunnelClient, type BackchatTunnelMetrics } from "./BackchatTunnelClient.ts";
 import {
   DEFAULT_BACKCHAT_TUNNEL_RELAY_URL,
   readPersistedTunnelConfig,
@@ -26,9 +26,12 @@ const TUNNEL_RECONCILE_INTERVAL = Duration.seconds(5);
 interface RuntimeTunnelHandle {
   readonly reconcile: () => void;
   readonly isConnected: () => boolean;
+  readonly getMetrics: () => BackchatTunnelMetrics | null;
 }
 
 const runtimeHandles = new Map<string, RuntimeTunnelHandle>();
+
+export type { BackchatTunnelMetrics };
 
 export function triggerBackchatTunnelReconcile(stateDir: string): void {
   runtimeHandles.get(stateDir)?.reconcile();
@@ -36,6 +39,10 @@ export function triggerBackchatTunnelReconcile(stateDir: string): void {
 
 export function isBackchatTunnelConnected(stateDir: string): boolean {
   return runtimeHandles.get(stateDir)?.isConnected() ?? false;
+}
+
+export function getBackchatTunnelMetrics(stateDir: string): BackchatTunnelMetrics | null {
+  return runtimeHandles.get(stateDir)?.getMetrics() ?? null;
 }
 
 class BackchatTunnelRegisterError extends Schema.TaggedError<BackchatTunnelRegisterError>()(
@@ -116,6 +123,7 @@ export const layer = Layer.effectDiscard(
         runtimeHandles.set(config.stateDir, {
           reconcile: reconcileSync,
           isConnected: () => activeClient?.isConnected() ?? false,
+          getMetrics: () => activeClient?.getMetrics() ?? null,
         });
 
         yield* Effect.addFinalizer(() =>

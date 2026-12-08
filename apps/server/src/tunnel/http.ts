@@ -1,6 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off - Reads hostname as default tunnel machine label.
 import * as NodeOS from "node:os";
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@t3tools/contracts";
+import {
+  RelayDeviceRegistrationRequest,
+  RelayLiveActivityRegistrationRequest,
+} from "@t3tools/contracts/relay";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -10,6 +14,15 @@ import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import {
+  fetchBackchatPushSnapshot,
+  forwardLiveActivityRegistration,
+  forwardPushDeviceRegistration,
+  forwardPushDeviceUnregistration,
+  type BackchatPushForwardResult,
+  type BackchatPushSnapshotResult,
+} from "./BackchatPushBridge.ts";
+import {
+  getBackchatTunnelMetrics,
   isBackchatTunnelConnected,
   triggerBackchatTunnelReconcile,
 } from "./BackchatTunnelLayer.ts";
@@ -23,6 +36,8 @@ import {
 } from "./BackchatTunnelState.ts";
 
 const NO_STORE = { "cache-control": "no-store" } as const;
+const decodePushDeviceRequest = Schema.decodeUnknownOption(RelayDeviceRegistrationRequest);
+const decodeLiveActivityRequest = Schema.decodeUnknownOption(RelayLiveActivityRegistrationRequest);
 
 class TunnelHttpOperationError extends Schema.TaggedError<TunnelHttpOperationError>()(
   "TunnelHttpOperationError",
@@ -77,6 +92,7 @@ const statusRoute = HttpRouter.add(
       relayUrl,
       label: active?.label ?? null,
       registeredAt: active?.registeredAt ?? null,
+      metrics: active !== null ? getBackchatTunnelMetrics(config.stateDir) : null,
       policy,
     });
   }),
@@ -163,4 +179,165 @@ const disableRoute = HttpRouter.add(
   }),
 );
 
-export const layer = Layer.mergeAll(statusRoute, enableRoute, disableRoute);
+const pushRegisterDeviceRoute = HttpRouter.add(
+  "POST",
+  "/api/tunnel/push/devices",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessWriteScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    const decoded = decodePushDeviceRequest(rawBody);
+    if (decoded._tag === "None") {
+      return json({ error: "invalid_push_device_payload" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const result = yield* Effect.tryPromise({
+      try: () => forwardPushDeviceRegistration(config.stateDir, decoded.value),
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+    }).pipe(
+      Effect.orElseSucceed((): BackchatPushForwardResult => ({
+        ok: false,
+        configured: false,
+        status: 502,
+        error: "forward_failed",
+      })),
+    );
+
+    if (!result.configured) {
+      return json({ error: "tunnel_not_configured" }, 503);
+    }
+    return json(
+      result.data ?? { ok: result.ok, ...(result.error ? { error: result.error } : {}) },
+      result.status || (result.ok ? 200 : 502),
+    );
+  }),
+);
+
+const pushUnregisterDeviceRoute = HttpRouter.add(
+  "DELETE",
+  "/api/tunnel/push/devices/:deviceId",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessWriteScope);
+    if (!authResult.ok) return authResult.response;
+
+    const params = yield* HttpRouter.params;
+    const deviceId = params.deviceId?.trim() ?? "";
+    if (!deviceId) {
+      return json({ error: "missing_device_id" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const result = yield* Effect.tryPromise({
+      try: () => forwardPushDeviceUnregistration(config.stateDir, deviceId),
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+    }).pipe(
+      Effect.orElseSucceed((): BackchatPushForwardResult => ({
+        ok: false,
+        configured: false,
+        status: 502,
+        error: "forward_failed",
+      })),
+    );
+
+    if (!result.configured) {
+      return json({ error: "tunnel_not_configured" }, 503);
+    }
+    return json(
+      result.data ?? { ok: result.ok, ...(result.error ? { error: result.error } : {}) },
+      result.status || (result.ok ? 200 : 502),
+    );
+  }),
+);
+
+const pushRegisterLiveActivityRoute = HttpRouter.add(
+  "POST",
+  "/api/tunnel/push/live-activities",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessWriteScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    const decoded = decodeLiveActivityRequest(rawBody);
+    if (decoded._tag === "None") {
+      return json({ error: "invalid_live_activity_payload" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const result = yield* Effect.tryPromise({
+      try: () => forwardLiveActivityRegistration(config.stateDir, decoded.value),
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+    }).pipe(
+      Effect.orElseSucceed((): BackchatPushForwardResult => ({
+        ok: false,
+        configured: false,
+        status: 502,
+        error: "forward_failed",
+      })),
+    );
+
+    if (!result.configured) {
+      return json({ error: "tunnel_not_configured" }, 503);
+    }
+    return json(
+      result.data ?? { ok: result.ok, ...(result.error ? { error: result.error } : {}) },
+      result.status || (result.ok ? 200 : 502),
+    );
+  }),
+);
+
+const pushSnapshotRoute = HttpRouter.add(
+  "GET",
+  "/api/tunnel/push/snapshot",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessReadScope);
+    if (!authResult.ok) return authResult.response;
+
+    const config = yield* ServerConfig.ServerConfig;
+    const result = yield* Effect.tryPromise({
+      try: () => fetchBackchatPushSnapshot(config.stateDir),
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+    }).pipe(
+      Effect.orElseSucceed((): BackchatPushSnapshotResult => ({
+        ok: false,
+        configured: false,
+        status: 502,
+        aggregate: null,
+        error: "fetch_failed",
+      })),
+    );
+
+    if (!result.configured) {
+      return json({ error: "tunnel_not_configured" }, 503);
+    }
+    return json(
+      result.data ?? { ok: result.ok, aggregate: result.aggregate },
+      result.status || (result.ok ? 200 : 502),
+    );
+  }),
+);
+
+export const layer = Layer.mergeAll(
+  statusRoute,
+  enableRoute,
+  disableRoute,
+  pushRegisterDeviceRoute,
+  pushUnregisterDeviceRoute,
+  pushRegisterLiveActivityRoute,
+  pushSnapshotRoute,
+);

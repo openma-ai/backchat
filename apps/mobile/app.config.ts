@@ -12,9 +12,15 @@ process.env.EXPO_NO_TYPESCRIPT_SETUP = "1";
 
 const APP_VARIANT = resolveAppVariant(repoEnv.APP_VARIANT);
 const isIosPersonalTeamBuild = repoEnv.T3CODE_IOS_PERSONAL_TEAM === "1";
-const runtimeVersionPolicy =
-  process.env.MOBILE_VERSION_POLICY ??
-  (APP_VARIANT === "development" ? "appVersion" : "fingerprint");
+const runtimeVersionPolicy = process.env.MOBILE_VERSION_POLICY?.trim() || "appVersion";
+const mobileUpdatesUrl =
+  process.env.T3CODE_MOBILE_UPDATES_URL?.trim() ||
+  repoEnv.T3CODE_MOBILE_UPDATES_URL?.trim() ||
+  "https://relay.backchat.openma.ai/api/ota/manifest";
+const mobileOtaChannel =
+  process.env.T3CODE_MOBILE_OTA_CHANNEL?.trim() ||
+  repoEnv.T3CODE_MOBILE_OTA_CHANNEL?.trim() ||
+  (APP_VARIANT === "production" ? "production" : APP_VARIANT);
 
 const personalTeamBundleIdentifier = repoEnv.T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
 const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
@@ -246,7 +252,7 @@ const config: ExpoConfig = {
   scheme: variant.scheme,
   version: process.env.T3CODE_MOBILE_VERSION?.trim() || repoEnv.T3CODE_MOBILE_VERSION || "2.4.1",
   runtimeVersion: {
-    // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
+    // Default to appVersion so all builds on the same native version share deterministic OTA matching.
     policy: runtimeVersionPolicy,
   },
   orientation: "portrait",
@@ -254,7 +260,10 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   updates: {
     enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+    url: mobileUpdatesUrl,
+    requestHeaders: {
+      "expo-channel-name": mobileOtaChannel,
+    },
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },

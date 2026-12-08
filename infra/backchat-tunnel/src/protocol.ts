@@ -8,8 +8,8 @@ export const TUNNEL_CHUNK_BYTES = 64 * 1024;
 export type TunnelHeaderEntry = readonly [name: string, value: string];
 
 export type TunnelControlMessage =
-  | { readonly t: "ping"; readonly ts: number }
-  | { readonly t: "pong"; readonly ts: number }
+  | { readonly t: "ping"; readonly ts?: number }
+  | { readonly t: "pong"; readonly ts?: number }
   | {
       readonly t: "http_req";
       readonly id: number;
@@ -27,6 +27,7 @@ export type TunnelControlMessage =
       readonly hasBody: boolean;
     }
   | { readonly t: "http_res_end"; readonly id: number }
+  | { readonly t: "http_res_cancel"; readonly id: number }
   | {
       readonly t: "http_err";
       readonly id: number;
@@ -102,9 +103,21 @@ export function parseControlMessage(raw: string): TunnelControlMessage | null {
     if (typeof parsed !== "object" || parsed === null || !("t" in parsed)) {
       return null;
     }
-    const candidate = parsed as { t?: unknown };
+    const candidate = parsed as { t?: unknown; id?: unknown; ts?: unknown };
     if (typeof candidate.t !== "string") {
       return null;
+    }
+    if (candidate.t === "http_res_cancel") {
+      if (typeof candidate.id !== "number" || !Number.isFinite(candidate.id)) {
+        return null;
+      }
+    } else if (candidate.t === "ping" || candidate.t === "pong") {
+      if (
+        candidate.ts !== undefined &&
+        (typeof candidate.ts !== "number" || !Number.isFinite(candidate.ts))
+      ) {
+        return null;
+      }
     }
     return parsed as TunnelControlMessage;
   } catch {
@@ -299,4 +312,251 @@ export function randomSlug(length = 20): string {
     }
   }
   return out.join("");
+}
+
+export type TunnelLocationHint =
+  | "apac"
+  | "wnam"
+  | "enam"
+  | "weur"
+  | "eeur"
+  | "sam"
+  | "oc"
+  | "afr"
+  | "me";
+
+export const VALID_LOCATION_HINTS: ReadonlySet<TunnelLocationHint> = new Set<TunnelLocationHint>([
+  "apac",
+  "wnam",
+  "enam",
+  "weur",
+  "eeur",
+  "sam",
+  "oc",
+  "afr",
+  "me",
+]);
+
+export function isValidLocationHint(value: unknown): value is TunnelLocationHint {
+  return typeof value === "string" && VALID_LOCATION_HINTS.has(value as TunnelLocationHint);
+}
+
+const MIDDLE_EAST_COUNTRIES = new Set([
+  "AE",
+  "BH",
+  "CY",
+  "EG",
+  "IL",
+  "IQ",
+  "IR",
+  "JO",
+  "KW",
+  "LB",
+  "OM",
+  "PS",
+  "QA",
+  "SA",
+  "SY",
+  "TR",
+  "YE",
+]);
+
+const OCEANIA_COUNTRIES = new Set([
+  "AU",
+  "FJ",
+  "GU",
+  "NC",
+  "NZ",
+  "PF",
+  "PG",
+  "SB",
+  "TO",
+  "VU",
+  "WS",
+]);
+
+const EASTERN_EUROPE_COUNTRIES = new Set([
+  "AL",
+  "BA",
+  "BG",
+  "BY",
+  "CZ",
+  "EE",
+  "GR",
+  "HR",
+  "HU",
+  "LT",
+  "LV",
+  "MD",
+  "ME",
+  "MK",
+  "PL",
+  "RO",
+  "RS",
+  "RU",
+  "SI",
+  "SK",
+  "UA",
+  "XK",
+]);
+
+const WESTERN_EUROPE_COUNTRIES = new Set([
+  "AD",
+  "AT",
+  "BE",
+  "CH",
+  "DE",
+  "DK",
+  "ES",
+  "FI",
+  "FR",
+  "GB",
+  "IE",
+  "IS",
+  "IT",
+  "LI",
+  "LU",
+  "MC",
+  "MT",
+  "NL",
+  "NO",
+  "PT",
+  "SE",
+  "SM",
+]);
+
+const NORTH_AMERICA_COUNTRIES = new Set(["CA", "MX", "US"]);
+
+const APAC_COUNTRIES = new Set([
+  "BD",
+  "BN",
+  "CN",
+  "HK",
+  "ID",
+  "IN",
+  "JP",
+  "KH",
+  "KR",
+  "KZ",
+  "LA",
+  "LK",
+  "MM",
+  "MN",
+  "MO",
+  "MY",
+  "NP",
+  "PH",
+  "PK",
+  "SG",
+  "TH",
+  "TW",
+  "UZ",
+  "VN",
+]);
+
+const SOUTH_AMERICA_COUNTRIES = new Set([
+  "AR",
+  "BO",
+  "BR",
+  "CL",
+  "CO",
+  "EC",
+  "GY",
+  "PE",
+  "PY",
+  "SR",
+  "UY",
+  "VE",
+]);
+
+const AFRICA_COUNTRIES = new Set([
+  "AO",
+  "BW",
+  "CI",
+  "CM",
+  "DZ",
+  "ET",
+  "GH",
+  "KE",
+  "MA",
+  "MZ",
+  "NA",
+  "NG",
+  "RW",
+  "SN",
+  "TN",
+  "TZ",
+  "UG",
+  "ZA",
+  "ZW",
+]);
+
+export function deriveLocationHint(
+  cf?: { continent?: string; country?: string; longitude?: string | number } | null,
+): TunnelLocationHint | undefined {
+  if (!cf) {
+    return undefined;
+  }
+  const continent = typeof cf.continent === "string" ? cf.continent.trim().toUpperCase() : "";
+  const country = typeof cf.country === "string" ? cf.country.trim().toUpperCase() : "";
+  const lon =
+    typeof cf.longitude === "number"
+      ? cf.longitude
+      : typeof cf.longitude === "string" && cf.longitude.trim().length > 0
+        ? Number(cf.longitude)
+        : Number.NaN;
+
+  if (country && MIDDLE_EAST_COUNTRIES.has(country)) {
+    return "me";
+  }
+  if (continent === "OC" || (country && OCEANIA_COUNTRIES.has(country))) {
+    return "oc";
+  }
+  if (country && EASTERN_EUROPE_COUNTRIES.has(country)) {
+    return "eeur";
+  }
+
+  switch (continent) {
+    case "AS":
+      return "apac";
+    case "AF":
+      return "afr";
+    case "SA":
+      return "sam";
+    case "NA":
+      if (Number.isFinite(lon)) {
+        return lon < -100 ? "wnam" : "enam";
+      }
+      return "enam";
+    case "EU":
+      if (Number.isFinite(lon) && lon >= 15) {
+        return "eeur";
+      }
+      return "weur";
+    default:
+      break;
+  }
+
+  if (country) {
+    if (NORTH_AMERICA_COUNTRIES.has(country)) {
+      if (Number.isFinite(lon)) {
+        return lon < -100 ? "wnam" : "enam";
+      }
+      return "enam";
+    }
+    if (APAC_COUNTRIES.has(country)) {
+      return "apac";
+    }
+    if (WESTERN_EUROPE_COUNTRIES.has(country)) {
+      return "weur";
+    }
+    if (SOUTH_AMERICA_COUNTRIES.has(country)) {
+      return "sam";
+    }
+    if (AFRICA_COUNTRIES.has(country)) {
+      return "afr";
+    }
+  }
+
+  return undefined;
 }

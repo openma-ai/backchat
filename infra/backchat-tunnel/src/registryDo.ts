@@ -1,10 +1,14 @@
+import { handleOtaAdminRequest, handleOtaManifestRequest, initOtaSchema } from "./ota.ts";
 import {
+  isValidLocationHint,
   isValidSlug,
   randomBase64Url,
   randomSlug,
   sha256Hex,
   timingSafeEqualStrings,
+  type TunnelLocationHint,
 } from "./protocol.ts";
+import { handlePushInternalRequest, initPushSchema, type ApnsEnvConfig } from "./push.ts";
 
 const DEFAULT_INVITE_TTL_SECONDS = 86_400;
 const MIN_INVITE_TTL_SECONDS = 60;
@@ -40,6 +44,7 @@ type NodeRow = {
   readonly created_at: number;
   readonly last_connected_at: number | null;
   readonly revoked_at: number | null;
+  readonly location_hint: string | null;
 };
 
 type SettingRow = {
@@ -51,6 +56,7 @@ export interface TunnelRegistryNodeSummary {
   readonly slug: string;
   readonly environmentId: string;
   readonly label: string | null;
+  readonly locationHint: string | null;
   readonly createdAt: string;
   readonly lastConnectedAt: string | null;
   readonly revokedAt: string | null;
@@ -95,6 +101,14 @@ function normalizeLabel(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed.slice(0, 120) : null;
 }
 
+function normalizeLocationHint(value: unknown): TunnelLocationHint | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const normalized = value.trim().toLowerCase();
+  return isValidLocationHint(normalized) ? normalized : null;
+}
+
 function normalizeEnvironmentId(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
@@ -129,9 +143,11 @@ function makeCodeHint(code: string): string {
 
 export class TunnelRegistryDO {
   private readonly sql: SqlStorage;
+  private readonly env: ApnsEnvConfig;
 
-  constructor(ctx: DurableObjectState) {
+  constructor(ctx: DurableObjectState, env: ApnsEnvConfig = {}) {
     this.sql = ctx.storage.sql;
+    this.env = env;
     this.initSchema();
   }
 
@@ -172,10 +188,18 @@ export class TunnelRegistryDO {
         token_hash TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         last_connected_at INTEGER,
-        revoked_at INTEGER
+        revoked_at INTEGER,
+        location_hint TEXT
       );
       CREATE INDEX IF NOT EXISTS idx_nodes_environment_id ON nodes(environment_id);
     `);
+    try {
+      this.sql.exec("ALTER TABLE nodes ADD COLUMN location_hint TEXT");
+    } catch {
+      // Column already exists on fresh or already-migrated DO SQLite instances.
+    }
+    initOtaSchema(this.sql);
+    initPushSchema(this.sql);
   }
 
   private getSetting(key: string): string | null {
@@ -257,6 +281,15 @@ export class TunnelRegistryDO {
     }
     if (request.method === "GET" && pathname === "/internal/stats") {
       return this.handleStats();
+    }
+    if (request.method === "GET" && pathname === "/internal/ota/manifest") {
+      return handleOtaManifestRequest(request, this.sql);
+    }
+    if (pathname.startsWith("/internal/ota/")) {
+      return handleOtaAdminRequest(request, this.sql);
+    }
+    if (pathname.startsWith("/internal/push/")) {
+      return handlePushInternalRequest(request, this.sql, this.env);
     }
 
     return jsonResponse({ error: "not_found" }, 404);
@@ -425,6 +458,7 @@ export class TunnelRegistryDO {
     const joinCode = typeof body.joinCode === "string" ? body.joinCode.trim() : "";
     const environmentId = normalizeEnvironmentId(body.environmentId);
     const requestedLabel = normalizeLabel(body.label);
+    const locationHint = normalizeLocationHint(body.locationHint);
     const clientIpHash = typeof body.clientIpHash === "string" ? body.clientIpHash.trim() : "";
     if (!environmentId) {
       return jsonResponse({ error: "environmentId is required" }, 400);
@@ -557,12 +591,13 @@ export class TunnelRegistryDO {
     const tokenHash = await sha256Hex(nodeToken);
 
     this.sql.exec(
-      "INSERT INTO nodes (slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at) VALUES (?, ?, ?, ?, ?, NULL, NULL)",
+      "INSERT INTO nodes (slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)",
       slug,
       environmentId,
       resolvedLabel,
       tokenHash,
       now,
+      locationHint,
     );
 
     return jsonResponse(
@@ -570,6 +605,7 @@ export class TunnelRegistryDO {
         slug,
         environmentId,
         label: resolvedLabel,
+        locationHint,
         nodeToken,
         createdAt: new Date(now).toISOString(),
       },
@@ -588,6 +624,7 @@ export class TunnelRegistryDO {
     const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
     const environmentId = normalizeEnvironmentId(body.environmentId);
     const nodeToken = typeof body.nodeToken === "string" ? body.nodeToken.trim() : "";
+    const requestedLocationHint = normalizeLocationHint(body.locationHint);
 
     if (!isValidSlug(slug) || !environmentId || !nodeToken) {
       return jsonResponse({ ok: false, error: "invalid_credentials" }, 401);
@@ -595,7 +632,7 @@ export class TunnelRegistryDO {
 
     const row = this.sql
       .exec<NodeRow>(
-        "SELECT slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at FROM nodes WHERE slug = ?",
+        "SELECT slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint FROM nodes WHERE slug = ?",
         slug,
       )
       .toArray()[0];
@@ -613,12 +650,23 @@ export class TunnelRegistryDO {
       return jsonResponse({ ok: false, error: "invalid_token" }, 401);
     }
 
-    this.sql.exec("UPDATE nodes SET last_connected_at = ? WHERE slug = ?", Date.now(), slug);
+    const nextLocationHint = requestedLocationHint ?? row.location_hint ?? null;
+    if (requestedLocationHint !== null) {
+      this.sql.exec(
+        "UPDATE nodes SET last_connected_at = ?, location_hint = ? WHERE slug = ?",
+        Date.now(),
+        requestedLocationHint,
+        slug,
+      );
+    } else {
+      this.sql.exec("UPDATE nodes SET last_connected_at = ? WHERE slug = ?", Date.now(), slug);
+    }
     return jsonResponse({
       ok: true,
       slug: row.slug,
       environmentId: row.environment_id,
       label: row.label,
+      locationHint: nextLocationHint,
     });
   }
 
@@ -628,27 +676,32 @@ export class TunnelRegistryDO {
       return jsonResponse({ active: false });
     }
     const row = this.sql
-      .exec<Pick<NodeRow, "slug" | "environment_id" | "revoked_at">>(
-        "SELECT slug, environment_id, revoked_at FROM nodes WHERE slug = ?",
+      .exec<Pick<NodeRow, "slug" | "environment_id" | "revoked_at" | "location_hint">>(
+        "SELECT slug, environment_id, revoked_at, location_hint FROM nodes WHERE slug = ?",
         slug,
       )
       .toArray()[0];
     if (!row || row.revoked_at !== null) {
       return jsonResponse({ active: false });
     }
-    return jsonResponse({ active: true, environmentId: row.environment_id });
+    return jsonResponse({
+      active: true,
+      environmentId: row.environment_id,
+      locationHint: row.location_hint ?? null,
+    });
   }
 
   private handleListNodes(): Response {
     const rows = this.sql
       .exec<NodeRow>(
-        "SELECT slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at FROM nodes ORDER BY created_at DESC LIMIT 500",
+        "SELECT slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint FROM nodes ORDER BY created_at DESC LIMIT 500",
       )
       .toArray();
     const nodes: Array<TunnelRegistryNodeSummary> = rows.map((row) => ({
       slug: row.slug,
       environmentId: row.environment_id,
       label: row.label,
+      locationHint: row.location_hint ?? null,
       createdAt: new Date(row.created_at).toISOString(),
       lastConnectedAt:
         row.last_connected_at === null ? null : new Date(row.last_connected_at).toISOString(),

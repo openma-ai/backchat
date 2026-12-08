@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off - Outbound WebSocket tunnel client manages Node sockets and reconnect timers directly.
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off globalRandom:off - Outbound WebSocket tunnel client manages Node sockets, jittered backoff, and reconnect timers directly.
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import { Client as UndiciClient, WebSocket as UndiciWebSocket } from "undici";
@@ -17,9 +17,16 @@ import {
   type TunnelHeaderEntry,
 } from "./BackchatTunnelProtocol.ts";
 
-const HEARTBEAT_INTERVAL_MS = 25_000;
-const INITIAL_RECONNECT_DELAY_MS = 1_000;
-const MAX_RECONNECT_DELAY_MS = 30_000;
+const HEARTBEAT_INTERVAL_MS = 20_000;
+const PONG_TIMEOUT_MS = 10_000;
+const WATCHDOG_INTERVAL_MS = 5_000;
+const WATCHDOG_JUMP_THRESHOLD_MS = 15_000;
+const WAKE_PROBE_TIMEOUT_MS = 4_000;
+const INITIAL_RECONNECT_DELAY_MS = 500;
+const MAX_RECONNECT_DELAY_MS = 15_000;
+const BACKPRESSURE_HIGH_WATER_BYTES = 512 * 1024;
+const BACKPRESSURE_LOW_WATER_BYTES = 128 * 1024;
+const BACKPRESSURE_POLL_INTERVAL_MS = 20;
 const REVOKED_CLOSE_CODE = 4003;
 
 const HOP_BY_HOP_REQUEST_HEADERS = new Set([
@@ -62,6 +69,16 @@ export interface BackchatTunnelLogger {
   readonly warn: (message: string, meta?: Record<string, unknown>) => void;
 }
 
+export interface BackchatTunnelMetrics {
+  readonly connected: boolean;
+  readonly rttMs: number | null;
+  readonly reconnectCount: number;
+  readonly bytesIn: number;
+  readonly bytesOut: number;
+  readonly lastConnectedAt: number | null;
+  readonly lastPongAt: number | null;
+}
+
 export interface BackchatTunnelClientOptions {
   readonly relayUrl: string;
   readonly slug: string;
@@ -72,6 +89,10 @@ export interface BackchatTunnelClientOptions {
   readonly localHost?: "127.0.0.1" | "::1";
   readonly onConnectionChange?: (connected: boolean) => void;
   readonly logger?: BackchatTunnelLogger;
+  readonly heartbeatIntervalMs?: number;
+  readonly pongTimeoutMs?: number;
+  readonly watchdogIntervalMs?: number;
+  readonly initialReconnectDelayMs?: number;
 }
 
 interface ActiveLocalWs {
@@ -166,16 +187,37 @@ export class BackchatTunnelClient {
   private readonly publicHost: string;
   private readonly localHost: "127.0.0.1" | "::1";
   private readonly options: BackchatTunnelClientOptions;
+  private readonly heartbeatIntervalMs: number;
+  private readonly pongTimeoutMs: number;
+  private readonly watchdogIntervalMs: number;
+  private readonly initialReconnectDelayMs: number;
 
   private relayWs: UndiciWebSocket | null = null;
   private stopped = false;
   private revoked = false;
   private connected = false;
-  private reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS;
+  private hasConnectedOnce = false;
+  private reconnectCount = 0;
+  private bytesIn = 0;
+  private bytesOut = 0;
+  private lastConnectedAt: number | null = null;
+  private lastPongAt: number | null = null;
+  private rttMs: number | null = null;
+  private pendingPingAt: number | null = null;
+  private pongDeadlineAt: number | null = null;
+  private heartbeatCount = 0;
+  private lastWatchdogTick = Date.now();
+
+  private reconnectDelayMs: number;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchdogTimer: ReturnType<typeof setInterval> | null = null;
 
   private readonly activeHttp = new Map<number, NodeHttp.ClientRequest>();
+  private readonly activeHttpResponses = new Map<number, NodeHttp.IncomingMessage>();
+  private readonly httpBackpressureTimers = new Map<number, ReturnType<typeof setInterval>>();
+  private readonly cancelledHttpIds = new Set<number>();
   private readonly activeWs = new Map<number, ActiveLocalWs>();
 
   constructor(options: BackchatTunnelClientOptions) {
@@ -183,21 +225,39 @@ export class BackchatTunnelClient {
     this.relayWsUrl = buildConnectWsUrl(options.relayUrl);
     this.publicHost = new URL(options.publicUrl).host.toLowerCase();
     this.localHost = options.localHost ?? "127.0.0.1";
+    this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS;
+    this.pongTimeoutMs = options.pongTimeoutMs ?? PONG_TIMEOUT_MS;
+    this.watchdogIntervalMs = options.watchdogIntervalMs ?? WATCHDOG_INTERVAL_MS;
+    this.initialReconnectDelayMs = options.initialReconnectDelayMs ?? INITIAL_RECONNECT_DELAY_MS;
+    this.reconnectDelayMs = this.initialReconnectDelayMs;
   }
 
   isConnected(): boolean {
     return this.connected;
   }
 
+  getMetrics(): BackchatTunnelMetrics {
+    return {
+      connected: this.connected,
+      rttMs: this.rttMs,
+      reconnectCount: this.reconnectCount,
+      bytesIn: this.bytesIn,
+      bytesOut: this.bytesOut,
+      lastConnectedAt: this.lastConnectedAt,
+      lastPongAt: this.lastPongAt,
+    };
+  }
+
   start(): void {
     this.stopped = false;
     this.revoked = false;
+    this.startWatchdog();
     this.connect();
   }
 
   stop(): void {
     this.stopped = true;
-    this.clearTimers();
+    this.clearAllTimers();
     this.setConnected(false);
     this.cleanupActiveStreams();
     const ws = this.relayWs;
@@ -219,7 +279,7 @@ export class BackchatTunnelClient {
     } catch {}
   }
 
-  private clearTimers(): void {
+  private clearConnectionTimers(): void {
     if (this.reconnectTimer !== null) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -228,15 +288,179 @@ export class BackchatTunnelClient {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
+    if (this.pongTimeoutTimer !== null) {
+      clearTimeout(this.pongTimeoutTimer);
+      this.pongTimeoutTimer = null;
+    }
+    this.pendingPingAt = null;
+    this.pongDeadlineAt = null;
+  }
+
+  private clearAllTimers(): void {
+    this.clearConnectionTimers();
+    if (this.watchdogTimer !== null) {
+      clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
+  }
+
+  private startWatchdog(): void {
+    if (this.watchdogTimer !== null) {
+      return;
+    }
+    this.lastWatchdogTick = Date.now();
+    this.watchdogTimer = setInterval(() => {
+      const now = Date.now();
+      const elapsed = now - this.lastWatchdogTick;
+      this.lastWatchdogTick = now;
+      if (elapsed <= WATCHDOG_JUMP_THRESHOLD_MS) {
+        return;
+      }
+      this.options.logger?.info("Backchat tunnel detected system wake-up; probing connection", {
+        elapsedMs: elapsed,
+      });
+      if (this.relayWs && this.relayWs.readyState === UndiciWebSocket.OPEN) {
+        this.sendPing(true, WAKE_PROBE_TIMEOUT_MS);
+      } else if (!this.stopped && !this.revoked) {
+        this.reconnectDelayMs = this.initialReconnectDelayMs;
+        if (this.reconnectTimer !== null) {
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = null;
+        }
+        this.connect();
+      }
+    }, this.watchdogIntervalMs);
+  }
+
+  private sendPing(withTimestamp: boolean, timeoutMs: number): void {
+    const ws = this.relayWs;
+    if (!ws || ws.readyState !== UndiciWebSocket.OPEN) {
+      return;
+    }
+    const now = Date.now();
+    const nextDeadline = now + timeoutMs;
+    if (this.pendingPingAt === null) {
+      this.pendingPingAt = now;
+    }
+    if (withTimestamp) {
+      this.sendControl({ t: "ping", ts: now });
+    } else {
+      this.sendControl({ t: "ping" });
+    }
+
+    if (this.pongDeadlineAt === null || nextDeadline < this.pongDeadlineAt) {
+      this.pongDeadlineAt = nextDeadline;
+      if (this.pongTimeoutTimer !== null) {
+        clearTimeout(this.pongTimeoutTimer);
+      }
+      const waitMs = Math.max(0, nextDeadline - now);
+      this.pongTimeoutTimer = setTimeout(() => {
+        this.pongTimeoutTimer = null;
+        this.pongDeadlineAt = null;
+        if (this.pendingPingAt === null || this.relayWs !== ws) {
+          return;
+        }
+        this.handleZombieSocket(ws, "Pong timeout");
+      }, waitMs);
+    }
+  }
+
+  private handleZombieSocket(ws: UndiciWebSocket, reason: string): void {
+    if (this.relayWs !== ws) {
+      return;
+    }
+    this.relayWs = null;
+    this.clearConnectionTimers();
+    this.setConnected(false);
+    this.cleanupActiveStreams();
+    this.options.logger?.warn("Backchat tunnel dead socket detected; forcing reconnect", {
+      slug: this.options.slug,
+      reason,
+    });
+    try {
+      ws.close(1001, reason);
+    } catch {}
+    if (!this.stopped && !this.revoked) {
+      this.scheduleReconnect();
+    }
+  }
+
+  private clearBackpressureTimer(id: number): void {
+    const timer = this.httpBackpressureTimers.get(id);
+    if (timer !== undefined) {
+      clearInterval(timer);
+      this.httpBackpressureTimers.delete(id);
+    }
+  }
+
+  private cancelHttpStream(id: number): void {
+    this.cancelledHttpIds.add(id);
+    this.clearBackpressureTimer(id);
+    const res = this.activeHttpResponses.get(id);
+    if (res) {
+      this.activeHttpResponses.delete(id);
+      try {
+        res.destroy();
+      } catch {}
+    }
+    const req = this.activeHttp.get(id);
+    if (req) {
+      this.activeHttp.delete(id);
+      try {
+        req.destroy();
+      } catch {}
+    }
+  }
+
+  private scheduleBackpressureResume(id: number, localRes: NodeHttp.IncomingMessage): void {
+    if (this.httpBackpressureTimers.has(id)) {
+      return;
+    }
+    const timer = setInterval(() => {
+      const ws = this.relayWs;
+      if (
+        localRes.destroyed ||
+        this.cancelledHttpIds.has(id) ||
+        !this.activeHttpResponses.has(id)
+      ) {
+        this.clearBackpressureTimer(id);
+        return;
+      }
+      if (!ws || ws.readyState !== UndiciWebSocket.OPEN) {
+        this.clearBackpressureTimer(id);
+        if (!localRes.destroyed) {
+          localRes.resume();
+        }
+        return;
+      }
+      if (ws.bufferedAmount < BACKPRESSURE_LOW_WATER_BYTES) {
+        this.clearBackpressureTimer(id);
+        if (!localRes.destroyed) {
+          localRes.resume();
+        }
+      }
+    }, BACKPRESSURE_POLL_INTERVAL_MS);
+    this.httpBackpressureTimers.set(id, timer);
   }
 
   private cleanupActiveStreams(): void {
+    for (const [id, timer] of this.httpBackpressureTimers) {
+      clearInterval(timer);
+      this.httpBackpressureTimers.delete(id);
+    }
+    for (const [id, res] of this.activeHttpResponses) {
+      try {
+        res.destroy();
+      } catch {}
+      this.activeHttpResponses.delete(id);
+    }
     for (const [id, req] of this.activeHttp) {
       try {
         req.destroy();
       } catch {}
       this.activeHttp.delete(id);
     }
+    this.cancelledHttpIds.clear();
     for (const [id, entry] of this.activeWs) {
       try {
         entry.ws.close(1001, "Tunnel reconnecting");
@@ -252,7 +476,9 @@ export class BackchatTunnelClient {
       return;
     }
     try {
-      ws.send(JSON.stringify(message));
+      const encoded = JSON.stringify(message);
+      ws.send(encoded);
+      this.bytesOut += encoded.length;
     } catch {}
   }
 
@@ -262,7 +488,9 @@ export class BackchatTunnelClient {
       return;
     }
     try {
-      ws.send(encodeBinaryFrame(frameType, streamId, payload));
+      const frame = encodeBinaryFrame(frameType, streamId, payload);
+      ws.send(frame);
+      this.bytesOut += frame.byteLength;
     } catch {}
   }
 
@@ -270,8 +498,10 @@ export class BackchatTunnelClient {
     if (this.stopped || this.revoked || this.reconnectTimer !== null) {
       return;
     }
-    const delay = this.reconnectDelayMs;
-    this.reconnectDelayMs = Math.min(MAX_RECONNECT_DELAY_MS, delay * 2);
+    const baseDelay = this.reconnectDelayMs;
+    this.reconnectDelayMs = Math.min(MAX_RECONNECT_DELAY_MS, baseDelay * 2);
+    const jitterFactor = 0.75 + Math.random() * 0.5;
+    const delay = Math.max(25, Math.round(baseDelay * jitterFactor));
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();
@@ -282,14 +512,19 @@ export class BackchatTunnelClient {
     if (this.stopped || this.revoked) {
       return;
     }
-    this.clearTimers();
+    this.clearConnectionTimers();
+
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${this.options.nodeToken}`,
+      "x-backchat-slug": this.options.slug,
+      "x-backchat-environment-id": this.options.environmentId,
+    };
+    if (this.rttMs !== null) {
+      headers["x-backchat-rtt-ms"] = String(this.rttMs);
+    }
 
     const ws = new UndiciWebSocket(this.relayWsUrl, {
-      headers: {
-        authorization: `Bearer ${this.options.nodeToken}`,
-        "x-backchat-slug": this.options.slug,
-        "x-backchat-environment-id": this.options.environmentId,
-      },
+      headers,
     });
     ws.binaryType = "arraybuffer";
     this.relayWs = ws;
@@ -298,15 +533,26 @@ export class BackchatTunnelClient {
       if (this.relayWs !== ws) {
         return;
       }
-      this.reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS;
+      if (this.hasConnectedOnce) {
+        this.reconnectCount += 1;
+      }
+      this.hasConnectedOnce = true;
+      this.lastConnectedAt = Date.now();
+      this.reconnectDelayMs = this.initialReconnectDelayMs;
+      this.heartbeatCount = 0;
+      this.pendingPingAt = null;
       this.setConnected(true);
       this.options.logger?.info("Backchat tunnel connected", {
         publicUrl: this.options.publicUrl,
         slug: this.options.slug,
       });
+
+      this.sendPing(true, this.pongTimeoutMs);
       this.heartbeatTimer = setInterval(() => {
-        this.sendControl({ t: "ping", ts: Date.now() });
-      }, HEARTBEAT_INTERVAL_MS);
+        this.heartbeatCount += 1;
+        const includeTimestamp = this.heartbeatCount % 3 === 0;
+        this.sendPing(includeTimestamp, this.pongTimeoutMs);
+      }, this.heartbeatIntervalMs);
     });
 
     ws.addEventListener("message", (event) => {
@@ -321,12 +567,13 @@ export class BackchatTunnelClient {
         return;
       }
       this.relayWs = null;
-      this.clearTimers();
+      this.clearConnectionTimers();
       this.setConnected(false);
       this.cleanupActiveStreams();
 
       if (event.code === REVOKED_CLOSE_CODE) {
         this.revoked = true;
+        this.clearAllTimers();
         this.options.logger?.warn("Backchat tunnel revoked by relay; not reconnecting", {
           slug: this.options.slug,
           reason: event.reason,
@@ -359,6 +606,7 @@ export class BackchatTunnelClient {
       if (!bytes) {
         return;
       }
+      this.bytesIn += bytes.byteLength;
       const frame = decodeBinaryFrame(bytes);
       if (!frame) {
         return;
@@ -381,6 +629,7 @@ export class BackchatTunnelClient {
       return;
     }
 
+    this.bytesIn += raw.length;
     const message = parseControlMessage(raw);
     if (!message) {
       return;
@@ -388,10 +637,21 @@ export class BackchatTunnelClient {
 
     switch (message.t) {
       case "ping": {
-        this.sendControl({ t: "pong", ts: message.ts });
+        this.sendControl(message.ts !== undefined ? { t: "pong", ts: message.ts } : { t: "pong" });
         return;
       }
       case "pong": {
+        this.pendingPingAt = null;
+        this.pongDeadlineAt = null;
+        if (this.pongTimeoutTimer !== null) {
+          clearTimeout(this.pongTimeoutTimer);
+          this.pongTimeoutTimer = null;
+        }
+        const now = Date.now();
+        this.lastPongAt = now;
+        if (typeof message.ts === "number" && Number.isFinite(message.ts)) {
+          this.rttMs = Math.max(0, Math.round(now - message.ts));
+        }
         return;
       }
       case "http_req": {
@@ -405,12 +665,12 @@ export class BackchatTunnelClient {
         }
         return;
       }
+      case "http_res_cancel": {
+        this.cancelHttpStream(message.id);
+        return;
+      }
       case "http_err": {
-        const req = this.activeHttp.get(message.id);
-        if (req) {
-          this.activeHttp.delete(message.id);
-          req.destroy();
-        }
+        this.cancelHttpStream(message.id);
         return;
       }
       case "ws_open": {
@@ -458,6 +718,7 @@ export class BackchatTunnelClient {
       return;
     }
 
+    this.cancelledHttpIds.delete(message.id);
     const method = message.method.toUpperCase();
     const headers = toNodeHttpHeaders(message.headers, this.publicHost);
 
@@ -471,6 +732,12 @@ export class BackchatTunnelClient {
         headers,
       },
       (localRes) => {
+        if (this.cancelledHttpIds.has(message.id)) {
+          this.cancelledHttpIds.delete(message.id);
+          localRes.destroy();
+          return;
+        }
+
         const status = localRes.statusCode ?? 502;
         const responseHeaders = collectRawHeaders(localRes.rawHeaders);
         const hasBody = method !== "HEAD" && !isNullBodyStatus(status);
@@ -488,7 +755,12 @@ export class BackchatTunnelClient {
           return;
         }
 
+        this.activeHttpResponses.set(message.id, localRes);
+
         localRes.on("data", (chunk: Buffer | Uint8Array) => {
+          if (this.cancelledHttpIds.has(message.id)) {
+            return;
+          }
           const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
           for (let offset = 0; offset < bytes.byteLength; offset += TUNNEL_CHUNK_BYTES) {
             const slice = bytes.subarray(
@@ -497,13 +769,38 @@ export class BackchatTunnelClient {
             );
             this.sendBinary(FRAME_HTTP_RES_BODY, message.id, slice);
           }
+
+          const ws = this.relayWs;
+          if (
+            ws &&
+            ws.readyState === UndiciWebSocket.OPEN &&
+            ws.bufferedAmount > BACKPRESSURE_HIGH_WATER_BYTES &&
+            !localRes.isPaused()
+          ) {
+            localRes.pause();
+            this.scheduleBackpressureResume(message.id, localRes);
+          }
         });
         localRes.on("end", () => {
+          this.clearBackpressureTimer(message.id);
+          this.activeHttpResponses.delete(message.id);
           this.activeHttp.delete(message.id);
+          if (this.cancelledHttpIds.delete(message.id)) {
+            return;
+          }
           this.sendControl({ t: "http_res_end", id: message.id });
         });
+        localRes.on("close", () => {
+          this.clearBackpressureTimer(message.id);
+          this.activeHttpResponses.delete(message.id);
+        });
         localRes.on("error", (error) => {
+          this.clearBackpressureTimer(message.id);
+          this.activeHttpResponses.delete(message.id);
           this.activeHttp.delete(message.id);
+          if (this.cancelledHttpIds.delete(message.id)) {
+            return;
+          }
           this.sendControl({
             t: "http_err",
             id: message.id,
@@ -515,7 +812,12 @@ export class BackchatTunnelClient {
     );
 
     localReq.on("error", (error) => {
+      this.clearBackpressureTimer(message.id);
+      this.activeHttpResponses.delete(message.id);
       this.activeHttp.delete(message.id);
+      if (this.cancelledHttpIds.delete(message.id)) {
+        return;
+      }
       this.sendControl({
         t: "http_err",
         id: message.id,

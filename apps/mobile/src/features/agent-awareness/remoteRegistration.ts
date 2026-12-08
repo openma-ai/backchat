@@ -29,6 +29,11 @@ import { m } from "../../i18n/messages";
 import { runtime } from "../../lib/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { environmentServerConfigsAtom } from "../../state/server";
+import {
+  syncBackchatDevicePushRegistration,
+  syncBackchatLiveActivityRegistration,
+  type BackchatPushEnvironmentTarget,
+} from "./backchatPushRegistration";
 import { MobilePreferencesStore, type Preferences } from "../../persistence/mobile-preferences";
 import * as MobileStorage from "../../persistence/mobile-storage";
 import {
@@ -386,6 +391,25 @@ function registrationSignature(body: RelayDeviceRegistrationRequest): string {
   ].join("|");
 }
 
+let backchatPushTargetsProvider: (() => ReadonlyArray<BackchatPushEnvironmentTarget>) | null = null;
+
+export function setBackchatPushTargetsProvider(
+  provider: (() => ReadonlyArray<BackchatPushEnvironmentTarget>) | null,
+): void {
+  backchatPushTargetsProvider = provider;
+}
+
+function readBackchatPushTargets(): ReadonlyArray<BackchatPushEnvironmentTarget> {
+  if (!backchatPushTargetsProvider) {
+    return [];
+  }
+  try {
+    return backchatPushTargetsProvider();
+  } catch {
+    return [];
+  }
+}
+
 const registerDeviceWithRelay = Effect.fn("remoteRegistration.registerDeviceWithRelay")(function* (
   body: RelayDeviceRegistrationRequest,
   expectedGeneration: number,
@@ -395,7 +419,30 @@ const registerDeviceWithRelay = Effect.fn("remoteRegistration.registerDeviceWith
   }
   const relayConfig = readRelayConfig();
   if (!relayConfig) {
-    setRegistrationStatus("unknown");
+    const backchatTargets = readBackchatPushTargets();
+    if (backchatTargets.length === 0) {
+      setRegistrationStatus("unknown");
+      return;
+    }
+    const outcomes = yield* Effect.promise(() =>
+      Promise.all(
+        backchatTargets.map((target) =>
+          syncBackchatDevicePushRegistration({
+            environmentUrl: target.environmentUrl,
+            authHeader: target.authHeader,
+            device: body,
+          }),
+        ),
+      ),
+    );
+    if (expectedGeneration !== deviceRegistrationGeneration) {
+      return;
+    }
+    if (outcomes.some((result) => result.ok)) {
+      setRegistrationStatus("registered", Boolean(body.pushToken));
+    } else {
+      setRegistrationStatus("unknown");
+    }
     return;
   }
   const token = yield* relayToken("read-device-registration-relay-token");
@@ -586,7 +633,24 @@ const registerLiveActivityWithRelay = Effect.fn("remoteRegistration.registerLive
   function* (
     body: RelayLiveActivityRegistrationRequest,
   ): Effect.fn.Return<boolean, AgentAwarenessRegistrationError, ManagedRelay.ManagedRelayClient> {
-    if (!readRelayConfig()) return false;
+    if (!readRelayConfig()) {
+      const backchatTargets = readBackchatPushTargets();
+      if (backchatTargets.length === 0) {
+        return false;
+      }
+      const outcomes = yield* Effect.promise(() =>
+        Promise.all(
+          backchatTargets.map((target) =>
+            syncBackchatLiveActivityRegistration({
+              environmentUrl: target.environmentUrl,
+              authHeader: target.authHeader,
+              registration: body,
+            }),
+          ),
+        ),
+      );
+      return outcomes.some((result) => result.ok);
+    }
     const token = yield* relayToken("read-live-activity-registration-relay-token");
     if (!token) {
       return false;

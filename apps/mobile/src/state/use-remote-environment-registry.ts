@@ -9,6 +9,7 @@ import { msg, type Msg } from "gt-react-native";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 
+import { setBackchatPushTargetsProvider } from "../features/agent-awareness/remoteRegistration";
 import { hasCloudPublicConfig } from "../features/cloud/publicConfig";
 import { m } from "../i18n/messages";
 import { useConnectionController } from "../features/connection/useConnectionController";
@@ -111,6 +112,19 @@ export const savedConnectionsByIdAtom = Atom.make((get) => {
     }),
   ) as Record<EnvironmentId, SavedRemoteConnection>;
 }).pipe(Atom.withLabel("mobile:saved-connections-by-id"));
+
+setBackchatPushTargetsProvider(() => {
+  const connections = appAtomRegistry.get(savedConnectionsByIdAtom);
+  return Object.values(connections)
+    .filter((conn): conn is SavedRemoteConnection & { readonly bearerToken: string } =>
+      Boolean(conn && conn.httpBaseUrl && conn.bearerToken),
+    )
+    .map((conn) => ({
+      environmentId: conn.environmentId,
+      environmentUrl: conn.httpBaseUrl,
+      authHeader: `Bearer ${conn.bearerToken}`,
+    }));
+});
 
 export function useSavedRemoteConnections() {
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);

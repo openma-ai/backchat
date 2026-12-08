@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off - Uses raw Node HTTP/TCP servers to test tunnel framing end to end.
 import * as NodeCrypto from "node:crypto";
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Local HTTP/WS test harness uses Node net/http/ws timers directly.
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
 import { describe, expect, it } from "vite-plus/test";
@@ -349,6 +350,421 @@ describe("BackchatTunnelClient", () => {
       for (const s of localUpgradedSockets) {
         s.destroy();
       }
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("detects zombie sockets when pong times out, reconnects, measures RTT, and supports ts-less ping/pong", async () => {
+    const localServer = NodeHttp.createServer((_req, res) => {
+      res.statusCode = 200;
+      res.end("ok");
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    const relaySockets = new Set<NodeNet.Socket>();
+    const pingsByConn: Array<Array<TunnelControlMessage>> = [];
+    let connectionCount = 0;
+
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notifyWaiters = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const waiter = waiters[i]!;
+        if (waiter.predicate()) {
+          waiters.splice(i, 1);
+          waiter.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> => {
+      if (predicate()) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        waiters.push({ predicate, resolve });
+      });
+    };
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const connIdx = connectionCount;
+      connectionCount += 1;
+      const connPings: Array<TunnelControlMessage> = [];
+      pingsByConn.push(connPings);
+      const upgraded = socket as NodeNet.Socket;
+      relaySockets.add(upgraded);
+      acceptUpgrade(req, upgraded);
+      notifyWaiters();
+
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode !== 0x01) return;
+        const parsed = parseControlMessage(payload.toString("utf8"));
+        if (!parsed) return;
+        if (parsed.t === "ping") {
+          connPings.push(parsed);
+          notifyWaiters();
+          // Connection 0 intentionally blackholes pings (simulates zombie socket).
+          // Connection 1+ replies with pong (with or without ts matching the ping).
+          if (connIdx >= 1) {
+            setTimeout(() => {
+              if (!upgraded.destroyed) {
+                const reply: TunnelControlMessage =
+                  parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" };
+                upgraded.write(
+                  buildServerWsFrame(0x01, Buffer.from(JSON.stringify(reply), "utf8")),
+                );
+              }
+            }, 10);
+          }
+        }
+      });
+    });
+
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const connectionStates: Array<boolean> = [];
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+      heartbeatIntervalMs: 60,
+      pongTimeoutMs: 120,
+      initialReconnectDelayMs: 40,
+      onConnectionChange: (connected) => connectionStates.push(connected),
+    });
+
+    try {
+      client.start();
+
+      // Connection 0 gets no pong -> zombie timeout -> reconnects as connection 1.
+      await waitUntil(() => connectionCount >= 2);
+      // On connection 1, wait for initial RTT probe + 3 heartbeat cycles (including ts-less pings & 3rd RTT ping)
+      // which proves compact ts-less pongs keep the connection alive past pongTimeoutMs without disconnecting!
+      await waitUntil(
+        () => (pingsByConn[1]?.length ?? 0) >= 4 && client.getMetrics().lastPongAt !== null,
+      );
+
+      const metrics = client.getMetrics();
+      expect(metrics.connected).toBe(true);
+      expect(metrics.reconnectCount).toBe(1);
+      expect(metrics.rttMs).not.toBeNull();
+      expect(metrics.rttMs!).toBeGreaterThanOrEqual(0);
+      expect(metrics.lastConnectedAt).not.toBeNull();
+      expect(metrics.lastPongAt).not.toBeNull();
+      expect(metrics.bytesIn).toBeGreaterThan(0);
+      expect(metrics.bytesOut).toBeGreaterThan(0);
+      expect(connectionStates).toContain(false);
+      // Connection 1 should send an initial timestamped ping, compact ts-less pings, then timestamped ping on 3rd tick.
+      expect(pingsByConn[1]?.[0]).toMatchObject({ t: "ping", ts: expect.any(Number) });
+      expect(pingsByConn[1]?.[1]).toEqual({ t: "ping" });
+      expect(pingsByConn[1]?.[2]).toEqual({ t: "ping" });
+      expect(pingsByConn[1]?.[3]).toMatchObject({ t: "ping", ts: expect.any(Number) });
+      expect(connectionCount).toBe(2);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("aborts local streaming HTTP response immediately on http_res_cancel", async () => {
+    let localStreamClosed = false;
+    let onLocalStreamClosed!: () => void;
+    const localStreamClosedPromise = new Promise<void>((resolve) => {
+      onLocalStreamClosed = resolve;
+    });
+    let chunksWrittenByLocal = 0;
+    let streamInterval: ReturnType<typeof setInterval> | null = null;
+
+    const localServer = NodeHttp.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/plain" });
+      chunksWrittenByLocal += 1;
+      res.write("chunk-1\n");
+      streamInterval = setInterval(() => {
+        if (res.destroyed || res.writableEnded) {
+          if (streamInterval) clearInterval(streamInterval);
+          return;
+        }
+        chunksWrittenByLocal += 1;
+        res.write(`chunk-${chunksWrittenByLocal}\n`);
+      }, 30);
+      res.on("close", () => {
+        localStreamClosed = true;
+        if (streamInterval) {
+          clearInterval(streamInterval);
+          streamInterval = null;
+        }
+        onLocalStreamClosed();
+      });
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    let relaySocket: NodeNet.Socket | undefined;
+    const relaySockets = new Set<NodeNet.Socket>();
+    const receivedControls: Array<TunnelControlMessage> = [];
+    const receivedBinary: Array<{ frameType: number; streamId: number; payload: Uint8Array }> = [];
+    let onConnected!: () => void;
+    const connectedPromise = new Promise<void>((resolve) => {
+      onConnected = resolve;
+    });
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const upgraded = socket as NodeNet.Socket;
+      relaySocket = upgraded;
+      relaySockets.add(upgraded);
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            receivedControls.push(parsed);
+            if (parsed.t === "ping") {
+              upgraded.write(
+                buildServerWsFrame(
+                  0x01,
+                  Buffer.from(
+                    JSON.stringify(
+                      parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" },
+                    ),
+                    "utf8",
+                  ),
+                ),
+              );
+            }
+            notify();
+          }
+        } else if (opcode === 0x02) {
+          const frame = decodeBinaryFrame(payload);
+          if (frame) {
+            receivedBinary.push(frame);
+            notify();
+          }
+        }
+      });
+      onConnected();
+    });
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+    });
+
+    try {
+      client.start();
+      await connectedPromise;
+
+      const sendControl = (msg: TunnelControlMessage) => {
+        relaySocket!.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(msg), "utf8")));
+      };
+
+      sendControl({
+        t: "http_req",
+        id: 77,
+        method: "GET",
+        path: "/slow-stream",
+        headers: [],
+        hasBody: false,
+      });
+
+      await waitUntil(() =>
+        receivedBinary.some((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 77),
+      );
+      sendControl({ t: "http_res_cancel", id: 77 });
+      await localStreamClosedPromise;
+
+      const countAtCancel = receivedBinary.filter((f) => f.streamId === 77).length;
+      // Round-trip a ping/pong to flush any pending frames on the tunnel socket without sleeping.
+      sendControl({ t: "ping", ts: 99977 });
+      await waitUntil(() => receivedControls.some((m) => m.t === "pong" && m.ts === 99977));
+
+      expect(localStreamClosed).toBe(true);
+      expect(receivedBinary.filter((f) => f.streamId === 77).length).toBe(countAtCancel);
+      expect(
+        receivedControls.some((m) => (m.t === "http_res_end" || m.t === "http_err") && m.id === 77),
+      ).toBe(false);
+    } finally {
+      if (streamInterval) clearInterval(streamInterval);
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("pauses local HTTP response stream when relay bufferedAmount exceeds high water and resumes after drain", async () => {
+    const chunkPayload = Buffer.alloc(64 * 1024, 0x61); // 64 KB
+    const totalChunks = 6;
+    const localServer = NodeHttp.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "application/octet-stream" });
+      let sent = 0;
+      const writeNext = () => {
+        if (sent >= totalChunks) {
+          res.end();
+          return;
+        }
+        sent += 1;
+        res.write(chunkPayload);
+        setTimeout(writeNext, 15);
+      };
+      writeNext();
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    let relaySocket: NodeNet.Socket | undefined;
+    const relaySockets = new Set<NodeNet.Socket>();
+    const receivedControls: Array<TunnelControlMessage> = [];
+    const receivedBinary: Array<{ frameType: number; streamId: number; payload: Uint8Array }> = [];
+    let onConnected!: () => void;
+    const connectedPromise = new Promise<void>((resolve) => {
+      onConnected = resolve;
+    });
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const upgraded = socket as NodeNet.Socket;
+      relaySocket = upgraded;
+      relaySockets.add(upgraded);
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            receivedControls.push(parsed);
+            if (parsed.t === "ping") {
+              upgraded.write(
+                buildServerWsFrame(
+                  0x01,
+                  Buffer.from(
+                    JSON.stringify(
+                      parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" },
+                    ),
+                    "utf8",
+                  ),
+                ),
+              );
+            }
+            notify();
+          }
+        } else if (opcode === 0x02) {
+          const frame = decodeBinaryFrame(payload);
+          if (frame) {
+            receivedBinary.push(frame);
+            notify();
+          }
+        }
+      });
+      onConnected();
+    });
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+    });
+
+    try {
+      client.start();
+      await connectedPromise;
+
+      // Simulate high relay WebSocket bufferedAmount (> 512 KB) to trigger backpressure pause.
+      let simulatedBufferedAmount = 700 * 1024;
+      const internalClient = client as unknown as {
+        relayWs: object;
+        activeHttpResponses: Map<number, NodeHttp.IncomingMessage>;
+      };
+      Object.defineProperty(internalClient.relayWs, "bufferedAmount", {
+        get: () => simulatedBufferedAmount,
+        configurable: true,
+      });
+
+      const sendControl = (msg: TunnelControlMessage) => {
+        relaySocket!.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(msg), "utf8")));
+      };
+
+      sendControl({
+        t: "http_req",
+        id: 88,
+        method: "GET",
+        path: "/large-stream",
+        headers: [],
+        hasBody: false,
+      });
+
+      // Wait for first body frame to arrive and trigger pause().
+      await waitUntil(() =>
+        receivedBinary.some((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 88),
+      );
+      const localRes = internalClient.activeHttpResponses.get(88);
+      expect(localRes).toBeDefined();
+      expect(localRes?.isPaused()).toBe(true);
+
+      // Interactive control frames (ping/pong) continue uninterrupted while HTTP stream is paused!
+      sendControl({ t: "ping", ts: 12345 });
+      await waitUntil(() => receivedControls.some((m) => m.t === "pong" && m.ts === 12345));
+
+      // Drain bufferedAmount below low water (< 128 KB) and verify stream resumes and completes.
+      simulatedBufferedAmount = 0;
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_res_end" && m.id === 88));
+
+      const totalBytesReceived = receivedBinary
+        .filter((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 88)
+        .reduce((sum, f) => sum + f.payload.byteLength, 0);
+      expect(totalBytesReceived).toBe(totalChunks * chunkPayload.byteLength);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
       relayServer.closeAllConnections();
       localServer.closeAllConnections();
       await new Promise<void>((resolve) => relayServer.close(() => resolve()));

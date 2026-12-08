@@ -163,6 +163,14 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
           <div class="stat-label">有效内测码</div>
           <div class="stat-value" id="statCodes">-</div>
         </div>
+        <div class="stat">
+          <div class="stat-label">APNs 推送 / 灵动岛</div>
+          <div class="stat-value" id="statPush">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">活跃 OTA 版本</div>
+          <div class="stat-value" id="statOta">-</div>
+        </div>
       </div>
 
       <div class="card">
@@ -241,11 +249,33 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
               <th>状态</th>
               <th>备注</th>
               <th>公网地址</th>
+              <th>区域 / 边缘</th>
+              <th>RTT / 流量 / 推送</th>
               <th>最近上线</th>
               <th>操作</th>
             </tr>
           </thead>
           <tbody id="nodesTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h2 style="margin:0">iOS / Android 自建 OTA 热更新</h2>
+          <div class="sub mono">Manifest: /api/ota/manifest</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>通道 / 平台</th>
+              <th>Runtime</th>
+              <th>说明 / Commit</th>
+              <th>发布时间</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="otaTbody"></tbody>
         </table>
       </div>
     </div>
@@ -266,6 +296,13 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
       if (!iso) return "-";
       try { return new Date(iso).toLocaleString(); } catch { return iso; }
     }
+    function fmtBytes(n) {
+      const v = Number(n || 0);
+      if (v < 1024) return v + " B";
+      if (v < 1024 * 1024) return (v / 1024).toFixed(1) + " KB";
+      if (v < 1024 * 1024 * 1024) return (v / (1024 * 1024)).toFixed(1) + " MB";
+      return (v / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    }
 
     async function api(path, opts = {}) {
       const res = await fetch(path, { credentials: "same-origin", ...opts });
@@ -280,16 +317,20 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
     }
 
     async function loadAll() {
-      const [policy, codesData, nodesData] = await Promise.all([
+      const [policy, codesData, nodesData, otaData] = await Promise.all([
         api("/api/admin/policy"),
         api("/api/admin/join-codes"),
         api("/api/admin/nodes"),
+        api("/api/admin/ota/releases").catch(() => ({ releases: [] })),
       ]);
       loginView.classList.add("hidden");
       appView.classList.remove("hidden");
 
       const onlineCount = (nodesData.nodes || []).filter((n) => n.online).length;
       const activeCodes = (codesData.codes || []).filter((c) => c.active).length;
+      const pushInfo = nodesData.push || { apnsConfigured: false, totalDevices: 0, totalLiveActivities: 0 };
+      const otaReleases = otaData.releases || [];
+      const activeOtaCount = otaReleases.filter((r) => r.active && !r.rolledBack).length;
 
       document.getElementById("statMode").innerHTML = policy.openBeta
         ? '<span class="badge green">B 极简公测</span>'
@@ -297,6 +338,10 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
       document.getElementById("statOnline").textContent = String(onlineCount);
       document.getElementById("statNodes").textContent = policy.activeNodes + " / " + policy.maxActiveNodes;
       document.getElementById("statCodes").textContent = String(activeCodes);
+      document.getElementById("statPush").innerHTML = pushInfo.apnsConfigured
+        ? '<span class="badge green">' + pushInfo.totalDevices + ' 设备 / ' + pushInfo.totalLiveActivities + ' 灵动岛</span>'
+        : '<span class="badge gray">未配 APNs Key</span>';
+      document.getElementById("statOta").textContent = String(activeOtaCount);
       document.getElementById("modeDesc").textContent = policy.openBeta
         ? "当前为 B 极简公测：新用户在桌面端点一下「开启远程访问」即可免码直通（单 IP 每小时限 " + policy.openBetaPerIpPerHour + " 次）。"
         : "当前为 C 仅邀请码模式：新用户必须输入下方任意有效内测码才能开通公网隧道。";
@@ -328,6 +373,13 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
           : n.online
             ? '<span class="badge green"><span class="dot green"></span>在线</span>'
             : '<span class="badge gray"><span class="dot gray"></span>离线</span>';
+        const regionText = [n.locationHint || "-", n.colo || ""].filter(Boolean).join(" / ");
+        const rttText = typeof n.rttMs === "number" ? (n.rttMs + "ms") : "-";
+        const trafficText = fmtBytes((n.bytesIn || 0) + (n.bytesOut || 0));
+        const metricsLine = "RTT " + rttText + " · " + trafficText
+          + (n.activeWebSockets ? (" · " + n.activeWebSockets + " WS") : "")
+          + (n.heldWebhooks ? (" · " + n.heldWebhooks + " 暂存Hook") : "")
+          + (n.pushDevices ? (" · " + n.pushDevices + " 推送") : "");
         const btn = n.active
           ? '<button class="danger" data-revoke-node="' + esc(n.slug) + '">踢下线并吊销</button>'
           : "";
@@ -335,10 +387,32 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
           + "<td>" + statusBadge + "</td>"
           + "<td>" + esc(n.label || "-") + "</td>"
           + '<td class="mono"><a href="' + esc(n.publicUrl) + '" target="_blank" rel="noreferrer">' + esc(n.publicUrl) + "</a></td>"
+          + '<td class="mono">' + esc(regionText) + "</td>"
+          + '<td class="mono sub">' + esc(metricsLine) + "</td>"
           + "<td>" + esc(fmtTime(n.lastConnectedAt || n.createdAt)) + "</td>"
           + "<td>" + btn + "</td>"
           + "</tr>";
-      }).join("") || '<tr><td colspan="5" class="sub">暂无机器接入</td></tr>';
+      }).join("") || '<tr><td colspan="7" class="sub">暂无机器接入</td></tr>';
+
+      const otaTbody = document.getElementById("otaTbody");
+      otaTbody.innerHTML = otaReleases.map((r) => {
+        const badge = r.active && !r.rolledBack
+          ? '<span class="badge green">生效中</span>'
+          : r.rolledBack
+            ? '<span class="badge amber">已回滚</span>'
+            : '<span class="badge gray">已停用</span>';
+        const actions = (r.active && !r.rolledBack)
+          ? '<button class="danger" data-ota-rollback="' + esc(r.channel + "|" + r.platform + "|" + r.runtimeVersion) + '">回滚上一版</button>'
+          : '<button class="secondary" data-ota-promote="' + esc(r.channel + "|" + r.platform + "|" + r.runtimeVersion + "|" + r.id) + '">恢复此版</button>';
+        return "<tr>"
+          + '<td class="mono">' + esc(r.channel + " / " + r.platform) + "</td>"
+          + '<td class="mono">' + esc(r.runtimeVersion) + "</td>"
+          + "<td>" + esc(r.message || r.gitSha || r.id.slice(0, 8)) + ' <span class="sub">(' + (r.assetCount || 0) + " 资源)</span></td>"
+          + "<td>" + esc(fmtTime(r.createdAt)) + "</td>"
+          + "<td>" + badge + "</td>"
+          + "<td>" + actions + "</td>"
+          + "</tr>";
+      }).join("") || '<tr><td colspan="6" class="sub">暂无 OTA 发布记录（可用 scripts/publish-mobile-ota.ts 发布）</td></tr>';
     }
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -434,6 +508,28 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
       const slug = target.getAttribute("data-revoke-node");
       if (slug) {
         await api("/api/admin/nodes/" + encodeURIComponent(slug), { method: "DELETE" });
+        await loadAll();
+        return;
+      }
+      const rollbackSpec = target.getAttribute("data-ota-rollback");
+      if (rollbackSpec) {
+        const [channel, platform, runtimeVersion] = rollbackSpec.split("|");
+        await api("/api/admin/ota/rollback", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ channel, platform, runtimeVersion }),
+        });
+        await loadAll();
+        return;
+      }
+      const promoteSpec = target.getAttribute("data-ota-promote");
+      if (promoteSpec) {
+        const [channel, platform, runtimeVersion, targetReleaseId] = promoteSpec.split("|");
+        await api("/api/admin/ota/rollback", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ channel, platform, runtimeVersion, targetReleaseId }),
+        });
         await loadAll();
       }
     });

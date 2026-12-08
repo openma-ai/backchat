@@ -180,6 +180,7 @@ import * as HeapSnapshot from "./observability/HeapSnapshot.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
+import * as BackchatPushBridge from "./tunnel/BackchatPushBridge.ts";
 import * as BackchatTunnelLayer from "./tunnel/BackchatTunnelLayer.ts";
 import * as MigrationHttp from "./migration/http.ts";
 import * as BackchatTunnelHttp from "./tunnel/http.ts";
@@ -784,6 +785,7 @@ const layerServerRestart = Layer.effect(
 
 const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   AgentAwarenessRelay.layer,
+  BackchatPushBridge.layer,
   ProviderHostPathWatcher.layer.pipe(Layer.provide(layerDesktopTelemetryReceiver)),
   HeldHooksWaker.layer,
   layerThreadSettlementWorker,

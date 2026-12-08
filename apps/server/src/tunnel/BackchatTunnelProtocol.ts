@@ -7,8 +7,8 @@ export const TUNNEL_CHUNK_BYTES = 64 * 1024;
 export type TunnelHeaderEntry = readonly [name: string, value: string];
 
 export type TunnelControlMessage =
-  | { readonly t: "ping"; readonly ts: number }
-  | { readonly t: "pong"; readonly ts: number }
+  | { readonly t: "ping"; readonly ts?: number }
+  | { readonly t: "pong"; readonly ts?: number }
   | {
       readonly t: "http_req";
       readonly id: number;
@@ -26,6 +26,7 @@ export type TunnelControlMessage =
       readonly hasBody: boolean;
     }
   | { readonly t: "http_res_end"; readonly id: number }
+  | { readonly t: "http_res_cancel"; readonly id: number }
   | {
       readonly t: "http_err";
       readonly id: number;
@@ -101,9 +102,21 @@ export function parseControlMessage(raw: string): TunnelControlMessage | null {
     if (typeof parsed !== "object" || parsed === null || !("t" in parsed)) {
       return null;
     }
-    const candidate = parsed as { t?: unknown };
+    const candidate = parsed as { t?: unknown; id?: unknown; ts?: unknown };
     if (typeof candidate.t !== "string") {
       return null;
+    }
+    if (candidate.t === "http_res_cancel") {
+      if (typeof candidate.id !== "number" || !Number.isFinite(candidate.id)) {
+        return null;
+      }
+    } else if (candidate.t === "ping" || candidate.t === "pong") {
+      if (
+        candidate.ts !== undefined &&
+        (typeof candidate.ts !== "number" || !Number.isFinite(candidate.ts))
+      ) {
+        return null;
+      }
     }
     return parsed as TunnelControlMessage;
   } catch {

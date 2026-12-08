@@ -1,12 +1,16 @@
 import { renderAdminHtml } from "./adminHtml.ts";
 import { TunnelNodeDO } from "./nodeDo.ts";
 import {
+  deriveLocationHint,
   extractBearerToken,
+  isValidLocationHint,
   isValidSlug,
   parseTunnelSlugFromHost,
   sha256Hex,
   timingSafeEqualStrings,
+  type TunnelLocationHint,
 } from "./protocol.ts";
+import { isApnsConfigured, type ApnsEnvConfig } from "./push.ts";
 import {
   TunnelRegistryDO,
   type TunnelPolicySummary,
@@ -15,7 +19,7 @@ import {
 
 export { TunnelNodeDO, TunnelRegistryDO };
 
-export interface TunnelWorkerEnv {
+export interface TunnelWorkerEnv extends ApnsEnvConfig {
   readonly TUNNEL_REGISTRY: DurableObjectNamespace;
   readonly TUNNEL_NODE: DurableObjectNamespace;
   readonly RELAY_ADMIN_SECRET?: string;
@@ -32,6 +36,53 @@ const DEFAULT_SUBDOMAIN_PREFIX = "bc-";
 const DEFAULT_ADMIN_USERNAME = "admin";
 const ADMIN_COOKIE_NAME = "bc_relay_admin";
 const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const RESOLVE_CACHE_ACTIVE_TTL_MS = 30_000;
+const RESOLVE_CACHE_INACTIVE_TTL_MS = 5_000;
+const NODE_AUTH_CACHE_TTL_MS = 30_000;
+
+interface CachedSlugResolution {
+  readonly active: boolean;
+  readonly locationHint: TunnelLocationHint | null;
+  readonly expiresAt: number;
+}
+
+interface CachedNodeAuth {
+  readonly locationHint: TunnelLocationHint | null;
+  readonly expiresAt: number;
+}
+
+const slugResolveCache = new Map<string, CachedSlugResolution>();
+const nodeAuthCache = new Map<string, CachedNodeAuth>();
+
+function invalidateSlugCaches(slug: string): void {
+  slugResolveCache.delete(slug);
+  for (const key of nodeAuthCache.keys()) {
+    if (key.startsWith(`${slug}:`)) {
+      nodeAuthCache.delete(key);
+    }
+  }
+}
+
+function readCloudflareMetadata(request: Request): {
+  readonly continent?: string;
+  readonly country?: string;
+  readonly longitude?: string | number;
+  readonly colo?: string;
+} | null {
+  const raw = (request as Request & { readonly cf?: unknown }).cf;
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+  const cf = raw as Record<string, unknown>;
+  return {
+    ...(typeof cf.continent === "string" ? { continent: cf.continent } : {}),
+    ...(typeof cf.country === "string" ? { country: cf.country } : {}),
+    ...(typeof cf.longitude === "string" || typeof cf.longitude === "number"
+      ? { longitude: cf.longitude }
+      : {}),
+    ...(typeof cf.colo === "string" ? { colo: cf.colo } : {}),
+  };
+}
 
 function jsonResponse(
   body: unknown,
@@ -53,8 +104,110 @@ function getRegistryStub(env: TunnelWorkerEnv): DurableObjectStub {
   return env.TUNNEL_REGISTRY.get(env.TUNNEL_REGISTRY.idFromName("global"));
 }
 
-function getNodeStub(env: TunnelWorkerEnv, slug: string): DurableObjectStub {
-  return env.TUNNEL_NODE.get(env.TUNNEL_NODE.idFromName(slug));
+function getNodeStub(
+  env: TunnelWorkerEnv,
+  slug: string,
+  locationHint?: string | null,
+): DurableObjectStub {
+  const id = env.TUNNEL_NODE.idFromName(slug);
+  if (locationHint && isValidLocationHint(locationHint)) {
+    return env.TUNNEL_NODE.get(id, { locationHint });
+  }
+  return env.TUNNEL_NODE.get(id);
+}
+
+async function resolveSlugCached(
+  slug: string,
+  env: TunnelWorkerEnv,
+): Promise<{ readonly active: boolean; readonly locationHint: TunnelLocationHint | null }> {
+  const now = Date.now();
+  const cached = slugResolveCache.get(slug);
+  if (cached && cached.expiresAt > now) {
+    return { active: cached.active, locationHint: cached.locationHint };
+  }
+
+  const registry = getRegistryStub(env);
+  const resolveRes = await registry.fetch(`https://registry.internal/internal/resolve/${slug}`);
+  if (!resolveRes.ok) {
+    slugResolveCache.set(slug, {
+      active: false,
+      locationHint: null,
+      expiresAt: now + RESOLVE_CACHE_INACTIVE_TTL_MS,
+    });
+    return { active: false, locationHint: null };
+  }
+  const resolved = (await resolveRes.json()) as {
+    active?: boolean;
+    locationHint?: string | null;
+  };
+  const active = resolved.active === true;
+  const locationHint =
+    typeof resolved.locationHint === "string" && isValidLocationHint(resolved.locationHint)
+      ? resolved.locationHint
+      : null;
+  slugResolveCache.set(slug, {
+    active,
+    locationHint,
+    expiresAt: now + (active ? RESOLVE_CACHE_ACTIVE_TTL_MS : RESOLVE_CACHE_INACTIVE_TTL_MS),
+  });
+  return { active, locationHint };
+}
+
+async function authenticateNodeRequest(
+  request: Request,
+  env: TunnelWorkerEnv,
+  options: { readonly allowCache?: boolean; readonly locationHint?: TunnelLocationHint } = {},
+): Promise<
+  | {
+      readonly ok: true;
+      readonly slug: string;
+      readonly environmentId: string;
+      readonly locationHint: TunnelLocationHint | null;
+    }
+  | { readonly ok: false; readonly response: Response }
+> {
+  const nodeToken = extractBearerToken(request.headers.get("authorization"));
+  const slug = request.headers.get("x-backchat-slug")?.trim().toLowerCase() ?? "";
+  const environmentId = request.headers.get("x-backchat-environment-id")?.trim() ?? "";
+  if (!nodeToken || !isValidSlug(slug) || !environmentId) {
+    return { ok: false, response: jsonResponse({ error: "missing_tunnel_credentials" }, 401) };
+  }
+
+  const cacheKey = `${slug}:${environmentId}:${await sha256Hex(nodeToken)}`;
+  if (options.allowCache) {
+    const cached = nodeAuthCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { ok: true, slug, environmentId, locationHint: cached.locationHint };
+    }
+  }
+
+  const registry = getRegistryStub(env);
+  const verifyRes = await registry.fetch("https://registry.internal/internal/verify-connect", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      slug,
+      environmentId,
+      nodeToken,
+      ...(options.locationHint ? { locationHint: options.locationHint } : {}),
+    }),
+  });
+  if (!verifyRes.ok) {
+    return { ok: false, response: verifyRes };
+  }
+  const verified = (await verifyRes.json().catch(() => ({}))) as {
+    locationHint?: string | null;
+  };
+  const locationHint =
+    typeof verified.locationHint === "string" && isValidLocationHint(verified.locationHint)
+      ? verified.locationHint
+      : (options.locationHint ?? null);
+
+  nodeAuthCache.set(cacheKey, {
+    locationHint,
+    expiresAt: Date.now() + NODE_AUTH_CACHE_TTL_MS,
+  });
+  return { ok: true, slug, environmentId, locationHint };
 }
 
 function buildPublicHostname(slug: string, env: TunnelWorkerEnv): string {
@@ -159,11 +312,19 @@ async function handleControlRequest(
   }
 
   if (request.method === "GET" && url.pathname === "/healthz") {
-    const statsRes = await registry.fetch("https://registry.internal/internal/stats");
+    const [statsRes, pushStatsRes] = await Promise.all([
+      registry.fetch("https://registry.internal/internal/stats"),
+      registry.fetch("https://registry.internal/internal/push/stats"),
+    ]);
     const stats = (await statsRes.json()) as {
       activeNodes?: number;
       totalNodes?: number;
       openBeta?: boolean;
+    };
+    const pushStats = (await pushStatsRes.json().catch(() => ({}))) as {
+      apnsConfigured?: boolean;
+      totalDevices?: number;
+      totalLiveActivities?: number;
     };
     return jsonResponse({
       ok: true,
@@ -173,7 +334,21 @@ async function handleControlRequest(
       openBeta: stats.openBeta === true,
       activeNodes: stats.activeNodes ?? 0,
       totalNodes: stats.totalNodes ?? 0,
+      apnsConfigured: pushStats.apnsConfigured ?? isApnsConfigured(env),
+      pushDevices: pushStats.totalDevices ?? 0,
+      liveActivities: pushStats.totalLiveActivities ?? 0,
     });
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/ota/manifest") {
+    const internalUrl = new URL("https://registry.internal/internal/ota/manifest");
+    internalUrl.search = url.search;
+    return registry.fetch(
+      new Request(internalUrl.toString(), {
+        method: "GET",
+        headers: request.headers,
+      }),
+    );
   }
 
   if (request.method === "GET" && url.pathname === "/api/tunnel/policy") {
@@ -269,34 +444,110 @@ async function handleControlRequest(
   if (request.method === "GET" && url.pathname === "/api/admin/nodes") {
     const denied = await requireAdminAuth(request, env);
     if (denied) return denied;
-    const listRes = await registry.fetch("https://registry.internal/internal/nodes");
+    const [listRes, pushStatsRes] = await Promise.all([
+      registry.fetch("https://registry.internal/internal/nodes"),
+      registry.fetch("https://registry.internal/internal/push/stats"),
+    ]);
     const payload = (await listRes.json()) as { nodes: Array<TunnelRegistryNodeSummary> };
+    const pushStats = (await pushStatsRes.json().catch(() => ({}))) as {
+      apnsConfigured?: boolean;
+      totalDevices?: number;
+      totalLiveActivities?: number;
+      bySlug?: Record<string, { devices: number; liveActivities: number }>;
+    };
     const enriched = await Promise.all(
       payload.nodes.map(async (node) => {
         let online = false;
         let connectedAt: string | null = null;
+        let colo: string | null = null;
+        let rttMs: number | null = null;
+        let reconnectCount = 0;
+        let totalRequests = 0;
+        let bytesIn = 0;
+        let bytesOut = 0;
+        let activeWebSockets = 0;
+        let heldWebhooks = 0;
         if (node.active) {
           try {
-            const statusRes = await getNodeStub(env, node.slug).fetch(
+            const statusRes = await getNodeStub(env, node.slug, node.locationHint).fetch(
               "https://node.internal/__tunnel/status",
             );
             const status = (await statusRes.json()) as {
               online?: boolean;
               connectedAt?: string | null;
+              colo?: string | null;
+              rttMs?: number | null;
+              reconnectCount?: number;
+              totalRequests?: number;
+              bytesIn?: number;
+              bytesOut?: number;
+              activeWebSockets?: number;
+              heldWebhooks?: number;
             };
             online = status.online === true;
             connectedAt = status.connectedAt ?? null;
+            colo = status.colo ?? null;
+            rttMs = typeof status.rttMs === "number" ? status.rttMs : null;
+            reconnectCount = status.reconnectCount ?? 0;
+            totalRequests = status.totalRequests ?? 0;
+            bytesIn = status.bytesIn ?? 0;
+            bytesOut = status.bytesOut ?? 0;
+            activeWebSockets = status.activeWebSockets ?? 0;
+            heldWebhooks = status.heldWebhooks ?? 0;
           } catch {}
         }
+        const slugPush = pushStats.bySlug?.[node.slug];
         return {
           ...node,
           publicUrl: buildPublicUrl(node.slug, env),
           online,
           connectedAt,
+          colo,
+          rttMs,
+          reconnectCount,
+          totalRequests,
+          bytesIn,
+          bytesOut,
+          activeWebSockets,
+          heldWebhooks,
+          pushDevices: slugPush?.devices ?? 0,
+          liveActivities: slugPush?.liveActivities ?? 0,
         };
       }),
     );
-    return jsonResponse({ nodes: enriched });
+    return jsonResponse({
+      nodes: enriched,
+      push: {
+        apnsConfigured: pushStats.apnsConfigured ?? isApnsConfigured(env),
+        totalDevices: pushStats.totalDevices ?? 0,
+        totalLiveActivities: pushStats.totalLiveActivities ?? 0,
+      },
+    });
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/admin/push/stats") {
+    const denied = await requireAdminAuth(request, env);
+    if (denied) return denied;
+    return registry.fetch("https://registry.internal/internal/push/stats");
+  }
+
+  if (
+    url.pathname === "/api/admin/ota/releases" ||
+    url.pathname.startsWith("/api/admin/ota/releases/") ||
+    url.pathname === "/api/admin/ota/rollback"
+  ) {
+    const denied = await requireAdminAuth(request, env);
+    if (denied) return denied;
+    const suffix = url.pathname.slice("/api/admin/ota".length);
+    const internalUrl = new URL(`https://registry.internal/internal/ota${suffix}`);
+    internalUrl.search = url.search;
+    return registry.fetch(internalUrl.toString(), {
+      method: request.method,
+      headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+      ...(request.method !== "GET" && request.method !== "HEAD"
+        ? { body: await request.text() }
+        : {}),
+    });
   }
 
   if (request.method === "DELETE" && url.pathname.startsWith("/api/admin/nodes/")) {
@@ -306,13 +557,18 @@ async function handleControlRequest(
     if (!isValidSlug(slug)) {
       return jsonResponse({ error: "invalid_slug" }, 400);
     }
+    const resolvedBefore = await resolveSlugCached(slug, env).catch(() => null);
     const revokeRes = await registry.fetch(`https://registry.internal/internal/nodes/${slug}`, {
       method: "DELETE",
     });
+    invalidateSlugCaches(slug);
     if (revokeRes.ok) {
-      await getNodeStub(env, slug).fetch("https://node.internal/__tunnel/revoke", {
-        method: "POST",
-      });
+      await getNodeStub(env, slug, resolvedBefore?.locationHint).fetch(
+        "https://node.internal/__tunnel/revoke",
+        {
+          method: "POST",
+        },
+      );
     }
     return revokeRes;
   }
@@ -329,10 +585,16 @@ async function handleControlRequest(
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "";
     const clientIpHash = clientIp ? await sha256Hex(`ip:${clientIp}`) : "";
+    const cf = readCloudflareMetadata(request);
+    const locationHint = deriveLocationHint(cf);
     const registerRes = await registry.fetch("https://registry.internal/internal/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...rawBody, clientIpHash }),
+      body: JSON.stringify({
+        ...rawBody,
+        clientIpHash,
+        ...(locationHint ? { locationHint } : {}),
+      }),
     });
     if (!registerRes.ok) {
       return registerRes;
@@ -342,8 +604,10 @@ async function handleControlRequest(
       environmentId: string;
       label: string | null;
       nodeToken: string;
+      locationHint?: string | null;
       createdAt: string;
     };
+    invalidateSlugCaches(data.slug);
     const hostname = buildPublicHostname(data.slug, env);
     return jsonResponse(
       {
@@ -354,28 +618,79 @@ async function handleControlRequest(
     );
   }
 
+  if (
+    url.pathname === "/api/push/devices" ||
+    url.pathname.startsWith("/api/push/devices/") ||
+    url.pathname === "/api/push/live-activities" ||
+    url.pathname === "/api/push/publish" ||
+    url.pathname === "/api/push/snapshot"
+  ) {
+    const auth = await authenticateNodeRequest(request, env, {
+      allowCache: url.pathname === "/api/push/publish" || url.pathname === "/api/push/snapshot",
+    });
+    if (!auth.ok) {
+      return auth.response;
+    }
+    if (request.method === "GET" && url.pathname === "/api/push/snapshot") {
+      return registry.fetch(`https://registry.internal/internal/push/snapshot/${auth.slug}`);
+    }
+    if (request.method === "DELETE" && url.pathname.startsWith("/api/push/devices/")) {
+      const deviceId = url.pathname.slice("/api/push/devices/".length).trim();
+      return registry.fetch(
+        `https://registry.internal/internal/push/devices/${auth.slug}/${encodeURIComponent(deviceId)}`,
+        { method: "DELETE" },
+      );
+    }
+    if (request.method === "POST") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return jsonResponse({ error: "invalid_json" }, 400);
+      }
+      const suffix = url.pathname.slice("/api/push".length);
+      return registry.fetch(`https://registry.internal/internal/push${suffix}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...body,
+          slug: auth.slug,
+          environmentId:
+            typeof body.environmentId === "string" && body.environmentId.trim().length > 0
+              ? body.environmentId
+              : auth.environmentId,
+        }),
+      });
+    }
+    return jsonResponse({ error: "method_not_allowed" }, 405);
+  }
+
   if (request.method === "GET" && url.pathname === "/api/tunnel/connect") {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
       return jsonResponse({ error: "websocket_upgrade_required" }, 426);
     }
-    const nodeToken = extractBearerToken(request.headers.get("authorization"));
-    const slug = request.headers.get("x-backchat-slug")?.trim().toLowerCase() ?? "";
-    const environmentId = request.headers.get("x-backchat-environment-id")?.trim() ?? "";
-    if (!nodeToken || !isValidSlug(slug) || !environmentId) {
-      return jsonResponse({ error: "missing_tunnel_credentials" }, 401);
-    }
-
-    const verifyRes = await registry.fetch("https://registry.internal/internal/verify-connect", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ slug, environmentId, nodeToken }),
+    const cf = readCloudflareMetadata(request);
+    const derivedLocationHint = deriveLocationHint(cf);
+    const auth = await authenticateNodeRequest(request, env, {
+      allowCache: false,
+      ...(derivedLocationHint ? { locationHint: derivedLocationHint } : {}),
     });
-    if (!verifyRes.ok) {
-      return verifyRes;
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const nodeStub = getNodeStub(env, slug);
+    const effectiveLocationHint = auth.locationHint ?? derivedLocationHint ?? null;
+    slugResolveCache.set(auth.slug, {
+      active: true,
+      locationHint: effectiveLocationHint,
+      expiresAt: Date.now() + RESOLVE_CACHE_ACTIVE_TTL_MS,
+    });
+
+    const nodeStub = getNodeStub(env, auth.slug, effectiveLocationHint);
     const connectHeaders = new Headers(request.headers);
+    if (cf?.colo) {
+      connectHeaders.set("x-backchat-colo", cf.colo);
+    }
     return nodeStub.fetch("https://node.internal/__tunnel/connect", {
       method: "GET",
       headers: connectHeaders,
@@ -395,12 +710,7 @@ async function handleDataPlaneRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
-  const registry = getRegistryStub(env);
-  const resolveRes = await registry.fetch(`https://registry.internal/internal/resolve/${slug}`);
-  if (!resolveRes.ok) {
-    return jsonResponse({ error: "not_found" }, 404);
-  }
-  const resolved = (await resolveRes.json()) as { active?: boolean };
+  const resolved = await resolveSlugCached(slug, env);
   if (!resolved.active) {
     return jsonResponse({ error: "not_found" }, 404);
   }
@@ -412,7 +722,7 @@ async function handleDataPlaneRequest(
   const forwardedRequest = new Request(request, {
     headers: forwardedHeaders,
   });
-  return getNodeStub(env, slug).fetch(forwardedRequest);
+  return getNodeStub(env, slug, resolved.locationHint).fetch(forwardedRequest);
 }
 
 export default {
