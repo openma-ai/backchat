@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { Dialog, DialogPopup } from "../ui/dialog";
 import { Input } from "../ui/input";
 import {
   addCoordinatorBlockEdge,
@@ -157,15 +158,16 @@ export function ProjectCoordinatorDeck({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-label={gt`${{ project: projectName }} Coordinator`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-xs"
-      onClick={onClose}
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <div
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
+      <DialogPopup
+        aria-label={gt`${{ project: projectName }} Coordinator`}
+        showCloseButton={false}
+        className="max-h-[85vh] max-w-3xl overflow-hidden sm:max-w-3xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -217,6 +219,10 @@ export function ProjectCoordinatorDeck({
           {error ? (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {error}
+            </div>
+          ) : !pulse ? (
+            <div className="py-6 text-center text-xs text-muted-foreground">
+              <T>Loading coordinator pulse…</T>
             </div>
           ) : null}
 
@@ -460,7 +466,7 @@ export function ProjectCoordinatorDeck({
             </>
           ) : null}
         </div>
-      </div>
-    </div>
+      </DialogPopup>
+    </Dialog>
   );
 }

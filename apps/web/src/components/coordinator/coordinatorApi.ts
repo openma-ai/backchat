@@ -96,30 +96,51 @@ export interface CoordinatorPulseDto {
   readonly decision: "silent" | "wake";
 }
 
-async function fetchCoordinatorJson<T>(pathname: string, init?: RequestInit): Promise<T> {
-  const token = readDesktopPrimaryBearerToken();
+async function fetchCoordinatorJson<T>(
+  pathname: string,
+  options?: {
+    readonly searchParams?: Record<string, string>;
+    readonly init?: RequestInit;
+  },
+): Promise<T> {
+  const url = resolvePrimaryEnvironmentHttpUrl(pathname, options?.searchParams);
+  const init = options?.init;
   const headers = new Headers(init?.headers);
-  if (token) headers.set("authorization", `Bearer ${token}`);
+  headers.set("accept", "application/json");
   if (init?.body && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
-  const url = resolvePrimaryEnvironmentHttpUrl(pathname);
+
+  let credentials: RequestCredentials = "include";
+  if (typeof window !== "undefined" && window.desktopBridge !== undefined) {
+    credentials = "omit";
+    const token = await readDesktopPrimaryBearerToken();
+    if (token) {
+      headers.set("authorization", `Bearer ${token}`);
+    }
+  }
+
   const response = await fetch(url, {
     ...init,
-    credentials: "include",
+    credentials,
     headers,
   });
-  const payload = (await response.json()) as T & { readonly error?: string };
+  const payload = (await response.json().catch(() => ({}))) as T & {
+    readonly error?: string;
+    readonly message?: string;
+  };
   if (!response.ok) {
-    throw new Error(payload.error ?? `Coordinator request failed (${response.status})`);
+    throw new Error(
+      payload.error ?? payload.message ?? `Coordinator request failed (${response.status})`,
+    );
   }
   return payload;
 }
 
 export function fetchCoordinatorPulse(projectId: string): Promise<CoordinatorPulseDto> {
-  return fetchCoordinatorJson<CoordinatorPulseDto>(
-    `/api/coordinator/pulse?projectId=${encodeURIComponent(projectId)}`,
-  );
+  return fetchCoordinatorJson<CoordinatorPulseDto>("/api/coordinator/pulse", {
+    searchParams: { projectId },
+  });
 }
 
 export function createCoordinatorIssue(input: {
@@ -130,19 +151,21 @@ export function createCoordinatorIssue(input: {
   readonly providerInstanceId?: string;
 }): Promise<{ readonly ok: boolean }> {
   return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/issues", {
-    method: "POST",
-    body: JSON.stringify({
-      projectId: input.projectId,
-      title: input.title,
-      ...(input.labels && input.labels.length > 0 ? { labels: input.labels } : {}),
-      meta: {
-        version: 1,
-        ...(input.isolation ? { isolation: input.isolation } : {}),
-        ...(input.providerInstanceId
-          ? { route: { providerInstanceId: input.providerInstanceId } }
-          : {}),
-      },
-    }),
+    init: {
+      method: "POST",
+      body: JSON.stringify({
+        projectId: input.projectId,
+        title: input.title,
+        ...(input.labels && input.labels.length > 0 ? { labels: input.labels } : {}),
+        meta: {
+          version: 1,
+          ...(input.isolation ? { isolation: input.isolation } : {}),
+          ...(input.providerInstanceId
+            ? { route: { providerInstanceId: input.providerInstanceId } }
+            : {}),
+        },
+      }),
+    },
   });
 }
 
@@ -152,8 +175,10 @@ export function addCoordinatorBlockEdge(input: {
   readonly toKey: string;
 }): Promise<{ readonly ok: boolean }> {
   return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/blocks", {
-    method: "POST",
-    body: JSON.stringify(input),
+    init: {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
   });
 }
 
@@ -164,7 +189,9 @@ export function updateCoordinatorConfig(input: {
   readonly maxConcurrency?: number;
 }): Promise<{ readonly ok: boolean }> {
   return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/config", {
-    method: "POST",
-    body: JSON.stringify(input),
+    init: {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
   });
 }
