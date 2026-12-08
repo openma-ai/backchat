@@ -334,17 +334,24 @@ function AboutVersionSection() {
       : isDesktopUpdateButtonDisabled(updateState);
 
   const actionLabel: Record<string, string> = { download: gt`Download`, install: gt`Install` };
+  const downloadPercent =
+    updateState?.status === "downloading" && typeof updateState.downloadPercent === "number"
+      ? Math.max(0, Math.min(100, Math.floor(updateState.downloadPercent)))
+      : null;
   const statusLabel: Record<string, string> = {
     checking: gt`Checking…`,
-    downloading: gt`Downloading…`,
+    downloading:
+      downloadPercent !== null
+        ? `${gt`Downloading…`.replace(/…$/, "")} ${downloadPercent}%`
+        : gt`Downloading…`,
     // Off its track, "up to date" only means no switch is pending; Review moves it.
     ...(appOffTrack ? {} : { "up-to-date": gt`Up to Date` }),
   };
   const buttonLabel =
     actionLabel[action] ?? statusLabel[updateState?.status ?? ""] ?? gt`Check for Updates`;
   const description =
-    action === "download" || action === "install"
-      ? gt`Update available.`
+    updateState?.status === "downloading" || action === "download" || action === "install"
+      ? (buttonTooltip ?? gt`Update available.`)
       : (getDesktopUpdateDisabledReason(updateState, updatesDenial, messages) ??
         gt`Current version of the application.`);
 

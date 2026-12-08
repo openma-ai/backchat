@@ -1,4 +1,5 @@
 import { renderAdminHtml } from "./adminHtml.ts";
+import { handleDesktopUpdateRequest } from "./desktopUpdates.ts";
 import { TunnelNodeDO } from "./nodeDo.ts";
 import {
   deriveLocationHint,
@@ -29,6 +30,7 @@ export interface TunnelWorkerEnv extends ApnsEnvConfig {
   readonly EXTRA_CONTROL_HOSTS?: string;
   readonly TUNNEL_DOMAIN?: string;
   readonly TUNNEL_SUBDOMAIN_PREFIX?: string;
+  readonly DESKTOP_UPDATE_REPO?: string;
 }
 
 const DEFAULT_CONTROL_HOST = "relay.backchat.openma.ai";
@@ -320,6 +322,7 @@ async function handleControlRequest(
   request: Request,
   url: URL,
   env: TunnelWorkerEnv,
+  ctx?: ExecutionContext,
 ): Promise<Response> {
   const registry = getRegistryStub(env);
   const tunnelDomain = (env.TUNNEL_DOMAIN ?? DEFAULT_TUNNEL_DOMAIN).trim().toLowerCase();
@@ -364,6 +367,14 @@ async function handleControlRequest(
       apnsConfigured: pushStats.apnsConfigured ?? isApnsConfigured(env),
       pushDevices: pushStats.totalDevices ?? 0,
       liveActivities: pushStats.totalLiveActivities ?? 0,
+    });
+  }
+
+  if (url.pathname.startsWith("/api/desktop-updates/")) {
+    const filename = decodeURIComponent(url.pathname.slice("/api/desktop-updates/".length));
+    return handleDesktopUpdateRequest(request, filename, {
+      ...(env.DESKTOP_UPDATE_REPO ? { repo: env.DESKTOP_UPDATE_REPO } : {}),
+      ...(ctx ? { ctx } : {}),
     });
   }
 
@@ -870,7 +881,7 @@ export default {
       normalizedHost === "localhost" ||
       normalizedHost === "127.0.0.1"
     ) {
-      return handleControlRequest(request, url, env);
+      return handleControlRequest(request, url, env, ctx);
     }
 
     const dataSlug = parseTunnelSlugFromHost(hostHeader, tunnelDomain, subdomainPrefix);
