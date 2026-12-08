@@ -1,4 +1,4 @@
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { BotIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -59,7 +59,9 @@ export function SidebarCoordinatorPin({
             ) : null}
           </span>
           <span className="truncate text-xs font-medium text-foreground">
-            <T>{projectName} Coordinator</T>
+            <T>
+              <Var>{projectName}</Var> Coordinator
+            </T>
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1">
@@ -70,11 +72,15 @@ export function SidebarCoordinatorPin({
           ) : null}
           {readyCount > 0 ? (
             <Badge size="sm" variant="secondary">
-              <T>{readyCount} ready</T>
+              <T>
+                <Var>{readyCount}</Var> ready
+              </T>
             </Badge>
           ) : runningCount > 0 ? (
             <Badge size="sm" variant="secondary">
-              <T>{runningCount} run</T>
+              <T>
+                <Var>{runningCount}</Var> run
+              </T>
             </Badge>
           ) : null}
         </span>

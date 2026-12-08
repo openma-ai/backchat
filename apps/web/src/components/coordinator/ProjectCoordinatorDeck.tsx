@@ -1,4 +1,4 @@
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import {
   AlertTriangleIcon,
   BotIcon,
@@ -175,7 +175,9 @@ export function ProjectCoordinatorDeck({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="truncate text-sm font-semibold">
-                  <T>{projectName} Coordinator</T>
+                  <T>
+                    <Var>{projectName}</Var> Coordinator
+                  </T>
                 </h2>
                 {pulse ? (
                   <Badge size="sm" variant="secondary">
@@ -334,8 +336,8 @@ export function ProjectCoordinatorDeck({
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <T>
-                      Ready Frontier ({pulse.dispatchPlan.items.length} /{" "}
-                      {pulse.dispatchPlan.availableSlots} free slots)
+                      Ready Frontier (<Var>{pulse.dispatchPlan.items.length}</Var> /{" "}
+                      <Var>{pulse.dispatchPlan.availableSlots}</Var> free slots)
                     </T>
                   </h3>
                   <span className="truncate text-2xs text-muted-foreground">
@@ -381,7 +383,9 @@ export function ProjectCoordinatorDeck({
                             {item.branchFromDep ? (
                               <span className="inline-flex items-center gap-0.5">
                                 <GitBranchIcon className="size-3" />
-                                <T>from {item.branchFromDep}</T>
+                                <T>
+                                  from <Var>{item.branchFromDep}</Var>
+                                </T>
                               </span>
                             ) : null}
                             {item.route.status === "unavailable" ? (
