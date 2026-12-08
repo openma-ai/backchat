@@ -12,7 +12,11 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerActivation from "../serverActivation.ts";
 import { loopbackUrlHostForAddress } from "../startupAccess.ts";
-import { BackchatTunnelClient, type BackchatTunnelMetrics } from "./BackchatTunnelClient.ts";
+import {
+  BackchatTunnelClient,
+  type BackchatTunnelMetrics,
+  type TunnelLane,
+} from "./BackchatTunnelClient.ts";
 import {
   DEFAULT_BACKCHAT_TUNNEL_RELAY_URL,
   readPersistedTunnelConfig,
@@ -31,7 +35,7 @@ interface RuntimeTunnelHandle {
 
 const runtimeHandles = new Map<string, RuntimeTunnelHandle>();
 
-export type { BackchatTunnelMetrics };
+export type { BackchatTunnelMetrics, TunnelLane };
 
 export function triggerBackchatTunnelReconcile(stateDir: string): void {
   runtimeHandles.get(stateDir)?.reconcile();

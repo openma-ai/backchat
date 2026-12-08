@@ -1,6 +1,7 @@
 import * as NodeSqlite from "node:sqlite";
-import { afterEach, describe, expect, it } from "vite-plus/test";
-import { TunnelNodeDO } from "./nodeDo.ts";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { renderAdminHtml } from "./adminHtml.ts";
+import { RESUMABLE_WS_MAX_BYTES, RESUMABLE_WS_TTL_MS, TunnelNodeDO } from "./nodeDo.ts";
 import {
   buildWorkerResponseHeaders,
   CAP_BIN_WS_TXT,
@@ -23,9 +24,12 @@ import {
   isCompressibleContentType,
   parseControlMessage,
   parseTunnelCapabilities,
+  parseTunnelLane,
   parseTunnelSlugFromHost,
   sanitizeWebSocketCloseCode,
+  selectPreferredLaneForHttp,
   timingSafeEqualStrings,
+  TUNNEL_LANES,
   type TunnelControlMessage,
 } from "./protocol.ts";
 import { TunnelRegistryDO } from "./registryDo.ts";
@@ -266,6 +270,7 @@ function restoreCfGlobals() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   restoreCfGlobals();
 });
 
@@ -492,6 +497,32 @@ describe("backchat-tunnel protocol", () => {
     expect(await timingSafeEqualStrings("secret-a", "secret-a")).toBe(true);
     expect(await timingSafeEqualStrings("secret-a", "secret-b")).toBe(false);
     expect(await timingSafeEqualStrings("short", "longer-secret")).toBe(false);
+  });
+
+  it("parses tunnel lanes and selects preferred HTTP lanes accurately", () => {
+    expect(TUNNEL_LANES).toEqual(["interactive", "bulk"]);
+
+    expect(parseTunnelLane(undefined)).toBe("interactive");
+    expect(parseTunnelLane(null)).toBe("interactive");
+    expect(parseTunnelLane("")).toBe("interactive");
+    expect(parseTunnelLane("interactive")).toBe("interactive");
+    expect(parseTunnelLane("unknown")).toBe("interactive");
+    expect(parseTunnelLane("bulk")).toBe("bulk");
+    expect(parseTunnelLane("  BULK  ")).toBe("bulk");
+
+    expect(selectPreferredLaneForHttp("GET", "/assets/index-abc12345.js")).toBe("bulk");
+    expect(selectPreferredLaneForHttp("HEAD", "/api/assets/logo.png")).toBe("bulk");
+    expect(selectPreferredLaneForHttp("get", "/attachments/42/photo.jpg")).toBe("bulk");
+    expect(selectPreferredLaneForHttp("GET", "/files/report.pdf")).toBe("bulk");
+    expect(selectPreferredLaneForHttp("HEAD", "/download/archive.tar.gz")).toBe("bulk");
+
+    // Mutating requests and interactive APIs always prefer interactive
+    expect(selectPreferredLaneForHttp("POST", "/attachments/upload")).toBe("interactive");
+    expect(selectPreferredLaneForHttp("PUT", "/files/doc.txt")).toBe("interactive");
+    expect(selectPreferredLaneForHttp("DELETE", "/assets/old.js")).toBe("interactive");
+    expect(selectPreferredLaneForHttp("GET", "/api/threads")).toBe("interactive");
+    expect(selectPreferredLaneForHttp("GET", "/oauth/token")).toBe("interactive");
+    expect(selectPreferredLaneForHttp("GET", "/ws")).toBe("interactive");
   });
 });
 
@@ -1193,6 +1224,450 @@ describe("TunnelNodeDO", () => {
     expect(receivedFrames[1]?.frameType).toBe(FRAME_HTTP_REQ_BODY);
     expect(receivedFrames[1]?.compressed).toBe(false);
     expect(receivedFrames[1]?.payload.byteLength).toBe(2048);
+  });
+
+  it("routes bulk assets and interactive traffic across dual lanes with 0ms failover when one lane drops", async () => {
+    installCfGlobals();
+    const state = createMockDoState();
+    const nodeDo = new TunnelNodeDO(state.ctx);
+    state.setDO(nodeDo);
+
+    const interactiveConnect = (await nodeDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-lane": "interactive",
+          "x-backchat-colo": "NRT",
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const bulkConnect = (await nodeDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-lane": "bulk",
+          "x-backchat-colo": "NRT",
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+
+    const interactiveHostWs = interactiveConnect.webSocket;
+    const bulkHostWs = bulkConnect.webSocket;
+    const interactivePaths: Array<string> = [];
+    const bulkPaths: Array<string> = [];
+    const interactiveControls: Array<TunnelControlMessage> = [];
+    const bulkCloseEvents: Array<{ code: number; reason: string }> = [];
+    const interactiveCloseEvents: Array<{ code: number; reason: string }> = [];
+
+    const attachHostResponder = (
+      ws: MockWebSocket,
+      tag: string,
+      paths: Array<string>,
+      controls?: Array<TunnelControlMessage>,
+    ) => {
+      ws.addEventListener("message", (event) => {
+        const data = (event as { data: string | ArrayBuffer }).data;
+        if (typeof data !== "string") return;
+        const msg = parseControlMessage(data);
+        if (!msg) return;
+        controls?.push(msg);
+        if (msg.t === "http_req") {
+          paths.push(`${msg.method} ${msg.path}`);
+          ws.send(
+            JSON.stringify({
+              t: "http_res",
+              id: msg.id,
+              status: 200,
+              headers: [["content-type", "text/plain"]],
+              hasBody: true,
+            }),
+          );
+          ws.send(
+            encodeBinaryFrame(
+              FRAME_HTTP_RES_BODY,
+              msg.id,
+              new TextEncoder().encode(`served-by:${tag}:${msg.path}`),
+            ),
+          );
+          ws.send(JSON.stringify({ t: "http_res_end", id: msg.id }));
+        } else if (msg.t === "ws_open") {
+          paths.push(`WS ${msg.path}`);
+          ws.send(JSON.stringify({ t: "ws_opened", id: msg.id, protocol: "t3" }));
+        }
+      });
+    };
+
+    attachHostResponder(interactiveHostWs, "interactive", interactivePaths, interactiveControls);
+    attachHostResponder(bulkHostWs, "bulk", bulkPaths);
+    interactiveHostWs.addEventListener("close", (e) => {
+      interactiveCloseEvents.push(e as { code: number; reason: string });
+    });
+    bulkHostWs.addEventListener("close", (e) => {
+      bulkCloseEvents.push(e as { code: number; reason: string });
+    });
+    interactiveHostWs.accept();
+    bulkHostWs.accept();
+
+    const statusDual = (await (
+      await nodeDo.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { online: boolean; lanes: Array<string>; reconnectCount: number };
+    expect(statusDual.online).toBe(true);
+    expect(statusDual.lanes).toEqual(["bulk", "interactive"]);
+    expect(statusDual.reconnectCount).toBe(0);
+
+    // Asset GET goes to bulk; API GET and WS go to interactive.
+    const assetRes = await nodeDo.fetch(new Request("https://bc-test.openma.dev/assets/app.js"));
+    expect(await assetRes.text()).toBe("served-by:bulk:/assets/app.js");
+
+    // Hibernation recovery restores BOTH lanes!
+    const hibernatedDo = new TunnelNodeDO(state.ctx);
+    state.setDO(hibernatedDo);
+    const statusAfterHibernation = (await (
+      await hibernatedDo.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { online: boolean; lanes: Array<string> };
+    expect(statusAfterHibernation.online).toBe(true);
+    expect(statusAfterHibernation.lanes).toEqual(["bulk", "interactive"]);
+
+    const apiRes = await hibernatedDo.fetch(new Request("https://bc-test.openma.dev/api/threads"));
+    expect(await apiRes.text()).toBe("served-by:interactive:/api/threads");
+
+    const wsUpgrade = (await hibernatedDo.fetch(
+      new Request("https://bc-test.openma.dev/ws", {
+        headers: { upgrade: "websocket", "sec-websocket-protocol": "t3" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    expect(wsUpgrade.status).toBe(101);
+    const clientWs = wsUpgrade.webSocket;
+    clientWs.accept();
+    const clientReceived: Array<string> = [];
+    clientWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") clientReceived.push(data);
+    });
+
+    expect(bulkPaths).toEqual(["GET /assets/app.js"]);
+    expect(interactivePaths).toEqual(["GET /api/threads", "WS /ws"]);
+
+    // Close ONLY the bulk lane -> interactive WS stays 100% live AND subsequent /assets/* fails over in 0ms!
+    bulkHostWs.close(1006, "Bulk lane dropped");
+
+    const statusAfterBulkDrop = (await (
+      await hibernatedDo.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { online: boolean; lanes: Array<string>; activeWebSockets: number };
+    expect(statusAfterBulkDrop.online).toBe(true);
+    expect(statusAfterBulkDrop.lanes).toEqual(["interactive"]);
+    expect(statusAfterBulkDrop.activeWebSockets).toBe(1);
+
+    // Existing interactive WebSocket is completely undisturbed.
+    const wsOpenMsg = interactiveControls.find((m) => m.t === "ws_open") as {
+      t: "ws_open";
+      id: number;
+    };
+    interactiveHostWs.send(
+      JSON.stringify({ t: "ws_txt", id: wsOpenMsg.id, data: "still-alive-after-bulk-drop" }),
+    );
+    expect(clientReceived).toEqual(["still-alive-after-bulk-drop"]);
+
+    // Subsequent asset request immediately fails over to interactive with zero error!
+    const failoverAssetRes = await hibernatedDo.fetch(
+      new Request("https://bc-test.openma.dev/assets/chunk-2.js"),
+    );
+    expect(failoverAssetRes.status).toBe(200);
+    expect(await failoverAssetRes.text()).toBe("served-by:interactive:/assets/chunk-2.js");
+
+    // Reconnect bulk lane and then verify /__tunnel/revoke closes ALL lanes with 4003.
+    const bulkReconnect = (await hibernatedDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: { upgrade: "websocket", "x-backchat-lane": "bulk" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const bulkHostWs2 = bulkReconnect.webSocket;
+    const bulk2Closes: Array<{ code: number; reason: string }> = [];
+    bulkHostWs2.addEventListener("close", (e) => {
+      bulk2Closes.push(e as { code: number; reason: string });
+    });
+    bulkHostWs2.accept();
+
+    await hibernatedDo.fetch(
+      new Request("https://node.internal/__tunnel/revoke", { method: "POST" }),
+    );
+    expect(interactiveCloseEvents[0]?.code).toBe(4003);
+    expect(bulk2Closes[0]?.code).toBe(4003);
+  });
+
+  it("buffers and replays missed frames for resumable WebSockets across disconnects, supports Make-Before-Break, overflow reset, and TTL expiry", async () => {
+    installCfGlobals();
+    const state = createMockDoState();
+    const nodeDo = new TunnelNodeDO(state.ctx);
+    state.setDO(nodeDo);
+
+    const hostConnect = (await nodeDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-caps": "bin-ws-txt,ws-txt-batch,deflate-raw",
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const hostWs = hostConnect.webSocket;
+    hostWs.accept();
+
+    const hostControls: Array<TunnelControlMessage> = [];
+    const hostBinaries: Array<ReturnType<typeof decodeBinaryFrame>> = [];
+    hostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        const msg = parseControlMessage(data);
+        if (msg) {
+          hostControls.push(msg);
+          if (msg.t === "ws_open") {
+            hostWs.send(JSON.stringify({ t: "ws_opened", id: msg.id, protocol: "t3" }));
+          }
+        }
+      } else {
+        hostBinaries.push(decodeBinaryFrame(data));
+      }
+    });
+
+    // 1. Initial resumable WS connect: bc_resume & bc_ack must be stripped from upstream path.
+    const upgrade1 = (await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/ws?token=abc&bc_resume=sess_12345678&bc_ack=0", {
+        headers: { upgrade: "websocket", "sec-websocket-protocol": "t3" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    expect(upgrade1.status).toBe(101);
+    expect(upgrade1.headers.get("x-backchat-resumed")).toBe("0");
+
+    const open1 = hostControls.find((m) => m.t === "ws_open") as {
+      t: "ws_open";
+      id: number;
+      path: string;
+    };
+    expect(open1.path).toBe("/ws?token=abc");
+    const streamId = open1.id;
+
+    const client1 = upgrade1.webSocket;
+    client1.accept();
+    const received1: Array<string> = [];
+    client1.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") received1.push(data);
+    });
+
+    // Mac sends frames 1 & 2 while client 1 is attached.
+    const enc = new TextEncoder();
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT, streamId, enc.encode("frame-1")));
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT, streamId, enc.encode("frame-2")));
+    expect(received1).toEqual(["frame-1", "frame-2"]);
+
+    // Client 1 disconnects abnormally -> NO ws_close sent to Mac!
+    client1.close(1006, "Network drop");
+    expect(hostControls.some((m) => m.t === "ws_close")).toBe(false);
+
+    const statusDetached = (await (
+      await nodeDo.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { resumableSessions: number; activeWebSockets: number };
+    expect(statusDetached.resumableSessions).toBe(1);
+    expect(statusDetached.activeWebSockets).toBe(0);
+
+    // While client is offline, Mac sends frames 3 & 4 (using a batch frame).
+    const offlineBatch = encodeWsTextBatch([enc.encode("frame-3"), enc.encode("frame-4")]);
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT_BATCH, streamId, offlineBatch));
+
+    // Client reconnects with bc_resume=sess_12345678&bc_ack=2 -> instant resume + replay!
+    const upgrade2 = (await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/ws?bc_resume=sess_12345678&bc_ack=2", {
+        headers: { upgrade: "websocket", "sec-websocket-protocol": "t3" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    expect(upgrade2.status).toBe(101);
+    expect(upgrade2.headers.get("x-backchat-resumed")).toBe("1");
+    expect(upgrade2.headers.get("x-backchat-resume-seq")).toBe("4");
+    expect(upgrade2.headers.get("sec-websocket-protocol")).toBe("t3");
+    // No second ws_open was sent to Mac!
+    expect(hostControls.filter((m) => m.t === "ws_open")).toHaveLength(1);
+
+    const client2 = upgrade2.webSocket;
+    const received2: Array<string> = [];
+    client2.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") received2.push(data);
+    });
+    client2.accept();
+    expect(received2).toEqual(["frame-3", "frame-4"]);
+
+    // Live frame 5 continues seamlessly and client->Mac uses same streamId.
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT, streamId, enc.encode("frame-5")));
+    expect(received2).toEqual(["frame-3", "frame-4", "frame-5"]);
+
+    client2.send("hello-from-resumed-client");
+    expect(hostBinaries.at(-1)?.streamId).toBe(streamId);
+
+    // 2. Make-Before-Break handover: client 3 reconnects BEFORE client 2 closes!
+    const client2CloseEvents: Array<{ code: number; reason: string }> = [];
+    client2.addEventListener("close", (e) => {
+      client2CloseEvents.push(e as { code: number; reason: string });
+    });
+
+    const upgrade3 = (await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/ws?bc_resume=sess_12345678&bc_ack=4", {
+        headers: { upgrade: "websocket" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    expect(upgrade3.status).toBe(101);
+    expect(upgrade3.headers.get("x-backchat-resumed")).toBe("1");
+    expect(upgrade3.headers.get("x-backchat-resume-seq")).toBe("5");
+    // Old socket closed with 4001 and NO ws_close sent to Mac!
+    expect(client2CloseEvents[0]?.code).toBe(4001);
+    expect(hostControls.some((m) => m.t === "ws_close")).toBe(false);
+
+    const client3 = upgrade3.webSocket;
+    const received3: Array<string> = [];
+    client3.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") received3.push(data);
+    });
+    client3.accept();
+    expect(received3).toEqual(["frame-5"]);
+
+    // 3. Ring buffer overflow -> stale ack falls back to fresh upstream stream with x-backchat-resumed: 0.
+    const bigChunk = "x".repeat(Math.ceil(RESUMABLE_WS_MAX_BYTES / 2) + 1024);
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT, streamId, enc.encode(bigChunk)));
+    hostWs.send(encodeBinaryFrame(FRAME_WS_TXT, streamId, enc.encode(bigChunk)));
+    client3.close(1006, "Drop after overflow");
+
+    const upgradeReset = (await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/ws?bc_resume=sess_12345678&bc_ack=1", {
+        headers: { upgrade: "websocket" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    expect(upgradeReset.status).toBe(101);
+    expect(upgradeReset.headers.get("x-backchat-resumed")).toBe("0");
+    // Old stream received ws_close and a fresh ws_open was issued.
+    expect(hostControls.some((m) => m.t === "ws_close" && m.id === streamId)).toBe(true);
+    expect(hostControls.filter((m) => m.t === "ws_open")).toHaveLength(2);
+
+    // 4. TTL expiry cleans up detached session and sends ws_close to Mac.
+    vi.useFakeTimers();
+    const freshStreamId = (
+      hostControls.filter((m) => m.t === "ws_open")[1] as { t: "ws_open"; id: number }
+    ).id;
+    const client4 = upgradeReset.webSocket;
+    client4.accept();
+    client4.close(1006, "Phone went into tunnel");
+
+    expect(hostControls.some((m) => m.t === "ws_close" && m.id === freshStreamId)).toBe(false);
+    vi.advanceTimersByTime(RESUMABLE_WS_TTL_MS + 10);
+    expect(hostControls.some((m) => m.t === "ws_close" && m.id === freshStreamId)).toBe(true);
+
+    const statusExpired = (await (
+      await nodeDo.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { resumableSessions: number };
+    expect(statusExpired.resumableSessions).toBe(0);
+
+    // 5. Explicit client close (1000 + "client_close") tears down upstream immediately.
+    vi.useRealTimers();
+    const upgradeExplicit = (await nodeDo.fetch(
+      new Request("https://bc-test.openma.dev/ws?bc_resume=sess_explicit1", {
+        headers: { upgrade: "websocket" },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const explicitStreamId = (
+      hostControls.filter((m) => m.t === "ws_open")[2] as { t: "ws_open"; id: number }
+    ).id;
+    const clientExplicit = upgradeExplicit.webSocket;
+    clientExplicit.accept();
+    clientExplicit.close(1000, "client_close");
+    expect(hostControls.some((m) => m.t === "ws_close" && m.id === explicitStreamId)).toBe(true);
+  });
+
+  it("forwards lanes and resumableSessions in /api/admin/nodes and renders dual-lane badge in admin HTML", async () => {
+    const html = renderAdminHtml("openma.ai", "bc-");
+    expect(html).toContain("双通道");
+    expect(html).toContain("resumableSessions");
+
+    const env = {
+      RELAY_ADMIN_SECRET: "test-admin-secret",
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+      TUNNEL_REGISTRY: {
+        idFromName: () => "global",
+        get: () => ({
+          fetch: async (url: string) => {
+            if (url.endsWith("/internal/nodes")) {
+              return new Response(
+                JSON.stringify({
+                  nodes: [
+                    {
+                      slug: "duallane1234567890ab",
+                      environmentId: "env-1",
+                      label: "Mac Studio",
+                      locationHint: "apac",
+                      active: true,
+                      createdAt: "2026-01-01T00:00:00.000Z",
+                      lastConnectedAt: "2026-01-01T00:01:00.000Z",
+                      revokedAt: null,
+                    },
+                  ],
+                }),
+                { status: 200, headers: { "content-type": "application/json" } },
+              );
+            }
+            return new Response(
+              JSON.stringify({
+                apnsConfigured: false,
+                totalDevices: 0,
+                totalLiveActivities: 0,
+                bySlug: {},
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          },
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: async () =>
+            new Response(
+              JSON.stringify({
+                online: true,
+                lanes: ["bulk", "interactive"],
+                resumableSessions: 2,
+                connectedAt: "2026-01-01T00:01:00.000Z",
+                colo: "NRT",
+                rttMs: 14,
+                reconnectCount: 0,
+                totalRequests: 10,
+                bytesIn: 100,
+                bytesOut: 200,
+                rawBytesIn: 100,
+                rawBytesOut: 400,
+                savedBytes: 200,
+                activeWebSockets: 2,
+                heldWebhooks: 0,
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            ),
+        }),
+      },
+    } as unknown as TunnelWorkerEnv;
+
+    const res = await worker.fetch(
+      new Request("https://relay.backchat.openma.ai/api/admin/nodes", {
+        headers: {
+          host: "relay.backchat.openma.ai",
+          authorization: "Bearer test-admin-secret",
+        },
+      }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
+      nodes: Array<{ lanes: Array<string>; resumableSessions: number }>;
+    };
+    expect(data.nodes[0]?.lanes).toEqual(["bulk", "interactive"]);
+    expect(data.nodes[0]?.resumableSessions).toBe(2);
   });
 });
 

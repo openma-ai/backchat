@@ -8,6 +8,7 @@ import {
   parseTunnelSlugFromHost,
   sha256Hex,
   timingSafeEqualStrings,
+  type TunnelLane,
   type TunnelLocationHint,
 } from "./protocol.ts";
 import { isApnsConfigured, type ApnsEnvConfig } from "./push.ts";
@@ -484,6 +485,8 @@ async function handleControlRequest(
     const enriched = await Promise.all(
       payload.nodes.map(async (node) => {
         let online = false;
+        let lanes: Array<TunnelLane> = [];
+        let resumableSessions = 0;
         let connectedAt: string | null = null;
         let colo: string | null = null;
         let rttMs: number | null = null;
@@ -503,6 +506,8 @@ async function handleControlRequest(
             );
             const status = (await statusRes.json()) as {
               online?: boolean;
+              lanes?: Array<unknown>;
+              resumableSessions?: number;
               connectedAt?: string | null;
               colo?: string | null;
               rttMs?: number | null;
@@ -517,6 +522,13 @@ async function handleControlRequest(
               heldWebhooks?: number;
             };
             online = status.online === true;
+            lanes = Array.isArray(status.lanes)
+              ? status.lanes.filter(
+                  (lane): lane is TunnelLane => lane === "interactive" || lane === "bulk",
+                )
+              : [];
+            resumableSessions =
+              typeof status.resumableSessions === "number" ? status.resumableSessions : 0;
             connectedAt = status.connectedAt ?? null;
             colo = status.colo ?? null;
             rttMs = typeof status.rttMs === "number" ? status.rttMs : null;
@@ -536,6 +548,8 @@ async function handleControlRequest(
           ...node,
           publicUrl: buildPublicUrl(node.slug, env),
           online,
+          lanes,
+          resumableSessions,
           connectedAt,
           colo,
           rttMs,

@@ -20,11 +20,15 @@ import {
   MAX_TUNNEL_BODY_BYTES,
   parseControlMessage,
   parseTunnelCapabilities,
+  parseTunnelLane,
   randomBase64Url,
   sanitizeWebSocketCloseCode,
+  selectPreferredLaneForHttp,
   TUNNEL_CHUNK_BYTES,
+  TUNNEL_LANES,
   type TunnelControlMessage,
   type TunnelHeaderEntry,
+  type TunnelLane,
 } from "./protocol.ts";
 
 const textEncoder = new TextEncoder();
@@ -37,6 +41,11 @@ const WS_READY_STATE_OPEN = 1;
 export const HOST_RECONNECT_GRACE_MS = 2_500;
 export const HOST_RECENT_DISCONNECT_WINDOW_MS = 15_000;
 
+export const RESUMABLE_WS_TTL_MS = 60_000;
+export const RESUMABLE_WS_MAX_BYTES = 64 * 1024;
+export const RESUMABLE_WS_MAX_FRAMES = 256;
+const RESUME_ID_RE = /^[A-Za-z0-9_-]{8,96}$/;
+
 const MAX_HELD_WEBHOOKS = 50;
 const MAX_HELD_WEBHOOK_BODY_BYTES = 256 * 1024;
 const HELD_WEBHOOK_TTL_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +53,7 @@ const MAX_WEBHOOK_REPLAY_ATTEMPTS = 3;
 
 interface HostWsAttachment {
   readonly role: "host";
+  readonly lane?: TunnelLane;
   readonly connectedAt: number;
   readonly colo: string | null;
   readonly caps?: ReadonlyArray<string>;
@@ -52,9 +62,30 @@ interface HostWsAttachment {
 interface ClientWsAttachment {
   readonly role: "client";
   readonly streamId: number;
+  readonly lane?: TunnelLane;
+  readonly resumeId?: string;
 }
 
 type TunnelWsAttachment = HostWsAttachment | ClientWsAttachment;
+
+interface ResumableWsFrame {
+  readonly seq: number;
+  readonly kind: "text" | "bin";
+  readonly data: string | Uint8Array;
+  readonly byteLength: number;
+}
+
+interface ResumableWsSession {
+  readonly sessionId: string;
+  readonly streamId: number;
+  readonly protocol?: string;
+  clientWs: WebSocket | null;
+  nextSeq: number;
+  oldestSeq: number;
+  readonly buffer: Array<ResumableWsFrame>;
+  bufferedBytes: number;
+  detachTimer: ReturnType<typeof setTimeout> | null;
+}
 
 type HeldWebhookRow = {
   readonly id: string;
@@ -86,6 +117,8 @@ interface PendingHttpStream {
 
 interface PendingWsUpgrade {
   readonly id: number;
+  readonly lane: TunnelLane;
+  readonly resumeId?: string;
   resolve: (response: Response) => void;
   timeoutId: ReturnType<typeof setTimeout>;
 }
@@ -140,6 +173,7 @@ function readWsAttachment(ws: WebSocket): TunnelWsAttachment | null {
         : [];
       return {
         role: "host",
+        lane: parseTunnelLane(typeof candidate.lane === "string" ? candidate.lane : undefined),
         connectedAt: candidate.connectedAt,
         colo: typeof candidate.colo === "string" ? candidate.colo : null,
         caps,
@@ -149,6 +183,10 @@ function readWsAttachment(ws: WebSocket): TunnelWsAttachment | null {
       return {
         role: "client",
         streamId: candidate.streamId,
+        lane: parseTunnelLane(typeof candidate.lane === "string" ? candidate.lane : undefined),
+        ...(typeof candidate.resumeId === "string" && candidate.resumeId.length > 0
+          ? { resumeId: candidate.resumeId }
+          : {}),
       };
     }
     return null;
@@ -206,13 +244,13 @@ export class TunnelNodeDO {
   private readonly ctx: DurableObjectState | null;
   private readonly sql: SqlStorage | null;
 
-  private hostSocket: WebSocket | null = null;
-  private hostConnectedAt: number | null = null;
-  private hostCaps = new Set<string>();
+  private readonly hostSockets = new Map<TunnelLane, WebSocket>();
+  private readonly hostConnectedAtByLane = new Map<TunnelLane, number>();
+  private readonly hostCapsByLane = new Map<TunnelLane, Set<string>>();
+  private readonly hasConnectedLaneOnce = new Set<TunnelLane>();
   private lastDisconnectedAt: number | null = null;
   private colo: string | null = null;
   private rttMs: number | null = null;
-  private hasConnectedOnce = false;
   private reconnectCount = 0;
   private totalRequests = 0;
   private rawBytesIn = 0;
@@ -223,9 +261,12 @@ export class TunnelNodeDO {
   private replayingWebhooks = false;
 
   private nextStreamId = 1;
+  private readonly streamLane = new Map<number, TunnelLane>();
   private readonly pendingHttp = new Map<number, PendingHttpStream>();
   private readonly pendingWs = new Map<number, PendingWsUpgrade>();
   private readonly activeWs = new Map<number, WebSocket>();
+  private readonly resumableSessions = new Map<string, ResumableWsSession>();
+  private readonly resumableByStreamId = new Map<number, ResumableWsSession>();
   private readonly streamQueues = new Map<number, Promise<void>>();
   private readonly clientStreamQueues = new Map<number, Promise<void>>();
   private readonly hostConnectWaiters = new Set<(connected: boolean) => void>();
@@ -267,17 +308,40 @@ export class TunnelNodeDO {
     `);
   }
 
-  private applyHostAttachment(attachment: HostWsAttachment): void {
-    this.hostConnectedAt = attachment.connectedAt;
+  private applyHostAttachment(lane: TunnelLane, attachment: HostWsAttachment): void {
+    this.hostConnectedAtByLane.set(lane, attachment.connectedAt);
     if (attachment.colo !== null) {
       this.colo = attachment.colo;
     }
-    this.hostCaps = new Set(attachment.caps ?? []);
+    this.hostCapsByLane.set(lane, new Set(attachment.caps ?? []));
   }
 
-  private hasHostCap(cap: string): boolean {
-    this.getHostSocket();
-    return this.hostCaps.has(cap);
+  private hasHostCap(cap: string, lane?: TunnelLane): boolean {
+    this.syncHostSocketsFromHibernation();
+    if (lane !== undefined) {
+      return this.hostCapsByLane.get(lane)?.has(cap) ?? false;
+    }
+    const target = this.getHostSocket();
+    if (!target) {
+      return false;
+    }
+    return this.hostCapsByLane.get(target.lane)?.has(cap) ?? false;
+  }
+
+  private getLatestHostConnectedAt(): number | null {
+    let latest: number | null = null;
+    for (const lane of this.hostSockets.keys()) {
+      const ts = this.hostConnectedAtByLane.get(lane);
+      if (typeof ts === "number" && (latest === null || ts > latest)) {
+        latest = ts;
+      }
+    }
+    return latest;
+  }
+
+  private getOpenLanes(): Array<TunnelLane> {
+    this.syncHostSocketsFromHibernation();
+    return Array.from(this.hostSockets.keys()).sort();
   }
 
   private enqueueStreamWork(
@@ -336,29 +400,76 @@ export class TunnelNodeDO {
     }
   }
 
-  private getHostSocket(): WebSocket | null {
-    if (isSocketOpen(this.hostSocket)) {
-      return this.hostSocket;
-    }
-    if (this.hostSocket !== null) {
-      this.hostSocket = null;
+  private syncHostSocketsFromHibernation(): void {
+    for (const [lane, ws] of this.hostSockets) {
+      if (!isSocketOpen(ws)) {
+        this.hostSockets.delete(lane);
+        this.hostCapsByLane.delete(lane);
+        this.hostConnectedAtByLane.delete(lane);
+      }
     }
     if (this.ctx && typeof this.ctx.getWebSockets === "function") {
       const sockets = this.ctx.getWebSockets("host");
       for (let i = sockets.length - 1; i >= 0; i -= 1) {
         const candidate = sockets[i];
-        if (isSocketOpen(candidate)) {
-          this.hostSocket = candidate;
-          this.hasConnectedOnce = true;
-          const attachment = readWsAttachment(candidate);
+        if (!isSocketOpen(candidate)) {
+          continue;
+        }
+        const attachment = readWsAttachment(candidate);
+        const lane: TunnelLane =
+          attachment?.role === "host" ? parseTunnelLane(attachment.lane) : "interactive";
+        if (!this.hostSockets.has(lane)) {
+          this.hostSockets.set(lane, candidate);
+          this.hasConnectedLaneOnce.add(lane);
           if (attachment?.role === "host") {
-            this.applyHostAttachment(attachment);
+            this.applyHostAttachment(lane, attachment);
           }
-          return candidate;
         }
       }
     }
+  }
+
+  private getHostSocket(
+    preferredLane: TunnelLane = "interactive",
+  ): { readonly socket: WebSocket; readonly lane: TunnelLane } | null {
+    this.syncHostSocketsFromHibernation();
+    const preferred = this.hostSockets.get(preferredLane);
+    if (isSocketOpen(preferred)) {
+      return { socket: preferred, lane: preferredLane };
+    }
+    // 0ms failover: transparently fall back to whichever other lane is open.
+    for (const lane of TUNNEL_LANES) {
+      if (lane === preferredLane) {
+        continue;
+      }
+      const fallback = this.hostSockets.get(lane);
+      if (isSocketOpen(fallback)) {
+        return { socket: fallback, lane };
+      }
+    }
     return null;
+  }
+
+  private getHostSocketForStream(
+    streamId: number,
+  ): { readonly socket: WebSocket; readonly lane: TunnelLane } | null {
+    this.syncHostSocketsFromHibernation();
+    const boundLane = this.streamLane.get(streamId);
+    if (boundLane !== undefined) {
+      const socket = this.hostSockets.get(boundLane);
+      return isSocketOpen(socket) ? { socket, lane: boundLane } : null;
+    }
+    const clientWs = this.getClientSocket(streamId);
+    if (clientWs) {
+      const attachment = readWsAttachment(clientWs);
+      if (attachment?.role === "client") {
+        const recoveredLane = parseTunnelLane(attachment.lane);
+        this.streamLane.set(streamId, recoveredLane);
+        const socket = this.hostSockets.get(recoveredLane);
+        return isSocketOpen(socket) ? { socket, lane: recoveredLane } : null;
+      }
+    }
+    return this.getHostSocket("interactive");
   }
 
   private syncClientSocketsFromHibernation(): void {
@@ -375,6 +486,9 @@ export class TunnelNodeDO {
         const attachment = readWsAttachment(ws);
         if (attachment?.role === "client") {
           this.activeWs.set(attachment.streamId, ws);
+          if (!this.streamLane.has(attachment.streamId)) {
+            this.streamLane.set(attachment.streamId, parseTunnelLane(attachment.lane));
+          }
           if (attachment.streamId >= this.nextStreamId) {
             this.nextStreamId = attachment.streamId >= 0x7fffffff ? 1 : attachment.streamId + 1;
           }
@@ -399,6 +513,9 @@ export class TunnelNodeDO {
         const attachment = readWsAttachment(ws);
         if (attachment?.role === "client") {
           this.activeWs.set(attachment.streamId, ws);
+          if (!this.streamLane.has(attachment.streamId)) {
+            this.streamLane.set(attachment.streamId, parseTunnelLane(attachment.lane));
+          }
           if (attachment.streamId === streamId) {
             return ws;
           }
@@ -410,25 +527,45 @@ export class TunnelNodeDO {
 
   private resolveSocketRole(
     ws: WebSocket,
-  ): { role: "host" } | { role: "client"; streamId: number } | null {
+  ):
+    | { readonly role: "host"; readonly lane: TunnelLane }
+    | { readonly role: "client"; readonly streamId: number; readonly lane?: TunnelLane }
+    | null {
     const attachment = readWsAttachment(ws);
     if (attachment?.role === "host") {
-      return { role: "host" };
+      return { role: "host", lane: parseTunnelLane(attachment.lane) };
     }
     if (attachment?.role === "client") {
-      return { role: "client", streamId: attachment.streamId };
+      return {
+        role: "client",
+        streamId: attachment.streamId,
+        lane: parseTunnelLane(attachment.lane),
+      };
     }
-    if (this.hostSocket === ws) {
-      return { role: "host" };
+    for (const [lane, candidate] of this.hostSockets) {
+      if (candidate === ws) {
+        return { role: "host", lane };
+      }
     }
     if (this.ctx && typeof this.ctx.getWebSockets === "function") {
+      if (this.ctx.getWebSockets("lane:bulk").includes(ws)) {
+        return { role: "host", lane: "bulk" };
+      }
+      if (this.ctx.getWebSockets("lane:interactive").includes(ws)) {
+        return { role: "host", lane: "interactive" };
+      }
       if (this.ctx.getWebSockets("host").includes(ws)) {
-        return { role: "host" };
+        return { role: "host", lane: "interactive" };
       }
     }
     for (const [streamId, candidate] of this.activeWs) {
       if (candidate === ws) {
         return { role: "client", streamId };
+      }
+    }
+    for (const session of this.resumableSessions.values()) {
+      if (session.clientWs === ws) {
+        return { role: "client", streamId: session.streamId };
       }
     }
     return null;
@@ -440,18 +577,25 @@ export class TunnelNodeDO {
       return;
     }
     if (resolved.role === "host") {
-      if (this.hostSocket === null && isSocketOpen(ws)) {
-        this.hostSocket = ws;
-        this.hasConnectedOnce = true;
+      if (!this.hostSockets.has(resolved.lane) && isSocketOpen(ws)) {
+        this.hostSockets.set(resolved.lane, ws);
+        this.hasConnectedLaneOnce.add(resolved.lane);
         const attachment = readWsAttachment(ws);
         if (attachment?.role === "host") {
-          this.applyHostAttachment(attachment);
+          this.applyHostAttachment(resolved.lane, attachment);
         }
       }
-      this.onHostMessage(ws, message);
+      this.onHostMessage(ws, resolved.lane, message);
+      return;
+    }
+    const session = this.resumableByStreamId.get(resolved.streamId);
+    if (session && session.clientWs !== ws) {
       return;
     }
     this.activeWs.set(resolved.streamId, ws);
+    if (!this.streamLane.has(resolved.streamId)) {
+      this.streamLane.set(resolved.streamId, resolved.lane ?? "interactive");
+    }
     this.onClientWsMessage(resolved.streamId, message);
   }
 
@@ -461,23 +605,17 @@ export class TunnelNodeDO {
       return;
     }
     if (resolved.role === "host") {
-      if (this.hostSocket === ws || this.getHostSocket() === ws) {
-        this.teardownHost(code || 1000, reason || "Host tunnel disconnected", 503, {
-          markDisconnected: true,
-          alreadyClosedSocket: ws,
-        });
-      }
+      this.onHostSocketClosed(
+        resolved.lane,
+        ws,
+        code || 1000,
+        reason || "Host tunnel disconnected",
+        503,
+        true,
+      );
       return;
     }
-    this.activeWs.delete(resolved.streamId);
-    this.enqueueClientStreamWork(resolved.streamId, false, () => {
-      this.sendControl({
-        t: "ws_close",
-        id: resolved.streamId,
-        code: sanitizeWebSocketCloseCode(code),
-        reason,
-      });
-    });
+    this.onClientWebSocketClosed(resolved.streamId, ws, code, reason, false);
   }
 
   webSocketError(ws: WebSocket, _error: unknown): void {
@@ -486,52 +624,264 @@ export class TunnelNodeDO {
       return;
     }
     if (resolved.role === "host") {
-      if (this.hostSocket === ws || this.getHostSocket() === ws) {
-        this.teardownHost(1011, "Host tunnel error", 502, { markDisconnected: true });
+      this.onHostSocketClosed(resolved.lane, ws, 1011, "Host tunnel error", 502, false);
+      return;
+    }
+    this.onClientWebSocketClosed(resolved.streamId, ws, 1011, "Client WS error", true);
+  }
+
+  private onHostSocketClosed(
+    lane: TunnelLane,
+    socket: WebSocket,
+    closeCode: number,
+    reason: string,
+    httpStatus: number,
+    alreadyClosed: boolean,
+  ): void {
+    const current = this.hostSockets.get(lane);
+    if (current === socket) {
+      this.teardownHostLane(lane, closeCode, reason, httpStatus, {
+        markDisconnected: true,
+        ...(alreadyClosed ? { alreadyClosedSocket: socket } : {}),
+      });
+      return;
+    }
+    if (current === undefined) {
+      this.syncHostSocketsFromHibernation();
+      if (!this.hostSockets.has(lane)) {
+        this.teardownHostLane(lane, closeCode, reason, httpStatus, {
+          markDisconnected: true,
+          ...(alreadyClosed ? { alreadyClosedSocket: socket } : {}),
+        });
+      }
+    }
+  }
+
+  private onClientWebSocketClosed(
+    streamId: number,
+    ws: WebSocket,
+    code: number,
+    reason: string,
+    isError: boolean,
+  ): void {
+    const session = this.resumableByStreamId.get(streamId);
+    if (session) {
+      // Ignore close/error events from a superseded socket (Make-Before-Break handover)
+      // or duplicate close/error events after detachment.
+      if (session.clientWs !== ws) {
+        return;
+      }
+      const isExplicitClose = !isError && code === 1000 && reason === "client_close";
+      if (!isExplicitClose) {
+        session.clientWs = null;
+        if (this.activeWs.get(streamId) === ws) {
+          this.activeWs.delete(streamId);
+        }
+        if (session.detachTimer !== null) {
+          clearTimeout(session.detachTimer);
+        }
+        session.detachTimer = setTimeout(() => {
+          this.expireResumableSession(session.sessionId);
+        }, RESUMABLE_WS_TTL_MS);
+        return;
+      }
+      this.cleanupResumableSession(session.sessionId, {
+        notifyHost: true,
+        closeCode: 1000,
+        closeReason: reason,
+        skipCloseClientWs: true,
+      });
+      return;
+    }
+
+    if (this.activeWs.get(streamId) === ws) {
+      this.activeWs.delete(streamId);
+    }
+    const target = this.getHostSocketForStream(streamId);
+    this.enqueueClientStreamWork(streamId, false, () => {
+      if (target) {
+        this.sendControlOnLane(target.lane, {
+          t: "ws_close",
+          id: streamId,
+          code: isError ? 1011 : sanitizeWebSocketCloseCode(code),
+          reason: isError ? "Client WS error" : reason,
+        });
+      }
+      this.streamLane.delete(streamId);
+    });
+  }
+
+  private bufferResumableFrame(
+    session: ResumableWsSession,
+    kind: "text" | "bin",
+    data: string | Uint8Array,
+    byteLength: number,
+  ): void {
+    const seq = session.nextSeq;
+    session.nextSeq += 1;
+    const storedData = kind === "bin" && data instanceof Uint8Array ? new Uint8Array(data) : data;
+    session.buffer.push({
+      seq,
+      kind,
+      data: storedData,
+      byteLength,
+    });
+    session.bufferedBytes += byteLength;
+
+    let evicted = false;
+    while (
+      session.buffer.length > 0 &&
+      (session.bufferedBytes > RESUMABLE_WS_MAX_BYTES ||
+        session.buffer.length > RESUMABLE_WS_MAX_FRAMES)
+    ) {
+      const removed = session.buffer.shift()!;
+      session.bufferedBytes -= removed.byteLength;
+      evicted = true;
+    }
+
+    if (evicted) {
+      session.oldestSeq = session.buffer.length > 0 ? session.buffer[0]!.seq : session.nextSeq;
+    }
+  }
+
+  private deliverHostWsText(streamId: number, text: string, byteLength?: number): void {
+    const session = this.resumableByStreamId.get(streamId);
+    if (session) {
+      const size = byteLength ?? textEncoder.encode(text).byteLength;
+      this.bufferResumableFrame(session, "text", text, size);
+      if (isSocketOpen(session.clientWs)) {
+        try {
+          session.clientWs.send(text);
+        } catch {}
       }
       return;
     }
-    this.activeWs.delete(resolved.streamId);
-    this.enqueueClientStreamWork(resolved.streamId, false, () => {
-      this.sendControl({
-        t: "ws_close",
-        id: resolved.streamId,
-        code: 1011,
-        reason: "Client WS error",
+    const clientWs = this.getClientSocket(streamId);
+    if (clientWs) {
+      try {
+        clientWs.send(text);
+      } catch {}
+    }
+  }
+
+  private deliverHostWsBinary(streamId: number, payload: Uint8Array): void {
+    const session = this.resumableByStreamId.get(streamId);
+    if (session) {
+      this.bufferResumableFrame(session, "bin", payload, payload.byteLength);
+      if (isSocketOpen(session.clientWs)) {
+        try {
+          session.clientWs.send(payload);
+        } catch {}
+      }
+      return;
+    }
+    const clientWs = this.getClientSocket(streamId);
+    if (clientWs) {
+      try {
+        clientWs.send(payload);
+      } catch {}
+    }
+  }
+
+  private cleanupResumableSession(
+    sessionId: string,
+    options: {
+      readonly notifyHost: boolean;
+      readonly closeCode?: number;
+      readonly closeReason?: string;
+      readonly skipCloseClientWs?: boolean;
+    },
+  ): void {
+    const session = this.resumableSessions.get(sessionId);
+    if (!session) {
+      return;
+    }
+    if (session.detachTimer !== null) {
+      clearTimeout(session.detachTimer);
+      session.detachTimer = null;
+    }
+    this.resumableSessions.delete(sessionId);
+    this.resumableByStreamId.delete(session.streamId);
+
+    const clientWs = session.clientWs;
+    session.clientWs = null;
+    if (clientWs) {
+      if (this.activeWs.get(session.streamId) === clientWs) {
+        this.activeWs.delete(session.streamId);
+      }
+      if (!options.skipCloseClientWs && isSocketOpen(clientWs)) {
+        try {
+          clientWs.close(
+            sanitizeWebSocketCloseCode(options.closeCode),
+            (options.closeReason ?? "").slice(0, 120),
+          );
+        } catch {}
+      }
+    } else {
+      this.activeWs.delete(session.streamId);
+    }
+
+    if (options.notifyHost) {
+      const boundLane = this.streamLane.get(session.streamId);
+      this.enqueueClientStreamWork(session.streamId, false, () => {
+        if (boundLane !== undefined) {
+          this.sendControlOnLane(boundLane, {
+            t: "ws_close",
+            id: session.streamId,
+            code: sanitizeWebSocketCloseCode(options.closeCode ?? 1001),
+            reason: options.closeReason ?? "Resumable session closed",
+          });
+        }
+        this.streamLane.delete(session.streamId);
       });
+    } else {
+      this.streamLane.delete(session.streamId);
+    }
+  }
+
+  private expireResumableSession(sessionId: string): void {
+    this.cleanupResumableSession(sessionId, {
+      notifyHost: true,
+      closeCode: 1001,
+      closeReason: "Resumable session expired",
     });
   }
 
   private onClientWsMessage(streamId: number, data: string | ArrayBuffer): void {
+    const target = this.getHostSocketForStream(streamId);
+    if (!target) {
+      return;
+    }
+    const { lane } = target;
     if (typeof data === "string") {
-      if (!this.hasHostCap(CAP_BIN_WS_TXT)) {
+      if (!this.hasHostCap(CAP_BIN_WS_TXT, lane)) {
         this.enqueueClientStreamWork(streamId, false, () => {
-          this.sendControl({ t: "ws_txt", id: streamId, data });
+          this.sendControlOnLane(lane, { t: "ws_txt", id: streamId, data });
         });
         return;
       }
       const bytes = textEncoder.encode(data);
-      if (this.hasHostCap(CAP_DEFLATE_RAW) && bytes.byteLength >= COMPRESS_MIN_BYTES) {
+      if (this.hasHostCap(CAP_DEFLATE_RAW, lane) && bytes.byteLength >= COMPRESS_MIN_BYTES) {
         this.enqueueClientStreamWork(streamId, true, async () => {
           try {
             const deflated = await deflateRawWeb(bytes);
             if (deflated.byteLength < bytes.byteLength * COMPRESS_MAX_RATIO) {
-              this.sendBinary(FRAME_WS_TXT, streamId, deflated, true, bytes.byteLength);
+              this.sendBinaryOnLane(lane, FRAME_WS_TXT, streamId, deflated, true, bytes.byteLength);
               return;
             }
           } catch {}
-          this.sendBinary(FRAME_WS_TXT, streamId, bytes, false, bytes.byteLength);
+          this.sendBinaryOnLane(lane, FRAME_WS_TXT, streamId, bytes, false, bytes.byteLength);
         });
         return;
       }
       this.enqueueClientStreamWork(streamId, false, () => {
-        this.sendBinary(FRAME_WS_TXT, streamId, bytes, false, bytes.byteLength);
+        this.sendBinaryOnLane(lane, FRAME_WS_TXT, streamId, bytes, false, bytes.byteLength);
       });
       return;
     }
     const binary = new Uint8Array(data);
     this.enqueueClientStreamWork(streamId, false, () => {
-      this.sendBinary(FRAME_WS_BIN, streamId, binary, false, binary.byteLength);
+      this.sendBinaryOnLane(lane, FRAME_WS_BIN, streamId, binary, false, binary.byteLength);
     });
   }
 
@@ -752,7 +1102,14 @@ export class TunnelNodeDO {
     headers: ReadonlyArray<TunnelHeaderEntry>,
     bodyBytes: Uint8Array,
   ): Promise<{ readonly status: number; readonly transportError: boolean }> {
+    const pathname = path.split("?")[0] ?? path;
+    const target = this.getHostSocket(selectPreferredLaneForHttp(method, pathname));
+    if (!target) {
+      return { status: 503, transportError: true };
+    }
+    const { lane } = target;
     const id = this.allocateStreamId();
+    this.streamLane.set(id, lane);
     const hasBody = method !== "GET" && method !== "HEAD" && bodyBytes.byteLength > 0;
     const streamBox: { value: PendingHttpStream | null } = { value: null };
 
@@ -765,7 +1122,13 @@ export class TunnelNodeDO {
         pending.resolved = true;
         pending.transportError = true;
         this.pendingHttp.delete(id);
-        this.sendControl({ t: "http_err", id, status: 504, message: "Gateway timeout" });
+        this.sendControlOnLane(lane, {
+          t: "http_err",
+          id,
+          status: 504,
+          message: "Gateway timeout",
+        });
+        this.streamLane.delete(id);
         resolve(jsonResponse({ error: "gateway_timeout" }, 504));
       }, HTTP_HEADER_TIMEOUT_MS);
 
@@ -783,12 +1146,13 @@ export class TunnelNodeDO {
       this.pendingHttp.set(id, stream);
     });
 
-    if (!this.sendControl({ t: "http_req", id, method, path, headers, hasBody })) {
+    if (!this.sendControlOnLane(lane, { t: "http_req", id, method, path, headers, hasBody })) {
       const stream = this.pendingHttp.get(id);
       if (stream) {
         clearTimeout(stream.timeoutId);
         this.pendingHttp.delete(id);
       }
+      this.streamLane.delete(id);
       return { status: 503, transportError: true };
     }
 
@@ -804,7 +1168,8 @@ export class TunnelNodeDO {
         }
       }
       const canCompress =
-        this.hasHostCap(CAP_DEFLATE_RAW) && isCompressibleContentType(contentType, contentEncoding);
+        this.hasHostCap(CAP_DEFLATE_RAW, lane) &&
+        isCompressibleContentType(contentType, contentEncoding);
 
       for (let offset = 0; offset < bodyBytes.byteLength; offset += TUNNEL_CHUNK_BYTES) {
         const slice = bodyBytes.subarray(
@@ -820,12 +1185,33 @@ export class TunnelNodeDO {
             deflated = null;
           }
           if (deflated && deflated.byteLength < slice.byteLength * COMPRESS_MAX_RATIO) {
-            sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, deflated, true, slice.byteLength);
+            sentOk = this.sendBinaryOnLane(
+              lane,
+              FRAME_HTTP_REQ_BODY,
+              id,
+              deflated,
+              true,
+              slice.byteLength,
+            );
           } else {
-            sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+            sentOk = this.sendBinaryOnLane(
+              lane,
+              FRAME_HTTP_REQ_BODY,
+              id,
+              slice,
+              false,
+              slice.byteLength,
+            );
           }
         } else {
-          sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+          sentOk = this.sendBinaryOnLane(
+            lane,
+            FRAME_HTTP_REQ_BODY,
+            id,
+            slice,
+            false,
+            slice.byteLength,
+          );
         }
         if (!sentOk) {
           const stream = this.pendingHttp.get(id);
@@ -833,10 +1219,11 @@ export class TunnelNodeDO {
             clearTimeout(stream.timeoutId);
             this.pendingHttp.delete(id);
           }
+          this.streamLane.delete(id);
           return { status: 502, transportError: true };
         }
       }
-      this.sendControl({ t: "http_req_end", id });
+      this.sendControlOnLane(lane, { t: "http_req_end", id });
     }
 
     try {
@@ -902,20 +1289,22 @@ export class TunnelNodeDO {
     if (url.pathname === "/__tunnel/revoke" && request.method === "POST") {
       this.revoked = true;
       this.resolveHostConnectWaiters(false);
-      this.teardownHost(4003, "Tunnel node revoked", 404, { markDisconnected: true });
+      this.teardownAllHostLanes(4003, "Tunnel node revoked", 404, { markDisconnected: true });
       return jsonResponse({ ok: true });
     }
     if (url.pathname === "/__tunnel/status" && request.method === "GET") {
-      const host = this.getHostSocket();
+      const lanes = this.getOpenLanes();
       this.syncClientSocketsFromHibernation();
+      const connectedAt = this.getLatestHostConnectedAt();
       const savedBytes = Math.max(
         0,
         this.rawBytesIn + this.rawBytesOut - (this.wireBytesIn + this.wireBytesOut),
       );
       return jsonResponse({
-        online: host !== null,
-        connectedAt:
-          this.hostConnectedAt === null ? null : new Date(this.hostConnectedAt).toISOString(),
+        online: lanes.length > 0,
+        lanes,
+        resumableSessions: this.resumableSessions.size,
+        connectedAt: connectedAt === null ? null : new Date(connectedAt).toISOString(),
         activeWebSockets: this.activeWs.size,
         pendingHttpRequests: this.pendingHttp.size,
         lastDisconnectedAt:
@@ -947,13 +1336,17 @@ export class TunnelNodeDO {
     }
 
     const publicHost = request.headers.get("x-backchat-public-host") ?? url.host;
-    let host = this.getHostSocket();
-    if (!host) {
+    const isWsUpgrade = request.headers.get("upgrade")?.toLowerCase() === "websocket";
+    const preferredLane: TunnelLane = isWsUpgrade
+      ? "interactive"
+      : selectPreferredLaneForHttp(request.method, url.pathname);
+    let target = this.getHostSocket(preferredLane);
+    if (!target) {
       const reconnected = await this.waitForHostReconnect();
-      host = reconnected ? this.getHostSocket() : null;
+      target = reconnected ? this.getHostSocket(preferredLane) : null;
     }
 
-    if (!host) {
+    if (!target) {
       if (this.shouldHoldOfflineWebhook(request, url)) {
         return this.holdOfflineWebhook(request, url, publicHost);
       }
@@ -967,10 +1360,10 @@ export class TunnelNodeDO {
     }
 
     this.totalRequests += 1;
-    if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
-      return this.handleClientWebSocket(request, url, publicHost);
+    if (isWsUpgrade) {
+      return this.handleClientWebSocket(request, url, publicHost, target.lane);
     }
-    return this.handleClientHttp(request, url, publicHost);
+    return this.handleClientHttp(request, url, publicHost, target.lane);
   }
 
   private allocateStreamId(): number {
@@ -979,7 +1372,13 @@ export class TunnelNodeDO {
     while (attempts < 1024) {
       const id = this.nextStreamId;
       this.nextStreamId = this.nextStreamId >= 0x7fffffff ? 1 : this.nextStreamId + 1;
-      if (!this.pendingHttp.has(id) && !this.pendingWs.has(id) && !this.activeWs.has(id)) {
+      if (
+        !this.pendingHttp.has(id) &&
+        !this.pendingWs.has(id) &&
+        !this.activeWs.has(id) &&
+        !this.resumableByStreamId.has(id) &&
+        !this.streamLane.has(id)
+      ) {
         return id;
       }
       attempts += 1;
@@ -987,9 +1386,10 @@ export class TunnelNodeDO {
     throw new Error("Exhausted concurrent tunnel stream IDs");
   }
 
-  private sendControl(message: TunnelControlMessage): boolean {
-    const host = this.getHostSocket();
-    if (!host) {
+  private sendControlOnLane(lane: TunnelLane, message: TunnelControlMessage): boolean {
+    this.syncHostSocketsFromHibernation();
+    const host = this.hostSockets.get(lane);
+    if (!isSocketOpen(host)) {
       return false;
     }
     try {
@@ -1003,15 +1403,17 @@ export class TunnelNodeDO {
     }
   }
 
-  private sendBinary(
+  private sendBinaryOnLane(
+    lane: TunnelLane,
     frameType: number,
     streamId: number,
     payload: Uint8Array,
     compressed = false,
     rawByteLength = payload.byteLength,
   ): boolean {
-    const host = this.getHostSocket();
-    if (!host) {
+    this.syncHostSocketsFromHibernation();
+    const host = this.hostSockets.get(lane);
+    if (!isSocketOpen(host)) {
       return false;
     }
     try {
@@ -1024,20 +1426,62 @@ export class TunnelNodeDO {
     }
   }
 
+  private acceptClientSocket(
+    server: WebSocket,
+    streamId: number,
+    lane: TunnelLane,
+    resumeId?: string,
+  ): void {
+    const attachment: ClientWsAttachment = {
+      role: "client",
+      streamId,
+      lane,
+      ...(resumeId ? { resumeId } : {}),
+    };
+    if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
+      this.ctx.acceptWebSocket(server, ["client", String(streamId)]);
+      writeWsAttachment(server, attachment);
+    } else {
+      server.accept();
+      writeWsAttachment(server, attachment);
+      server.addEventListener("message", (event) => {
+        this.webSocketMessage(server, event.data as string | ArrayBuffer);
+      });
+      server.addEventListener("close", (event) => {
+        const closeEvent = event as CloseEvent;
+        this.webSocketClose(
+          server,
+          typeof closeEvent.code === "number" ? closeEvent.code : 1000,
+          typeof closeEvent.reason === "string" ? closeEvent.reason : "",
+          Boolean(closeEvent.wasClean),
+        );
+      });
+      server.addEventListener("error", (event) => {
+        this.webSocketError(server, event);
+      });
+    }
+  }
+
   private handleHostConnect(request: Request): Response {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
       return jsonResponse({ error: "websocket_upgrade_required" }, 426);
     }
 
-    const hadPriorConnection =
-      this.hasConnectedOnce || this.getHostSocket() !== null || this.lastDisconnectedAt !== null;
-    if (hadPriorConnection) {
+    const lane = parseTunnelLane(request.headers.get("x-backchat-lane"));
+    this.syncHostSocketsFromHibernation();
+
+    const hadPriorLaneConnection =
+      this.hasConnectedLaneOnce.has(lane) ||
+      this.hostSockets.has(lane) ||
+      this.lastDisconnectedAt !== null;
+    if (hadPriorLaneConnection) {
       this.reconnectCount += 1;
     }
-    this.hasConnectedOnce = true;
+    this.hasConnectedLaneOnce.add(lane);
     this.revoked = false;
 
-    this.teardownHost(4001, "Replaced by newer tunnel connection", 503, {
+    // Tear down ONLY any previous host socket on THAT SAME lane.
+    this.teardownHostLane(lane, 4001, "Replaced by newer tunnel connection", 503, {
       markDisconnected: false,
     });
 
@@ -1059,19 +1503,20 @@ export class TunnelNodeDO {
     }
 
     const caps = parseTunnelCapabilities(request.headers.get("x-backchat-caps"));
-    this.hostCaps = caps;
+    this.hostCapsByLane.set(lane, caps);
+    this.hostConnectedAtByLane.set(lane, now);
+    this.hostSockets.set(lane, server);
+
     const hostAttachment: HostWsAttachment = {
       role: "host",
+      lane,
       connectedAt: now,
       colo: this.colo,
       caps: Array.from(caps),
     };
 
-    this.hostSocket = server;
-    this.hostConnectedAt = now;
-
     if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
-      this.ctx.acceptWebSocket(server, ["host"]);
+      this.ctx.acceptWebSocket(server, ["host", `lane:${lane}`]);
       writeWsAttachment(server, hostAttachment);
     } else {
       server.accept();
@@ -1110,7 +1555,8 @@ export class TunnelNodeDO {
     });
   }
 
-  private teardownHost(
+  private teardownHostLane(
+    lane: TunnelLane,
     closeCode: number,
     reason: string,
     httpStatus: number,
@@ -1118,13 +1564,12 @@ export class TunnelNodeDO {
       markDisconnected: true,
     },
   ): void {
-    const existing = this.hostSocket ?? this.getHostSocket();
-    this.hostSocket = null;
-    this.hostConnectedAt = null;
-    this.hostCaps.clear();
-    this.streamQueues.clear();
-    this.clientStreamQueues.clear();
-    if (options.markDisconnected) {
+    const existing = this.hostSockets.get(lane);
+    this.hostSockets.delete(lane);
+    this.hostConnectedAtByLane.delete(lane);
+    this.hostCapsByLane.delete(lane);
+
+    if (options.markDisconnected && this.hostSockets.size === 0) {
       this.lastDisconnectedAt = Date.now();
     }
     if (existing && existing !== options.alreadyClosedSocket) {
@@ -1134,6 +1579,9 @@ export class TunnelNodeDO {
     }
 
     for (const [id, stream] of this.pendingHttp) {
+      if ((this.streamLane.get(id) ?? "interactive") !== lane) {
+        continue;
+      }
       clearTimeout(stream.timeoutId);
       stream.transportError = true;
       if (!stream.resolved) {
@@ -1147,25 +1595,81 @@ export class TunnelNodeDO {
         } catch {}
       }
       this.pendingHttp.delete(id);
+      this.streamLane.delete(id);
+      this.streamQueues.delete(id);
+      this.clientStreamQueues.delete(id);
     }
 
     for (const [id, pending] of this.pendingWs) {
+      if (pending.lane !== lane) {
+        continue;
+      }
       clearTimeout(pending.timeoutId);
       pending.resolve(jsonResponse({ error: "tunnel_disconnected", message: reason }, httpStatus));
       this.pendingWs.delete(id);
+      this.streamLane.delete(id);
+      this.streamQueues.delete(id);
+      this.clientStreamQueues.delete(id);
+    }
+
+    for (const session of Array.from(this.resumableSessions.values())) {
+      if ((this.streamLane.get(session.streamId) ?? "interactive") !== lane) {
+        continue;
+      }
+      const streamId = session.streamId;
+      this.cleanupResumableSession(session.sessionId, {
+        notifyHost: false,
+        closeCode: 1001,
+        closeReason: reason,
+      });
+      this.streamQueues.delete(streamId);
+      this.clientStreamQueues.delete(streamId);
     }
 
     this.syncClientSocketsFromHibernation();
     for (const [id, ws] of this.activeWs) {
+      if ((this.streamLane.get(id) ?? "interactive") !== lane) {
+        continue;
+      }
       try {
         ws.close(1001, reason.slice(0, 120));
       } catch {}
       this.activeWs.delete(id);
+      this.streamLane.delete(id);
+      this.streamQueues.delete(id);
+      this.clientStreamQueues.delete(id);
+    }
+
+    for (const [id, boundLane] of this.streamLane) {
+      if (boundLane === lane) {
+        this.streamLane.delete(id);
+        this.streamQueues.delete(id);
+        this.clientStreamQueues.delete(id);
+      }
     }
   }
 
-  private onHostMessage(source: WebSocket, raw: string | ArrayBuffer): void {
-    if (this.getHostSocket() !== source) {
+  private teardownAllHostLanes(
+    closeCode: number,
+    reason: string,
+    httpStatus: number,
+    options: { readonly markDisconnected: boolean } = { markDisconnected: true },
+  ): void {
+    this.syncHostSocketsFromHibernation();
+    for (const lane of TUNNEL_LANES) {
+      this.teardownHostLane(lane, closeCode, reason, httpStatus, options);
+    }
+    if (this.ctx && typeof this.ctx.getWebSockets === "function") {
+      for (const ws of this.ctx.getWebSockets("host")) {
+        try {
+          ws.close(sanitizeWebSocketCloseCode(closeCode), reason);
+        } catch {}
+      }
+    }
+  }
+
+  private onHostMessage(source: WebSocket, lane: TunnelLane, raw: string | ArrayBuffer): void {
+    if (this.hostSockets.get(lane) !== source) {
       return;
     }
 
@@ -1187,21 +1691,11 @@ export class TunnelNodeDO {
           return;
         }
         if (frame.frameType === FRAME_WS_BIN) {
-          const clientWs = this.getClientSocket(frame.streamId);
-          if (clientWs) {
-            try {
-              clientWs.send(payload);
-            } catch {}
-          }
+          this.deliverHostWsBinary(frame.streamId, payload);
           return;
         }
         if (frame.frameType === FRAME_WS_TXT) {
-          const clientWs = this.getClientSocket(frame.streamId);
-          if (clientWs) {
-            try {
-              clientWs.send(textDecoder.decode(payload));
-            } catch {}
-          }
+          this.deliverHostWsText(frame.streamId, textDecoder.decode(payload), payload.byteLength);
           return;
         }
         if (frame.frameType === FRAME_WS_TXT_BATCH) {
@@ -1209,16 +1703,12 @@ export class TunnelNodeDO {
           if (!batch) {
             return;
           }
-          const clientWs = this.getClientSocket(frame.streamId);
-          if (!clientWs) {
-            return;
-          }
           for (const msgBytes of batch) {
-            try {
-              clientWs.send(textDecoder.decode(msgBytes));
-            } catch {
-              break;
-            }
+            this.deliverHostWsText(
+              frame.streamId,
+              textDecoder.decode(msgBytes),
+              msgBytes.byteLength,
+            );
           }
         }
       };
@@ -1243,7 +1733,8 @@ export class TunnelNodeDO {
               clearTimeout(stream.timeoutId);
               stream.transportError = true;
               this.pendingHttp.delete(frame.streamId);
-              this.sendControl({ t: "http_res_cancel", id: frame.streamId });
+              this.sendControlOnLane(lane, { t: "http_res_cancel", id: frame.streamId });
+              this.streamLane.delete(frame.streamId);
               if (stream.bodyController) {
                 try {
                   stream.bodyController.error(
@@ -1267,7 +1758,10 @@ export class TunnelNodeDO {
 
     switch (message.t) {
       case "ping": {
-        this.sendControl(message.ts !== undefined ? { t: "pong", ts: message.ts } : { t: "pong" });
+        this.sendControlOnLane(
+          lane,
+          message.ts !== undefined ? { t: "pong", ts: message.ts } : { t: "pong" },
+        );
         return;
       }
       case "pong": {
@@ -1293,6 +1787,7 @@ export class TunnelNodeDO {
 
           if (noBody) {
             this.pendingHttp.delete(message.id);
+            this.streamLane.delete(message.id);
             stream.resolveResponse(new Response(null, { status: message.status, headers }));
             return;
           }
@@ -1303,10 +1798,11 @@ export class TunnelNodeDO {
             },
             cancel: () => {
               this.pendingHttp.delete(message.id);
-              this.sendControl({
+              this.sendControlOnLane(lane, {
                 t: "http_res_cancel",
                 id: message.id,
               });
+              this.streamLane.delete(message.id);
             },
           });
           stream.resolveResponse(new Response(body, { status: message.status, headers }));
@@ -1321,6 +1817,7 @@ export class TunnelNodeDO {
           }
           clearTimeout(stream.timeoutId);
           this.pendingHttp.delete(message.id);
+          this.streamLane.delete(message.id);
           if (stream.bodyController) {
             try {
               stream.bodyController.close();
@@ -1338,6 +1835,7 @@ export class TunnelNodeDO {
           clearTimeout(stream.timeoutId);
           stream.transportError = true;
           this.pendingHttp.delete(message.id);
+          this.streamLane.delete(message.id);
           if (!stream.resolved) {
             stream.resolved = true;
             stream.resolveResponse(
@@ -1358,12 +1856,13 @@ export class TunnelNodeDO {
         this.enqueueStreamWork(message.id, false, () => {
           const pending = this.pendingWs.get(message.id);
           if (!pending) {
-            this.sendControl({
+            this.sendControlOnLane(lane, {
               t: "ws_close",
               id: message.id,
               code: 1000,
               reason: "Stale upgrade",
             });
+            this.streamLane.delete(message.id);
             return;
           }
           clearTimeout(pending.timeoutId);
@@ -1373,34 +1872,37 @@ export class TunnelNodeDO {
           const client = pair[0];
           const server = pair[1];
           this.activeWs.set(message.id, server);
-
-          if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
-            this.ctx.acceptWebSocket(server, ["client", String(message.id)]);
-            writeWsAttachment(server, { role: "client", streamId: message.id });
-          } else {
-            server.accept();
-            writeWsAttachment(server, { role: "client", streamId: message.id });
-            server.addEventListener("message", (event) => {
-              this.webSocketMessage(server, event.data as string | ArrayBuffer);
-            });
-            server.addEventListener("close", (event) => {
-              const closeEvent = event as CloseEvent;
-              this.webSocketClose(
-                server,
-                typeof closeEvent.code === "number" ? closeEvent.code : 1000,
-                typeof closeEvent.reason === "string" ? closeEvent.reason : "",
-                Boolean(closeEvent.wasClean),
-              );
-            });
-            server.addEventListener("error", (event) => {
-              this.webSocketError(server, event);
-            });
-          }
+          this.acceptClientSocket(server, message.id, pending.lane, pending.resumeId);
 
           const headers = buildWorkerResponseHeaders(message.headers ?? []);
           if (message.protocol) {
             headers.set("sec-websocket-protocol", message.protocol);
           }
+
+          if (pending.resumeId) {
+            if (this.resumableSessions.has(pending.resumeId)) {
+              this.cleanupResumableSession(pending.resumeId, {
+                notifyHost: true,
+                closeCode: 1001,
+                closeReason: "Replaced by newer resumable session",
+              });
+            }
+            const session: ResumableWsSession = {
+              sessionId: pending.resumeId,
+              streamId: message.id,
+              ...(message.protocol ? { protocol: message.protocol } : {}),
+              clientWs: server,
+              nextSeq: 1,
+              oldestSeq: 1,
+              buffer: [],
+              bufferedBytes: 0,
+              detachTimer: null,
+            };
+            this.resumableSessions.set(pending.resumeId, session);
+            this.resumableByStreamId.set(message.id, session);
+            headers.set("x-backchat-resumed", "0");
+          }
+
           pending.resolve(
             new Response(null, {
               status: 101,
@@ -1419,6 +1921,7 @@ export class TunnelNodeDO {
           }
           clearTimeout(pending.timeoutId);
           this.pendingWs.delete(message.id);
+          this.streamLane.delete(message.id);
           pending.resolve(
             new Response(message.message ?? "WebSocket upgrade rejected", {
               status: message.status || 403,
@@ -1429,22 +1932,27 @@ export class TunnelNodeDO {
       }
       case "ws_txt": {
         this.enqueueStreamWork(message.id, false, () => {
-          const clientWs = this.getClientSocket(message.id);
-          if (clientWs) {
-            try {
-              clientWs.send(message.data);
-            } catch {}
-          }
+          this.deliverHostWsText(message.id, message.data);
         });
         return;
       }
       case "ws_close": {
         this.enqueueStreamWork(message.id, false, () => {
+          const session = this.resumableByStreamId.get(message.id);
+          if (session) {
+            this.cleanupResumableSession(session.sessionId, {
+              notifyHost: false,
+              closeCode: message.code,
+              closeReason: message.reason,
+            });
+            return;
+          }
           const clientWs = this.getClientSocket(message.id);
+          this.activeWs.delete(message.id);
+          this.streamLane.delete(message.id);
           if (!clientWs) {
             return;
           }
-          this.activeWs.delete(message.id);
           try {
             clientWs.close(
               sanitizeWebSocketCloseCode(message.code),
@@ -1463,6 +1971,7 @@ export class TunnelNodeDO {
     request: Request,
     url: URL,
     publicHost: string,
+    lane: TunnelLane,
   ): Promise<Response> {
     const method = request.method.toUpperCase();
     const contentLengthHeader = request.headers.get("content-length");
@@ -1474,6 +1983,7 @@ export class TunnelNodeDO {
     }
 
     const id = this.allocateStreamId();
+    this.streamLane.set(id, lane);
     const path = `${url.pathname}${url.search}`;
     const headers = extractForwardedRequestHeaders(request, publicHost);
     const hasBody = method !== "GET" && method !== "HEAD" && request.body !== null;
@@ -1485,7 +1995,8 @@ export class TunnelNodeDO {
       }
       clearTimeout(pending.timeoutId);
       this.pendingHttp.delete(id);
-      this.sendControl({ t: "http_res_cancel", id });
+      this.sendControlOnLane(lane, { t: "http_res_cancel", id });
+      this.streamLane.delete(id);
       if (!pending.resolved) {
         pending.resolved = true;
         pending.resolveResponse(jsonResponse({ error: "client_aborted" }, 499));
@@ -1506,7 +2017,13 @@ export class TunnelNodeDO {
         pending.resolved = true;
         pending.transportError = true;
         this.pendingHttp.delete(id);
-        this.sendControl({ t: "http_err", id, status: 504, message: "Gateway timeout" });
+        this.sendControlOnLane(lane, {
+          t: "http_err",
+          id,
+          status: 504,
+          message: "Gateway timeout",
+        });
+        this.streamLane.delete(id);
         resolve(jsonResponse({ error: "gateway_timeout" }, 504));
       }, HTTP_HEADER_TIMEOUT_MS);
 
@@ -1522,18 +2039,19 @@ export class TunnelNodeDO {
       });
     });
 
-    if (!this.sendControl({ t: "http_req", id, method, path, headers, hasBody })) {
+    if (!this.sendControlOnLane(lane, { t: "http_req", id, method, path, headers, hasBody })) {
       const stream = this.pendingHttp.get(id);
       if (stream) {
         clearTimeout(stream.timeoutId);
         this.pendingHttp.delete(id);
       }
+      this.streamLane.delete(id);
       return jsonResponse({ error: "tunnel_offline" }, 503);
     }
 
     if (hasBody && request.body) {
       const canCompressReqBody =
-        this.hasHostCap(CAP_DEFLATE_RAW) &&
+        this.hasHostCap(CAP_DEFLATE_RAW, lane) &&
         isCompressibleContentType(
           request.headers.get("content-type"),
           request.headers.get("content-encoding"),
@@ -1557,7 +2075,13 @@ export class TunnelNodeDO {
               clearTimeout(stream.timeoutId);
               this.pendingHttp.delete(id);
             }
-            this.sendControl({ t: "http_err", id, status: 413, message: "Payload too large" });
+            this.sendControlOnLane(lane, {
+              t: "http_err",
+              id,
+              status: 413,
+              message: "Payload too large",
+            });
+            this.streamLane.delete(id);
             return jsonResponse({ error: "payload_too_large" }, 413);
           }
           for (let offset = 0; offset < value.byteLength; offset += TUNNEL_CHUNK_BYTES) {
@@ -1574,24 +2098,46 @@ export class TunnelNodeDO {
                 deflated = null;
               }
               if (deflated && deflated.byteLength < slice.byteLength * COMPRESS_MAX_RATIO) {
-                sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, deflated, true, slice.byteLength);
+                sentOk = this.sendBinaryOnLane(
+                  lane,
+                  FRAME_HTTP_REQ_BODY,
+                  id,
+                  deflated,
+                  true,
+                  slice.byteLength,
+                );
               } else {
-                sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+                sentOk = this.sendBinaryOnLane(
+                  lane,
+                  FRAME_HTTP_REQ_BODY,
+                  id,
+                  slice,
+                  false,
+                  slice.byteLength,
+                );
               }
             } else {
-              sentOk = this.sendBinary(FRAME_HTTP_REQ_BODY, id, slice, false, slice.byteLength);
+              sentOk = this.sendBinaryOnLane(
+                lane,
+                FRAME_HTTP_REQ_BODY,
+                id,
+                slice,
+                false,
+                slice.byteLength,
+              );
             }
             if (!sentOk) {
               throw new Error("Host tunnel closed during request upload");
             }
           }
         }
-        this.sendControl({ t: "http_req_end", id });
+        this.sendControlOnLane(lane, { t: "http_req_end", id });
       } catch {
         const stream = this.pendingHttp.get(id);
         if (stream && !stream.resolved) {
           clearTimeout(stream.timeoutId);
           this.pendingHttp.delete(id);
+          this.streamLane.delete(id);
           return jsonResponse({ error: "tunnel_disconnected" }, 502);
         }
       }
@@ -1604,9 +2150,98 @@ export class TunnelNodeDO {
     request: Request,
     url: URL,
     publicHost: string,
+    lane: TunnelLane,
   ): Promise<Response> {
+    const resumeIdRaw =
+      url.searchParams.get("bc_resume")?.trim() ||
+      request.headers.get("x-backchat-resume-id")?.trim() ||
+      "";
+    const resumeId = RESUME_ID_RE.test(resumeIdRaw) ? resumeIdRaw : null;
+
+    const ackRaw =
+      url.searchParams.get("bc_ack")?.trim() ||
+      request.headers.get("x-backchat-resume-ack")?.trim() ||
+      "";
+    let ack: number | null = null;
+    if (ackRaw.length > 0) {
+      const parsed = Number(ackRaw);
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        ack = Math.floor(parsed);
+      }
+    }
+
+    // Strip bc_resume and bc_ack before forwarding path to Mac upstream.
+    const upstreamUrl = new URL(url.toString());
+    upstreamUrl.searchParams.delete("bc_resume");
+    upstreamUrl.searchParams.delete("bc_ack");
+    const path = `${upstreamUrl.pathname}${upstreamUrl.search}`;
+
+    // Resume Fast Path
+    if (resumeId !== null && this.resumableSessions.has(resumeId)) {
+      const session = this.resumableSessions.get(resumeId)!;
+      const boundLane = this.streamLane.get(session.streamId);
+      this.syncHostSocketsFromHibernation();
+      const hostAlive = boundLane !== undefined && isSocketOpen(this.hostSockets.get(boundLane));
+      const canResume =
+        ack !== null && hostAlive && ack >= session.oldestSeq - 1 && ack < session.nextSeq;
+
+      if (canResume && boundLane !== undefined && ack !== null) {
+        if (session.detachTimer !== null) {
+          clearTimeout(session.detachTimer);
+          session.detachTimer = null;
+        }
+        const oldClientWs = session.clientWs;
+        const pair = new WebSocketPair();
+        const client = pair[0];
+        const server = pair[1];
+
+        // Bind new socket before closing old socket so Make-Before-Break close event is ignored.
+        session.clientWs = server;
+        this.activeWs.set(session.streamId, server);
+        this.acceptClientSocket(server, session.streamId, boundLane, resumeId);
+
+        if (oldClientWs && oldClientWs !== server) {
+          try {
+            if (isSocketOpen(oldClientWs)) {
+              oldClientWs.close(4001, "Resumed by newer client socket");
+            }
+          } catch {}
+        }
+
+        for (const frame of session.buffer) {
+          if (frame.seq > ack) {
+            try {
+              server.send(frame.data);
+            } catch {
+              break;
+            }
+          }
+        }
+
+        const headers = new Headers({
+          "x-backchat-resumed": "1",
+          "x-backchat-resume-seq": String(session.nextSeq - 1),
+        });
+        if (session.protocol) {
+          headers.set("sec-websocket-protocol", session.protocol);
+        }
+        return new Response(null, {
+          status: 101,
+          webSocket: client,
+          headers,
+        });
+      }
+
+      // Stale, overflowed, or fresh restart for same resumeId: tear down old session and open fresh.
+      this.cleanupResumableSession(resumeId, {
+        notifyHost: true,
+        closeCode: 1001,
+        closeReason: "Resumable session reset",
+      });
+    }
+
     const id = this.allocateStreamId();
-    const path = `${url.pathname}${url.search}`;
+    this.streamLane.set(id, lane);
     const headers = extractForwardedRequestHeaders(request, publicHost);
     const protocols = parseRequestedProtocols(request.headers.get("sec-websocket-protocol"));
 
@@ -1615,14 +2250,26 @@ export class TunnelNodeDO {
         if (!this.pendingWs.delete(id)) {
           return;
         }
-        this.sendControl({ t: "ws_close", id, code: 1001, reason: "Upgrade timed out" });
+        this.sendControlOnLane(lane, {
+          t: "ws_close",
+          id,
+          code: 1001,
+          reason: "Upgrade timed out",
+        });
+        this.streamLane.delete(id);
         resolve(jsonResponse({ error: "websocket_upgrade_timeout" }, 504));
       }, WS_OPEN_TIMEOUT_MS);
 
-      this.pendingWs.set(id, { id, resolve, timeoutId });
+      this.pendingWs.set(id, {
+        id,
+        lane,
+        ...(resumeId ? { resumeId } : {}),
+        resolve,
+        timeoutId,
+      });
     });
 
-    const sent = this.sendControl({
+    const sent = this.sendControlOnLane(lane, {
       t: "ws_open",
       id,
       path,
@@ -1635,6 +2282,7 @@ export class TunnelNodeDO {
         clearTimeout(pending.timeoutId);
         this.pendingWs.delete(id);
       }
+      this.streamLane.delete(id);
       return jsonResponse({ error: "tunnel_offline" }, 503);
     }
 

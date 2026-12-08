@@ -10,7 +10,11 @@ const FRAME_TYPE_MASK = 0x7f;
 export const COMPRESS_MIN_BYTES = 1024;
 export const COMPRESS_MAX_RATIO = 0.92;
 
-export const CLIENT_TUNNEL_CAPABILITIES = "bin-ws-txt,ws-txt-batch,deflate-raw";
+export type TunnelLane = "interactive" | "bulk";
+
+export const TUNNEL_LANES: readonly [TunnelLane, TunnelLane] = ["interactive", "bulk"];
+
+export const CLIENT_TUNNEL_CAPABILITIES = "bin-ws-txt,ws-txt-batch,deflate-raw,dual-lane";
 
 export const TUNNEL_CHUNK_BYTES = 64 * 1024;
 

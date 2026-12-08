@@ -368,10 +368,18 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
 
       const nodesTbody = document.getElementById("nodesTbody");
       nodesTbody.innerHTML = (nodesData.nodes || []).map((n) => {
+        const lanes = Array.isArray(n.lanes) ? n.lanes : [];
+        const laneBadge = n.online
+          ? (lanes.length >= 2
+              ? ' <span class="badge green" title="' + esc(lanes.join(" + ")) + '">双通道</span>'
+              : lanes.length === 1
+                ? ' <span class="badge gray" title="lanes: ' + esc(lanes[0]) + '">' + esc(lanes[0]) + '</span>'
+                : "")
+          : "";
         const statusBadge = !n.active
           ? '<span class="badge red">已吊销</span>'
           : n.online
-            ? '<span class="badge green"><span class="dot green"></span>在线</span>'
+            ? '<span class="badge green"><span class="dot green"></span>在线</span>' + laneBadge
             : '<span class="badge gray"><span class="dot gray"></span>离线</span>';
         const regionText = [n.locationHint || "-", n.colo || ""].filter(Boolean).join(" / ");
         const rttText = typeof n.rttMs === "number" ? (n.rttMs + "ms") : "-";
@@ -382,6 +390,7 @@ export function renderAdminHtml(tunnelDomain: string, subdomainPrefix: string): 
         const savingsText = savedPct > 0 ? (" · 省流 " + savedPct + "%") : "";
         const metricsLine = "RTT " + rttText + " · " + trafficText + savingsText
           + (n.activeWebSockets ? (" · " + n.activeWebSockets + " WS") : "")
+          + (n.resumableSessions ? (" · " + n.resumableSessions + " 可续传WS") : "")
           + (n.heldWebhooks ? (" · " + n.heldWebhooks + " 暂存Hook") : "")
           + (n.pushDevices ? (" · " + n.pushDevices + " 推送") : "");
         const btn = n.active

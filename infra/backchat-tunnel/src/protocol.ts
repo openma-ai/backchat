@@ -17,6 +17,38 @@ export const CAP_DEFLATE_RAW = "deflate-raw";
 export const MAX_TUNNEL_BODY_BYTES = 50 * 1024 * 1024;
 export const TUNNEL_CHUNK_BYTES = 64 * 1024;
 
+export type TunnelLane = "interactive" | "bulk";
+export const TUNNEL_LANES: readonly [TunnelLane, TunnelLane] = ["interactive", "bulk"];
+
+const BULK_HTTP_PATH_PREFIXES = [
+  "/assets/",
+  "/api/assets/",
+  "/attachments/",
+  "/files/",
+  "/download/",
+] as const;
+
+export function parseTunnelLane(value: string | null | undefined): TunnelLane {
+  if (typeof value === "string" && value.trim().toLowerCase() === "bulk") {
+    return "bulk";
+  }
+  return "interactive";
+}
+
+export function selectPreferredLaneForHttp(method: string, pathname: string): TunnelLane {
+  const upperMethod = method.trim().toUpperCase();
+  if (upperMethod !== "GET" && upperMethod !== "HEAD") {
+    return "interactive";
+  }
+  const lowerPath = pathname.toLowerCase();
+  for (const prefix of BULK_HTTP_PATH_PREFIXES) {
+    if (lowerPath.startsWith(prefix)) {
+      return "bulk";
+    }
+  }
+  return "interactive";
+}
+
 export type TunnelHeaderEntry = readonly [name: string, value: string];
 
 export type TunnelControlMessage =

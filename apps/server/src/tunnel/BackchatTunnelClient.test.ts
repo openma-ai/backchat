@@ -19,8 +19,10 @@ import {
   FRAME_WS_TXT_BATCH,
   isCompressibleContentType,
   parseControlMessage,
+  TUNNEL_LANES,
   type DecodedBinaryFrame,
   type TunnelControlMessage,
+  type TunnelLane,
 } from "./BackchatTunnelProtocol.ts";
 
 function inflateFramePayload(frame: DecodedBinaryFrame): Buffer {
@@ -45,6 +47,15 @@ function buildServerWsFrame(opcode: number, payload: Uint8Array): Buffer {
     header.writeBigUInt64BE(BigInt(len), 2);
   }
   return Buffer.concat([header, payload]);
+}
+
+/** Minimal RFC 6455 close frame builder (server -> client, unmasked). */
+function buildServerWsCloseFrame(code: number, reason = ""): Buffer {
+  const reasonBytes = Buffer.from(reason, "utf8");
+  const payload = Buffer.alloc(2 + reasonBytes.byteLength);
+  payload.writeUInt16BE(code, 0);
+  reasonBytes.copy(payload, 2);
+  return buildServerWsFrame(0x08, payload);
 }
 
 /** Minimal RFC 6455 parser for masked client -> server frames. */
@@ -252,6 +263,7 @@ describe("BackchatTunnelClient", () => {
       nodeToken: "bcn_test_secret_token",
       environmentId: "env-test-123",
       localPort,
+      dualLane: false,
     });
 
     try {
@@ -454,6 +466,7 @@ describe("BackchatTunnelClient", () => {
       nodeToken: "bcn_test_secret_token",
       environmentId: "env-test-123",
       localPort,
+      dualLane: false,
       heartbeatIntervalMs: 60,
       pongTimeoutMs: 120,
       initialReconnectDelayMs: 40,
@@ -599,6 +612,7 @@ describe("BackchatTunnelClient", () => {
       nodeToken: "bcn_test_secret_token",
       environmentId: "env-test-123",
       localPort,
+      dualLane: false,
     });
 
     try {
@@ -734,6 +748,7 @@ describe("BackchatTunnelClient", () => {
       nodeToken: "bcn_test_secret_token",
       environmentId: "env-test-123",
       localPort,
+      dualLane: false,
     });
 
     try {
@@ -743,10 +758,12 @@ describe("BackchatTunnelClient", () => {
       // Simulate high relay WebSocket bufferedAmount (> 512 KB) to trigger backpressure pause.
       let simulatedBufferedAmount = 700 * 1024;
       const internalClient = client as unknown as {
-        relayWs: object;
-        activeHttpResponses: Map<number, NodeHttp.IncomingMessage>;
+        lanes: Map<TunnelLane, { ws: object | null }>;
+        activeHttpResponses: Map<number, { lane: TunnelLane; res: NodeHttp.IncomingMessage }>;
       };
-      Object.defineProperty(internalClient.relayWs, "bufferedAmount", {
+      const interactiveWs = internalClient.lanes.get("interactive")?.ws;
+      expect(interactiveWs).toBeTruthy();
+      Object.defineProperty(interactiveWs!, "bufferedAmount", {
         get: () => simulatedBufferedAmount,
         configurable: true,
       });
@@ -768,7 +785,7 @@ describe("BackchatTunnelClient", () => {
       await waitUntil(() =>
         receivedBinary.some((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 88),
       );
-      const localRes = internalClient.activeHttpResponses.get(88);
+      const localRes = internalClient.activeHttpResponses.get(88)?.res;
       expect(localRes).toBeDefined();
       expect(localRes?.isPaused()).toBe(true);
 
@@ -855,6 +872,8 @@ describe("BackchatTunnelClient", () => {
     expect(isCompressibleContentType("application/zstd")).toBe(false);
     expect(isCompressibleContentType("application/br")).toBe(false);
     expect(isCompressibleContentType("application/pdf")).toBe(false);
+    expect(TUNNEL_LANES).toEqual(["interactive", "bulk"]);
+    expect(CLIENT_TUNNEL_CAPABILITIES.split(",")).toContain("dual-lane");
   });
 
   it("compresses compressible HTTP/WS payloads with deflate-raw, skips incompressible PNG, batches WS text preserving boundaries, and tracks savedBytes", async () => {
@@ -986,6 +1005,7 @@ describe("BackchatTunnelClient", () => {
       nodeToken: "bcn_test_secret_token",
       environmentId: "env-test-123",
       localPort,
+      dualLane: false,
       wsBatchFlushMs: 25,
     });
 
@@ -1120,6 +1140,615 @@ describe("BackchatTunnelClient", () => {
       expect(metrics.rawBytesIn).toBeGreaterThan(metrics.bytesIn);
       expect(metrics.rawBytesOut).toBeGreaterThan(metrics.bytesOut);
       expect(metrics.savedBytes).toBeGreaterThan(0);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      for (const s of localUpgradedSockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("opens interactive and bulk lanes with x-backchat-lane headers, preserves per-stream lane affinity, and reports activeLanes", async () => {
+    const localServer = NodeHttp.createServer((req, res) => {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end(`handled:${req.url ?? "/"}`);
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    const relaySockets = new Set<NodeNet.Socket>();
+    const laneSockets = new Map<TunnelLane, NodeNet.Socket>();
+    const observedLaneHeaders: Array<string | undefined> = [];
+    const observedCapsHeaders: Array<string | undefined> = [];
+    const controlsByLane: Record<TunnelLane, Array<TunnelControlMessage>> = {
+      interactive: [],
+      bulk: [],
+    };
+    const binaryByLane: Record<TunnelLane, Array<DecodedBinaryFrame>> = {
+      interactive: [],
+      bulk: [],
+    };
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const rawLane =
+        typeof req.headers["x-backchat-lane"] === "string"
+          ? req.headers["x-backchat-lane"]
+          : undefined;
+      observedLaneHeaders.push(rawLane);
+      observedCapsHeaders.push(
+        typeof req.headers["x-backchat-caps"] === "string"
+          ? req.headers["x-backchat-caps"]
+          : undefined,
+      );
+      const lane: TunnelLane = rawLane === "bulk" ? "bulk" : "interactive";
+      const upgraded = socket as NodeNet.Socket;
+      relaySockets.add(upgraded);
+      laneSockets.set(lane, upgraded);
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            controlsByLane[lane].push(parsed);
+            if (parsed.t === "ping") {
+              // Give bulk a quick pong and interactive a distinct pong so we verify RTT reporting.
+              const delayMs = lane === "bulk" ? 5 : 20;
+              setTimeout(() => {
+                if (!upgraded.destroyed) {
+                  const reply: TunnelControlMessage =
+                    parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" };
+                  upgraded.write(
+                    buildServerWsFrame(0x01, Buffer.from(JSON.stringify(reply), "utf8")),
+                  );
+                }
+              }, delayMs);
+            }
+            notify();
+          }
+        } else if (opcode === 0x02) {
+          const frame = decodeBinaryFrame(payload);
+          if (frame) {
+            binaryByLane[lane].push(frame);
+            notify();
+          }
+        }
+      });
+      notify();
+    });
+
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+    });
+
+    try {
+      client.start();
+      await waitUntil(
+        () =>
+          laneSockets.has("interactive") &&
+          laneSockets.has("bulk") &&
+          client.getMetrics().activeLanes.length === 2,
+      );
+
+      expect([...observedLaneHeaders].sort()).toEqual(["bulk", "interactive"]);
+      expect(observedCapsHeaders).toEqual([CLIENT_TUNNEL_CAPABILITIES, CLIENT_TUNNEL_CAPABILITIES]);
+      expect(client.isConnected()).toBe(true);
+      expect(client.getMetrics().activeLanes).toEqual(["interactive", "bulk"]);
+      expect(client.getMetrics().reconnectCount).toBe(0);
+
+      // Dispatch stream 301 on interactive and stream 302 on bulk; each must reply ONLY on its own lane.
+      laneSockets.get("interactive")!.write(
+        buildServerWsFrame(
+          0x01,
+          Buffer.from(
+            JSON.stringify({
+              t: "http_req",
+              id: 301,
+              method: "GET",
+              path: "/interactive-check",
+              headers: [],
+              hasBody: false,
+            } satisfies TunnelControlMessage),
+            "utf8",
+          ),
+        ),
+      );
+      laneSockets.get("bulk")!.write(
+        buildServerWsFrame(
+          0x01,
+          Buffer.from(
+            JSON.stringify({
+              t: "http_req",
+              id: 302,
+              method: "GET",
+              path: "/bulk-check",
+              headers: [],
+              hasBody: false,
+            } satisfies TunnelControlMessage),
+            "utf8",
+          ),
+        ),
+      );
+
+      await waitUntil(
+        () =>
+          controlsByLane.interactive.some((m) => m.t === "http_res_end" && m.id === 301) &&
+          controlsByLane.bulk.some((m) => m.t === "http_res_end" && m.id === 302),
+      );
+
+      expect(controlsByLane.bulk.some((m) => "id" in m && m.id === 301)).toBe(false);
+      expect(binaryByLane.bulk.some((f) => f.streamId === 301)).toBe(false);
+      expect(controlsByLane.interactive.some((m) => "id" in m && m.id === 302)).toBe(false);
+      expect(binaryByLane.interactive.some((f) => f.streamId === 302)).toBe(false);
+
+      const interactiveBody = Buffer.concat(
+        binaryByLane.interactive
+          .filter((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 301)
+          .map(inflateFramePayload),
+      ).toString("utf8");
+      const bulkBody = Buffer.concat(
+        binaryByLane.bulk
+          .filter((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 302)
+          .map(inflateFramePayload),
+      ).toString("utf8");
+      expect(interactiveBody).toBe("handled:/interactive-check");
+      expect(bulkBody).toBe("handled:/bulk-check");
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("isolates faults when bulk lane drops: only bulk streams tear down while interactive WS/HTTP stay live and bulk reconnects", async () => {
+    let bulkStreamClosed = false;
+    let onBulkStreamClosed!: () => void;
+    const bulkStreamClosedPromise = new Promise<void>((resolve) => {
+      onBulkStreamClosed = resolve;
+    });
+    let bulkStreamTimer: ReturnType<typeof setInterval> | null = null;
+
+    const localServer = NodeHttp.createServer((req, res) => {
+      if (req.url === "/bulk-stream") {
+        res.writeHead(200, { "content-type": "text/plain" });
+        res.write("bulk-chunk-0\n");
+        let n = 1;
+        bulkStreamTimer = setInterval(() => {
+          if (res.destroyed || res.writableEnded) {
+            if (bulkStreamTimer) clearInterval(bulkStreamTimer);
+            return;
+          }
+          res.write(`bulk-chunk-${n}\n`);
+          n += 1;
+        }, 20);
+        res.on("close", () => {
+          bulkStreamClosed = true;
+          if (bulkStreamTimer) {
+            clearInterval(bulkStreamTimer);
+            bulkStreamTimer = null;
+          }
+          onBulkStreamClosed();
+        });
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end(`ok:${req.url ?? "/"}`);
+    });
+
+    const localUpgradedSockets = new Set<NodeNet.Socket>();
+    localServer.on("upgrade", (req, socket) => {
+      const netSocket = socket as NodeNet.Socket;
+      localUpgradedSockets.add(netSocket);
+      netSocket.on("close", () => localUpgradedSockets.delete(netSocket));
+      acceptUpgrade(req, netSocket);
+      attachServerWsParser(netSocket, (opcode, payload) => {
+        if (opcode === 0x01) {
+          netSocket.write(
+            buildServerWsFrame(0x01, Buffer.from(`live:${payload.toString("utf8")}`)),
+          );
+        } else if (opcode === 0x08) {
+          netSocket.end();
+        }
+      });
+    });
+
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    const relaySockets = new Set<NodeNet.Socket>();
+    const laneSockets = new Map<TunnelLane, NodeNet.Socket>();
+    const laneConnectCounts: Record<TunnelLane, number> = {
+      interactive: 0,
+      bulk: 0,
+    };
+    const controlsByLane: Record<TunnelLane, Array<TunnelControlMessage>> = {
+      interactive: [],
+      bulk: [],
+    };
+    const binaryByLane: Record<TunnelLane, Array<DecodedBinaryFrame>> = {
+      interactive: [],
+      bulk: [],
+    };
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const lane: TunnelLane = req.headers["x-backchat-lane"] === "bulk" ? "bulk" : "interactive";
+      const upgraded = socket as NodeNet.Socket;
+      relaySockets.add(upgraded);
+      laneSockets.set(lane, upgraded);
+      laneConnectCounts[lane] += 1;
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            controlsByLane[lane].push(parsed);
+            if (parsed.t === "ping") {
+              const reply: TunnelControlMessage =
+                parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" };
+              upgraded.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(reply), "utf8")));
+            }
+            notify();
+          }
+        } else if (opcode === 0x02) {
+          const frame = decodeBinaryFrame(payload);
+          if (frame) {
+            binaryByLane[lane].push(frame);
+            notify();
+          }
+        }
+      });
+      notify();
+    });
+
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const connectionStates: Array<boolean> = [];
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+      initialReconnectDelayMs: 60,
+      wsBatchFlushMs: 0,
+      onConnectionChange: (connected) => connectionStates.push(connected),
+    });
+
+    try {
+      client.start();
+      await waitUntil(() => client.getMetrics().activeLanes.length === 2);
+
+      const sendOnLane = (lane: TunnelLane, msg: TunnelControlMessage) => {
+        laneSockets
+          .get(lane)!
+          .write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(msg), "utf8")));
+      };
+
+      // Open interactive WebSocket (stream 401) and bulk streaming HTTP (stream 402).
+      sendOnLane("interactive", {
+        t: "ws_open",
+        id: 401,
+        path: "/ws",
+        headers: [],
+      });
+      await waitUntil(() =>
+        controlsByLane.interactive.some((m) => m.t === "ws_opened" && m.id === 401),
+      );
+
+      sendOnLane("bulk", {
+        t: "http_req",
+        id: 402,
+        method: "GET",
+        path: "/bulk-stream",
+        headers: [],
+        hasBody: false,
+      });
+      await waitUntil(() =>
+        binaryByLane.bulk.some((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 402),
+      );
+
+      // Verify interactive WS works before bulk drop.
+      sendOnLane("interactive", { t: "ws_txt", id: 401, data: "before-drop" });
+      await waitUntil(() =>
+        binaryByLane.interactive.some(
+          (f) =>
+            f.frameType === FRAME_WS_TXT &&
+            f.streamId === 401 &&
+            inflateFramePayload(f).toString("utf8") === "live:before-drop",
+        ),
+      );
+
+      // Drop ONLY the bulk lane socket!
+      const originalBulkSocket = laneSockets.get("bulk")!;
+      originalBulkSocket.write(buildServerWsCloseFrame(1011, "Bulk lane dropped"));
+      originalBulkSocket.end();
+
+      // Bulk stream must tear down immediately.
+      await bulkStreamClosedPromise;
+      expect(bulkStreamClosed).toBe(true);
+
+      // Interactive stays connected and never fires onConnectionChange(false)!
+      expect(client.isConnected()).toBe(true);
+      expect(connectionStates).toEqual([true]);
+
+      // Interactive WS continues exchanging messages uninterrupted!
+      sendOnLane("interactive", { t: "ws_txt", id: 401, data: "during-bulk-outage" });
+      await waitUntil(() =>
+        binaryByLane.interactive.some(
+          (f) =>
+            f.frameType === FRAME_WS_TXT &&
+            f.streamId === 401 &&
+            inflateFramePayload(f).toString("utf8") === "live:during-bulk-outage",
+        ),
+      );
+
+      // Interactive HTTP request also succeeds seamlessly!
+      sendOnLane("interactive", {
+        t: "http_req",
+        id: 403,
+        method: "GET",
+        path: "/interactive-still-healthy",
+        headers: [],
+        hasBody: false,
+      });
+      await waitUntil(() =>
+        controlsByLane.interactive.some((m) => m.t === "http_res_end" && m.id === 403),
+      );
+
+      // Bulk lane reconnects automatically while interactive never disconnected!
+      await waitUntil(
+        () => laneConnectCounts.bulk >= 2 && client.getMetrics().activeLanes.length === 2,
+      );
+      expect(laneConnectCounts.interactive).toBe(1);
+      expect(laneConnectCounts.bulk).toBe(2);
+      expect(client.getMetrics().activeLanes).toEqual(["interactive", "bulk"]);
+      expect(client.getMetrics().reconnectCount).toBe(1);
+      expect(connectionStates).toEqual([true]);
+
+      // New bulk HTTP request works on the reconnected bulk socket!
+      sendOnLane("bulk", {
+        t: "http_req",
+        id: 404,
+        method: "GET",
+        path: "/bulk-recovered",
+        headers: [],
+        hasBody: false,
+      });
+      await waitUntil(() =>
+        controlsByLane.bulk.some((m) => m.t === "http_res_end" && m.id === 404),
+      );
+      const recoveredBody = Buffer.concat(
+        binaryByLane.bulk
+          .filter((f) => f.frameType === FRAME_HTTP_RES_BODY && f.streamId === 404)
+          .map(inflateFramePayload),
+      ).toString("utf8");
+      expect(recoveredBody).toBe("ok:/bulk-recovered");
+    } finally {
+      if (bulkStreamTimer) clearInterval(bulkStreamTimer);
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      for (const s of localUpgradedSockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("closes both lanes immediately and prevents reconnection when any lane receives 4003 revocation", async () => {
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    const localServer = NodeHttp.createServer((_req, res) => {
+      res.writeHead(200);
+      res.end("ok");
+    });
+    const localUpgradedSockets = new Set<NodeNet.Socket>();
+    let localWsClosed = false;
+    localServer.on("upgrade", (req, socket) => {
+      const netSocket = socket as NodeNet.Socket;
+      localUpgradedSockets.add(netSocket);
+      netSocket.on("close", () => {
+        localWsClosed = true;
+        localUpgradedSockets.delete(netSocket);
+        notify();
+      });
+      acceptUpgrade(req, netSocket);
+      attachServerWsParser(netSocket, (opcode) => {
+        if (opcode === 0x08) {
+          if (!netSocket.writableEnded && !netSocket.destroyed) {
+            netSocket.write(buildServerWsCloseFrame(1000));
+            netSocket.end();
+          }
+        }
+      });
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    const relaySockets = new Set<NodeNet.Socket>();
+    const laneSockets = new Map<TunnelLane, NodeNet.Socket>();
+    const closedLanes = new Set<TunnelLane>();
+    let totalConnections = 0;
+    const interactiveControls: Array<TunnelControlMessage> = [];
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      totalConnections += 1;
+      const lane: TunnelLane = req.headers["x-backchat-lane"] === "bulk" ? "bulk" : "interactive";
+      const upgraded = socket as NodeNet.Socket;
+      relaySockets.add(upgraded);
+      laneSockets.set(lane, upgraded);
+      upgraded.on("close", () => {
+        closedLanes.add(lane);
+        notify();
+      });
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x08) {
+          if (!upgraded.writableEnded && !upgraded.destroyed) {
+            upgraded.write(buildServerWsCloseFrame(1000));
+            upgraded.end();
+          }
+          return;
+        }
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            if (lane === "interactive") {
+              interactiveControls.push(parsed);
+            }
+            if (parsed.t === "ping") {
+              const reply: TunnelControlMessage =
+                parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" };
+              upgraded.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(reply), "utf8")));
+            }
+            notify();
+          }
+        }
+      });
+      notify();
+    });
+
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const connectionStates: Array<boolean> = [];
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.dev",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+      initialReconnectDelayMs: 30,
+      onConnectionChange: (connected) => {
+        connectionStates.push(connected);
+        notify();
+      },
+    });
+
+    try {
+      client.start();
+      await waitUntil(() => client.getMetrics().activeLanes.length === 2);
+
+      // Open a stream on interactive to verify revocation tears down streams across ALL lanes.
+      laneSockets.get("interactive")!.write(
+        buildServerWsFrame(
+          0x01,
+          Buffer.from(
+            JSON.stringify({
+              t: "ws_open",
+              id: 501,
+              path: "/ws",
+              headers: [],
+            } satisfies TunnelControlMessage),
+            "utf8",
+          ),
+        ),
+      );
+      await waitUntil(() => interactiveControls.some((m) => m.t === "ws_opened" && m.id === 501));
+
+      // Send 4003 revocation ONLY on the bulk lane.
+      const bulkSocket = laneSockets.get("bulk")!;
+      bulkSocket.write(buildServerWsCloseFrame(4003, "Node token revoked"));
+      bulkSocket.end();
+
+      // Both lanes must close and client must become disconnected.
+      await waitUntil(
+        () =>
+          !client.isConnected() &&
+          closedLanes.has("bulk") &&
+          closedLanes.has("interactive") &&
+          localWsClosed,
+      );
+
+      expect(client.isConnected()).toBe(false);
+      expect(client.getMetrics().activeLanes).toEqual([]);
+      expect(connectionStates).toEqual([true, false]);
+
+      // Verify revoked state cleared all reconnect/watchdog timers so neither lane reconnects.
+      const internalClient = client as unknown as {
+        revoked: boolean;
+        watchdogTimer: unknown;
+        lanes: Map<
+          TunnelLane,
+          {
+            ws: unknown;
+            reconnectTimer: unknown;
+            heartbeatTimer: unknown;
+            pongTimeoutTimer: unknown;
+          }
+        >;
+      };
+      expect(internalClient.revoked).toBe(true);
+      expect(internalClient.watchdogTimer).toBeNull();
+      for (const lane of TUNNEL_LANES) {
+        const state = internalClient.lanes.get(lane);
+        expect(state?.ws).toBeNull();
+        expect(state?.reconnectTimer).toBeNull();
+        expect(state?.heartbeatTimer).toBeNull();
+        expect(state?.pongTimeoutTimer).toBeNull();
+      }
+      expect(totalConnections).toBe(2);
+      expect(client.isConnected()).toBe(false);
     } finally {
       client.stop();
       for (const s of relaySockets) s.destroy();
