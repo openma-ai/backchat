@@ -226,11 +226,23 @@ jobs:
             trap - EXIT
 
             echo "Notarizing and stapling DMG: $dmg_file"
-            xcrun notarytool submit "$dmg_file" \
-              --key "$APPLE_API_KEY" \
-              --key-id "$APPLE_API_KEY_ID" \
-              --issuer "$APPLE_API_ISSUER" \
-              --wait
+            notarize_ok=0
+            for attempt in 1 2 3; do
+              if xcrun notarytool submit "$dmg_file" \
+                --key "$APPLE_API_KEY" \
+                --key-id "$APPLE_API_KEY_ID" \
+                --issuer "$APPLE_API_ISSUER" \
+                --wait; then
+                notarize_ok=1
+                break
+              fi
+              echo "::warning::Outer DMG notarytool attempt $attempt failed; retrying in 15s..."
+              sleep 15
+            done
+            if [[ "$notarize_ok" != "1" ]]; then
+              echo "::error::Outer DMG notarization failed after 3 attempts"
+              exit 1
+            fi
             xcrun stapler staple "$dmg_file"
 
             if [[ -f release/latest-mac.yml ]]; then
