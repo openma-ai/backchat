@@ -68,6 +68,7 @@ describe("workspace root navigation", () => {
   it("keeps the registered defaults while customization is unavailable", () => {
     expect(resolveWorkspaceTabOrder(undefined)).toEqual([
       "threads",
+      "coordinate",
       "pullRequests",
       "issues",
       "usage",
