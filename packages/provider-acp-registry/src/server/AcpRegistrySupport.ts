@@ -52,6 +52,38 @@ import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSession
 
 const ACP_REGISTRY_URL = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
 
+const OPENMA_DSH_ACP_AGENT = {
+  id: "dsh-acp",
+  name: "DeepSeek Harness",
+  version: "0.4.43",
+  description: "DeepSeek Harness via Agent Client Protocol (@openma/deepseek-harness-acp)",
+  authors: ["OpenMA"],
+  license: "MIT",
+  website: "https://dshsuite.dev/#other-products",
+  repository: "https://github.com/openma-ai/deepseek-harness-acp",
+  distribution: {
+    npx: {
+      package: "@openma/deepseek-harness-acp@0.4.43",
+    },
+  },
+} as const;
+
+const OPENMA_PI_ACP_AGENT = {
+  id: "pi-acp",
+  name: "Pi (OpenMA ACP)",
+  version: "0.1.9",
+  description:
+    "Full-featured in-process Pi SDK ACP adapter (@openma/pi-acp) with native steering and inclusive fork",
+  authors: ["OpenMA"],
+  license: "MIT",
+  repository: "https://github.com/openma-ai/pi-acp",
+  distribution: {
+    npx: {
+      package: "@openma/pi-acp@0.1.9",
+    },
+  },
+} as const;
+
 const MAX_REGISTRY_BYTES = 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024;
 const MAX_COMMAND_OUTPUT_BYTES = 1024 * 1024;
@@ -187,6 +219,35 @@ const AcpRegistryIndexEnvelope = Schema.Struct({
 export interface AcpRegistryIndex {
   readonly version: string;
   readonly agents: ReadonlyArray<AcpRegistryAgent>;
+}
+
+const decodeRegistryAgentSync = Schema.decodeUnknownSync(AcpRegistryAgent);
+const OPENMA_DSH_ACP_OVERLAY = decodeRegistryAgentSync(OPENMA_DSH_ACP_AGENT);
+const OPENMA_PI_ACP_OVERLAY = decodeRegistryAgentSync(OPENMA_PI_ACP_AGENT);
+
+/** Merges OpenMA overlays (`dsh-acp` and `@openma/pi-acp`) onto the official ACP Registry index. */
+export function applyBackchatRegistryOverlays(index: AcpRegistryIndex): AcpRegistryIndex {
+  const dshOverlay = OPENMA_DSH_ACP_OVERLAY;
+  const piOverlay = OPENMA_PI_ACP_OVERLAY;
+
+  let hasDsh = false;
+  let hasPi = false;
+  const merged = index.agents.map((agent) => {
+    if (agent.id === dshOverlay.id) {
+      hasDsh = true;
+      return agent;
+    }
+    if (agent.id === piOverlay.id) {
+      hasPi = true;
+      return agent.icon !== undefined ? { ...piOverlay, icon: agent.icon } : piOverlay;
+    }
+    return agent;
+  });
+
+  if (!hasDsh) merged.push(dshOverlay);
+  if (!hasPi) merged.push(piOverlay);
+
+  return { version: index.version, agents: merged };
 }
 
 const decodeRegistryIndexEnvelope = Schema.decodeUnknownEffect(AcpRegistryIndexEnvelope);
@@ -935,7 +996,8 @@ export const makeAcpRegistryCatalog = Effect.fn("AcpRegistryCatalog.make")(funct
     if (discarded > 0) {
       yield* Effect.logWarning("ignored invalid ACP Registry entries", { discarded });
     }
-    return { version: envelope.version, agents } satisfies AcpRegistryIndex;
+    const rawIndex = { version: envelope.version, agents } satisfies AcpRegistryIndex;
+    return registryUrl === ACP_REGISTRY_URL ? applyBackchatRegistryOverlays(rawIndex) : rawIndex;
   });
 
   const readCachedRegistry = fileSystem

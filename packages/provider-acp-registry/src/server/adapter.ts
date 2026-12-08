@@ -10,9 +10,16 @@ import {
   devinAnswerablePermissionOptions,
 } from "./devinAcp.ts";
 import { extractDroidElicitationForm } from "./droidAcp.ts";
+import {
+  extractDshElicitationForm,
+  extractDshSubagentSessionEvent,
+  extractDshSubagentUpdate,
+  isDshProvisionalSubagentTool,
+} from "./dshAcp.ts";
 import { makeKimiPromptOutcomeWatch } from "./kimiAcp.ts";
 import { extractOmpElicitationForm } from "./ompAcp.ts";
 import { extractOpenCodeElicitationForm } from "./opencodeAcp.ts";
+import { piAcpForkFromTurn, piAcpSteering } from "./piAcp.ts";
 import {
   copilotClientCapabilitiesMeta,
   extractCopilotSubagentUpdate,
@@ -234,6 +241,18 @@ export const makeAcpRegistryAdapterV2 = Effect.fn("makeAcpRegistryAdapterV2")(fu
       /^(?:factory-)?droid(\.exe|\.cmd)?$/i.test(
         options.settings.commandPath.split(/[\\/]/).pop() ?? "",
       ));
+  const isDsh =
+    registryAgentId === "dsh-acp" ||
+    (options.settings.source === "local" &&
+      /^dsh(?:-acp)?(\.exe|\.cmd)?$/i.test(
+        options.settings.commandPath.split(/[\\/]/).pop() ?? "",
+      ));
+  const isPiAcp =
+    registryAgentId === "pi-acp" ||
+    (options.settings.source === "local" &&
+      /^(?:openma-)?pi-acp(\.exe|\.cmd)?$/i.test(
+        options.settings.commandPath.split(/[\\/]/).pop() ?? "",
+      ));
   const isGlm =
     registryAgentId === "glm-acp-agent" ||
     (options.settings.source === "local" &&
@@ -283,11 +302,27 @@ export const makeAcpRegistryAdapterV2 = Effect.fn("makeAcpRegistryAdapterV2")(fu
       acpRegistryPromptFailure(isVibe ? "mistral-vibe" : registryAgentId, cause),
     ...(isDroid
       ? { extractElicitationForm: extractDroidElicitationForm }
-      : isOmp
-        ? { extractElicitationForm: extractOmpElicitationForm }
-        : isOpenCode
-          ? { extractElicitationForm: extractOpenCodeElicitationForm }
-          : {}),
+      : isDsh
+        ? { extractElicitationForm: extractDshElicitationForm }
+        : isOmp
+          ? { extractElicitationForm: extractOmpElicitationForm }
+          : isOpenCode
+            ? { extractElicitationForm: extractOpenCodeElicitationForm }
+            : {}),
+    ...(isDsh
+      ? {
+          followAgentWorkState: true,
+          extractSubagentUpdate: extractDshSubagentUpdate,
+          isProvisionalSubagentTool: isDshProvisionalSubagentTool,
+          extractSubagentSessionEvent: extractDshSubagentSessionEvent,
+        }
+      : {}),
+    ...(isPiAcp
+      ? {
+          steering: piAcpSteering,
+          forkFromTurn: piAcpForkFromTurn,
+        }
+      : {}),
     // glm-acp-agent is the one agent whose per-turn usage a live probe has verified.
     ...(isGlm ? { reportsPerTurnPromptUsage: true } : {}),
     ...(watchKimiPromptOutcome === undefined
