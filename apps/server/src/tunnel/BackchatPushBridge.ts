@@ -150,6 +150,7 @@ export async function forwardPushDeviceRegistration(
       error: "tunnel_not_configured",
     };
   }
+  apnsUnconfiguredUntilByRelay.delete(config.relayUrl);
   try {
     const response = await fetchJsonWithTimeout(
       `${config.relayUrl}/api/push/devices`,
@@ -306,6 +307,9 @@ export async function fetchBackchatPushSnapshot(
   }
 }
 
+const APNS_UNCONFIGURED_BACKOFF_MS = 10 * 60_000;
+const apnsUnconfiguredUntilByRelay = new Map<string, number>();
+
 export async function publishBackchatAgentActivity(
   stateDir: string,
   payload: BackchatPublishAgentActivityPayload,
@@ -313,6 +317,14 @@ export async function publishBackchatAgentActivity(
 ): Promise<BackchatPushPublishResult> {
   const config = readPersistedTunnelConfig(stateDir);
   if (!config) {
+    return {
+      ok: true,
+      configured: false,
+      skipped: true,
+    };
+  }
+  const backoffUntil = apnsUnconfiguredUntilByRelay.get(config.relayUrl) ?? 0;
+  if (backoffUntil > Date.now()) {
     return {
       ok: true,
       configured: false,
@@ -336,6 +348,16 @@ export async function publishBackchatAgentActivity(
       options,
     );
     const data = await parseOptionalJson(response);
+    if (
+      response.ok &&
+      typeof data === "object" &&
+      data !== null &&
+      (data as { apnsConfigured?: unknown }).apnsConfigured === false
+    ) {
+      apnsUnconfiguredUntilByRelay.set(config.relayUrl, Date.now() + APNS_UNCONFIGURED_BACKOFF_MS);
+    } else if (response.ok) {
+      apnsUnconfiguredUntilByRelay.delete(config.relayUrl);
+    }
     return {
       ok: response.ok,
       configured: true,

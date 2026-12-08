@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { TunnelNodeDO } from "./nodeDo.ts";
+import { isBlockedScannerPath } from "./worker.ts";
+
+describe("Worker edge scanner shield", () => {
+  it("blocks common vulnerability scanner probe paths before waking Durable Objects", () => {
+    expect(isBlockedScannerPath("/.env")).toBe(true);
+    expect(isBlockedScannerPath("/.git/config")).toBe(true);
+    expect(isBlockedScannerPath("/adminer.php")).toBe(true);
+    expect(isBlockedScannerPath("/wp-login.php")).toBe(true);
+    expect(isBlockedScannerPath("/wp-admin/install.php")).toBe(true);
+    expect(isBlockedScannerPath("/phpmyadmin/index.php")).toBe(true);
+
+    // Valid Backchat routes must never be blocked.
+    expect(isBlockedScannerPath("/")).toBe(false);
+    expect(isBlockedScannerPath("/ws")).toBe(false);
+    expect(isBlockedScannerPath("/api/coordinator/pulse")).toBe(false);
+    expect(isBlockedScannerPath("/assets/main-abcd1234.js")).toBe(false);
+  });
+});
 
 describe("NodeDO zero-SQLite in-memory warm bootstrap cache", () => {
   it("stores encrypted warm bootstrap in RAM, serves authenticated reads in 1 hop, and clears on revoke", async () => {

@@ -42,9 +42,17 @@ const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const RESOLVE_CACHE_ACTIVE_TTL_MS = 30_000;
 const RESOLVE_CACHE_INACTIVE_TTL_MS = 5_000;
 const RESOLVE_EDGE_CACHE_TTL_SECONDS = 300;
+const POLICY_CACHE_TTL_MS = 60_000;
+const POLICY_EDGE_CACHE_TTL_SECONDS = 60;
 const ENTRY_HTML_EDGE_TTL_SECONDS = 30;
 const NODE_AUTH_CACHE_TTL_MS = 30_000;
 const IMMUTABLE_ASSET_PATH_RE = /^\/assets\/.+-[\w-]{8}\.[^/]+$/;
+const SCANNER_PROBE_PATH_RE =
+  /^\/(?:\.env(?:[./]|$)|\.git(?:\/|$)|\.ds_store$|wp-(?:admin|login|content|includes)(?:\/|$)|xmlrpc\.php$|phpmyadmin(?:\/|$)|adminer(?:\.php|\/|$)|cgi-bin(?:\/|$))|\.(?:php|asp|aspx|jsp)$/i;
+
+export function isBlockedScannerPath(pathname: string): boolean {
+  return SCANNER_PROBE_PATH_RE.test(pathname);
+}
 
 interface EdgeCacheLike {
   match(request: Request): Promise<Response | undefined>;
@@ -98,6 +106,24 @@ interface CachedNodeAuth {
 
 const slugResolveCache = new Map<string, CachedSlugResolution>();
 const nodeAuthCache = new Map<string, CachedNodeAuth>();
+let cachedTunnelPolicy: {
+  readonly policy: TunnelPolicySummary;
+  readonly expiresAt: number;
+} | null = null;
+
+function policyEdgeCacheKey(): Request {
+  return new Request("https://backchat-edge-cache.internal/v1/tunnel-policy", { method: "GET" });
+}
+
+function invalidatePolicyCache(ctx?: ExecutionContext): void {
+  cachedTunnelPolicy = null;
+  const edgeCache = getEdgeCache();
+  if (edgeCache && typeof edgeCache.delete === "function") {
+    const del = edgeCache.delete(policyEdgeCacheKey()).catch(() => false);
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(del);
+    else void del;
+  }
+}
 
 function invalidateSlugCaches(slug: string, ctx?: ExecutionContext): void {
   slugResolveCache.delete(slug);
@@ -458,14 +484,65 @@ async function handleControlRequest(
   }
 
   if (request.method === "GET" && url.pathname === "/api/tunnel/policy") {
+    const now = Date.now();
+    if (cachedTunnelPolicy && cachedTunnelPolicy.expiresAt > now) {
+      return jsonResponse(
+        {
+          openBeta: cachedTunnelPolicy.policy.openBeta,
+          inviteRequired: cachedTunnelPolicy.policy.inviteRequired,
+          tunnelDomain,
+          subdomainPrefix,
+        },
+        200,
+        { "cache-control": `public, max-age=${POLICY_EDGE_CACHE_TTL_SECONDS}` },
+      );
+    }
+    const edgeCache = getEdgeCache();
+    const edgeKey = edgeCache ? policyEdgeCacheKey() : null;
+    if (edgeCache && edgeKey) {
+      try {
+        const hit = await edgeCache.match(edgeKey);
+        if (hit && hit.ok) {
+          const policy = (await hit.json()) as TunnelPolicySummary;
+          cachedTunnelPolicy = { policy, expiresAt: now + POLICY_CACHE_TTL_MS };
+          return jsonResponse(
+            {
+              openBeta: policy.openBeta,
+              inviteRequired: policy.inviteRequired,
+              tunnelDomain,
+              subdomainPrefix,
+            },
+            200,
+            { "cache-control": `public, max-age=${POLICY_EDGE_CACHE_TTL_SECONDS}` },
+          );
+        }
+      } catch {}
+    }
     const policyRes = await registry.fetch("https://registry.internal/internal/policy");
     const policy = (await policyRes.json()) as TunnelPolicySummary;
-    return jsonResponse({
-      openBeta: policy.openBeta,
-      inviteRequired: policy.inviteRequired,
-      tunnelDomain,
-      subdomainPrefix,
-    });
+    cachedTunnelPolicy = { policy, expiresAt: now + POLICY_CACHE_TTL_MS };
+    if (edgeCache && edgeKey) {
+      const edgeRes = new Response(JSON.stringify(policy), {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": `public, max-age=${POLICY_EDGE_CACHE_TTL_SECONDS}`,
+        },
+      });
+      const putPromise = edgeCache.put(edgeKey, edgeRes).catch(() => {});
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(putPromise);
+      else void putPromise;
+    }
+    return jsonResponse(
+      {
+        openBeta: policy.openBeta,
+        inviteRequired: policy.inviteRequired,
+        tunnelDomain,
+        subdomainPrefix,
+      },
+      200,
+      { "cache-control": `public, max-age=${POLICY_EDGE_CACHE_TTL_SECONDS}` },
+    );
   }
 
   if (request.method === "POST" && url.pathname === "/api/admin/login") {
@@ -515,11 +592,15 @@ async function handleControlRequest(
       return registry.fetch("https://registry.internal/internal/policy");
     }
     if (request.method === "POST") {
-      return registry.fetch("https://registry.internal/internal/policy", {
+      const res = await registry.fetch("https://registry.internal/internal/policy", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: await request.text(),
       });
+      if (res.ok) {
+        invalidatePolicyCache(ctx);
+      }
+      return res;
     }
   }
 
@@ -889,6 +970,11 @@ async function handleDataPlaneRequest(
   const method = request.method.toUpperCase();
   if (method === "CONNECT") {
     return jsonResponse({ error: "method_not_allowed" }, 405);
+  }
+
+  // Drop obvious vulnerability scanner probes at the Worker edge before touching RegistryDO or NodeDO.
+  if (isBlockedScannerPath(url.pathname)) {
+    return jsonResponse({ error: "not_found" }, 404);
   }
 
   const resolved = await resolveSlugCached(slug, env, ctx);
