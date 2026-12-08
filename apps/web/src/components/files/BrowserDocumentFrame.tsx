@@ -44,6 +44,11 @@ import type { PdfViewState } from "./PdfViewer";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { ExpandedImageDialog } from "~/components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "~/components/chat/ExpandedImagePreview";
+import {
+  handleMcpAppBridgeMessage,
+  parseMcpAppJsonRpcMessage,
+  type McpAppDisplayMode,
+} from "~/components/chat/mcpAppBridge";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
 import { shortcutConflictKey } from "~/keybindings";
 import { useOpenIssueLink } from "~/lib/openIssueLink";
@@ -309,6 +314,8 @@ export function HtmlRenderDocument(props: {
   readonly containScroll?: boolean | undefined;
   /** Reports fullscreen changes so virtualized rows can stay mounted. */
   readonly onFullscreenChange?: ((fullscreen: boolean) => void) | undefined;
+  /** Handles MCP Apps `ui/request-display-mode` transitions (inline, fullscreen, pip). */
+  readonly onDisplayModeChange?: ((mode: McpAppDisplayMode) => void) | undefined;
 }) {
   const theme = useHtmlRenderTheme();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -409,6 +416,24 @@ export function HtmlRenderDocument(props: {
   // focus by script, so this blocks opens on load, though not a page that waits for the
   // reader's next input.
   const onFrameMessage = useEffectEvent((frame: HTMLIFrameElement, event: MessageEvent) => {
+    const mcpMessage = parseMcpAppJsonRpcMessage(event.data);
+    if (mcpMessage !== null) {
+      const canOpenLink =
+        document.activeElement === frame && navigator.userActivation?.isActive !== false;
+      handleMcpAppBridgeMessage(mcpMessage, {
+        theme: theme.appearance,
+        title: props.title,
+        ...(props.onContentHeight ? { onResize: props.onContentHeight } : {}),
+        ...(canOpenLink
+          ? { onOpenLink: (url) => open(url, { metaKey: false, ctrlKey: false }) }
+          : {}),
+        ...(props.onDisplayModeChange ? { onDisplayModeChange: props.onDisplayModeChange } : {}),
+        postResponse: (response) => {
+          frame.contentWindow?.postMessage(response, "*");
+        },
+      });
+      return;
+    }
     const height = readHtmlRenderContentHeight(event.data);
     if (height !== undefined) {
       props.onContentHeight?.(height);

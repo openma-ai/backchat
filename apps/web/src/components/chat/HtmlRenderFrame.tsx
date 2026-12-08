@@ -6,7 +6,7 @@ import {
   type HtmlRenderReference,
 } from "@t3tools/shared/htmlRender";
 import { T, useGT, Var } from "gt-react";
-import { Maximize2Icon } from "lucide-react";
+import { Maximize2Icon, PictureInPicture2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAssetUrlRefresh } from "~/assets/assetUrls";
@@ -16,6 +16,7 @@ import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
+import { HtmlRenderPipWindow } from "./HtmlRenderPipWindow";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -72,7 +73,23 @@ export function HtmlRenderFrame(props: {
   const failed = loaded === null && assetUrl._tag === "Failure";
   const refresh = useAssetUrlRefresh(props.environmentId, resource);
   const [expandedSrc, setExpandedSrc] = useState<string | null>(null);
+  const [pipSrc, setPipSrc] = useState<string | null>(null);
   const { onFullscreenChange } = props;
+
+  const resolveFreshUrl = async (): Promise<string | null> => {
+    const url =
+      loaded !== null && loaded.expiresAt - Date.now() > MIN_URL_LIFE_MS
+        ? src
+        : await refresh().catch(() => null);
+    if (url === null) {
+      toastManager.add({
+        type: "error",
+        title: gt`Page unavailable`,
+        description: gt`Reconnect to the environment and try again.`,
+      });
+    }
+    return url;
+  };
   // Tied to the viewer's lifetime: unmounting while expanded must still release
   // the timeline's follow pin, which a close handler alone never reaches.
   const expanded = expandedSrc !== null;
@@ -98,8 +115,52 @@ export function HtmlRenderFrame(props: {
               setContentHeight(height);
             }}
             onFullscreenChange={onFullscreenChange}
+            onDisplayModeChange={(mode) => {
+              if (mode === "fullscreen") {
+                void resolveFreshUrl().then((url) => {
+                  if (url !== null) {
+                    setPipSrc(null);
+                    setExpandedSrc(url);
+                  }
+                });
+              } else if (mode === "pip") {
+                void resolveFreshUrl().then((url) => {
+                  if (url !== null) {
+                    setExpandedSrc(null);
+                    setPipSrc(url);
+                  }
+                });
+              } else {
+                setExpandedSrc(null);
+                setPipSrc(null);
+              }
+            }}
           />
           <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/html-render:opacity-100 pointer-coarse:opacity-100">
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  aria-label={gt`Pop out picture in picture`}
+                  size="icon-xs"
+                  variant="glass"
+                  onClick={async () => {
+                    const url = await resolveFreshUrl();
+                    if (url !== null) {
+                      setExpandedSrc(null);
+                      setPipSrc(url);
+                    }
+                  }}
+                />
+              }
+              label={
+                <>
+                  <T>Pop out (PiP)</T>
+                </>
+              }
+              side="left"
+            >
+              <PictureInPicture2Icon className="size-3.5" />
+            </SharedTooltipTrigger>
             <SharedTooltipTrigger
               render={
                 <Button
@@ -107,17 +168,11 @@ export function HtmlRenderFrame(props: {
                   size="icon-xs"
                   variant="glass"
                   onClick={async () => {
-                    const url =
-                      loaded !== null && loaded.expiresAt - Date.now() > MIN_URL_LIFE_MS
-                        ? src
-                        : await refresh().catch(() => null);
-                    if (url !== null) setExpandedSrc(url);
-                    else
-                      toastManager.add({
-                        type: "error",
-                        title: gt`Page unavailable`,
-                        description: gt`Reconnect to the environment and try again.`,
-                      });
+                    const url = await resolveFreshUrl();
+                    if (url !== null) {
+                      setPipSrc(null);
+                      setExpandedSrc(url);
+                    }
                   }}
                 />
               }
@@ -137,6 +192,18 @@ export function HtmlRenderFrame(props: {
               htmlRender={props.htmlRender}
               threadRef={props.threadRef}
               onClose={() => setExpandedSrc(null)}
+            />
+          ) : null}
+          {pipSrc !== null ? (
+            <HtmlRenderPipWindow
+              src={pipSrc}
+              htmlRender={props.htmlRender}
+              threadRef={props.threadRef}
+              onExpandFullscreen={() => {
+                setExpandedSrc(pipSrc);
+                setPipSrc(null);
+              }}
+              onClose={() => setPipSrc(null)}
             />
           ) : null}
         </>

@@ -183,6 +183,7 @@ import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as BackchatPushBridge from "./tunnel/BackchatPushBridge.ts";
 import * as BackchatTunnelLayer from "./tunnel/BackchatTunnelLayer.ts";
 import * as CoordinatorHttp from "./coordinator/http.ts";
+import * as McpAppsHttp from "./htmlRender/mcpAppsHttp.ts";
 import * as ChromeExtensionHttp from "./preview/chromeExtensionHttp.ts";
 import * as MigrationHttp from "./migration/http.ts";
 import * as BackchatTunnelHttp from "./tunnel/http.ts";
@@ -980,6 +981,7 @@ const layerMakeRoutes = Layer.mergeAll(
     LinkThreadHttp.layer,
     BackchatTunnelHttp.layer,
     CoordinatorHttp.layer,
+    McpAppsHttp.layer,
     ChromeExtensionHttp.layer,
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
