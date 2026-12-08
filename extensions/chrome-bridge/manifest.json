@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Backchat Browser Bridge",
+  "version": "0.2.0",
+  "description": "Connects your live Chrome tabs and interactive DOM Element Picker to Backchat's preview_* tools.",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "activeTab",
+    "alarms",
+    "debugger",
+    "scripting",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "Backchat Browser Bridge",
+    "default_popup": "popup.html"
+  }
+}

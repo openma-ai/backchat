@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backchat Browser Bridge</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header">
+        <div class="title">Backchat Browser Bridge</div>
+        <span id="statusBadge" class="badge disconnected">OFF</span>
+      </header>
+
+      <label class="field">
+        <span>Backchat Server URL</span>
+        <input id="serverUrl" type="url" placeholder="http://127.0.0.1:3773" />
+      </label>
+
+      <label class="field">
+        <span>Pairing Token</span>
+        <input id="pairingToken" type="password" placeholder="Paste token from Backchat" />
+      </label>
+
+      <label class="toggle">
+        <input id="preferred" type="checkbox" />
+        <span>Route agent <code>preview_*</code> tools to Chrome</span>
+      </label>
+
+      <label class="toggle">
+        <input id="paused" type="checkbox" />
+        <span>Pause bridge polling</span>
+      </label>
+
+      <div class="actions">
+        <button id="saveBtn" type="button" class="primary">Save & Connect</button>
+        <button id="pickBtn" type="button" class="secondary">Pick DOM Element</button>
+      </div>
+
+      <p id="errorText" class="error" hidden></p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
