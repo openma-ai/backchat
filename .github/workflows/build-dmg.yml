@@ -79,7 +79,25 @@ jobs:
             echo "Apple signing secrets not configured; skipping notary preflight."
           fi
 
+      - name: Check local Rust toolchain
+        id: rust_local
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -x "$HOME/.cargo/bin/rustc" ]]; then
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          if command -v rustc >/dev/null 2>&1 && rustc +1.100.0 --version >/dev/null 2>&1; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+            echo "RUSTUP_TOOLCHAIN=1.100.0" >> "$GITHUB_ENV"
+            echo "Local Rust $(rustc +1.100.0 --version) already installed; skipping rustup network check."
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Rust toolchain
+        if: steps.rust_local.outputs.hit != 'true'
         uses: dtolnay/rust-toolchain@1.100.0
         with:
           targets: aarch64-apple-darwin
