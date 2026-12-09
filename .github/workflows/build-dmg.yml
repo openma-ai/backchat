@@ -11,9 +11,16 @@ on:
           - auto
           - adhoc
       publish_release:
-        description: Publish signed & notarized artifacts to GitHub Releases (enables desktop auto-update)
+        description: Publish signed & notarized artifacts to R2 / GitHub Releases (enables desktop auto-update)
         type: boolean
         default: false
+      target_mode:
+        description: Packaging mode ('zip' skips DMG + 2nd notarization for fast auto-update; 'dmg' builds both DMG + ZIP installer)
+        type: choice
+        default: zip
+        options:
+          - zip
+          - dmg
       runner_mode:
         description: Runner pool (self-hosted Apple Silicon with warm cache, or github-hosted fallback)
         type: choice
@@ -77,20 +84,32 @@ jobs:
         with:
           targets: aarch64-apple-darwin
 
-      - name: Check out Mabox source
+      - name: Check out Mabox source (or hit local binary cache)
         shell: bash
         env:
           MABOX_REF: feat/vsock-pipe-bridge
         run: |
           set -euo pipefail
+          remote_sha=$(git ls-remote https://github.com/openma-ai/mabox.git "refs/heads/$MABOX_REF" | awk '{print $1}')
+          test -n "$remote_sha"
+          echo "mabox_sha=$remote_sha" >> "$GITHUB_ENV"
+
+          cache_dir="/Volumes/Media/mabox-ci/cache/mabox/$remote_sha"
+          if [[ -x "$cache_dir/mabox" && -x "$cache_dir/mabox-vz-helper" ]]; then
+            echo "Mabox binary cache HIT ($remote_sha): skipping git clone, cargo build, and swiftc."
+            echo "MABOX_BIN_CACHE_HIT=true" >> "$GITHUB_ENV"
+            echo "T3CODE_MABOX_BIN_PATH=$cache_dir/mabox" >> "$GITHUB_ENV"
+            echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$cache_dir/mabox-vz-helper" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
           rm -rf "$RUNNER_TEMP/mabox"
           git clone --depth 1 --branch "$MABOX_REF" https://github.com/openma-ai/mabox.git "$RUNNER_TEMP/mabox"
-          echo "mabox_sha=$(git -C "$RUNNER_TEMP/mabox" rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "mabox_lock_hash=$(shasum -a 256 "$RUNNER_TEMP/mabox/Cargo.lock" | awk '{print $1}')" >> "$GITHUB_ENV"
 
       - name: Restore Cargo registry and Mabox target cache
         id: mabox_cache
-        if: runner.environment != 'self-hosted'
+        if: runner.environment != 'self-hosted' && env.MABOX_BIN_CACHE_HIT != 'true'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -104,6 +123,7 @@ jobs:
             mabox-cargo-macos-arm64-
 
       - name: Build bundled Mabox binary and VZ helper
+        if: env.MABOX_BIN_CACHE_HIT != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -116,7 +136,6 @@ jobs:
           root_help="$("$bin" --help)"
           grep -q "fork" <<< "$wt_help"
           grep -Eq "pipe|stdio" <<< "$wt_help"$'\n'"$root_help"
-          echo "T3CODE_MABOX_BIN_PATH=$bin" >> "$GITHUB_ENV"
 
           vz_swift="$RUNNER_TEMP/mabox/crates/mabox-node/src/vz_helper.swift"
           vz_bin="$target_dir/aarch64-apple-darwin/release/mabox-vz-helper"
@@ -124,10 +143,22 @@ jobs:
           swiftc -O -target arm64-apple-macos13.0 -framework Virtualization "$vz_swift" -o "$vz_bin"
           chmod 0755 "$vz_bin"
           test -x "$vz_bin"
-          echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$vz_bin" >> "$GITHUB_ENV"
+
+          if [[ -d /Volumes/Media/mabox-ci ]]; then
+            cache_dir="/Volumes/Media/mabox-ci/cache/mabox/${mabox_sha}"
+            mkdir -p "$cache_dir"
+            cp -f "$bin" "$cache_dir/mabox"
+            cp -f "$vz_bin" "$cache_dir/mabox-vz-helper"
+            chmod 0755 "$cache_dir/mabox" "$cache_dir/mabox-vz-helper"
+            echo "T3CODE_MABOX_BIN_PATH=$cache_dir/mabox" >> "$GITHUB_ENV"
+            echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$cache_dir/mabox-vz-helper" >> "$GITHUB_ENV"
+          else
+            echo "T3CODE_MABOX_BIN_PATH=$bin" >> "$GITHUB_ENV"
+            echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$vz_bin" >> "$GITHUB_ENV"
+          fi
 
       - name: Save Cargo registry and Mabox target cache
-        if: runner.environment != 'self-hosted' && steps.mabox_cache.outputs.cache-hit != 'true'
+        if: runner.environment != 'self-hosted' && env.MABOX_BIN_CACHE_HIT != 'true' && steps.mabox_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -142,10 +173,11 @@ jobs:
         with:
           save-pnpm-store: ${{ runner.environment != 'self-hosted' }}
 
-      - name: Build Backchat macOS DMG and ZIP
+      - name: Build Backchat macOS package
         shell: bash
         env:
           SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
+          TARGET_MODE: ${{ github.event.inputs.target_mode || 'zip' }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
@@ -158,7 +190,7 @@ jobs:
           set -euo pipefail
           args=(
             --platform mac
-            --target dmg
+            --target "$TARGET_MODE"
             --arch arm64
             --output-dir release
             --verbose
@@ -193,7 +225,7 @@ jobs:
           export BACKCHAT_DESKTOP_UPDATE_URL="https://api.backchat.openma.ai/api/desktop-updates"
           vp run dist:desktop:artifact "${args[@]}"
 
-          if [[ "${BACKCHAT_MAC_SIGNING:-}" == "developer-id" ]]; then
+          if [[ "${BACKCHAT_MAC_SIGNING:-}" == "developer-id" && "${TARGET_MODE:-zip}" == "dmg" ]]; then
             dmg_file=$(find release -maxdepth 1 -type f -name 'Backchat-*-arm64.dmg' | head -n 1)
             test -f "$dmg_file"
 
@@ -275,11 +307,12 @@ jobs:
           : > "$log"
 
           zip_file=$(find release -maxdepth 1 -type f -name 'Backchat-*-arm64.zip' | head -n 1)
-          dmg_file=$(find release -maxdepth 1 -type f -name 'Backchat-*-arm64.dmg' | head -n 1)
+          dmg_file=$(find release -maxdepth 1 -type f -name 'Backchat-*-arm64.dmg' | head -n 1 || true)
           test -f "$zip_file"
-          test -f "$dmg_file"
           echo "Found ZIP: $zip_file" | tee -a "$log"
-          echo "Found DMG: $dmg_file" | tee -a "$log"
+          if [[ -n "$dmg_file" && -f "$dmg_file" ]]; then
+            echo "Found DMG: $dmg_file" | tee -a "$log"
+          fi
 
           ditto -x -k "$zip_file" "$RUNNER_TEMP/verify-app"
           app="$RUNNER_TEMP/verify-app/Backchat.app"
@@ -318,8 +351,10 @@ jobs:
           record /usr/bin/codesign -dvvv "$app"
           record /usr/sbin/spctl -a -vv "$app"
           record xcrun stapler validate "$app"
-          record xcrun stapler validate "$dmg_file"
-          record /usr/sbin/spctl -a -t open --context context:primary-signature -vv "$dmg_file"
+          if [[ -n "$dmg_file" && -f "$dmg_file" ]]; then
+            record xcrun stapler validate "$dmg_file"
+            record /usr/sbin/spctl -a -t open --context context:primary-signature -vv "$dmg_file"
+          fi
           record /usr/bin/codesign --verify --strict --verbose=2 "$vz_helper"
           record /usr/bin/codesign -d --entitlements - "$vz_helper"
 
@@ -344,7 +379,8 @@ jobs:
           path: test-results/signing-evidence.txt
           if-no-files-found: ignore
 
-      - name: Upload macOS DMG and ZIP artifacts
+      - name: Upload macOS artifacts (preview builds only)
+        if: github.event.inputs.publish_release != 'true' && !startsWith(github.ref, 'refs/heads/release/')
         uses: actions/upload-artifact@v4
         with:
           name: backchat-v2-macos-arm64
@@ -355,13 +391,18 @@ jobs:
             release/*.yml
           if-no-files-found: error
 
-      - name: Publish signed artifacts to GitHub Release (auto-update feed)
+      - name: Publish signed artifacts to Cloudflare R2 (fast auto-update edge)
         if: |
           env.BACKCHAT_MAC_SIGNING == 'developer-id' &&
           (github.event.inputs.publish_release == 'true' || startsWith(github.ref, 'refs/heads/release/'))
         shell: bash
         env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_RELEASES_BUCKET: backchat-releases
           GH_TOKEN: ${{ github.token }}
+          TARGET_MODE: ${{ github.event.inputs.target_mode || 'zip' }}
         run: |
           set -euo pipefail
           test -f release/latest-mac.yml
@@ -376,6 +417,16 @@ jobs:
             done
           done
           test ${#assets[@]} -gt 0
+
+          if [[ -n "${R2_ACCOUNT_ID:-}" && -n "${R2_ACCESS_KEY_ID:-}" && -n "${R2_SECRET_ACCESS_KEY:-}" ]]; then
+            echo "Publishing ${#assets[@]} signed assets directly to Cloudflare R2 (backchat-releases)..."
+            node scripts/upload-r2-release.ts "${assets[@]}"
+            echo "Published $tag to R2 edge feed: https://api.backchat.openma.ai/api/desktop-updates/latest-mac.yml"
+            # For zip-only fast updates, R2 is authoritative; skip slow GitHub Release binary upload.
+            if [[ "${TARGET_MODE:-zip}" != "dmg" ]]; then
+              exit 0
+            fi
+          fi
 
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Updating existing GitHub Release $tag with signed macOS arm64 artifacts..."

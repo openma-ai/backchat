@@ -1,8 +1,10 @@
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
@@ -39,6 +41,7 @@ import * as DesktopStartupRecovery from "./DesktopStartupRecovery.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopRemoteUpdates from "../updates/DesktopRemoteUpdates.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
+import * as DesktopOta from "../ota/DesktopOta.ts";
 import * as DesktopSnapShot from "../snapShot/DesktopSnapShot.ts";
 import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
@@ -212,7 +215,12 @@ const startLocalBackend = Effect.gen(function* () {
     scheme: ElectronProtocol.getDesktopScheme(environment.isDevelopment),
     ...(environment.isDevelopment
       ? { targetOrigin: Option.getOrThrow(environment.devServerUrl) }
-      : { assetDirectory: environment.clientAssetsDir }),
+      : {
+          assetDirectory: environment.clientAssetsDir,
+          ...(environment.fallbackClientAssetsDir !== undefined
+            ? { fallbackAssetDirectory: environment.fallbackClientAssetsDir }
+            : {}),
+        }),
     clerkFrontendApiHostname: DesktopClerk.desktopClerkFrontendApiHostname,
   });
   yield* installDesktopIpcHandlers();
@@ -295,6 +303,69 @@ const startLocalBackend = Effect.gen(function* () {
   }
   yield* primaryBackend.start;
   yield* logBootstrapInfo("bootstrap backend start requested");
+  if (environment.activeOtaReleaseId) {
+    const activeOtaReleaseId = environment.activeOtaReleaseId;
+    yield* Effect.forkScoped(
+      primaryBackend.waitForReady(Duration.seconds(30)).pipe(
+        Effect.flatMap((ready) => {
+          if (!ready) {
+            return logBootstrapWarning("desktop OTA release did not reach readiness in 30s", {
+              releaseId: activeOtaReleaseId,
+            });
+          }
+          const confirmed = DesktopOta.confirmActiveDesktopOtaSync({
+            stateDir: environment.stateDir,
+            releaseId: activeOtaReleaseId,
+          });
+          return logBootstrapInfo("desktop OTA release confirmed", {
+            releaseId: activeOtaReleaseId,
+            confirmed,
+          });
+        }),
+        Effect.ignore,
+      ),
+    );
+  }
+  if (environment.desktopOtaBaseUrl !== undefined && environment.desktopOtaChannel !== undefined) {
+    const otaBaseUrl = environment.desktopOtaBaseUrl;
+    const otaChannel = environment.desktopOtaChannel;
+    const syncOnce = Effect.tryPromise({
+      try: () =>
+        DesktopOta.syncDesktopOtaUpdate({
+          stateDir: environment.stateDir,
+          nativeVersion: environment.appVersion,
+          channel: otaChannel,
+          builtInServerRoot: environment.builtInServerRoot ?? environment.serverRoot,
+          activeReleaseId: environment.activeOtaReleaseId ?? null,
+          baseUrl: otaBaseUrl,
+        }),
+      catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
+    }).pipe(
+      Effect.flatMap((result) =>
+        result.status === "staged"
+          ? logBootstrapInfo("desktop OTA update staged for next launch", {
+              releaseId: result.releaseId,
+              downloadedFiles: result.downloadedFiles,
+              downloadedBytes: result.downloadedBytes,
+              reusedFiles: result.reusedFiles,
+              skippedBuiltInAssets: result.skippedBuiltInAssets,
+            })
+          : Effect.void,
+      ),
+      Effect.catch((error) =>
+        logBootstrapWarning("desktop OTA sync check failed", {
+          error,
+        }),
+      ),
+    );
+    yield* Effect.forkScoped(
+      Effect.sleep(Duration.seconds(5)).pipe(
+        Effect.andThen(syncOnce),
+        Effect.andThen(Effect.repeat(syncOnce, Schedule.spaced(Duration.minutes(15)))),
+        Effect.ignore,
+      ),
+    );
+  }
   yield* Effect.forkScoped(restartOnFeatureFlagChange(primaryBackend));
   // The renderer asks for this token first; minting it at readiness saves a round trip.
   yield* Effect.forkScoped(

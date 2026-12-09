@@ -31,6 +31,7 @@ import {
   isValidDesktopReadinessProof,
 } from "@t3tools/shared/desktopReadinessProof";
 import { FILE_PREVIEW_SCROLL_SCRIPT } from "@t3tools/shared/htmlRender";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "./config.ts";
 
@@ -573,6 +574,27 @@ it.layer(
       expect(head.status).toBe(200);
       expect(head.headers["content-length"]).toBe(String(Buffer.byteLength(nextHtml)));
       expect(yield* head.text).toBe("");
+    }),
+  );
+
+  it.effect("falls back to T3CODE_STATIC_FALLBACK_DIR for unchanged OTA overlay assets", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const primaryDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-static-ota-primary-" });
+      const fallbackDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-static-ota-fallback-" });
+      yield* fs.writeFileString(path.join(primaryDir, "index.html"), "<html>ota</html>");
+      yield* fs.makeDirectory(path.join(fallbackDir, "assets"), { recursive: true });
+      yield* fs.writeFileString(path.join(fallbackDir, "assets", "font.woff2"), "font-bytes");
+
+      const request = yield* makeStaticRequest(primaryDir).pipe(
+        Effect.provideService(HostProcess.Environment, {
+          T3CODE_STATIC_FALLBACK_DIR: fallbackDir,
+        }),
+      );
+      const res = yield* request("/assets/font.woff2");
+      expect(res.status).toBe(200);
+      expect(yield* res.text).toBe("font-bytes");
     }),
   );
 

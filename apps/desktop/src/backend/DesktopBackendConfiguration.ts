@@ -613,6 +613,18 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         ...(Option.isSome(input.maboxBinPath)
           ? { T3CODE_MABOX_BIN: input.maboxBinPath.value }
           : {}),
+        ...(environment.activeOtaReleaseId
+          ? {
+              BACKCHAT_BUILTIN_APP_ROOT: environment.builtInServerRoot ?? environment.serverRoot,
+              NODE_PATH: environment.path.join(
+                environment.builtInServerRoot ?? environment.serverRoot,
+                "node_modules",
+              ),
+              ...(environment.fallbackClientAssetsDir
+                ? { T3CODE_STATIC_FALLBACK_DIR: environment.fallbackClientAssetsDir }
+                : {}),
+            }
+          : {}),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
       },
       extendEnv: true,

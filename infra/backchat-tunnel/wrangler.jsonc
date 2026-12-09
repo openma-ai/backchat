@@ -43,6 +43,12 @@
       },
     ],
   },
+  "r2_buckets": [
+    {
+      "binding": "RELEASES_BUCKET",
+      "bucket_name": "backchat-releases",
+    },
+  ],
   "migrations": [
     {
       "tag": "v1",

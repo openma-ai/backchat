@@ -2,6 +2,7 @@ const DEFAULT_DESKTOP_UPDATE_REPO = "openma-ai/backchat";
 const MANIFEST_CACHE_TTL_SECONDS = 60;
 const MANIFEST_STALE_WHILE_REVALIDATE_SECONDS = 300;
 const IMMUTABLE_ASSET_MAX_AGE_SECONDS = 31_536_000;
+const R2_DESKTOP_UPDATES_PREFIX = "desktop-updates/";
 
 const ALLOWED_MANIFEST_FILENAMES = new Set([
   "latest-mac.yml",
@@ -63,11 +64,110 @@ function getEdgeCache(): Cache | null {
   }
 }
 
+function parseSingleByteRange(
+  rangeHeader: string | null,
+  totalSize: number,
+): { readonly offset: number; readonly length: number; readonly end: number } | null {
+  if (!rangeHeader || totalSize <= 0) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+  if (!match) return null;
+  const startRaw = match[1] ?? "";
+  const endRaw = match[2] ?? "";
+  if (startRaw === "" && endRaw === "") return null;
+
+  let start: number;
+  let end: number;
+  if (startRaw === "") {
+    const suffix = Number(endRaw);
+    if (!Number.isFinite(suffix) || suffix <= 0) return null;
+    start = Math.max(0, totalSize - suffix);
+    end = totalSize - 1;
+  } else {
+    start = Number(startRaw);
+    end = endRaw === "" ? totalSize - 1 : Math.min(totalSize - 1, Number(endRaw));
+  }
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < 0 ||
+    start > end ||
+    start >= totalSize
+  ) {
+    return null;
+  }
+  return { offset: start, length: end - start + 1, end };
+}
+
+function guessContentType(filename: string): string {
+  if (filename.endsWith(".yml")) return "text/yaml; charset=utf-8";
+  if (filename.endsWith(".zip")) return "application/zip";
+  return "application/octet-stream";
+}
+
+function cacheControlHeaderFor(target: DesktopUpdateTarget): string {
+  return target.immutable
+    ? `public, max-age=${IMMUTABLE_ASSET_MAX_AGE_SECONDS}, immutable`
+    : `public, max-age=${MANIFEST_CACHE_TTL_SECONDS}, stale-while-revalidate=${MANIFEST_STALE_WHILE_REVALIDATE_SECONDS}`;
+}
+
+async function tryServeFromR2(
+  bucket: R2Bucket,
+  request: Request,
+  method: string,
+  target: DesktopUpdateTarget,
+): Promise<Response | null> {
+  const key = `${R2_DESKTOP_UPDATES_PREFIX}${target.filename}`;
+  const head = await bucket.head(key);
+  if (!head) return null;
+
+  const headers = new Headers();
+  headers.set("content-type", head.httpMetadata?.contentType ?? guessContentType(target.filename));
+  headers.set("etag", head.httpEtag);
+  headers.set("last-modified", head.uploaded.toUTCString());
+  headers.set("accept-ranges", "bytes");
+  headers.set("cache-control", cacheControlHeaderFor(target));
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("x-backchat-update-source", "r2");
+  headers.set("x-backchat-update-cache", "MISS");
+
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (ifNoneMatch && ifNoneMatch === head.httpEtag) {
+    return new Response(null, { status: 304, headers });
+  }
+
+  if (method === "HEAD") {
+    headers.set("content-length", String(head.size));
+    return new Response(null, { status: 200, headers });
+  }
+
+  const rangeHeader = request.headers.get("range");
+  if (rangeHeader) {
+    const parsed = parseSingleByteRange(rangeHeader, head.size);
+    if (!parsed) {
+      headers.set("content-range", `bytes */${head.size}`);
+      return new Response(null, { status: 416, headers });
+    }
+    const obj = await bucket.get(key, {
+      range: { offset: parsed.offset, length: parsed.length },
+    });
+    if (!obj) return null;
+    headers.set("content-length", String(parsed.length));
+    headers.set("content-range", `bytes ${parsed.offset}-${parsed.end}/${head.size}`);
+    return new Response(obj.body, { status: 206, headers });
+  }
+
+  const obj = await bucket.get(key);
+  if (!obj) return null;
+  headers.set("content-length", String(head.size));
+  return new Response(obj.body, { status: 200, headers });
+}
+
 export async function handleDesktopUpdateRequest(
   request: Request,
   rawFilename: string,
   options: {
     readonly repo?: string;
+    readonly bucket?: R2Bucket;
     readonly ctx?: ExecutionContext;
     readonly fetchFn?: typeof fetch;
   } = {},
@@ -107,7 +207,20 @@ export async function handleDesktopUpdateRequest(
         });
       }
     } catch {
-      // Ignore cache API lookup errors and fetch upstream directly.
+      // Ignore cache API lookup errors and fetch directly.
+    }
+  }
+
+  if (options.bucket) {
+    const r2Response = await tryServeFromR2(options.bucket, request, method, target);
+    if (r2Response) {
+      if (edgeCache && r2Response.status === 200) {
+        const cachePromise = edgeCache.put(cacheKey, r2Response.clone()).catch(() => {});
+        if (options.ctx && typeof options.ctx.waitUntil === "function") {
+          options.ctx.waitUntil(cachePromise);
+        }
+      }
+      return r2Response;
     }
   }
 
@@ -160,13 +273,9 @@ export async function handleDesktopUpdateRequest(
   if (!responseHeaders.has("accept-ranges") && target.kind === "asset") {
     responseHeaders.set("accept-ranges", "bytes");
   }
-  responseHeaders.set(
-    "cache-control",
-    target.immutable
-      ? `public, max-age=${IMMUTABLE_ASSET_MAX_AGE_SECONDS}, immutable`
-      : `public, max-age=${MANIFEST_CACHE_TTL_SECONDS}, stale-while-revalidate=${MANIFEST_STALE_WHILE_REVALIDATE_SECONDS}`,
-  );
+  responseHeaders.set("cache-control", cacheControlHeaderFor(target));
   responseHeaders.set("x-content-type-options", "nosniff");
+  responseHeaders.set("x-backchat-update-source", "github");
   responseHeaders.set("x-backchat-update-cache", "MISS");
 
   const finalResponse = new Response(method === "HEAD" ? null : upstreamRes.body, {

@@ -12,6 +12,7 @@ import {
 } from "@t3tools/shared/mcpApp";
 import { FILE_PREVIEW_SCROLL_SCRIPT } from "@t3tools/shared/htmlRender";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
   DESKTOP_READINESS_CHALLENGE_PARAM,
@@ -755,9 +756,35 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
       }
     }
 
+    let activeStaticRoot = staticRoot;
     let opened = yield* openStaticFile(filePath);
     if (!opened) {
+      const hostEnv = yield* HostProcess.Environment;
+      const fallbackDir = hostEnv.T3CODE_STATIC_FALLBACK_DIR?.trim();
+      if (fallbackDir) {
+        const fallbackRoot = path.resolve(fallbackDir);
+        const isWithinFallbackRoot = (candidate: string) =>
+          candidate === fallbackRoot ||
+          candidate.startsWith(
+            fallbackRoot.endsWith(path.sep) ? fallbackRoot : `${fallbackRoot}${path.sep}`,
+          );
+        let fallbackPath = path.resolve(fallbackRoot, staticRelativePath);
+        if (!ext) {
+          fallbackPath = path.resolve(fallbackPath, "index.html");
+        }
+        if (isWithinFallbackRoot(fallbackPath)) {
+          const fallbackOpened = yield* openStaticFile(fallbackPath);
+          if (fallbackOpened) {
+            opened = fallbackOpened;
+            filePath = fallbackPath;
+            activeStaticRoot = fallbackRoot;
+          }
+        }
+      }
+    }
+    if (!opened) {
       filePath = path.resolve(staticRoot, "index.html");
+      activeStaticRoot = staticRoot;
       opened = yield* openStaticFile(filePath);
       if (!opened) {
         return HttpServerResponse.text("Not Found", { status: 404 });
@@ -768,7 +795,7 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
     const isHtml = mimeType === "text/html";
 
     // A hash-like name is not enough: custom static files can use the same naming pattern.
-    const relativePath = path.relative(staticRoot, filePath).replaceAll("\\", "/");
+    const relativePath = path.relative(activeStaticRoot, filePath).replaceAll("\\", "/");
     const immutable =
       !isHtml &&
       /^assets\/.+-[\w-]{8}\.[^/]+$/.test(relativePath) &&

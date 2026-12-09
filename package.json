@@ -44,6 +44,8 @@
     "mobile:metrics": "node scripts/metrics/mobile/mobile-metrics.ts",
     "mobile:e2e": "node scripts/mobile-e2e.ts",
     "mobile:ota:publish": "node scripts/publish-mobile-ota.ts",
+    "desktop:ota:publish": "node scripts/publish-desktop-ota.ts",
+    "desktop:release:r2": "node scripts/upload-r2-release.ts",
     "scenarios": "vp run --filter @t3tools/scripts scenarios",
     "scenarios:prove": "node scripts/prove-scenario.ts",
     "test": "vp run -r test",

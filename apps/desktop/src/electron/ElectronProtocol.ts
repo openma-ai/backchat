@@ -55,7 +55,13 @@ export class ElectronProtocolUnregistrationError extends Schema.TaggedError<Elec
 export type DesktopProtocolRegistrationInput = {
   readonly scheme: string;
   readonly clerkFrontendApiHostname: string | undefined;
-} & ({ readonly targetOrigin: URL } | { readonly assetDirectory: string });
+} & (
+  | { readonly targetOrigin: URL }
+  | {
+      readonly assetDirectory: string;
+      readonly fallbackAssetDirectory?: string;
+    }
+);
 
 export class ElectronProtocol extends Context.Service<
   ElectronProtocol,
@@ -208,6 +214,7 @@ const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function* (
 const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   request: Request,
   assetDirectory: string,
+  fallbackAssetDirectory?: string,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -223,8 +230,21 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   if (assetPath !== root && !assetPath.startsWith(root + path.sep)) {
     return new Response(null, { status: 404 });
   }
-  const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
+  let stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
   let filePath = assetPath;
+  if (stat?.type !== "File" && fallbackAssetDirectory !== undefined) {
+    const fallbackRoot = path.resolve(fallbackAssetDirectory);
+    const fallbackPath = path.resolve(fallbackRoot, `.${pathname}`);
+    if (fallbackPath === fallbackRoot || fallbackPath.startsWith(fallbackRoot + path.sep)) {
+      const fallbackStat = yield* fileSystem
+        .stat(fallbackPath)
+        .pipe(Effect.orElseSucceed(() => null));
+      if (fallbackStat?.type === "File") {
+        stat = fallbackStat;
+        filePath = fallbackPath;
+      }
+    }
+  }
   if (stat?.type !== "File") {
     const wantsHtml = request.headers.get("accept")?.includes("text/html") ?? false;
     if (path.extname(assetPath) !== "" && !wantsHtml) {
@@ -259,7 +279,9 @@ export const make = Effect.gen(function* () {
             Electron.protocol.handle(input.scheme, async (request) => {
               if ("assetDirectory" in input) {
                 return withContentSecurityPolicy(
-                  await runPromise(serveDesktopAsset(request, input.assetDirectory)),
+                  await runPromise(
+                    serveDesktopAsset(request, input.assetDirectory, input.fallbackAssetDirectory),
+                  ),
                   contentSecurityPolicy,
                 );
               }

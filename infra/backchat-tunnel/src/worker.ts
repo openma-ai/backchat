@@ -1,4 +1,5 @@
 import { renderAdminHtml } from "./adminHtml.ts";
+import { handleAdminDesktopOtaRequest, handlePublicDesktopOtaRequest } from "./desktopOta.ts";
 import { handleDesktopUpdateRequest } from "./desktopUpdates.ts";
 import { TunnelNodeDO } from "./nodeDo.ts";
 import {
@@ -24,6 +25,7 @@ export { TunnelNodeDO, TunnelRegistryDO };
 export interface TunnelWorkerEnv extends ApnsEnvConfig {
   readonly TUNNEL_REGISTRY: DurableObjectNamespace;
   readonly TUNNEL_NODE: DurableObjectNamespace;
+  readonly RELEASES_BUCKET?: R2Bucket;
   readonly RELAY_ADMIN_SECRET?: string;
   readonly ADMIN_USERNAME?: string;
   readonly CONTROL_HOST?: string;
@@ -472,8 +474,19 @@ async function handleControlRequest(
     const filename = decodeURIComponent(url.pathname.slice("/api/desktop-updates/".length));
     return handleDesktopUpdateRequest(request, filename, {
       ...(env.DESKTOP_UPDATE_REPO ? { repo: env.DESKTOP_UPDATE_REPO } : {}),
+      ...(env.RELEASES_BUCKET ? { bucket: env.RELEASES_BUCKET } : {}),
       ...(ctx ? { ctx } : {}),
     });
+  }
+
+  if (url.pathname.startsWith("/api/desktop-ota/")) {
+    return handlePublicDesktopOtaRequest(request, url, env.RELEASES_BUCKET);
+  }
+
+  if (url.pathname.startsWith("/api/admin/desktop-ota/")) {
+    const denied = await requireAdminAuth(request, env);
+    if (denied) return denied;
+    return handleAdminDesktopOtaRequest(request, url, env.RELEASES_BUCKET);
   }
 
   if (request.method === "GET" && url.pathname === "/api/ota/manifest") {

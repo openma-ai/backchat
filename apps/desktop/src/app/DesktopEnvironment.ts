@@ -16,6 +16,7 @@ import * as DesktopConfig from "./DesktopConfig.ts";
 import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
 import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
 import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
+import * as DesktopOta from "../ota/DesktopOta.ts";
 import type { OtlpProtocol } from "@t3tools/shared/observability";
 
 export interface MakeDesktopEnvironmentInput {
@@ -55,8 +56,13 @@ export class DesktopEnvironment extends Context.Service<
     readonly rootDir: string;
     readonly appRoot: string;
     readonly serverRoot: string;
+    readonly builtInServerRoot?: string;
     readonly backendEntryPath: string;
     readonly clientAssetsDir: string;
+    readonly fallbackClientAssetsDir?: string;
+    readonly activeOtaReleaseId?: string | null;
+    readonly desktopOtaBaseUrl?: string;
+    readonly desktopOtaChannel?: string;
     readonly backendCwd: string;
     readonly preloadPath: string;
     readonly previewPickPreloadPath: string;
@@ -185,6 +191,20 @@ const make = Effect.fn("desktop.environment.make")(function* (
     "applications",
   );
   const resourcesPath = input.resourcesPath;
+  const desktopOtaEnabled =
+    input.isPackaged && !isDevelopment && !config.disableAutoUpdate && !config.disableDesktopOta;
+  const desktopOtaChannel = isNightlyDesktopVersion(input.appVersion) ? "nightly" : "production";
+  const desktopOtaBaseUrl = desktopOtaEnabled
+    ? Option.getOrElse(config.desktopOtaBaseUrl, () => DesktopOta.DEFAULT_DESKTOP_OTA_BASE_URL)
+    : undefined;
+  const activeOta = desktopOtaEnabled
+    ? DesktopOta.resolveActiveDesktopOtaSync({
+        stateDir,
+        nativeVersion: input.appVersion,
+        channel: desktopOtaChannel,
+      })
+    : null;
+  const builtInClientAssetsDir = path.join(serverRoot, "apps/server/dist/client");
 
   return DesktopEnvironment.of({
     path,
@@ -209,8 +229,15 @@ const make = Effect.fn("desktop.environment.make")(function* (
     rootDir,
     appRoot,
     serverRoot,
-    backendEntryPath: path.join(serverRoot, "apps/server/dist/bin.mjs"),
-    clientAssetsDir: path.join(serverRoot, "apps/server/dist/client"),
+    builtInServerRoot: serverRoot,
+    backendEntryPath: activeOta
+      ? activeOta.backendEntryPath
+      : path.join(serverRoot, "apps/server/dist/bin.mjs"),
+    clientAssetsDir: activeOta ? activeOta.clientAssetsDir : builtInClientAssetsDir,
+    ...(activeOta ? { fallbackClientAssetsDir: builtInClientAssetsDir } : {}),
+    activeOtaReleaseId: activeOta?.releaseId ?? null,
+    ...(desktopOtaBaseUrl !== undefined ? { desktopOtaBaseUrl } : {}),
+    desktopOtaChannel,
     backendCwd: input.isPackaged ? homeDirectory : appRoot,
     preloadPath: path.join(input.dirname, "preload.cjs"),
     previewPickPreloadPath: path.join(input.dirname, "preview-pick-preload.cjs"),

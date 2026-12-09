@@ -66,6 +66,47 @@ describe("ElectronProtocol", () => {
     }).pipe(Effect.provide(Layer.merge(layerProtocol, NodeServices.layer))),
   );
 
+  it.effect("falls back to built-in asset directory for unchanged OTA overlay assets", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const primaryDir = yield* fileSystem.makeTempDirectoryScoped();
+      const fallbackDir = yield* fileSystem.makeTempDirectoryScoped();
+      yield* fileSystem.writeFileString(`${primaryDir}/index.html`, "<html>ota</html>");
+      yield* fileSystem.writeFileString(`${primaryDir}/app.js`, "export default 'ota';");
+      yield* fileSystem.writeFileString(`${fallbackDir}/index.html`, "<html>builtin</html>");
+      yield* fileSystem.writeFileString(`${fallbackDir}/app.js`, "export default 'builtin';");
+      yield* fileSystem.makeDirectory(`${fallbackDir}/assets`, { recursive: true });
+      yield* fileSystem.writeFileString(`${fallbackDir}/assets/docx.wasm`, "wasm-bytes");
+
+      let handler: ((request: Request) => Promise<Response>) | undefined;
+      handleMock.mockImplementation((_scheme, nextHandler) => {
+        handler = nextHandler;
+      });
+      const protocol = yield* ElectronProtocol.ElectronProtocol;
+      yield* protocol.registerDesktopProtocol({
+        scheme: "t3code",
+        assetDirectory: primaryDir,
+        fallbackAssetDirectory: fallbackDir,
+        clerkFrontendApiHostname: undefined,
+      });
+      const request = (pathname: string) =>
+        Effect.promise(() => handler!(new Request(`t3code://app${pathname}`)));
+
+      // Primary OTA assets win over built-in fallback.
+      const script = yield* request("/app.js");
+      assert.equal(yield* Effect.promise(() => script.text()), "export default 'ota';");
+      // SPA fallback serves primary OTA index.html, not built-in index.html.
+      const page = yield* request("/threads/123");
+      assert.equal(yield* Effect.promise(() => page.text()), "<html>ota</html>");
+      // Unchanged heavy assets fall back seamlessly to built-in app.asar directory.
+      const wasm = yield* request("/assets/docx.wasm");
+      assert.equal(wasm.status, 200);
+      assert.equal(yield* Effect.promise(() => wasm.text()), "wasm-bytes");
+      // Missing files still return 404.
+      assert.equal((yield* request("/assets/missing.wasm")).status, 404);
+    }).pipe(Effect.provide(Layer.merge(layerProtocol, NodeServices.layer))),
+  );
+
   it.effect("proxies the stable renderer origin to the current app server", () =>
     Effect.gen(function* () {
       let handler: ((request: Request) => Promise<Response>) | undefined;

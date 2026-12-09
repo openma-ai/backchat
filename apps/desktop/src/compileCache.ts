@@ -2,6 +2,7 @@
 import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeURL from "node:url";
 import { enablePreparedServerCache } from "../../../scripts/lib/server-compile-cache.ts";
 
 // Linux /tmp is shared; macOS and Windows temp dirs are per user.
@@ -20,5 +21,36 @@ try {
     if (!prepared && !process.env.APPIMAGE) {
       NodeModule.enableCompileCache(directory);
     }
+  }
+} catch {}
+
+// When the desktop backend runs from an Ed25519-verified OTA directory outside app.asar,
+// resolve bare package specifiers (including native .node addons like node-pty / better-sqlite3)
+// against the Apple-notarized built-in app.asar without copying node_modules.
+try {
+  const builtInAppRoot = process.env.BACKCHAT_BUILTIN_APP_ROOT?.trim();
+  if (
+    builtInAppRoot &&
+    process.env.ELECTRON_RUN_AS_NODE === "1" &&
+    typeof NodeModule.registerHooks === "function"
+  ) {
+    const anchorUrl = NodeURL.pathToFileURL(NodePath.join(builtInAppRoot, "package.json")).href;
+    NodeModule.registerHooks({
+      resolve(specifier, context, nextResolve) {
+        try {
+          return nextResolve(specifier, context);
+        } catch (error) {
+          if (
+            !specifier.startsWith(".") &&
+            !specifier.startsWith("/") &&
+            !specifier.startsWith("file:") &&
+            !specifier.startsWith("node:")
+          ) {
+            return nextResolve(specifier, { ...context, parentURL: anchorUrl });
+          }
+          throw error;
+        }
+      },
+    });
   }
 } catch {}
