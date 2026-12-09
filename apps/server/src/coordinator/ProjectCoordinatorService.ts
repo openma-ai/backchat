@@ -292,12 +292,17 @@ export function buildCoordinatorSystemPrompt(input: {
     `2. **Use your isolated Coordinator scratchpad (\`${pulse.scratchpadDir}\`)** freely to draft \`PLAN.md\`, interface specs, DAG breakdowns, review checklists, and HTML dashboards (\`html_render\`). Pass spec paths from your scratchpad to workers when dispatching.`,
     "3. **Single Dependency Primitive (`blocks`):** Model all milestone dependencies strictly with hard `blocks` edges (backed by Linear / GitHub `gh` / GitLab `glab` / Local fallback + `BackchatIssueMetaV1`). Whenever two issues share a soft contract/interface dependency, split out a standalone upfront **Spec / Contract** issue that hard-blocks both so downstream work runs in parallel.",
     "4. **Critical-Path Parallelism:** Always prioritize the topological Ready Frontier ordered by longest remaining critical path depth, up to `maxConcurrency`.",
-    "5. **Deterministic Harness/Model Routing:** Respect project routing rules (`route:<provider>` / ruleset) and never silently downgrade when a required harness is unavailable.",
+    "5. **Deterministic Harness/Model Routing:** Respect the project default worker route and per-issue `route=<provider>/<model>` overrides when calling `delegate_task` (`target: { providerInstanceId, model }`), and never silently downgrade when a required harness is unavailable.",
     `6. **Mabox Throughput First:** ${maboxGuidance}`,
     "7. **Batch Human Decisions:** Aggregate worker approvals, questions, failures, and worktree conflicts into one concise decision list with recommended actions.",
     "",
     "## Live Project Snapshot",
     `- Issue Graph Backend: \`${pulse.backend}\`${pulse.remoteSlug ? ` (\`${pulse.remoteSlug}\`)` : ""}`,
+    ...(pulse.config.defaultTarget
+      ? [
+          `- Default Worker Target: \`${pulse.config.defaultTarget.providerInstanceId}${pulse.config.defaultTarget.model ? `/${pulse.config.defaultTarget.model}` : ""}\` (isolation: \`${pulse.dispatchPlan.maboxAvailable ? "mabox" : "worktree"}\`)`,
+        ]
+      : []),
     `- Milestone Counts: total=${pulse.plan.counts.total}, done=${pulse.plan.counts.done}, running=${pulse.plan.counts.running}, ready=${pulse.plan.counts.ready}, blocked=${pulse.plan.counts.blocked}, failed=${pulse.plan.counts.failed}`,
     `- Critical Path: ${pulse.plan.criticalPath.length > 0 ? pulse.plan.criticalPath.join(" -> ") : "(none)"}`,
     `- Workers: ${pulse.activeWorkers.length} active (${waitingWorkers.length} awaiting you), ${failedWorkers.length} failed, ${pulse.conflicts.length} worktree conflicts`,

@@ -6,6 +6,16 @@ export interface CoordinatorRouteTargetDto {
   readonly model?: string;
 }
 
+export interface CoordinatorIssueMetaDto {
+  readonly version: 1;
+  readonly phase?: "spec" | "implement" | "review" | "test" | "fix-ci";
+  readonly route?: CoordinatorRouteTargetDto;
+  readonly branchFromDep?: string;
+  readonly isolation?: "mabox" | "worktree";
+  readonly verifyCmd?: string;
+  readonly blocks?: ReadonlyArray<string>;
+}
+
 export interface CoordinatorPlannedIssueDto {
   readonly node: {
     readonly key: string;
@@ -16,6 +26,7 @@ export interface CoordinatorPlannedIssueDto {
     readonly milestone?: string | null;
     readonly threadId?: string | null;
     readonly prNumber?: number | null;
+    readonly meta?: CoordinatorIssueMetaDto | null;
   };
   readonly lane:
     | "done"
@@ -50,6 +61,7 @@ export interface CoordinatorPulseDto {
   readonly scratchpadDir: string;
   readonly config: {
     readonly coordinatorThreadId: string | null;
+    readonly defaultTarget?: CoordinatorRouteTargetDto | null;
     readonly maxConcurrency: number;
     readonly autopilot: boolean;
     readonly maboxPreferred: boolean;
@@ -150,6 +162,7 @@ export function createCoordinatorIssue(input: {
   readonly labels?: ReadonlyArray<string>;
   readonly isolation?: "mabox" | "worktree";
   readonly providerInstanceId?: string;
+  readonly model?: string;
 }): Promise<{ readonly ok: boolean }> {
   return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/issues", {
     init: {
@@ -162,10 +175,28 @@ export function createCoordinatorIssue(input: {
           version: 1,
           ...(input.isolation ? { isolation: input.isolation } : {}),
           ...(input.providerInstanceId
-            ? { route: { providerInstanceId: input.providerInstanceId } }
+            ? {
+                route: {
+                  providerInstanceId: input.providerInstanceId,
+                  ...(input.model ? { model: input.model } : {}),
+                },
+              }
             : {}),
         },
       }),
+    },
+  });
+}
+
+export function updateCoordinatorIssueMeta(input: {
+  readonly projectId: string;
+  readonly issueKey: string;
+  readonly meta: CoordinatorIssueMetaDto;
+}): Promise<{ readonly ok: boolean }> {
+  return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/issues/meta", {
+    init: {
+      method: "POST",
+      body: JSON.stringify(input),
     },
   });
 }
@@ -186,6 +217,7 @@ export function addCoordinatorBlockEdge(input: {
 export function updateCoordinatorConfig(input: {
   readonly projectId: string;
   readonly coordinatorThreadId?: string | null;
+  readonly defaultTarget?: CoordinatorRouteTargetDto | null;
   readonly maboxPreferred?: boolean;
   readonly autopilot?: boolean;
   readonly maxConcurrency?: number;

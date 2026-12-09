@@ -3,7 +3,6 @@ import { BotIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "~/lib/utils";
-import { Badge } from "../ui/badge";
 import { fetchCoordinatorPulse, type CoordinatorPulseDto } from "./coordinatorApi";
 
 interface SidebarCoordinatorPinProps {
@@ -39,14 +38,14 @@ export function SidebarCoordinatorPin({
     };
   }, [projectId]);
 
-  const readyCount = pulse?.plan.counts.ready ?? 0;
-  const runningCount = pulse?.plan.counts.running ?? 0;
-  const needsYouCount = pulse?.needsYou.length ?? 0;
-  const unreadCount = pulse?.unreadEvents.length ?? 0;
+  const readyCount = pulse?.plan?.counts?.ready ?? 0;
+  const runningCount = pulse?.plan?.counts?.running ?? 0;
+  const needsYouCount = pulse?.needsYou?.length ?? 0;
+  const unreadCount = pulse?.unreadEvents?.length ?? 0;
   const isActive =
     Boolean(activeThreadId) &&
-    Boolean(pulse?.config.coordinatorThreadId) &&
-    activeThreadId === pulse?.config.coordinatorThreadId;
+    Boolean(pulse?.config?.coordinatorThreadId) &&
+    activeThreadId === pulse?.config?.coordinatorThreadId;
 
   const handleClick = async () => {
     setOpening(true);
@@ -66,43 +65,46 @@ export function SidebarCoordinatorPin({
       disabled={opening}
       onClick={() => void handleClick()}
       className={cn(
-        "mx-2 mt-1 mb-0.5 flex w-[calc(100%-1rem)] items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors",
+        "mx-2 mt-1 mb-0.5 flex h-9 w-[calc(100%-1rem)] cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-md px-2.5 text-left transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         isActive
-          ? "border-primary/40 bg-accent text-accent-foreground"
-          : "border-border/70 bg-muted/40 hover:bg-muted/80",
+          ? "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-sidebar-border/70 light:ring-inset"
+          : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <span className="relative flex size-5 shrink-0 items-center justify-center rounded-md bg-success/15 text-success">
-          <BotIcon className="size-3.5" />
+        <span className="relative flex size-4 shrink-0 items-center justify-center">
+          <BotIcon
+            className={cn("size-4", isActive ? "text-sidebar-foreground" : "text-muted-foreground")}
+          />
           {needsYouCount > 0 || unreadCount > 0 ? (
             <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-warning" />
           ) : null}
         </span>
-        <span className="truncate text-xs font-medium text-foreground">
+        <span className="truncate text-xs font-medium">
           <T>
             <Var>{projectName}</Var> Coordinator
           </T>
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1.5 text-2xs tabular-nums">
         {needsYouCount > 0 ? (
-          <Badge size="sm" variant="destructive">
-            {needsYouCount}
-          </Badge>
-        ) : null}
-        {readyCount > 0 ? (
-          <Badge size="sm" variant="secondary">
+          <span className="font-medium text-warning">
+            <T>
+              <Var>{needsYouCount}</Var> waiting
+            </T>
+          </span>
+        ) : readyCount > 0 ? (
+          <span className="text-muted-foreground">
             <T>
               <Var>{readyCount}</Var> ready
             </T>
-          </Badge>
+          </span>
         ) : runningCount > 0 ? (
-          <Badge size="sm" variant="secondary">
+          <span className="text-muted-foreground">
             <T>
-              <Var>{runningCount}</Var> run
+              <Var>{runningCount}</Var> running
             </T>
-          </Badge>
+          </span>
         ) : null}
       </span>
     </button>

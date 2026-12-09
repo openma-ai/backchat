@@ -237,6 +237,7 @@ export function RightPanelSurfaceContent(props: {
       if (!props.files.projectId) return null;
       return (
         <CoordinatorIssuesPanel
+          environmentId={props.environmentId}
           projectId={props.files.projectId}
           projectName={props.files.projectName ?? ""}
         />

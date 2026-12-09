@@ -1,49 +1,160 @@
+import {
+  PRIMARY_LOCAL_ENVIRONMENT_ID,
+  ProviderInstanceId,
+  type EnvironmentId,
+  type ProjectId,
+  type ServerProvider,
+} from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import {
   AlertTriangleIcon,
-  BotIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleDotDashedIcon,
+  CircleDotIcon,
   CpuIcon,
   ExternalLinkIcon,
   GitBranchIcon,
-  LayersIcon,
   PlusIcon,
   RefreshCwIcon,
+  XIcon,
+  ZapIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useEnvironmentSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
-import { Badge } from "../ui/badge";
+import { getCustomModelOptionsByInstance } from "~/modelSelection";
+import {
+  isProviderInstancePickerReady,
+  providerInstanceEntriesFor,
+  type ProviderInstanceEntry,
+} from "~/providerInstances";
+import { useEnvironmentProviders } from "~/state/environments";
+import { EMPTY_SERVER_PROVIDERS } from "~/state/server";
+import { ProviderModelPicker } from "../chat/ProviderModelPicker";
+import { issueTrackerPresentation } from "../issue/issuePresentation";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   addCoordinatorBlockEdge,
   createCoordinatorIssue,
   fetchCoordinatorPulse,
   updateCoordinatorConfig,
+  updateCoordinatorIssueMeta,
   type CoordinatorFrontierItemDto,
+  type CoordinatorIssueMetaDto,
   type CoordinatorPlannedIssueDto,
   type CoordinatorPulseDto,
+  type CoordinatorRouteTargetDto,
 } from "./coordinatorApi";
 
 type IssueFilter = "all" | "ready" | "running" | "blocked" | "failed" | "done";
 
-const LANE_DOT_CLASS: Record<CoordinatorPlannedIssueDto["lane"], string> = {
-  ready: "bg-success",
-  running: "bg-info",
-  in_review: "bg-info",
-  blocked: "bg-warning",
-  failed: "bg-destructive",
-  blocked_by_failure: "bg-destructive",
-  done: "bg-muted-foreground/50",
+const LANE_PRESENTATION: Record<
+  CoordinatorPlannedIssueDto["lane"],
+  {
+    readonly Icon: typeof CircleDotIcon;
+    readonly toneClassName: string;
+  }
+> = {
+  ready: {
+    Icon: CircleDotIcon,
+    toneClassName: "text-success",
+  },
+  running: {
+    Icon: CircleDotDashedIcon,
+    toneClassName: "text-info",
+  },
+  in_review: {
+    Icon: CircleDotDashedIcon,
+    toneClassName: "text-info",
+  },
+  blocked: {
+    Icon: CircleDashedIcon,
+    toneClassName: "text-warning",
+  },
+  failed: {
+    Icon: CircleAlertIcon,
+    toneClassName: "text-destructive",
+  },
+  blocked_by_failure: {
+    Icon: CircleAlertIcon,
+    toneClassName: "text-destructive",
+  },
+  done: {
+    Icon: CircleCheckIcon,
+    toneClassName: "text-muted-foreground",
+  },
 };
 
-interface CoordinatorIssuesPanelProps {
-  readonly projectId: string;
-  readonly projectName: string;
+function resolveEntryDefaultModel(entry: ProviderInstanceEntry | undefined): string {
+  if (!entry) return "";
+  return entry.models.find((candidate) => candidate.isDefault)?.slug ?? entry.models[0]?.slug ?? "";
 }
 
-export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIssuesPanelProps) {
+function resolveRouteDisplayTarget(
+  target: CoordinatorRouteTargetDto | null | undefined,
+  entries: ReadonlyArray<ProviderInstanceEntry>,
+): { readonly instanceId: ProviderInstanceId; readonly model: string } | null {
+  if (entries.length === 0) return null;
+  const preferredId = target?.providerInstanceId;
+  const matchedEntry =
+    (preferredId
+      ? entries.find((entry) => (entry.instanceId as string) === preferredId)
+      : undefined) ??
+    entries.find(isProviderInstancePickerReady) ??
+    entries[0];
+  if (!matchedEntry) return null;
+  const model = target?.model?.trim() || resolveEntryDefaultModel(matchedEntry);
+  return {
+    instanceId: matchedEntry.instanceId,
+    model,
+  };
+}
+
+function buildUpdatedMeta(
+  existing: CoordinatorIssueMetaDto | null | undefined,
+  patch: {
+    readonly route?: CoordinatorRouteTargetDto | null;
+    readonly isolation?: "mabox" | "worktree" | null;
+  },
+): CoordinatorIssueMetaDto {
+  const nextRoute = patch.route === undefined ? existing?.route : (patch.route ?? undefined);
+  const nextIsolation =
+    patch.isolation === undefined ? existing?.isolation : (patch.isolation ?? undefined);
+  return {
+    version: 1,
+    ...(existing?.phase !== undefined ? { phase: existing.phase } : {}),
+    ...(nextRoute !== undefined ? { route: nextRoute } : {}),
+    ...(existing?.branchFromDep !== undefined ? { branchFromDep: existing.branchFromDep } : {}),
+    ...(nextIsolation !== undefined ? { isolation: nextIsolation } : {}),
+    ...(existing?.verifyCmd !== undefined ? { verifyCmd: existing.verifyCmd } : {}),
+    ...(existing?.blocks !== undefined ? { blocks: existing.blocks } : {}),
+  };
+}
+
+export interface CoordinatorIssuesPanelProps {
+  readonly environmentId?: EnvironmentId;
+  readonly projectId: string;
+  readonly projectName: string;
+  /** Optional provider snapshot override used in isolated browser tests. */
+  readonly providersOverride?: ReadonlyArray<ServerProvider>;
+}
+
+export function CoordinatorIssuesPanel({
+  environmentId = PRIMARY_LOCAL_ENVIRONMENT_ID,
+  projectId,
+  providersOverride,
+}: CoordinatorIssuesPanelProps) {
   const gt = useGT();
+  const providersByEnvironment = useEnvironmentProviders();
+  const settings = useEnvironmentSettings(environmentId);
+  const providers =
+    providersOverride ?? providersByEnvironment.get(environmentId) ?? EMPTY_SERVER_PROVIDERS;
+
   const [pulse, setPulse] = useState<CoordinatorPulseDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +162,7 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
   const [composerOpen, setComposerOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newLabels, setNewLabels] = useState("");
+  const [newRouteOverride, setNewRouteOverride] = useState<CoordinatorRouteTargetDto | null>(null);
   const [blockFrom, setBlockFrom] = useState("");
   const [blockTo, setBlockTo] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -88,16 +200,86 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
     };
   }, [projectId]);
 
-  const backendLabel = (backend: CoordinatorPulseDto["backend"]) => {
-    switch (backend) {
-      case "github":
-        return gt`GitHub`;
-      case "gitlab":
-        return gt`GitLab`;
-      case "linear":
-        return gt`Linear`;
-      case "local":
-        return gt`Local`;
+  const instanceEntries = providerInstanceEntriesFor(providers, settings, projectId as ProjectId);
+
+  const frontierByKey = new Map<string, CoordinatorFrontierItemDto>();
+  for (const item of pulse?.dispatchPlan?.items ?? []) {
+    frontierByKey.set(item.issue.node.key, item);
+  }
+
+  const rawDefaultTarget: CoordinatorRouteTargetDto | null =
+    pulse?.config?.defaultTarget ?? pulse?.dispatchPlan?.items?.[0]?.route.target ?? null;
+  const resolvedDefaultPicker = resolveRouteDisplayTarget(rawDefaultTarget, instanceEntries);
+  const modelOptionsByInstance = getCustomModelOptionsByInstance(
+    settings,
+    providers,
+    resolvedDefaultPicker?.instanceId ?? null,
+    resolvedDefaultPicker?.model ?? null,
+  );
+  const composerPicker = resolveRouteDisplayTarget(
+    newRouteOverride ?? rawDefaultTarget,
+    instanceEntries,
+  );
+
+  const handleDefaultTargetChange = async (instanceId: ProviderInstanceId, model: string) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await updateCoordinatorConfig({
+        projectId,
+        defaultTarget: {
+          providerInstanceId: instanceId as string,
+          ...(model.trim().length > 0 ? { model } : {}),
+        },
+      });
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleIssueRouteChange = async (
+    item: CoordinatorPlannedIssueDto,
+    route: CoordinatorRouteTargetDto | null,
+  ) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const nextMeta = buildUpdatedMeta(item.node.meta, { route });
+      await updateCoordinatorIssueMeta({
+        projectId,
+        issueKey: item.node.key,
+        meta: nextMeta,
+      });
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleIssueIsolationToggle = async (
+    item: CoordinatorPlannedIssueDto,
+    currentIsolation: "mabox" | "worktree",
+  ) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const nextIsolation = currentIsolation === "mabox" ? "worktree" : "mabox";
+      const nextMeta = buildUpdatedMeta(item.node.meta, { isolation: nextIsolation });
+      await updateCoordinatorIssueMeta({
+        projectId,
+        issueKey: item.node.key,
+        meta: nextMeta,
+      });
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -115,10 +297,17 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
         projectId,
         title,
         labels,
-        isolation: pulse?.dispatchPlan.maboxAvailable ? "mabox" : "worktree",
+        isolation: pulse?.dispatchPlan?.maboxAvailable ? "mabox" : "worktree",
+        ...(newRouteOverride?.providerInstanceId
+          ? {
+              providerInstanceId: newRouteOverride.providerInstanceId,
+              ...(newRouteOverride.model ? { model: newRouteOverride.model } : {}),
+            }
+          : {}),
       });
       setNewTitle("");
       setNewLabels("");
+      setNewRouteOverride(null);
       setComposerOpen(false);
       await reload();
     } catch (err) {
@@ -149,6 +338,7 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
   const handleToggleMaboxPreferred = async () => {
     if (!pulse) return;
     setSubmitting(true);
+    setError(null);
     try {
       await updateCoordinatorConfig({
         projectId,
@@ -162,12 +352,26 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
     }
   };
 
-  const frontierByKey = new Map<string, CoordinatorFrontierItemDto>();
-  for (const item of pulse?.dispatchPlan.items ?? []) {
-    frontierByKey.set(item.issue.node.key, item);
-  }
+  const laneLabel = (lane: CoordinatorPlannedIssueDto["lane"]) => {
+    switch (lane) {
+      case "ready":
+        return gt`Ready`;
+      case "running":
+        return gt`Running`;
+      case "in_review":
+        return gt`In review`;
+      case "blocked":
+        return gt`Blocked`;
+      case "failed":
+        return gt`Failed`;
+      case "blocked_by_failure":
+        return gt`Blocked by failure`;
+      case "done":
+        return gt`Done`;
+    }
+  };
 
-  const allIssues = pulse?.plan.issues ?? [];
+  const allIssues = pulse?.plan?.issues ?? [];
   const filteredIssues = allIssues.filter((item) => {
     switch (filter) {
       case "all":
@@ -185,11 +389,12 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
     }
   });
 
-  const counts = pulse?.plan.counts;
-  const filters: ReadonlyArray<{
+  const counts = pulse?.plan?.counts;
+  const allFilters: ReadonlyArray<{
     readonly id: IssueFilter;
     readonly label: string;
     readonly count: number;
+    readonly hideWhenEmpty?: boolean;
   }> = [
     { id: "all", label: gt`All`, count: counts?.total ?? 0 },
     { id: "ready", label: gt`Ready`, count: counts?.ready ?? 0 },
@@ -203,45 +408,91 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
       id: "failed",
       label: gt`Failed`,
       count: (counts?.failed ?? 0) + (counts?.blockedByFailure ?? 0),
+      hideWhenEmpty: true,
     },
-    { id: "done", label: gt`Done`, count: counts?.done ?? 0 },
+    {
+      id: "done",
+      label: gt`Done`,
+      count: counts?.done ?? 0,
+      hideWhenEmpty: true,
+    },
   ];
+  const visibleFilters = allFilters.filter(
+    (entry) => !entry.hideWhenEmpty || entry.count > 0 || filter === entry.id,
+  );
+
+  const trackerPresentation = pulse ? issueTrackerPresentation(pulse.backend) : null;
+  const criticalPath = pulse?.plan?.criticalPath ?? [];
+  const defaultIsolation: "mabox" | "worktree" =
+    pulse?.dispatchPlan?.maboxAvailable && pulse?.config?.maboxPreferred ? "mabox" : "worktree";
 
   return (
     <div
       data-testid="coordinator-issues-panel"
       className="flex h-full min-h-0 flex-col bg-background text-foreground"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <BotIcon className="size-3.5 shrink-0 text-success" />
-          <span className="truncate text-xs font-semibold">{projectName || gt`Project`}</span>
-          {pulse ? (
-            <Badge size="sm" variant="secondary" className="max-w-[160px] overflow-hidden">
-              <span className="truncate">
-                {backendLabel(pulse.backend)}
-                {pulse.remoteSlug ? ` · ${pulse.remoteSlug}` : ""}
-              </span>
-            </Badge>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {pulse?.dispatchPlan.maboxAvailable ? (
-            <Button
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-2.5 py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 text-2xs text-muted-foreground">
+            <T>Worker</T>
+          </span>
+          {resolvedDefaultPicker ? (
+            <ProviderModelPicker
+              environmentId={environmentId}
+              activeInstanceId={resolvedDefaultPicker.instanceId}
+              model={resolvedDefaultPicker.model}
+              lockedProvider={null}
+              instanceEntries={instanceEntries}
+              modelOptionsByInstance={modelOptionsByInstance}
               size="xs"
-              variant="ghost"
-              onClick={() => void handleToggleMaboxPreferred()}
+              compact
+              popupAlign="start"
               disabled={submitting}
-              aria-label={gt`Toggle default Mabox microVM isolation for parallel dispatches`}
+              triggerAriaLabel={gt`Default worker harness and model`}
+              triggerClassName="max-w-44"
+              onInstanceModelChange={(instanceId, model) =>
+                void handleDefaultTargetChange(instanceId, model)
+              }
+            />
+          ) : rawDefaultTarget ? (
+            <span className="truncate font-mono text-2xs text-muted-foreground">
+              {rawDefaultTarget.providerInstanceId}
+              {rawDefaultTarget.model ? ` / ${rawDefaultTarget.model}` : ""}
+            </span>
+          ) : (
+            <span className="text-2xs text-muted-foreground">
+              <T>Auto</T>
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {pulse?.dispatchPlan?.maboxAvailable ? (
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => void handleToggleMaboxPreferred()}
+                  disabled={submitting}
+                  aria-label={gt`Toggle default Mabox microVM isolation`}
+                />
+              }
+              label={
+                pulse.config.maboxPreferred
+                  ? gt`Default isolation: Mabox microVM (click to switch to Worktree)`
+                  : gt`Default isolation: Git Worktree (click to switch to Mabox microVM)`
+              }
             >
               <CpuIcon
                 className={cn(
-                  "size-3",
+                  "size-3.5",
                   pulse.config.maboxPreferred ? "text-success" : "text-muted-foreground",
                 )}
               />
-              {pulse.config.maboxPreferred ? <T>Mabox</T> : <T>Worktree</T>}
-            </Button>
+              <span className="text-muted-foreground">
+                {pulse.config.maboxPreferred ? <T>Mabox</T> : <T>Worktree</T>}
+              </span>
+            </SharedTooltipTrigger>
           ) : null}
           <Button
             size="icon-xs"
@@ -264,7 +515,7 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
       </div>
 
       {composerOpen ? (
-        <div className="space-y-2.5 border-b border-border/70 bg-muted/20 px-3 py-2.5">
+        <div className="space-y-2 border-b border-border/60 bg-muted/20 px-3 py-2.5">
           <div className="space-y-1.5">
             <Input
               size="sm"
@@ -282,6 +533,28 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
                 value={newLabels}
                 onChange={(event) => setNewLabels(event.target.value)}
               />
+              {composerPicker ? (
+                <ProviderModelPicker
+                  environmentId={environmentId}
+                  activeInstanceId={composerPicker.instanceId}
+                  model={composerPicker.model}
+                  lockedProvider={null}
+                  instanceEntries={instanceEntries}
+                  modelOptionsByInstance={modelOptionsByInstance}
+                  size="xs"
+                  compact
+                  popupAlign="end"
+                  disabled={submitting}
+                  triggerAriaLabel={gt`New issue harness and model`}
+                  triggerClassName="max-w-36 border-border/60"
+                  onInstanceModelChange={(instanceId, model) =>
+                    setNewRouteOverride({
+                      providerInstanceId: instanceId as string,
+                      ...(model.trim().length > 0 ? { model } : {}),
+                    })
+                  }
+                />
+              ) : null}
               <Button
                 size="sm"
                 onClick={() => void handleCreateIssue()}
@@ -317,33 +590,33 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
         </div>
       ) : null}
 
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-border/50 px-2.5 py-1.5">
-        {filters.map((item) => (
+      <div className="flex items-center gap-0.5 overflow-x-auto border-b border-border/40 px-2 py-1">
+        {visibleFilters.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setFilter(item.id)}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-2xs font-medium transition-colors",
+              "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-2xs font-medium transition-colors",
               filter === item.id
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                ? "bg-accent text-foreground"
+                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
             )}
           >
             <span>{item.label}</span>
-            <span className="tabular-nums opacity-70">{item.count}</span>
+            <span className="tabular-nums opacity-65">{item.count}</span>
           </button>
         ))}
       </div>
 
       {error ? (
-        <div className="mx-3 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
+        <div className="mx-2.5 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
           {error}
         </div>
       ) : null}
 
       {pulse && pulse.conflicts.length > 0 ? (
-        <div className="mx-3 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-2xs">
+        <div className="mx-2.5 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-2xs">
           <div className="flex items-center gap-1.5 font-medium text-destructive">
             <AlertTriangleIcon className="size-3 shrink-0" />
             <T>Worktree File Conflicts</T>
@@ -358,22 +631,7 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
         </div>
       ) : null}
 
-      {pulse && pulse.plan.criticalPath.length > 1 ? (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border/50 px-3 py-1.5 text-2xs text-muted-foreground">
-          <LayersIcon className="size-3 shrink-0" />
-          <span className="shrink-0 font-medium">
-            <T>Critical</T>
-          </span>
-          {pulse.plan.criticalPath.map((key, index) => (
-            <span key={key} className="inline-flex shrink-0 items-center gap-1 font-mono">
-              {index > 0 ? <span>→</span> : null}
-              <span className="text-foreground">{key}</span>
-            </span>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
         {!pulse && !error ? (
           <div className="px-4 py-8 text-center text-xs text-muted-foreground">
             <T>Loading managed issues…</T>
@@ -390,94 +648,190 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
             )}
           </div>
         ) : (
-          <ul className="divide-y divide-border/50">
+          <ul className="space-y-0.5">
             {filteredIssues.map((item) => {
               const frontier = frontierByKey.get(item.node.key);
+              const lanePresentation = LANE_PRESENTATION[item.lane];
+              const laneText = laneLabel(item.lane);
+              const LaneIcon = lanePresentation.Icon;
+              const explicitRoute = item.node.meta?.route ?? null;
+              const effectiveRoute = explicitRoute ?? frontier?.route.target ?? rawDefaultTarget;
+              const rowPicker = resolveRouteDisplayTarget(effectiveRoute, instanceEntries);
+              const effectiveIsolation: "mabox" | "worktree" =
+                item.node.meta?.isolation ?? frontier?.isolation ?? defaultIsolation;
+              const hasExplicitIsolation = item.node.meta?.isolation !== undefined;
+
               return (
                 <li
                   key={item.node.key}
-                  className="group px-3 py-2.5 transition-colors hover:bg-muted/35"
+                  data-testid={`coordinator-issue-${item.node.key}`}
+                  className="group rounded-md px-2.5 py-2 transition-colors hover:bg-accent/50"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <span
-                        className={cn(
-                          "mt-1.5 size-1.5 shrink-0 rounded-full",
-                          LANE_DOT_CLASS[item.lane],
-                        )}
+                  <div className="flex items-start gap-2">
+                    <SharedTooltipTrigger
+                      render={<span className="mt-0.5 inline-flex shrink-0" />}
+                      label={laneText}
+                    >
+                      <LaneIcon
+                        role="img"
+                        aria-label={laneText}
+                        className={cn("size-3.5 shrink-0", lanePresentation.toneClassName)}
                       />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-2xs font-medium text-muted-foreground">
+                    </SharedTooltipTrigger>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <span className="mr-1.5 font-mono text-xs text-muted-foreground tabular-nums">
                             {item.node.key}
                           </span>
+                          <span className="text-xs leading-snug text-foreground">
+                            {item.node.title}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1 pt-0.5">
                           {item.onCriticalPath ? (
-                            <Badge size="sm" variant="default">
-                              <T>Critical</T>
-                            </Badge>
+                            <SharedTooltipTrigger
+                              render={<span className="inline-flex shrink-0" />}
+                              label={gt`On critical path`}
+                            >
+                              <ZapIcon
+                                aria-label={gt`Critical path`}
+                                className="size-3 text-warning/80"
+                              />
+                            </SharedTooltipTrigger>
                           ) : null}
-                          {frontier ? (
-                            <Badge size="sm" variant="secondary">
-                              {frontier.isolation === "mabox" ? <T>Mabox L3</T> : <T>Worktree</T>}
-                            </Badge>
+                          {item.node.url ? (
+                            <a
+                              href={item.node.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+                              aria-label={gt`Open in tracker`}
+                            >
+                              <ExternalLinkIcon className="size-3" />
+                            </a>
                           ) : null}
                         </div>
-                        <p className="mt-0.5 text-xs leading-snug text-foreground">
-                          {item.node.title}
-                        </p>
-                        {frontier ||
-                        item.blockedBy.length > 0 ||
-                        item.blocks.length > 0 ||
-                        item.node.labels.length > 0 ? (
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
-                            {frontier ? (
-                              <span className="font-mono">
-                                {frontier.route.target.providerInstanceId}
-                                {frontier.route.target.model
-                                  ? `/${frontier.route.target.model}`
-                                  : ""}
-                              </span>
+                      </div>
+
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-2xs text-muted-foreground">
+                        {rowPicker ? (
+                          <span className="inline-flex items-center gap-0.5">
+                            <ProviderModelPicker
+                              environmentId={environmentId}
+                              activeInstanceId={rowPicker.instanceId}
+                              model={rowPicker.model}
+                              lockedProvider={null}
+                              instanceEntries={instanceEntries}
+                              modelOptionsByInstance={modelOptionsByInstance}
+                              size="xs"
+                              compact
+                              popupAlign="start"
+                              disabled={submitting}
+                              triggerAriaLabel={gt`Select harness and model for ${{ key: item.node.key }}`}
+                              triggerClassName={cn(
+                                "-ml-1 h-5 max-w-40 px-1 text-2xs",
+                                explicitRoute
+                                  ? "text-foreground/90 dark:text-foreground/85"
+                                  : "text-muted-foreground",
+                              )}
+                              onInstanceModelChange={(instanceId, model) =>
+                                void handleIssueRouteChange(item, {
+                                  providerInstanceId: instanceId as string,
+                                  ...(model.trim().length > 0 ? { model } : {}),
+                                })
+                              }
+                            />
+                            {explicitRoute ? (
+                              <SharedTooltipTrigger
+                                render={
+                                  <button
+                                    type="button"
+                                    disabled={submitting}
+                                    onClick={() => void handleIssueRouteChange(item, null)}
+                                    aria-label={gt`Reset ${{ key: item.node.key }} to default worker`}
+                                    className="hidden size-4 cursor-pointer items-center justify-center rounded text-muted-foreground/70 group-hover:inline-flex hover:bg-accent hover:text-foreground focus-visible:inline-flex"
+                                  />
+                                }
+                                label={gt`Reset to project default`}
+                              >
+                                <XIcon className="size-2.5" />
+                              </SharedTooltipTrigger>
                             ) : null}
-                            {frontier?.branchFromDep ? (
-                              <span className="inline-flex items-center gap-0.5">
-                                <GitBranchIcon className="size-2.5" />
-                                <Var>{frontier.branchFromDep}</Var>
-                              </span>
-                            ) : null}
-                            {item.blockedBy.length > 0 ? (
-                              <span>
-                                <T>
-                                  blocked by <Var>{item.blockedBy.join(", ")}</Var>
-                                </T>
-                              </span>
-                            ) : null}
-                            {item.blocks.length > 0 ? (
-                              <span>
-                                <T>
-                                  blocks <Var>{item.blocks.join(", ")}</Var>
-                                </T>
-                              </span>
-                            ) : null}
-                            {item.node.labels.slice(0, 3).map((label) => (
-                              <span key={label} className="rounded bg-muted px-1 py-0.25 text-3xs">
-                                {label}
-                              </span>
-                            ))}
-                          </div>
+                          </span>
+                        ) : effectiveRoute ? (
+                          <span className="font-mono text-2xs text-muted-foreground">
+                            {effectiveRoute.providerInstanceId}
+                            {effectiveRoute.model ? ` · ${effectiveRoute.model}` : ""}
+                          </span>
                         ) : null}
+
+                        {pulse?.dispatchPlan?.maboxAvailable || hasExplicitIsolation ? (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <SharedTooltipTrigger
+                              render={
+                                <button
+                                  type="button"
+                                  disabled={submitting}
+                                  onClick={() =>
+                                    void handleIssueIsolationToggle(item, effectiveIsolation)
+                                  }
+                                  aria-label={gt`Toggle isolation for ${{ key: item.node.key }}`}
+                                  className={cn(
+                                    "cursor-pointer rounded px-1 py-0.5 text-2xs transition-colors hover:bg-accent hover:text-foreground",
+                                    hasExplicitIsolation
+                                      ? "text-foreground/80"
+                                      : "text-muted-foreground",
+                                  )}
+                                />
+                              }
+                              label={
+                                effectiveIsolation === "mabox"
+                                  ? gt`Mabox microVM isolation (click to switch to Worktree)`
+                                  : gt`Git Worktree isolation (click to switch to Mabox microVM)`
+                              }
+                            >
+                              {effectiveIsolation === "mabox" ? <T>Mabox</T> : <T>Worktree</T>}
+                            </SharedTooltipTrigger>
+                          </>
+                        ) : null}
+
+                        {frontier?.branchFromDep ? (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <span className="inline-flex items-center gap-0.5 font-mono">
+                              <GitBranchIcon className="size-2.5" />
+                              <Var>{frontier.branchFromDep}</Var>
+                            </span>
+                          </>
+                        ) : null}
+
+                        {item.blockedBy.length > 0 ? (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <span className="font-mono">← {item.blockedBy.join(", ")}</span>
+                          </>
+                        ) : null}
+
+                        {item.blocks.length > 0 ? (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <span className="font-mono">→ {item.blocks.join(", ")}</span>
+                          </>
+                        ) : null}
+
+                        {item.node.labels.slice(0, 2).map((label) => (
+                          <span
+                            key={label}
+                            className="rounded border border-border/50 px-1 text-3xs text-muted-foreground/80"
+                          >
+                            {label}
+                          </span>
+                        ))}
                       </div>
                     </div>
-                    {item.node.url ? (
-                      <a
-                        href={item.node.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
-                        aria-label={gt`Open in tracker`}
-                      >
-                        <ExternalLinkIcon className="size-3" />
-                      </a>
-                    ) : null}
                   </div>
                 </li>
               );
@@ -485,6 +839,24 @@ export function CoordinatorIssuesPanel({ projectId, projectName }: CoordinatorIs
           </ul>
         )}
       </div>
+
+      {pulse ? (
+        <footer className="flex items-center justify-between gap-2 border-t border-border/60 px-3 py-1.5 text-2xs text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1.5">
+            {trackerPresentation ? (
+              <trackerPresentation.Icon aria-hidden className="size-3 shrink-0" />
+            ) : null}
+            <span className="truncate">
+              {pulse.remoteSlug ?? (pulse.backend === "local" ? gt`Local graph` : pulse.backend)}
+            </span>
+          </span>
+          {criticalPath.length > 1 ? (
+            <span className="shrink-0 font-mono text-muted-foreground/80">
+              {criticalPath.join(" → ")}
+            </span>
+          ) : null}
+        </footer>
+      ) : null}
     </div>
   );
 }
