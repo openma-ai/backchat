@@ -54,6 +54,7 @@ import {
 
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
+import { resolveExplicitBareGitDir } from "../vcs/bareRepository.ts";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { parseGitCloneProgressLine } from "../project/gitCloneProgress.ts";
 import * as ProjectService from "../project/ProjectService.ts";
@@ -567,10 +568,17 @@ const make = Effect.gen(function* () {
       .pipe(Effect.orElseSucceed(() => Option.none()));
     if (Option.isNone(project)) return false;
     // Unlike `git.repositoryRoot`, this fails on a repository Git cannot read, which is not "no repository".
-    return yield* checkpointStore.isGitRepository(project.value.workspaceRoot).pipe(
-      Effect.map((isRepository) => !isRepository),
-      Effect.orElseSucceed(() => false),
+    const isWorkingTreeRepository = yield* checkpointStore
+      .isGitRepository(project.value.workspaceRoot)
+      .pipe(Effect.orElseSucceed(() => true));
+    if (isWorkingTreeRepository) return false;
+    // Bare Git project roots (including `.git/config` with `bare = true` and `repo.git/` worktree
+    // hubs) have no working tree of their own, yet are Git repositories for worktree/Mabox launch.
+    const bareGitDir = yield* resolveExplicitBareGitDir(project.value.workspaceRoot).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
     );
+    return bareGitDir === null;
   });
 
   /**

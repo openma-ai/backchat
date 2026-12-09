@@ -5,9 +5,11 @@ import * as Layer from "effect/Layer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import * as VcsProjectConfig from "../vcs/VcsProjectConfig.ts";
 import * as GitManager from "./GitManager.ts";
 import * as GitWorkflowService from "./GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -101,5 +103,131 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("GitWorkflowServi
         ),
       ),
     ),
+  );
+
+  it.effect.each(["dotgit-bare", "true-bare", "bare-container"] as const)(
+    "provisions and removes worktrees on a %s repository under safe.bareRepository=explicit",
+    (layout) =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const tmpRoot = yield* fileSystem.makeTempDirectoryScoped({ prefix: `t3-${layout}-` });
+        const workflow = yield* GitWorkflowService.GitWorkflowService;
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+
+        const source = path.join(tmpRoot, "source");
+        yield* fileSystem.makeDirectory(source, { recursive: true });
+        for (const args of [
+          ["init", "-b", "main"],
+          ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "--allow-empty", "-m", "init"],
+        ]) {
+          yield* driver.execute({ operation: "test.setupRepo", cwd: source, args });
+        }
+
+        let bareRoot: string;
+        if (layout === "dotgit-bare") {
+          bareRoot = source;
+          yield* driver.execute({
+            operation: "test.setBare",
+            cwd: bareRoot,
+            args: ["config", "core.bare", "true"],
+          });
+        } else if (layout === "true-bare") {
+          bareRoot = path.join(tmpRoot, "repo.git");
+          yield* driver.execute({
+            operation: "test.cloneBare",
+            cwd: tmpRoot,
+            args: ["clone", "--bare", source, bareRoot],
+          });
+        } else {
+          bareRoot = path.join(tmpRoot, "container");
+          const bareDir = path.join(bareRoot, ".bare");
+          yield* fileSystem.makeDirectory(bareRoot, { recursive: true });
+          yield* driver.execute({
+            operation: "test.cloneBare",
+            cwd: tmpRoot,
+            args: ["clone", "--bare", source, bareDir],
+          });
+          yield* fileSystem.writeFileString(path.join(bareRoot, ".git"), "gitdir: ./.bare\n");
+        }
+
+        assert.strictEqual(yield* workflow.repositoryRoot(bareRoot), bareRoot);
+        assert.isTrue(yield* workflow.hasCommit({ cwd: bareRoot, refName: "HEAD" }));
+        assert.isTrue(yield* workflow.hasCommit({ cwd: bareRoot, refName: "main" }));
+        assert.isTrue(yield* workflow.hasRefNamed({ cwd: bareRoot, refName: "main" }));
+        assert.strictEqual(yield* workflow.currentBranch(bareRoot), "main");
+        assert.include(yield* workflow.listLocalBranchNames(bareRoot), "main");
+
+        const refs = yield* workflow.listRefs({ cwd: bareRoot });
+        assert.isTrue(refs.isRepo);
+        assert.isTrue(refs.refs.some((ref) => ref.name === "main"));
+
+        // Working-tree status must stay disabled on a bare repository root.
+        assert.isFalse((yield* workflow.localStatus({ cwd: bareRoot })).isRepo);
+
+        const created = yield* workflow.createWorktree({
+          cwd: bareRoot,
+          refName: "main",
+          newRefName: "t3/bare-child",
+        });
+        assert.isTrue(yield* fileSystem.exists(created.worktree.path));
+        assert.isTrue(yield* workflow.hasCommit({ cwd: created.worktree.path, refName: "HEAD" }));
+        assert.strictEqual(yield* workflow.currentBranch(created.worktree.path), "t3/bare-child");
+
+        yield* workflow.removeWorktree({
+          cwd: bareRoot,
+          path: created.worktree.path,
+          force: true,
+        });
+        assert.isFalse(yield* fileSystem.exists(created.worktree.path));
+        yield* workflow.deleteLocalBranch({
+          cwd: bareRoot,
+          refName: "t3/bare-child",
+          force: true,
+        });
+        yield* workflow.pruneWorktrees({ cwd: bareRoot });
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          (() => {
+            const base = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
+            const config = ServerConfig.layerTest(process.cwd(), { prefix: `t3-${layout}-` }).pipe(
+              Layer.provide(base),
+            );
+            const vcsProcess = VcsProcess.layer.pipe(Layer.provide(base));
+            const driverLayer = GitVcsDriver.layer.pipe(
+              Layer.provide(config),
+              Layer.provide(vcsProcess),
+              Layer.provide(base),
+            );
+            const registryLayer = VcsDriverRegistry.layer.pipe(
+              Layer.provide(VcsProjectConfig.layer),
+              Layer.provide(vcsProcess),
+              Layer.provide(base),
+            );
+            const managerMock = Layer.effect(
+              GitManager.GitManager,
+              Effect.gen(function* () {
+                const driver = yield* GitVcsDriver.GitVcsDriver;
+                const createWorktree: GitManager.GitManager["Service"]["createWorktree"] = (
+                  input,
+                  options,
+                ) => driver.createWorktree(input, options);
+                return GitManager.GitManager.of({
+                  createWorktree,
+                } as unknown as GitManager.GitManager["Service"]);
+              }),
+            ).pipe(Layer.provide(driverLayer));
+            return GitWorkflowService.layer.pipe(
+              Layer.provide(registryLayer),
+              Layer.provide(managerMock),
+              Layer.provideMerge(driverLayer),
+              Layer.provideMerge(vcsProcess),
+              Layer.provideMerge(config),
+              Layer.provideMerge(base),
+            );
+          })(),
+        ),
+      ),
   );
 });

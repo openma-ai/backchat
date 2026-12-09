@@ -166,6 +166,7 @@ interface HarnessOptions {
     dispatch: ThreadManagement.ThreadManagementService["Service"]["dispatch"],
   ) => ReturnType<ThreadManagement.ThreadManagementService["Service"]["dispatch"]>;
   readonly isGitRepository?: CheckpointStore.CheckpointStore["Service"]["isGitRepository"];
+  readonly workspaceRoot?: string;
 }
 
 function makeHarness(options: HarnessOptions = {}) {
@@ -212,6 +213,10 @@ function makeHarness(options: HarnessOptions = {}) {
   const generateThreadTitle = vi.fn(
     options.generateTitle ?? (() => Effect.succeed({ title: "Generated title" })),
   );
+  const activeProject =
+    options.workspaceRoot === undefined
+      ? project
+      : { ...project, workspaceRoot: options.workspaceRoot };
   const layerExternalServices = Layer.mergeAll(
     WorktreeSetupTracker.layer,
     Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({ get: () => Effect.succeed(null) }),
@@ -228,12 +233,12 @@ function makeHarness(options: HarnessOptions = {}) {
       getById: (id) =>
         Effect.succeed(
           id === projectId
-            ? Option.some(project)
+            ? Option.some(activeProject)
             : id === otherProjectId
               ? Option.some(otherProject)
               : Option.none(),
         ),
-      getByWorkspaceRoot: () => Effect.succeedSome(project),
+      getByWorkspaceRoot: () => Effect.succeedSome(activeProject),
       workspaceScanDirectory: () => Effect.die("unused"),
       snapshot: Effect.die("unused"),
       getShell: () => Effect.die("unused"),
@@ -4667,3 +4672,37 @@ it.effect("replays an accepted send after the project disables the instance", ()
     }
   }).pipe(Effect.provide(Layer.mergeAll(harness.layer, layerFiles)));
 });
+
+it.effect("treats a bare=true Git project root as a Git project rather than a plain folder", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const bareProjectRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-launch-bare-" });
+    const plainProjectRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-launch-plain-" });
+    const dotGit = path.join(bareProjectRoot, ".git");
+    yield* fs.makeDirectory(dotGit, { recursive: true });
+    yield* fs.writeFileString(path.join(dotGit, "HEAD"), "ref: refs/heads/main\n");
+    yield* fs.writeFileString(
+      path.join(dotGit, "config"),
+      "[core]\n\trepositoryformatversion = 0\n\tbare = true\n",
+    );
+
+    const bareHarness = makeHarness({
+      workspaceRoot: bareProjectRoot,
+      isGitRepository: () => Effect.succeed(false),
+    });
+    const isBareNonGit = yield* Effect.flatMap(ThreadLaunch.ThreadLaunchService, (launches) =>
+      launches.isNonGitProject(projectId),
+    ).pipe(Effect.provide(bareHarness.layer));
+    assert.isFalse(isBareNonGit);
+
+    const plainHarness = makeHarness({
+      workspaceRoot: plainProjectRoot,
+      isGitRepository: () => Effect.succeed(false),
+    });
+    const isPlainNonGit = yield* Effect.flatMap(ThreadLaunch.ThreadLaunchService, (launches) =>
+      launches.isNonGitProject(projectId),
+    ).pipe(Effect.provide(plainHarness.layer));
+    assert.isTrue(isPlainNonGit);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);

@@ -5,6 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
+import { resolveExplicitBareGitDir } from "./bareRepository.ts";
 import type * as GitVcsDriver from "./GitVcsDriver.ts";
 
 const INDEX_LIST_MAX_BYTES = 64 * 1024 * 1024;
@@ -172,11 +173,15 @@ export const removeLinkedWorktree = Effect.fn("WorktreeRemoval.removeLinkedWorkt
     (yield* gitOutput(worktreePath, ["rev-parse", "--git-common-dir"])).replace(/\n$/, ""),
   );
   if (!(yield* samePath(input.cwd, commonDir))) {
-    const cwdCommonDir = path.resolve(
-      input.cwd,
-      (yield* gitOutput(input.cwd, ["rev-parse", "--git-common-dir"])).replace(/\n$/, ""),
-    );
-    if (!(yield* samePath(cwdCommonDir, commonDir))) return yield* notAWorktree;
+    const bareGitDir = yield* resolveExplicitBareGitDir(input.cwd);
+    const matchesBare = bareGitDir !== null && (yield* samePath(bareGitDir, commonDir));
+    if (!matchesBare) {
+      const cwdCommonDir = path.resolve(
+        input.cwd,
+        (yield* gitOutput(input.cwd, ["rev-parse", "--git-common-dir"])).replace(/\n$/, ""),
+      );
+      if (!(yield* samePath(cwdCommonDir, commonDir))) return yield* notAWorktree;
+    }
   }
   const pointsBack = yield* fileSystem.readFileString(path.join(adminDir, "gitdir")).pipe(
     // Folders, not `.git` files: a hard-linked copy of the checkout shares its `.git` file.

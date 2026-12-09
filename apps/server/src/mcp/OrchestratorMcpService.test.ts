@@ -33,6 +33,7 @@ import {
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import { formatThreadLink, hostedThreadLink } from "@t3tools/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
+import * as Path from "effect/Path";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -3067,6 +3068,133 @@ describe("OrchestratorMcpService provider resolution", () => {
             GitVcsDriver.layer.pipe(
               Layer.provideMerge(
                 ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-delegate-base-" }),
+              ),
+              Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+            ),
+          ),
+        ),
+        Effect.scoped,
+      ),
+  );
+
+  it.live(
+    "resolves worktree and mabox delegation bases when the project root .git/config has bare = true",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const git = yield* GitVcsDriver.GitVcsDriver;
+        const tmpDir = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-mcp-bare-project-" }),
+        );
+        const workspaceRoot = path.join(tmpDir, "repo");
+        const linkedWorktree = path.join(tmpDir, "wt-parent");
+        yield* fs.makeDirectory(workspaceRoot, { recursive: true });
+        for (const args of [
+          ["init", "-b", "main"],
+          ["config", "user.name", "Test"],
+          ["config", "user.email", "test@example.com"],
+          ["commit", "--allow-empty", "-m", "initial"],
+          ["branch", "feature/parent"],
+          ["worktree", "add", "--", linkedWorktree, "feature/parent"],
+          ["config", "core.bare", "true"],
+        ]) {
+          yield* git.execute({ operation: "test.git", cwd: workspaceRoot, args });
+        }
+
+        const commands: Array<unknown> = [];
+        const task = {
+          id: taskId,
+          threadId: parentThreadId,
+          origin: "app_owned",
+          childThreadId,
+          providerInstanceId: codexInstanceId,
+          model: "gpt-5.4",
+          status: "running",
+          result: null,
+        };
+        const dependencies = Layer.mergeAll(
+          Layer.mock(ThreadManagementService.ThreadManagementService)({
+            hasReceipt: () => Effect.succeed(false),
+            getThreadRecords: (threadId) =>
+              Effect.succeed(
+                threadId === parentThreadId
+                  ? (() => {
+                      const parent = parentProjection(commands.length > 0 ? [task] : []);
+                      return {
+                        ...parent,
+                        thread: {
+                          ...parent.thread,
+                          worktreePath: linkedWorktree,
+                          branch: "feature/parent",
+                        },
+                      } as OrchestrationV2ThreadProjection;
+                    })()
+                  : childProjection,
+              ),
+            dispatch: (command) =>
+              Effect.sync(() => {
+                commands.push(command);
+                return {
+                  sequence: 1,
+                  storedEvents: [{ event: { type: "subagent.updated", payload: task } }],
+                } as never;
+              }),
+          }),
+          ServerSettings.layerTest(),
+          providerRegistryLayer([
+            providerSnapshot({
+              instanceId: codexInstanceId,
+              driver: ProviderDriverKind.make("codex"),
+              model: "gpt-5.4",
+            }),
+          ]),
+          adapterRegistryLayer([codexInstanceId]),
+          Layer.mock(ProjectService.ProjectService)({
+            getById: () =>
+              Effect.succeedSome({ id: projectId, title: "bare-project", workspaceRoot } as never),
+          }),
+          Layer.mock(SecretRequests.SecretRequests)({}),
+          Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+          Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+          Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+            isNonGitProject: () => Effect.succeed(false),
+          }),
+          Layer.succeed(GitVcsDriver.GitVcsDriver, git),
+        );
+        yield* Effect.gen(function* () {
+          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          yield* service.delegateTask(scope, {
+            task: "Fix MMA-541 in a linked worktree.",
+            isolation: "worktree",
+            mode: "async",
+            clientRequestId: "bare-project-worktree",
+          });
+          assert.deepEqual((commands[0] as { workspaceStrategy?: unknown }).workspaceStrategy, {
+            type: "worktree",
+            baseRef: "feature/parent",
+            startFromOrigin: false,
+          });
+          yield* service.delegateTask(scope, {
+            task: "Fix MMA-541 in a Mabox microVM.",
+            isolation: "mabox",
+            mode: "async",
+            clientRequestId: "bare-project-mabox",
+          });
+          assert.deepEqual((commands[1] as { workspaceStrategy?: unknown }).workspaceStrategy, {
+            type: "mabox",
+            baseRef: "feature/parent",
+            startFromOrigin: false,
+          });
+        }).pipe(Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(dependencies))));
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            NodeServices.layer,
+            NodeCrypto.layer,
+            GitVcsDriver.layer.pipe(
+              Layer.provideMerge(
+                ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-bare-project-" }),
               ),
               Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
             ),

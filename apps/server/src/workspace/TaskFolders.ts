@@ -46,6 +46,7 @@ import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import { resolveExplicitBareGitDir } from "../vcs/bareRepository.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import {
   removeEmptyDirectory,
@@ -383,7 +384,19 @@ const make = Effect.gen(function* () {
 
   const exists = (target: string) =>
     fileSystem.exists(target).pipe(Effect.orElseSucceed(() => false));
-  const isRepository = (folder: string) => exists(path.join(folder, ".git"));
+  const resolveBareGitDir = (folder: string) =>
+    resolveExplicitBareGitDir(folder).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
+    );
+  const isRepository = (folder: string) =>
+    exists(path.join(folder, ".git")).pipe(
+      Effect.flatMap((hasDotGit) =>
+        hasDotGit
+          ? Effect.succeed(true)
+          : resolveBareGitDir(folder).pipe(Effect.map((bareGitDir) => bareGitDir !== null)),
+      ),
+    );
   const occupied = Effect.fnUntraced(function* (target: string) {
     if (!(yield* exists(target))) return false;
     const isDirectory = (yield* fileSystem.stat(target).pipe(Effect.option)).pipe(
@@ -558,7 +571,10 @@ const make = Effect.gen(function* () {
   // A repository that is itself a linked worktree registers worktrees under the Git dir it shares.
   const commonGitDir = Effect.fnUntraced(function* (repositoryPath: string) {
     const gitDir = yield* gitDirPointer(repositoryPath);
-    if (gitDir === null) return path.join(repositoryPath, ".git");
+    if (gitDir === null) {
+      const bareGitDir = yield* resolveBareGitDir(repositoryPath);
+      return bareGitDir ?? path.join(repositoryPath, ".git");
+    }
     const common = (yield* fileSystem
       .readFileString(path.join(gitDir, "commondir"))
       .pipe(Effect.orElseSucceed(() => ""))).trim();

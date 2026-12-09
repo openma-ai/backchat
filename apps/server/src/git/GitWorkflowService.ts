@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import {
   GitManagerError,
@@ -33,6 +34,7 @@ import {
 
 import { trimAsciiWhitespace } from "@t3tools/contracts";
 import * as GitManager from "./GitManager.ts";
+import { resolveExplicitBareGitDir } from "../vcs/bareRepository.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import { withWorkspaceLease } from "../workspace/workspaceLease.ts";
@@ -207,7 +209,14 @@ export const make = Effect.gen(function* () {
   const git = yield* GitVcsDriver.GitVcsDriver;
   const gitManager = yield* GitManager.GitManager;
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const maboxRuntime = yield* Effect.serviceOption(MaboxRuntime.MaboxRuntime);
+
+  const resolveBareGitDir = (cwd: string) =>
+    resolveExplicitBareGitDir(cwd).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
+    );
 
   // Nested projects and path aliases must share the checkout's branch-mutation lease.
   const withCheckoutLease = <A, E, R>(rootPath: string, effect: Effect.Effect<A, E, R>) =>
@@ -251,6 +260,23 @@ export const make = Effect.gen(function* () {
       ),
     );
     return handle;
+  });
+
+  /**
+   * Repo-level operations that need no working tree (worktree provisioning, ref lookup, remote
+   * queries, branch deletion) accept an explicitly targeted bare Git repository root in addition
+   * to normal checkouts while keeping `safe.bareRepository=explicit` active.
+   */
+  const ensureGitOrBareCommand = Effect.fn("GitWorkflowService.ensureGitOrBareCommand")(function* (
+    operation: string,
+    cwd: string,
+  ) {
+    const bareGitDir = yield* resolveBareGitDir(cwd);
+    if (bareGitDir !== null) {
+      return { bareGitDir } as const;
+    }
+    yield* ensureGitCommand(operation, cwd);
+    return { bareGitDir: null } as const;
   });
 
   const detectGitRepositoryForStatus = Effect.fn("GitWorkflowService.detectGitRepositoryForStatus")(
@@ -303,8 +329,8 @@ export const make = Effect.gen(function* () {
       ensureGit(operation, input.cwd).pipe(Effect.andThen(run(input)));
 
   return GitWorkflowService.of({
-    repositoryRoot: Effect.fn("GitWorkflowService.repositoryRoot")(function (cwd) {
-      return registry.detect({ cwd }).pipe(
+    repositoryRoot: Effect.fn("GitWorkflowService.repositoryRoot")(function* (cwd) {
+      const detected = yield* registry.detect({ cwd }).pipe(
         Effect.map((handle) => (handle?.kind === "git" ? handle.repository.rootPath : null)),
         Effect.mapError(
           (cause) =>
@@ -316,39 +342,38 @@ export const make = Effect.gen(function* () {
             }),
         ),
       );
+      if (detected !== null) return detected;
+      const bareGitDir = yield* resolveBareGitDir(cwd);
+      return bareGitDir !== null ? path.resolve(cwd) : null;
     }),
-    hasCommit: Effect.fn("GitWorkflowService.hasCommit")(function (input) {
-      return ensureGitCommand("GitWorkflowService.hasCommit", input.cwd).pipe(
-        Effect.andThen(
-          git.execute({
-            operation: "GitWorkflowService.hasCommit",
-            cwd: input.cwd,
-            args: ["rev-parse", "--verify", `${input.refName}^{commit}`],
-            allowNonZeroExit: true,
-          }),
-        ),
-        Effect.map((result) => result.exitCode === 0),
+    hasCommit: Effect.fn("GitWorkflowService.hasCommit")(function* (input) {
+      const { bareGitDir } = yield* ensureGitOrBareCommand(
+        "GitWorkflowService.hasCommit",
+        input.cwd,
       );
+      const result = yield* git.execute({
+        operation: "GitWorkflowService.hasCommit",
+        cwd: input.cwd,
+        args: ["rev-parse", "--verify", `${input.refName}^{commit}`],
+        ...(bareGitDir === null ? {} : { env: { GIT_DIR: bareGitDir } }),
+        allowNonZeroExit: true,
+      });
+      return result.exitCode === 0;
     }),
-    hasRefNamed: Effect.fn("GitWorkflowService.hasRefNamed")(function (input) {
+    hasRefNamed: Effect.fn("GitWorkflowService.hasRefNamed")(function* (input) {
       // Pattern characters would widen the ref match.
-      return /[*?[\\]/.test(input.refName)
-        ? Effect.succeed(false)
-        : ensureGitCommand("GitWorkflowService.hasRefNamed", input.cwd).pipe(
-            Effect.andThen(
-              git.execute({
-                operation: "GitWorkflowService.hasRefNamed",
-                cwd: input.cwd,
-                args: [
-                  "for-each-ref",
-                  "--count=1",
-                  "--format=%(refname)",
-                  `refs/**/${input.refName}`,
-                ],
-              }),
-            ),
-            Effect.map((result) => result.stdout.trim().length > 0),
-          );
+      if (/[*?[\\]/.test(input.refName)) return false;
+      const { bareGitDir } = yield* ensureGitOrBareCommand(
+        "GitWorkflowService.hasRefNamed",
+        input.cwd,
+      );
+      const result = yield* git.execute({
+        operation: "GitWorkflowService.hasRefNamed",
+        cwd: input.cwd,
+        args: ["for-each-ref", "--count=1", "--format=%(refname)", `refs/**/${input.refName}`],
+        ...(bareGitDir === null ? {} : { env: { GIT_DIR: bareGitDir } }),
+      });
+      return result.stdout.trim().length > 0;
     }),
     status: Effect.fn("GitWorkflowService.status")(function (input) {
       return detectGitRepositoryForStatus("GitWorkflowService.status", input.cwd).pipe(
@@ -367,13 +392,19 @@ export const make = Effect.gen(function* () {
       );
     }),
     currentBranch: Effect.fn("GitWorkflowService.currentBranch")(function* (cwd) {
-      if (!(yield* detectGitRepositoryForStatus("GitWorkflowService.currentBranch", cwd))) {
+      const isWorkingTreeRepo = yield* detectGitRepositoryForStatus(
+        "GitWorkflowService.currentBranch",
+        cwd,
+      );
+      const bareGitDir = isWorkingTreeRepo ? null : yield* resolveBareGitDir(cwd);
+      if (!isWorkingTreeRepo && bareGitDir === null) {
         return null;
       }
       const result = yield* git.execute({
         operation: "GitWorkflowService.currentBranch",
         cwd,
         args: ["symbolic-ref", "--quiet", "HEAD"],
+        ...(bareGitDir === null ? {} : { env: { GIT_DIR: bareGitDir } }),
         allowNonZeroExit: true,
         timeoutMs: 5_000,
       });
@@ -419,11 +450,13 @@ export const make = Effect.gen(function* () {
     headPath: Effect.fn("GitWorkflowService.headPath")(function* (cwd) {
       // Clients keep watching threads whose worktree was removed; spawning there fails noisily.
       if (!(yield* fileSystem.exists(cwd).pipe(Effect.orElseSucceed(() => true)))) return null;
+      const bareGitDir = yield* resolveBareGitDir(cwd);
       return yield* git
         .execute({
           operation: "GitWorkflowService.headPath",
           cwd,
           args: ["rev-parse", "--path-format=absolute", "--git-path", "HEAD"],
+          ...(bareGitDir === null ? {} : { env: { GIT_DIR: bareGitDir } }),
           allowNonZeroExit: true,
         })
         .pipe(
@@ -464,15 +497,18 @@ export const make = Effect.gen(function* () {
         );
       },
     ),
-    listRefs: Effect.fn("GitWorkflowService.listRefs")(function (input) {
-      return detectGitRepositoryForCommand("GitWorkflowService.listRefs", input.cwd).pipe(
-        Effect.flatMap((isGitRepository) =>
-          isGitRepository ? git.listRefs(input) : Effect.succeed(nonRepositoryListRefs()),
-        ),
+    listRefs: Effect.fn("GitWorkflowService.listRefs")(function* (input) {
+      const isWorkingTreeRepo = yield* detectGitRepositoryForCommand(
+        "GitWorkflowService.listRefs",
+        input.cwd,
       );
+      if (isWorkingTreeRepo || (yield* resolveBareGitDir(input.cwd)) !== null) {
+        return yield* git.listRefs(input);
+      }
+      return nonRepositoryListRefs();
     }),
     createWorktree: Effect.fn("GitWorkflowService.createWorktree")(function (input, options) {
-      return ensureGitCommand("GitWorkflowService.createWorktree", input.cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.createWorktree", input.cwd).pipe(
         Effect.andThen(gitManager.createWorktree(input, options)),
       );
     }),
@@ -484,63 +520,65 @@ export const make = Effect.gen(function* () {
       },
     ),
     listLocalBranchNames: Effect.fn("GitWorkflowService.listLocalBranchNames")(function (cwd) {
-      return ensureGitCommand("GitWorkflowService.listLocalBranchNames", cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.listLocalBranchNames", cwd).pipe(
         Effect.andThen(git.listLocalBranchNames(cwd)),
       );
     }),
     fetchRemote: Effect.fn("GitWorkflowService.fetchRemote")(function (input) {
-      return ensureGitCommand("GitWorkflowService.fetchRemote", input.cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.fetchRemote", input.cwd).pipe(
         Effect.andThen(git.fetchRemote(input)),
       );
     }),
     remoteExists: Effect.fn("GitWorkflowService.remoteExists")(function (input) {
-      return ensureGitCommand("GitWorkflowService.remoteExists", input.cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.remoteExists", input.cwd).pipe(
         Effect.andThen(git.remoteExists(input)),
       );
     }),
     remoteBranchExists: Effect.fn("GitWorkflowService.remoteBranchExists")(function (input) {
-      return ensureGitCommand("GitWorkflowService.remoteBranchExists", input.cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.remoteBranchExists", input.cwd).pipe(
         Effect.andThen(git.remoteBranchExists(input)),
       );
     }),
     resolvePrimaryRemoteName: Effect.fn("GitWorkflowService.resolvePrimaryRemoteName")(
       function (cwd) {
-        return ensureGitCommand("GitWorkflowService.resolvePrimaryRemoteName", cwd).pipe(
+        return ensureGitOrBareCommand("GitWorkflowService.resolvePrimaryRemoteName", cwd).pipe(
           Effect.andThen(git.resolvePrimaryRemoteName(cwd)),
         );
       },
     ),
     resolvePublishedBranchRef: Effect.fn("GitWorkflowService.resolvePublishedBranchRef")(
       function (cwd, branch) {
-        return ensureGitCommand("GitWorkflowService.resolvePublishedBranchRef", cwd).pipe(
+        return ensureGitOrBareCommand("GitWorkflowService.resolvePublishedBranchRef", cwd).pipe(
           Effect.andThen(git.resolvePublishedBranchRef(cwd, branch)),
         );
       },
     ),
     resolveRemoteTrackingCommit: Effect.fn("GitWorkflowService.resolveRemoteTrackingCommit")(
       function (input) {
-        return ensureGitCommand("GitWorkflowService.resolveRemoteTrackingCommit", input.cwd).pipe(
-          Effect.andThen(git.resolveRemoteTrackingCommit(input)),
-        );
+        return ensureGitOrBareCommand(
+          "GitWorkflowService.resolveRemoteTrackingCommit",
+          input.cwd,
+        ).pipe(Effect.andThen(git.resolveRemoteTrackingCommit(input)));
       },
     ),
     resolveWorktreeBaseRemote: Effect.fn("GitWorkflowService.resolveWorktreeBaseRemote")(
       function (input) {
-        return ensureGitCommand("GitWorkflowService.resolveWorktreeBaseRemote", input.cwd).pipe(
-          Effect.andThen(git.resolveWorktreeBaseRemote(input)),
-        );
+        return ensureGitOrBareCommand(
+          "GitWorkflowService.resolveWorktreeBaseRemote",
+          input.cwd,
+        ).pipe(Effect.andThen(git.resolveWorktreeBaseRemote(input)));
       },
     ),
     fetchWorktreeBaseCommit: Effect.fn("GitWorkflowService.fetchWorktreeBaseCommit")(
       function (input) {
-        return ensureGitCommand("GitWorkflowService.fetchWorktreeBaseCommit", input.cwd).pipe(
+        return ensureGitOrBareCommand("GitWorkflowService.fetchWorktreeBaseCommit", input.cwd).pipe(
           Effect.andThen(git.fetchWorktreeBaseCommit(input)),
         );
       },
     ),
     resolveDefaultBranchName: Effect.fn("GitWorkflowService.resolveDefaultBranchName")(
       function (cwd, remoteName) {
-        return ensureGitCommand("GitWorkflowService.resolveDefaultBranchName", cwd).pipe(
+        return ensureGitOrBareCommand("GitWorkflowService.resolveDefaultBranchName", cwd).pipe(
           Effect.andThen(git.resolveDefaultBranchName(cwd, remoteName)),
         );
       },
@@ -564,23 +602,25 @@ export const make = Effect.gen(function* () {
       return yield* git.removeWorktree(input);
     }),
     pruneWorktrees: Effect.fn("GitWorkflowService.pruneWorktrees")(function (input) {
-      return ensureGitCommand("GitWorkflowService.pruneWorktrees", input.cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.pruneWorktrees", input.cwd).pipe(
         Effect.andThen(git.pruneWorktrees(input)),
       );
     }),
     deleteLocalBranch: Effect.fn("GitWorkflowService.deleteLocalBranch")(function (input) {
-      return ensureGitCommand("GitWorkflowService.deleteLocalBranch", input.cwd).pipe(
+      return ensureGitOrBareCommand("GitWorkflowService.deleteLocalBranch", input.cwd).pipe(
         Effect.andThen(git.deleteLocalBranch(input)),
       );
     }),
     createRef: Effect.fn("GitWorkflowService.createRef")(function (input) {
-      return ensureGitCommand("GitWorkflowService.createRef", input.cwd).pipe(
-        Effect.flatMap((handle) =>
-          input.switchRef
-            ? withCheckoutLease(handle.repository.rootPath, git.createRef(input))
-            : git.createRef(input),
-        ),
-      );
+      return input.switchRef
+        ? ensureGitCommand("GitWorkflowService.createRef", input.cwd).pipe(
+            Effect.flatMap((handle) =>
+              withCheckoutLease(handle.repository.rootPath, git.createRef(input)),
+            ),
+          )
+        : ensureGitOrBareCommand("GitWorkflowService.createRef", input.cwd).pipe(
+            Effect.andThen(git.createRef(input)),
+          );
     }),
     switchRef: Effect.fn("GitWorkflowService.switchRef")(function (input) {
       return ensureGitCommand("GitWorkflowService.switchRef", input.cwd).pipe(
