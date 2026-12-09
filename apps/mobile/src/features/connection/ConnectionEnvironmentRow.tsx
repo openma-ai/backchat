@@ -5,7 +5,11 @@ import { ConnectionTraceId } from "./ConnectionTraceId";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { hasSavedBearerRoute, hostFreezeNotice } from "@t3tools/client-runtime/connection";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import {
+  AuthAccessWriteScope,
+  type EnvironmentId,
+  resolveEnvironmentMachineKind,
+} from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
@@ -21,6 +25,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { cn } from "../../lib/cn";
 import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
 import { serverEnvironment } from "../../state/server";
+import { useEnvironmentScope } from "../../state/session";
 import { environmentPresentations } from "../../state/presentation";
 import { ConnectionDiagnosisDetails, useConnectionDiagnosis } from "./ConnectionDiagnosisDetails";
 import { ConnectionFormField } from "./ConnectionFormField";
@@ -55,6 +60,7 @@ export function ConnectionEnvironmentRow(props: {
   readonly onToggle: () => void;
   readonly onReconnect: (environmentId: EnvironmentId) => void;
   readonly onRemove: (environmentId: EnvironmentId) => void;
+  readonly onSharePairingLink?: (environmentId: EnvironmentId) => void;
   readonly onSetEnabled: (environmentId: EnvironmentId, enabled: boolean) => void;
   readonly onUpdate: (
     environmentId: EnvironmentId,
@@ -78,6 +84,10 @@ export function ConnectionEnvironmentRow(props: {
     presentation,
   );
   const enabled = props.environment.isEnabled && !unsupported;
+  const canSharePairing = useEnvironmentScope(
+    props.environment.environmentId,
+    AuthAccessWriteScope,
+  );
   const statusLabel = connectionStatusLabel(props.environment, m);
   const statusTraceId = enabled ? props.environment.connectionErrorTraceId : null;
   const hasConnectionFailure = enabled && props.environment.connectionError !== null;
@@ -262,6 +272,16 @@ export function ConnectionEnvironmentRow(props: {
                   />
                 </View>
               )}
+              {props.onSharePairingLink &&
+              props.environment.connectionState === "connected" &&
+              canSharePairing ? (
+                <IconButton
+                  accessibilityLabel={gt`Share pairing link`}
+                  icon="qrcode.viewfinder"
+                  variant="tonal"
+                  onPress={() => props.onSharePairingLink?.(props.environment.environmentId)}
+                />
+              ) : null}
               <IconButton
                 accessibilityLabel={gt`Reconnect environment`}
                 icon="arrow.clockwise"
@@ -294,6 +314,24 @@ export function ConnectionEnvironmentRow(props: {
                   </Text>
                 </Pressable>
               )}
+
+              {props.onSharePairingLink &&
+              props.environment.connectionState === "connected" &&
+              canSharePairing ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Share pairing link`}
+                  className="h-[42px] w-[42px] items-center justify-center rounded-[14px] border border-input-border bg-input active:opacity-70"
+                  onPress={() => props.onSharePairingLink?.(props.environment.environmentId)}
+                >
+                  <SymbolView
+                    name="qrcode.viewfinder"
+                    size={15}
+                    tintColorClassName="accent-icon-subtle"
+                    type="monochrome"
+                  />
+                </Pressable>
+              ) : null}
 
               <Pressable
                 accessibilityRole="button"

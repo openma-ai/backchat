@@ -44,11 +44,16 @@ describe("extractPairingUrlFromQrPayload", () => {
         "t3code://pair?pairingUrl=https%3A%2F%2Fremote.example.com%2Fpair%23token%3Dpairing-token",
       ),
     ).toBe("https://remote.example.com/pair#token=pairing-token");
+    expect(
+      extractPairingUrlFromQrPayload(
+        "backchat://pair?pairingUrl=https%3A%2F%2Fbc-demo.openma.ai%2Fpair%23token%3DABC123",
+      ),
+    ).toBe("https://bc-demo.openma.ai/pair#token=ABC123");
   });
 });
 
 describe("parsePairingUrl", () => {
-  it("reads hosted pairing links into backend host fields", () => {
+  it("reads hosted pairing links and app deep links into backend host fields", () => {
     expect(
       parsePairingUrl(
         "https://app.t3.codes/pair?host=https%3A%2F%2Fdesktop.tailnet.ts.net%2F#token=pairing-token",
@@ -56,6 +61,14 @@ describe("parsePairingUrl", () => {
     ).toEqual({
       host: "https://desktop.tailnet.ts.net",
       code: "pairing-token",
+    });
+    expect(
+      parsePairingUrl(
+        "backchat://pair?pairingUrl=https%3A%2F%2Fbc-demo.openma.ai%2Fpair%23token%3DABC123",
+      ),
+    ).toEqual({
+      host: "https://bc-demo.openma.ai",
+      code: "ABC123",
     });
   });
 });

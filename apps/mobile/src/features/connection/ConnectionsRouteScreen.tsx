@@ -13,6 +13,7 @@ import { LocalEnvironmentList } from "./LocalEnvironmentList";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { LinkedEnvironmentsSection } from "./LinkedEnvironmentsSection";
 import { LinkSeveralEnvironmentsAction } from "./LinkSeveralEnvironments";
+import { SharePairingLinkSheet } from "../settings/SharePairingLinkSheet";
 
 export function ConnectionsRouteScreen() {
   const gt = useGT();
@@ -26,6 +27,11 @@ export function ConnectionsRouteScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const [expandedId, setExpandedId] = useState<EnvironmentId | null>(null);
+  const [sharePairingEnvId, setSharePairingEnvId] = useState<EnvironmentId | null>(null);
+  const sharePairingEnv =
+    sharePairingEnvId === null
+      ? null
+      : (connectedEnvironments.find((entry) => entry.environmentId === sharePairingEnvId) ?? null);
   const handleToggle = (environmentId: EnvironmentId) => {
     setExpandedId((prev) => (prev === environmentId ? null : environmentId));
   };
@@ -60,9 +66,18 @@ export function ConnectionsRouteScreen() {
           onToggle={handleToggle}
           onReconnect={onReconnectEnvironment}
           onRemove={onRemoveEnvironmentPress}
+          onSharePairingLink={setSharePairingEnvId}
           onSetEnabled={onSetEnvironmentEnabled}
           onUpdate={onUpdateEnvironment}
         />
+        {sharePairingEnv ? (
+          <SharePairingLinkSheet
+            environmentId={sharePairingEnv.environmentId}
+            environmentLabel={sharePairingEnv.environmentLabel}
+            fallbackDisplayUrl={sharePairingEnv.displayUrl}
+            onClose={() => setSharePairingEnvId(null)}
+          />
+        ) : null}
         {connectedEnvironments
           .filter((environment) => environment.connectionState === "connected")
           .map((environment) => (

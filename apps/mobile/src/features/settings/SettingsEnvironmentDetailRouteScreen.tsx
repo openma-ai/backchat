@@ -5,6 +5,7 @@ import * as Dialog from "../../components/ui/Dialog";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
+  AuthAccessWriteScope,
   AuthProvidersManageScope,
   AuthOrchestrationReadScope,
   type EnvironmentId,
@@ -34,6 +35,7 @@ import { useRemoteConnections } from "../../state/use-remote-environment-registr
 import { ConnectionEnvironmentRow } from "../connection/ConnectionEnvironmentRow";
 import { EnvironmentRoutesSection } from "./EnvironmentRoutesSection";
 import { OutdatedServerUpdateSection } from "./OutdatedServerUpdateSection";
+import { SharePairingLinkSheet } from "./SharePairingLinkSheet";
 import { T3MigrationSection } from "./T3MigrationSection";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -78,6 +80,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
   const updateProvider = useAtomCommand(serverEnvironment.updateProvider);
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders);
   const [connectionExpanded, setConnectionExpanded] = useState(false);
+  const [sharePairingOpen, setSharePairingOpen] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +101,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
     ) ?? false;
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const canRead = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
+  const canSharePairing = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const busy = !connected || pending !== null || running || providerBusy;
   const disabled = !allowed || busy;
   const version = config?.environment.serverVersion;
@@ -209,7 +213,22 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                 onSetEnabled={connections.onSetEnvironmentEnabled}
                 onUpdate={connections.onUpdateEnvironment}
               />
+              {connected && canSharePairing ? (
+                <SettingsActionRow
+                  icon="qrcode.viewfinder"
+                  label={gt`Share pairing link`}
+                  onPress={() => setSharePairingOpen(true)}
+                />
+              ) : null}
             </SettingsSection>
+            {sharePairingOpen ? (
+              <SharePairingLinkSheet
+                environmentId={environmentId}
+                environmentLabel={environment.environmentLabel}
+                fallbackDisplayUrl={environment.displayUrl}
+                onClose={() => setSharePairingOpen(false)}
+              />
+            ) : null}
             <EnvironmentRoutesSection
               environmentId={environmentId}
               connected={connected}
