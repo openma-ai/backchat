@@ -5,11 +5,13 @@ import {
   ChevronsLeftRightEllipsisIcon,
   EllipsisIcon,
   PencilIcon,
+  QrCodeIcon,
   RouteIcon,
 } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import {
+  AuthAccessWriteScope,
   AuthRelayWriteScope,
   type EnvironmentId,
   connectReachabilityHelpUrl,
@@ -36,12 +38,13 @@ import { useSearchableSetting } from "./settingsSearch";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { EnvironmentRoutesList } from "./EnvironmentRoutesList";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
+import { SharePairingLinkDialog } from "./SharePairingLinkDialog";
 import {
   ConnectionDiagnosisPanel,
   ConnectionDiagnosisSummary,
   useConnectionDiagnosis,
 } from "./ConnectionDiagnosisDetails";
-import { usePreparedConnection } from "~/state/session";
+import { readEnvironmentScope, useEnvironmentScope, usePreparedConnection } from "~/state/session";
 import { EnvironmentRow, environmentTransportLabel } from "./EnvironmentRow";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { Switch } from "../ui/switch";
@@ -65,7 +68,6 @@ import { useT3ConnectAccountPage } from "../clerk/T3ConnectAccountPages";
 import { TunnelLimitAlert, TunnelUsageMeter, TunnelUsageMeterSkeleton } from "../cloud/TunnelUsage";
 import { environmentCatalog } from "~/connection/catalog";
 import { isLoopbackHostname } from "~/environments/primary/target";
-import { readEnvironmentScope } from "~/state/session";
 import { type EnvironmentPresentation, useRelayEnvironmentDiscovery } from "~/state/environments";
 import { APP_VERSION } from "~/branding";
 import { useManagedPolicy } from "~/state/managedPolicy";
@@ -171,6 +173,8 @@ export function SavedBackendListRow({
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
+  const [sharePairingOpen, setSharePairingOpen] = useState(false);
+  const canSharePairing = useEnvironmentScope(environment.environmentId, AuthAccessWriteScope);
   const environmentId = environment.environmentId;
   const unsupported = environment.connection.phase === "unsupported";
   const blocked = unsupported && !hasSavedBearerRoute(environment.entry);
@@ -424,6 +428,23 @@ export function SavedBackendListRow({
           appearance="icon"
         />
       ) : null}
+      {isConnected && canSharePairing ? (
+        <SharedTooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              disabled={isRemoving}
+              aria-label={gt`Share pairing link for ${{ label: environment.label }}`}
+              onClick={() => setSharePairingOpen(true)}
+            >
+              <QrCodeIcon className="size-3.5" />
+            </Button>
+          }
+          label={gt`Share pairing link`}
+        />
+      ) : null}
       <SharedTooltipTrigger
         render={
           <Switch
@@ -459,6 +480,12 @@ export function SavedBackendListRow({
             environmentId={environmentId}
             serverConfig={environment.serverConfig}
           />
+          {isConnected && canSharePairing ? (
+            <MenuItem onClick={() => setSharePairingOpen(true)}>
+              <QrCodeIcon />
+              <T>Share pairing link…</T>
+            </MenuItem>
+          ) : null}
           {environment.relayManaged ? null : (
             <MenuItem onClick={() => setRenameOpen(true)}>
               <PencilIcon />
@@ -491,6 +518,13 @@ export function SavedBackendListRow({
         environmentId={environmentId}
         label={environment.label}
       />
+      {sharePairingOpen ? (
+        <SharePairingLinkDialog
+          open={sharePairingOpen}
+          onOpenChange={setSharePairingOpen}
+          environment={environment}
+        />
+      ) : null}
     </EnvironmentRow>
   );
 }
