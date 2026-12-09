@@ -32,9 +32,9 @@ import { resolveHostCliCommand } from "./invocation.ts";
 
 const managedExecutable = {
   status: "available",
-  executablePath: "/tmp/cloudflared",
+  executablePath: RelayClient.BUILTIN_RELAY_CLIENT_PATH,
   source: "managed",
-  version: RelayClient.CLOUDFLARED_VERSION,
+  version: RelayClient.BUILTIN_RELAY_CLIENT_VERSION,
 } as const;
 
 it.effect("does not install the relay client when the user declines the managed download", () =>
@@ -44,7 +44,7 @@ it.effect("does not install the relay client when the user declines the managed 
       {
         resolve: Effect.succeed({
           status: "missing",
-          version: RelayClient.CLOUDFLARED_VERSION,
+          version: RelayClient.BUILTIN_RELAY_CLIENT_VERSION,
         }),
         install: Effect.sync(() => {
           installCalls += 1;
@@ -209,11 +209,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       }),
     );
 
-    it.effect("warns that a server that is gone may have left its connector running", () =>
+    it.effect("does not warn about external tunnel subprocesses when the server is gone", () =>
       Effect.gen(function* () {
         const { warnings } = yield* runConnect(deadPid, { portFreed: true });
 
-        assert.include(warnings.join("\n"), "its cloudflared process may still be running");
+        assert.notInclude(warnings.join("\n"), "process may still be running");
       }),
     );
 
@@ -273,7 +273,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
 
         assert.deepEqual(requests, ["POST /api/connect/unlink"]);
         assert.include(printed, "T3 Connect is disabled locally.");
-        assert.notInclude(warnings.join("\n"), "cloudflared process");
+        assert.notInclude(warnings.join("\n"), "process may still be running");
       }),
     );
   },
@@ -286,13 +286,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-connect-link-test-" });
-        const relayClientPath = `${baseDir}/bin/cloudflared`;
-        yield* fs.makeDirectory(`${baseDir}/bin`, { recursive: true });
-        yield* fs.writeFileString(
-          relayClientPath,
-          `#!/bin/sh\necho "cloudflared version ${RelayClient.CLOUDFLARED_VERSION}"\n`,
-        );
-        yield* fs.chmod(relayClientPath, 0o755);
         yield* fs.makeDirectory(`${baseDir}/userdata/secrets`, { recursive: true });
         yield* fs.writeFileString(
           `${baseDir}/userdata/secrets/cloud-cli-oauth-token.bin`,
@@ -318,13 +311,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           "--headless",
           "--base-dir",
           baseDir,
-        ]).pipe(
-          Effect.provide(
-            ConfigProvider.layer(
-              ConfigProvider.fromEnv({ env: { T3CODE_CLOUDFLARED_PATH: relayClientPath } }),
-            ),
-          ),
-        );
+        ]).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
 
         const printed = (yield* TestConsole.logLines).join("\n");
         const restart = yield* resolveHostCliCommand("service restart", ["--base-dir", baseDir]);

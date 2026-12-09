@@ -113,7 +113,7 @@ export const retryManagedTunnelRegistration = <A, E, R>(
 /**
  * Relinks a desired link at startup. Past the retry window it keeps going only
  * while the relay itself is unavailable: a headless host has nobody to restart
- * it once the relay recovers, but a local failure (cloudflared that cannot run)
+ * it once the relay recovers, but a local failure (a connector that cannot run)
  * would otherwise relink, and provision a tunnel, forever.
  */
 export const retryDesiredLinkReconcile = <A, E, R>(
@@ -234,7 +234,7 @@ export const watchManagedTunnelOrigin = Effect.fn("ManagedTunnelOrigin.watch")(f
   R,
 >(options: {
   readonly localOrigin: string;
-  /** The service URL cloudflared routes the public hostname to, or `null` while unknown. */
+  /** The service URL the tunnel connector routes the public hostname to, or `null` while unknown. */
   readonly readIngressOrigin: Effect.Effect<string | null>;
   readonly register: Effect.Effect<unknown, E, R>;
 }) {

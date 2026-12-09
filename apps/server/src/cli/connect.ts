@@ -454,12 +454,6 @@ const reportCloudDisconnectResults = Effect.fn("cloud.cli.report_disconnect_resu
       );
     } else {
       yield* Console.log("T3 Connect is disabled locally.");
-      // A killed server cannot stop the connector it started, and nothing adopts it on restart.
-      if (input.liveResult.status === "server-gone") {
-        yield* Console.warn(
-          "The server that ran T3 Connect is gone, but its cloudflared process may still be running.\nStop that process if it is.",
-        );
-      }
     }
 
     if (Exit.isFailure(input.relayResult)) {
@@ -542,7 +536,7 @@ export const runCloudCommand = Effect.fn("cloud.cli.run_cloud_command")(function
       Layer.provide(ServerSecretStore.layer),
       Layer.provide(ExternalLauncher.layer),
     ),
-    RelayClient.layerCloudflared({ baseDir: config.baseDir }),
+    RelayClient.layerBuiltin,
     EnvironmentAuth.layerRuntime,
     CliService.layer(config),
     RelayTracing.layerHeadlessRelayClient.pipe(Layer.provide(ManagedPolicy.layer)),
@@ -565,7 +559,7 @@ export const requireConnectAllowed = Effect.gen(function* () {
 const connectedAs = (identity: string | null): string => (identity ? ` as ${identity}` : "");
 
 function formatRelayClientReady(version: string): string {
-  return `✓ Relay client ready · cloudflared ${version}`;
+  return `✓ Built-in tunnel ready (${version})`;
 }
 
 const linkEnvironmentForConnect = Effect.fn("cloud.cli.link_environment")(function* (options: {

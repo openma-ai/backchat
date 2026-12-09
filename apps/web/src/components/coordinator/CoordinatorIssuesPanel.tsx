@@ -1,7 +1,7 @@
 import {
+  EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   ProviderInstanceId,
-  type EnvironmentId,
   type ProjectId,
   type ServerProvider,
 } from "@t3tools/contracts";
@@ -145,7 +145,7 @@ export interface CoordinatorIssuesPanelProps {
 }
 
 export function CoordinatorIssuesPanel({
-  environmentId = PRIMARY_LOCAL_ENVIRONMENT_ID,
+  environmentId = EnvironmentId.make(PRIMARY_LOCAL_ENVIRONMENT_ID),
   projectId,
   providersOverride,
 }: CoordinatorIssuesPanelProps) {

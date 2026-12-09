@@ -33,7 +33,7 @@ export const layer = Layer.effectDiscard(
       ),
     );
     yield* runtime.tunnelConnected.pipe(
-      // Coalesce cloudflared's several connections per reconnect into one wake.
+      // Coalesce multiple tunnel connection events per reconnect into one wake.
       Stream.debounce("3 seconds"),
       Stream.runForEach(() => wake),
       Effect.forkScoped,

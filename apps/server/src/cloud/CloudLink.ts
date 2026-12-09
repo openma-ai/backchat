@@ -1315,7 +1315,7 @@ const make = Effect.gen(function* () {
       ],
       { concurrency: 8 },
     );
-    // The hostname arrives once cloudflared connects, before any check passes.
+    // The hostname arrives once the connector connects, before any check passes.
     const connector = Option.isSome(endpointRuntimeConfig)
       ? yield* endpointRuntime.inspectConnector
       : null;

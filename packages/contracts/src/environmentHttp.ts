@@ -482,7 +482,7 @@ export const EnvironmentConnectReachability = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("reachable"),
     checkedAt: Schema.String,
-    /** Null when cloudflared did not report a count. */
+    /** Null when the connector did not report a count. */
     readyConnections: Schema.NullOr(Schema.Int),
     protocol: Schema.NullOr(Schema.String),
   }),
@@ -558,7 +558,7 @@ export const EnvironmentCloudLinkStateResult = Schema.Struct({
   linkRevoked: Schema.optional(Schema.Boolean),
   /** The latest check the server ran on its own, absent until one finishes. */
   reachability: Schema.optional(EnvironmentConnectReachability),
-  /** The tunnel's public hostname, once cloudflared has connected. Older servers omit it. */
+  /** The tunnel's public hostname, once connected. Older servers omit it. */
   tunnelHostname: Schema.optional(Schema.String),
   /** Whether this is the desktop app's own session, which may link from where it is. */
   linkableHere: Schema.optional(Schema.Boolean),

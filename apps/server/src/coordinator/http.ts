@@ -27,7 +27,11 @@ import {
   CoordinatorRouteTarget,
   CoordinatorRoutingRule,
 } from "./IssueDagCore.ts";
-import { getSharedCoordinatorStore, resolveProjectIssueGraphBackend } from "./IssueGraphBackend.ts";
+import {
+  getSharedCoordinatorStore,
+  makeLocalSqliteIssueGraphBackend,
+  resolveProjectIssueGraphBackend,
+} from "./IssueGraphBackend.ts";
 import {
   buildCoordinatorSystemPrompt,
   evaluateCoordinatorPulse,
@@ -282,17 +286,32 @@ const pulseRoute = HttpRouter.add(
           repoCwd: cwd || config.cwd,
           store,
         });
-        return evaluateCoordinatorPulse({
-          stateDir: config.stateDir,
-          projectId,
-          store,
-          backend,
-          workers,
-          availableProviders,
-          fallbackDefaultTarget: defaultTarget,
-          maboxAvailable,
-          milestoneId,
-        });
+        try {
+          return await evaluateCoordinatorPulse({
+            stateDir: config.stateDir,
+            projectId,
+            store,
+            backend,
+            workers,
+            availableProviders,
+            fallbackDefaultTarget: defaultTarget,
+            maboxAvailable,
+            milestoneId,
+          });
+        } catch {
+          if (backend.kind === "local") throw new Error("Local issue graph unavailable");
+          return await evaluateCoordinatorPulse({
+            stateDir: config.stateDir,
+            projectId,
+            store,
+            backend: makeLocalSqliteIssueGraphBackend(store),
+            workers,
+            availableProviders,
+            fallbackDefaultTarget: defaultTarget,
+            maboxAvailable,
+            milestoneId,
+          });
+        }
       },
       catch: (error) => (error instanceof Error ? error.message : String(error)),
     }).pipe(Effect.result);

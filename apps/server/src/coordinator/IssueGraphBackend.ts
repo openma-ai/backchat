@@ -656,6 +656,71 @@ export type CliRunner = (
   cwd: string,
 ) => Promise<string>;
 
+async function mapWithConcurrency<T, R>(
+  items: ReadonlyArray<T>,
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<Array<R>> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const worker = async () => {
+    while (nextIndex < items.length) {
+      const idx = nextIndex;
+      nextIndex += 1;
+      results[idx] = await fn(items[idx]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
+  return results;
+}
+
+const REMOTE_GRAPH_CACHE_TTL_MS = 15_000;
+const REMOTE_DEP_PROBE_CONCURRENCY = 8;
+const REMOTE_DEP_PROBE_LIMIT = 25;
+
+interface CachedGraphEntry {
+  readonly expiresAt: number;
+  readonly snapshot: IssueGraphSnapshot;
+}
+
+const remoteGraphCache = new Map<string, CachedGraphEntry>();
+const remoteGraphInFlight = new Map<string, Promise<IssueGraphSnapshot>>();
+
+function invalidateRemoteGraphCache(prefix: string): void {
+  for (const key of remoteGraphCache.keys()) {
+    if (key.startsWith(prefix)) {
+      remoteGraphCache.delete(key);
+    }
+  }
+}
+
+async function cachedRemoteLoad(
+  cacheKey: string,
+  useCache: boolean,
+  loader: () => Promise<IssueGraphSnapshot>,
+): Promise<IssueGraphSnapshot> {
+  if (!useCache) return loader();
+  const cached = remoteGraphCache.get(cacheKey);
+  if (cached && cached.expiresAt > DateTime.toEpochMillis(DateTime.nowUnsafe())) {
+    return cached.snapshot;
+  }
+  const existing = remoteGraphInFlight.get(cacheKey);
+  if (existing) return existing;
+  const promise = loader()
+    .then((snapshot) => {
+      remoteGraphCache.set(cacheKey, {
+        expiresAt: DateTime.toEpochMillis(DateTime.nowUnsafe()) + REMOTE_GRAPH_CACHE_TTL_MS,
+        snapshot,
+      });
+      return snapshot;
+    })
+    .finally(() => {
+      remoteGraphInFlight.delete(cacheKey);
+    });
+  remoteGraphInFlight.set(cacheKey, promise);
+  return promise;
+}
+
 const defaultCliRunner: CliRunner = (command, args, cwd) =>
   new Promise((resolve, reject) => {
     NodeChildProcess.execFile(
@@ -714,6 +779,8 @@ export function makeGitHubIssueGraphBackend(input: {
   readonly runCli?: CliRunner;
 }): IssueGraphBackend {
   const runCli = input.runCli ?? defaultCliRunner;
+  const useCache = input.runCli === undefined;
+  const cachePrefix = `github:${input.ownerRepo}:`;
   const parseIssueNumber = (key: string): number => {
     const num = Number(key.replace(/^#/u, ""));
     if (!Number.isInteger(num) || num <= 0) {
@@ -725,101 +792,122 @@ export function makeGitHubIssueGraphBackend(input: {
   return {
     kind: "github",
     loadGraph: async ({ projectId, milestoneId }) => {
-      const [milestonesRaw, issuesRaw] = await Promise.all([
-        runCli(
-          "gh",
-          ["api", `repos/${input.ownerRepo}/milestones?state=open&per_page=50`],
-          input.repoCwd,
-        ).catch(() => "[]"),
-        runCli(
-          "gh",
-          [
-            "api",
-            `repos/${input.ownerRepo}/issues?state=all&per_page=100${milestoneId ? `&milestone=${encodeURIComponent(milestoneId)}` : ""}`,
-          ],
-          input.repoCwd,
-        ),
-      ]);
-      const rawMilestones = JSON.parse(milestonesRaw) as Array<Record<string, unknown>>;
-      const rawIssues = (JSON.parse(issuesRaw) as Array<Record<string, unknown>>).filter(
-        (item) => item.pull_request === undefined,
-      );
-
-      const milestones: Array<CoordinatorMilestoneRecord> = rawMilestones.map((m) => ({
-        id: String(m.number ?? m.id),
-        projectId,
-        title: String(m.title ?? ""),
-        description: String(m.description ?? ""),
-        maxConcurrency: 3,
-        autopilot: false,
-        updatedAt: String(m.updated_at ?? ""),
-      }));
-
-      const edges: Array<CoordinatorBlockEdge> = [];
-      const issues: Array<CoordinatorIssueNode> = [];
-
-      for (const item of rawIssues) {
-        const num = Number(item.number);
-        const key = `#${num}`;
-        const body = typeof item.body === "string" ? item.body : "";
-        const meta = parseBackchatIssueMeta(body);
-        const labels = Array.isArray(item.labels)
-          ? item.labels
-              .map((label) =>
-                typeof label === "object" && label !== null
-                  ? String((label as { name?: unknown }).name ?? "")
-                  : String(label),
-              )
-              .filter((label) => label.length > 0)
-          : [];
-        const milestone =
-          typeof item.milestone === "object" && item.milestone !== null
-            ? String(
-                (item.milestone as { title?: unknown; number?: unknown }).title ??
-                  (item.milestone as { number?: unknown }).number ??
-                  "",
-              )
-            : null;
-        issues.push({
-          key,
-          title: String(item.title ?? ""),
-          state: item.state === "closed" ? "done" : "open",
-          labels,
-          url: typeof item.html_url === "string" ? item.html_url : null,
-          milestone,
-          meta,
-        });
-        edges.push(...parseInlineBlockDependencies(body, key));
-
-        // Probe GitHub native blocked_by dependency endpoint when open.
-        if (item.state !== "closed") {
-          const blockedByRaw = await runCli(
+      const cacheKey = `${cachePrefix}${projectId}:${milestoneId ?? ""}`;
+      const snapshot = await cachedRemoteLoad(cacheKey, useCache, async () => {
+        const [milestonesRaw, issuesRaw] = await Promise.all([
+          runCli(
             "gh",
-            ["api", `repos/${input.ownerRepo}/issues/${num}/dependencies/blocked_by`],
+            ["api", `repos/${input.ownerRepo}/milestones?state=open&per_page=50`],
             input.repoCwd,
-          ).catch(() => "[]");
-          try {
-            const blockedBy = JSON.parse(blockedByRaw) as Array<{ number?: number }>;
-            for (const dep of blockedBy) {
-              if (typeof dep.number === "number") {
-                edges.push({ fromKey: `#${dep.number}`, toKey: key });
-              }
-            }
-          } catch {
-            // Legacy enterprise GitHub instances without issue dependencies API fall back gracefully.
+          ).catch(() => "[]"),
+          runCli(
+            "gh",
+            [
+              "api",
+              `repos/${input.ownerRepo}/issues?state=all&per_page=100${milestoneId ? `&milestone=${encodeURIComponent(milestoneId)}` : ""}`,
+            ],
+            input.repoCwd,
+          ),
+        ]);
+        const rawMilestones = JSON.parse(milestonesRaw) as Array<Record<string, unknown>>;
+        const rawIssues = (JSON.parse(issuesRaw) as Array<Record<string, unknown>>).filter(
+          (item) => item.pull_request === undefined,
+        );
+
+        const milestones: Array<CoordinatorMilestoneRecord> = rawMilestones.map((m) => ({
+          id: String(m.number ?? m.id),
+          projectId,
+          title: String(m.title ?? ""),
+          description: String(m.description ?? ""),
+          maxConcurrency: 3,
+          autopilot: false,
+          updatedAt: String(m.updated_at ?? ""),
+        }));
+
+        const edges: Array<CoordinatorBlockEdge> = [];
+        const issues: Array<CoordinatorIssueNode> = [];
+        const openItemsToProbe: Array<{ readonly num: number; readonly key: string }> = [];
+
+        for (const item of rawIssues) {
+          const num = Number(item.number);
+          const key = `#${num}`;
+          const body = typeof item.body === "string" ? item.body : "";
+          const meta = parseBackchatIssueMeta(body);
+          const labels = Array.isArray(item.labels)
+            ? item.labels
+                .map((label) =>
+                  typeof label === "object" && label !== null
+                    ? String((label as { name?: unknown }).name ?? "")
+                    : String(label),
+                )
+                .filter((label) => label.length > 0)
+            : [];
+          const milestone =
+            typeof item.milestone === "object" && item.milestone !== null
+              ? String(
+                  (item.milestone as { title?: unknown; number?: unknown }).title ??
+                    (item.milestone as { number?: unknown }).number ??
+                    "",
+                )
+              : null;
+          issues.push({
+            key,
+            title: String(item.title ?? ""),
+            state: item.state === "closed" ? "done" : "open",
+            labels,
+            url: typeof item.html_url === "string" ? item.html_url : null,
+            milestone,
+            meta,
+          });
+          edges.push(...parseInlineBlockDependencies(body, key));
+          if (item.state !== "closed" && openItemsToProbe.length < REMOTE_DEP_PROBE_LIMIT) {
+            openItemsToProbe.push({ num, key });
           }
         }
-      }
+
+        const depEdgeGroups = await mapWithConcurrency(
+          openItemsToProbe,
+          REMOTE_DEP_PROBE_CONCURRENCY,
+          async ({ num, key }) => {
+            const blockedByRaw = await runCli(
+              "gh",
+              ["api", `repos/${input.ownerRepo}/issues/${num}/dependencies/blocked_by`],
+              input.repoCwd,
+            ).catch(() => "[]");
+            const found: Array<CoordinatorBlockEdge> = [];
+            try {
+              const blockedBy = JSON.parse(blockedByRaw) as Array<{ number?: number }>;
+              for (const dep of blockedBy) {
+                if (typeof dep.number === "number") {
+                  found.push({ fromKey: `#${dep.number}`, toKey: key });
+                }
+              }
+            } catch {
+              // Legacy enterprise GitHub instances without issue dependencies API fall back gracefully.
+            }
+            return found;
+          },
+        );
+        for (const group of depEdgeGroups) {
+          edges.push(...group);
+        }
+
+        return {
+          backend: "github",
+          remoteSlug: input.ownerRepo,
+          milestones,
+          issues,
+          edges,
+        };
+      });
 
       return {
-        backend: "github",
-        remoteSlug: input.ownerRepo,
-        milestones,
-        issues: overlayExecutionBindings(input.store, projectId, issues),
-        edges,
+        ...snapshot,
+        issues: overlayExecutionBindings(input.store, projectId, snapshot.issues),
       };
     },
     createIssue: async (createInput) => {
+      invalidateRemoteGraphCache(cachePrefix);
       const body = createInput.meta
         ? upsertBackchatIssueMeta(createInput.body ?? "", createInput.meta)
         : (createInput.body ?? "");
@@ -867,6 +955,7 @@ export function makeGitHubIssueGraphBackend(input: {
       };
     },
     addBlockEdge: async ({ fromKey, toKey }) => {
+      invalidateRemoteGraphCache(cachePrefix);
       const fromNum = parseIssueNumber(fromKey);
       const toNum = parseIssueNumber(toKey);
       // Look up numeric database ID for GitHub's native blocked_by endpoint; fall back to body metadata mirror.
@@ -920,6 +1009,7 @@ export function makeGitHubIssueGraphBackend(input: {
       }
     },
     updateIssueMeta: async ({ issueKey, meta }) => {
+      invalidateRemoteGraphCache(cachePrefix);
       const num = parseIssueNumber(issueKey);
       const raw = await runCli(
         "gh",
@@ -958,6 +1048,8 @@ export function makeGitLabIssueGraphBackend(input: {
   readonly runCli?: CliRunner;
 }): IssueGraphBackend {
   const runCli = input.runCli ?? defaultCliRunner;
+  const useCache = input.runCli === undefined;
+  const cachePrefix = `gitlab:${input.ownerRepo}:`;
   const encodedProject = encodeURIComponent(input.ownerRepo);
   const parseIid = (key: string): number => {
     const num = Number(key.replace(/^#/u, ""));
@@ -970,89 +1062,111 @@ export function makeGitLabIssueGraphBackend(input: {
   return {
     kind: "gitlab",
     loadGraph: async ({ projectId, milestoneId }) => {
-      const [milestonesRaw, issuesRaw] = await Promise.all([
-        runCli(
-          "glab",
-          ["api", `projects/${encodedProject}/milestones?state=active`],
-          input.repoCwd,
-        ).catch(() => "[]"),
-        runCli(
-          "glab",
-          [
-            "api",
-            `projects/${encodedProject}/issues?per_page=100${milestoneId ? `&milestone=${encodeURIComponent(milestoneId)}` : ""}`,
-          ],
-          input.repoCwd,
-        ),
-      ]);
-      const rawMilestones = JSON.parse(milestonesRaw) as Array<Record<string, unknown>>;
-      const rawIssues = JSON.parse(issuesRaw) as Array<Record<string, unknown>>;
-
-      const milestones: Array<CoordinatorMilestoneRecord> = rawMilestones.map((m) => ({
-        id: String(m.id ?? m.iid ?? ""),
-        projectId,
-        title: String(m.title ?? ""),
-        description: String(m.description ?? ""),
-        maxConcurrency: 3,
-        autopilot: false,
-        updatedAt: String(m.updated_at ?? ""),
-      }));
-
-      const edges: Array<CoordinatorBlockEdge> = [];
-      const issues: Array<CoordinatorIssueNode> = [];
-
-      for (const item of rawIssues) {
-        const iid = Number(item.iid);
-        const key = `#${iid}`;
-        const description = typeof item.description === "string" ? item.description : "";
-        const meta = parseBackchatIssueMeta(description);
-        const labels = Array.isArray(item.labels) ? item.labels.map(String) : [];
-        const milestone =
-          typeof item.milestone === "object" && item.milestone !== null
-            ? String((item.milestone as { title?: unknown }).title ?? "")
-            : null;
-        issues.push({
-          key,
-          title: String(item.title ?? ""),
-          state: item.state === "closed" ? "done" : "open",
-          labels,
-          url: typeof item.web_url === "string" ? item.web_url : null,
-          milestone,
-          meta,
-        });
-        edges.push(...parseInlineBlockDependencies(description, key));
-
-        if (item.state !== "closed") {
-          const linksRaw = await runCli(
+      const cacheKey = `${cachePrefix}${projectId}:${milestoneId ?? ""}`;
+      const snapshot = await cachedRemoteLoad(cacheKey, useCache, async () => {
+        const [milestonesRaw, issuesRaw] = await Promise.all([
+          runCli(
             "glab",
-            ["api", `projects/${encodedProject}/issues/${iid}/links`],
+            ["api", `projects/${encodedProject}/milestones?state=active`],
             input.repoCwd,
-          ).catch(() => "[]");
-          try {
-            const links = JSON.parse(linksRaw) as Array<{ iid?: number; link_type?: string }>;
-            for (const link of links) {
-              if (typeof link.iid !== "number") continue;
-              if (link.link_type === "is_blocked_by") {
-                edges.push({ fromKey: `#${link.iid}`, toKey: key });
-              } else if (link.link_type === "blocks") {
-                edges.push({ fromKey: key, toKey: `#${link.iid}` });
-              }
-            }
-          } catch {
-            // Ignore malformed link response.
+          ).catch(() => "[]"),
+          runCli(
+            "glab",
+            [
+              "api",
+              `projects/${encodedProject}/issues?per_page=100${milestoneId ? `&milestone=${encodeURIComponent(milestoneId)}` : ""}`,
+            ],
+            input.repoCwd,
+          ),
+        ]);
+        const rawMilestones = JSON.parse(milestonesRaw) as Array<Record<string, unknown>>;
+        const rawIssues = JSON.parse(issuesRaw) as Array<Record<string, unknown>>;
+
+        const milestones: Array<CoordinatorMilestoneRecord> = rawMilestones.map((m) => ({
+          id: String(m.id ?? m.iid ?? ""),
+          projectId,
+          title: String(m.title ?? ""),
+          description: String(m.description ?? ""),
+          maxConcurrency: 3,
+          autopilot: false,
+          updatedAt: String(m.updated_at ?? ""),
+        }));
+
+        const edges: Array<CoordinatorBlockEdge> = [];
+        const issues: Array<CoordinatorIssueNode> = [];
+        const openItemsToProbe: Array<{ readonly iid: number; readonly key: string }> = [];
+
+        for (const item of rawIssues) {
+          const iid = Number(item.iid);
+          const key = `#${iid}`;
+          const description = typeof item.description === "string" ? item.description : "";
+          const meta = parseBackchatIssueMeta(description);
+          const labels = Array.isArray(item.labels) ? item.labels.map(String) : [];
+          const milestone =
+            typeof item.milestone === "object" && item.milestone !== null
+              ? String((item.milestone as { title?: unknown }).title ?? "")
+              : null;
+          issues.push({
+            key,
+            title: String(item.title ?? ""),
+            state: item.state === "closed" ? "done" : "open",
+            labels,
+            url: typeof item.web_url === "string" ? item.web_url : null,
+            milestone,
+            meta,
+          });
+          edges.push(...parseInlineBlockDependencies(description, key));
+          if (item.state !== "closed" && openItemsToProbe.length < REMOTE_DEP_PROBE_LIMIT) {
+            openItemsToProbe.push({ iid, key });
           }
         }
-      }
+
+        const depEdgeGroups = await mapWithConcurrency(
+          openItemsToProbe,
+          REMOTE_DEP_PROBE_CONCURRENCY,
+          async ({ iid, key }) => {
+            const linksRaw = await runCli(
+              "glab",
+              ["api", `projects/${encodedProject}/issues/${iid}/links`],
+              input.repoCwd,
+            ).catch(() => "[]");
+            const found: Array<CoordinatorBlockEdge> = [];
+            try {
+              const links = JSON.parse(linksRaw) as Array<{ iid?: number; link_type?: string }>;
+              for (const link of links) {
+                if (typeof link.iid !== "number") continue;
+                if (link.link_type === "is_blocked_by") {
+                  found.push({ fromKey: `#${link.iid}`, toKey: key });
+                } else if (link.link_type === "blocks") {
+                  found.push({ fromKey: key, toKey: `#${link.iid}` });
+                }
+              }
+            } catch {
+              // Ignore malformed link response.
+            }
+            return found;
+          },
+        );
+        for (const group of depEdgeGroups) {
+          edges.push(...group);
+        }
+
+        return {
+          backend: "gitlab",
+          remoteSlug: input.ownerRepo,
+          milestones,
+          issues,
+          edges,
+        };
+      });
 
       return {
-        backend: "gitlab",
-        remoteSlug: input.ownerRepo,
-        milestones,
-        issues: overlayExecutionBindings(input.store, projectId, issues),
-        edges,
+        ...snapshot,
+        issues: overlayExecutionBindings(input.store, projectId, snapshot.issues),
       };
     },
     createIssue: async (createInput) => {
+      invalidateRemoteGraphCache(cachePrefix);
       const description = createInput.meta
         ? upsertBackchatIssueMeta(createInput.body ?? "", createInput.meta)
         : (createInput.body ?? "");
@@ -1087,6 +1201,7 @@ export function makeGitLabIssueGraphBackend(input: {
       };
     },
     addBlockEdge: async ({ fromKey, toKey }) => {
+      invalidateRemoteGraphCache(cachePrefix);
       const fromIid = parseIid(fromKey);
       const toIid = parseIid(toKey);
       await runCli(
@@ -1107,6 +1222,7 @@ export function makeGitLabIssueGraphBackend(input: {
       );
     },
     updateIssueMeta: async ({ issueKey, meta }) => {
+      invalidateRemoteGraphCache(cachePrefix);
       const iid = parseIid(issueKey);
       const raw = await runCli(
         "glab",
@@ -1362,6 +1478,12 @@ export function makeLinearIssueGraphBackend(input: {
   };
 }
 
+const BACKEND_DETECTION_CACHE_TTL_MS = 60_000;
+const backendDetectionCache = new Map<
+  string,
+  { readonly expiresAt: number; readonly parsed: ParsedGitRemote | null; readonly authed: boolean }
+>();
+
 /** Auto-detects the authoritative IssueGraphBackend in priority order: Linear -> GitHub (gh) -> GitLab (glab) -> Local SQLite. */
 export async function resolveProjectIssueGraphBackend(input: {
   readonly repoCwd: string;
@@ -1378,35 +1500,53 @@ export async function resolveProjectIssueGraphBackend(input: {
   }
 
   const runCli = input.runCli ?? defaultCliRunner;
-  const remoteUrl = await runCli("git", ["remote", "get-url", "origin"], input.repoCwd).catch(
-    () => "",
-  );
-  const parsed = parseGitRemoteUrl(remoteUrl);
-  if (parsed?.kind === "github") {
-    const ghAuthed = await runCli("gh", ["auth", "status"], input.repoCwd)
-      .then(() => true)
-      .catch(() => false);
-    if (ghAuthed) {
-      return makeGitHubIssueGraphBackend({
-        repoCwd: input.repoCwd,
-        ownerRepo: parsed.ownerRepo,
-        store: input.store,
-        runCli,
+  const useCache = input.runCli === undefined;
+  const cached = useCache ? backendDetectionCache.get(input.repoCwd) : undefined;
+  let parsed: ParsedGitRemote | null;
+  let authed = false;
+
+  if (cached && cached.expiresAt > DateTime.toEpochMillis(DateTime.nowUnsafe())) {
+    parsed = cached.parsed;
+    authed = cached.authed;
+  } else {
+    const remoteUrl =
+      input.repoCwd.length > 0 && NodeFS.existsSync(input.repoCwd)
+        ? await runCli("git", ["remote", "get-url", "origin"], input.repoCwd).catch(() => "")
+        : "";
+    parsed = parseGitRemoteUrl(remoteUrl);
+    if (parsed?.kind === "github") {
+      authed = await runCli("gh", ["auth", "status"], input.repoCwd)
+        .then(() => true)
+        .catch(() => false);
+    } else if (parsed?.kind === "gitlab") {
+      authed = await runCli("glab", ["auth", "status"], input.repoCwd)
+        .then(() => true)
+        .catch(() => false);
+    }
+    if (useCache) {
+      backendDetectionCache.set(input.repoCwd, {
+        expiresAt: DateTime.toEpochMillis(DateTime.nowUnsafe()) + BACKEND_DETECTION_CACHE_TTL_MS,
+        parsed,
+        authed,
       });
     }
   }
-  if (parsed?.kind === "gitlab") {
-    const glabAuthed = await runCli("glab", ["auth", "status"], input.repoCwd)
-      .then(() => true)
-      .catch(() => false);
-    if (glabAuthed) {
-      return makeGitLabIssueGraphBackend({
-        repoCwd: input.repoCwd,
-        ownerRepo: parsed.ownerRepo,
-        store: input.store,
-        runCli,
-      });
-    }
+
+  if (parsed?.kind === "github" && authed) {
+    return makeGitHubIssueGraphBackend({
+      repoCwd: input.repoCwd,
+      ownerRepo: parsed.ownerRepo,
+      store: input.store,
+      runCli,
+    });
+  }
+  if (parsed?.kind === "gitlab" && authed) {
+    return makeGitLabIssueGraphBackend({
+      repoCwd: input.repoCwd,
+      ownerRepo: parsed.ownerRepo,
+      store: input.store,
+      runCli,
+    });
   }
 
   return makeLocalSqliteIssueGraphBackend(input.store);

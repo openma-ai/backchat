@@ -27,8 +27,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_ENDPOINT_RUNTIME_CONFIG } from "./config.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 
-// cloudflared finds the edge through the SRV record `_v2-origintunneld._tcp.argotunnel.com`,
-// which names these two hosts on port 7844. QUIC and HTTP/2 both use that port.
+// Legacy tunnel edge probes (unused with built-in Backchat Tunnel).
 const TUNNEL_EDGE_HOSTS = ["region1.v2.argotunnel.com", "region2.v2.argotunnel.com"];
 const TUNNEL_EDGE_PORT = 7844;
 const EDGE_CONNECT_TIMEOUT = Duration.seconds(5);
@@ -38,11 +37,11 @@ const ERROR_BODY_READ_TIMEOUT = Duration.seconds(2);
 // some networks intercept port 53.
 const PUBLIC_DNS_OVER_HTTPS = "https://1.1.1.1/dns-query";
 const PUBLIC_DNS_TIMEOUT = Duration.seconds(5);
-// cloudflared registers several connections within a few seconds; they are one change.
+// The connector registers several connections within a few seconds; they are one change.
 const READINESS_CHANGE_DEBOUNCE = Duration.seconds(3);
-// Readiness changes miss failures and recoveries past cloudflared (DNS, origin, edge errors).
+// Readiness changes miss failures and recoveries past the connector (DNS, origin, edge errors).
 const RECHECK_INTERVAL = Duration.minutes(5);
-// cloudflared can keep reporting ready connections the edge already dropped, so its
+// An external connector can keep reporting ready connections the edge already dropped, so its
 // own readiness watch never restarts it. A 530 can also be brief, so restart only once it
 // lasts, and wait longer after each restart that did not help.
 const DEAD_CONNECTOR_RESTART_AFTER = Duration.minutes(2);
@@ -99,8 +98,8 @@ export function classifyReachability(
   if (connector === null) {
     return fail(
       "connector_not_running",
-      "The tunnel client (cloudflared) is not running.",
-      "Restart T3 Code. If it stays down, check the server log for relay client errors.",
+      "The external tunnel connector is not running.",
+      "Use built-in Backchat Tunnel in Settings, or restart Backchat if using a legacy link.",
     );
   }
   const status = endpoint?.kind === "status" ? endpoint.status : null;
@@ -139,13 +138,13 @@ export function classifyReachability(
   if (endpoint === null || connector.readyConnections === 0) {
     return fail(
       "connector_not_ready",
-      "cloudflared has not connected to Cloudflare yet.",
+      "The tunnel connector has not connected yet.",
       "Wait a minute. If it stays, check the network and the server log.",
     );
   }
   const cloudflareError = endpoint.kind === "status" ? endpoint.cloudflareError : undefined;
-  // Cloudflare answers 530 with error 1033 when the tunnel has no live connector. Other
-  // codes, such as 1016 for a broken DNS record, are not fixed by restarting cloudflared.
+  // Edge answers 530 with error 1033 when the tunnel has no live connector. Other
+  // codes, such as 1016 for a broken DNS record, are not fixed by restarting the connector.
   if (status === 530 && (cloudflareError === undefined || cloudflareError === "1033")) {
     return fail(
       "no_connector",
