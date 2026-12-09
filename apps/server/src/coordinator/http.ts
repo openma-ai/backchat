@@ -1,7 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off - Opens the per-stateDir SQLite coordinator store, probes git worktrees, and checks bundled/PATH mabox binary.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
-import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
 
 import {
@@ -28,7 +27,7 @@ import {
   CoordinatorRouteTarget,
   CoordinatorRoutingRule,
 } from "./IssueDagCore.ts";
-import { CoordinatorStore, resolveProjectIssueGraphBackend } from "./IssueGraphBackend.ts";
+import { getSharedCoordinatorStore, resolveProjectIssueGraphBackend } from "./IssueGraphBackend.ts";
 import {
   buildCoordinatorSystemPrompt,
   evaluateCoordinatorPulse,
@@ -38,17 +37,7 @@ import {
 const NO_STORE = { "cache-control": "no-store" } as const;
 const execFileAsync = NodeUtil.promisify(NodeChildProcess.execFile);
 
-const storeCache = new Map<string, CoordinatorStore>();
-
-function getCoordinatorStore(stateDir: string): CoordinatorStore {
-  const dbPath = NodePath.join(stateDir, "coordinator-dag.sqlite");
-  let existing = storeCache.get(dbPath);
-  if (!existing) {
-    existing = new CoordinatorStore(dbPath);
-    storeCache.set(dbPath, existing);
-  }
-  return existing;
-}
+const getCoordinatorStore = getSharedCoordinatorStore;
 
 const json = (body: unknown, status = 200) =>
   HttpServerResponse.jsonUnsafe(body, { status, headers: NO_STORE });

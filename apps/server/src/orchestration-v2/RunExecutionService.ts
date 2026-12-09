@@ -40,6 +40,7 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import * as CoordinatorTurnContext from "../coordinator/CoordinatorTurnContext.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
@@ -2284,10 +2285,21 @@ export const layer: Layer.Layer<
           }),
         );
         yield* touchMcpCredential;
-        const appContext = yield* McpAppModelContext.forProvider(
+        const mcpAppContext = yield* McpAppModelContext.forProvider(
           mcpAppModelContext,
           input.run.threadId,
         );
+        const coordinatorAppContext =
+          input.appThread.projectId === null
+            ? null
+            : yield* CoordinatorTurnContext.resolveCoordinatorStewardAppContext({
+                projectId: input.appThread.projectId,
+                threadId: input.run.threadId,
+              });
+        const appContext =
+          coordinatorAppContext === null
+            ? mcpAppContext
+            : [...mcpAppContext, coordinatorAppContext];
         const turnInput = {
           appThread: input.appThread,
           threadId: input.run.threadId,

@@ -279,6 +279,11 @@ export function buildCoordinatorSystemPrompt(input: {
     ? 'Mabox microVM isolation is READY on this host. Default every parallel worker dispatch to Mabox microVM isolation (`isolation: "mabox"`) for zero port conflicts, millisecond CoW worktree forks, and safe unattended throughput.'
     : "Mabox microVM isolation is NOT yet enabled on this host. Whenever dispatching >= 2 parallel Frontier issues or running risky builds/tests/migrations, proactively recommend enabling Mabox microVMs to eliminate port collisions, approval stalls, and host side effects.";
 
+  const waitingWorkers = pulse.activeWorkers.filter(
+    (worker) => worker.status === "needs_approval" || worker.status === "needs_input",
+  );
+  const failedWorkers = pulse.needsYou.filter((worker) => worker.status === "failed");
+
   return [
     `You are the **Project Coordinator (Steward)** for project \`${input.projectName}\`.`,
     "",
@@ -295,7 +300,7 @@ export function buildCoordinatorSystemPrompt(input: {
     `- Issue Graph Backend: \`${pulse.backend}\`${pulse.remoteSlug ? ` (\`${pulse.remoteSlug}\`)` : ""}`,
     `- Milestone Counts: total=${pulse.plan.counts.total}, done=${pulse.plan.counts.done}, running=${pulse.plan.counts.running}, ready=${pulse.plan.counts.ready}, blocked=${pulse.plan.counts.blocked}, failed=${pulse.plan.counts.failed}`,
     `- Critical Path: ${pulse.plan.criticalPath.length > 0 ? pulse.plan.criticalPath.join(" -> ") : "(none)"}`,
-    `- Active Workers: ${pulse.activeWorkers.length} (Needs You: ${pulse.needsYou.length}, Worktree Conflicts: ${pulse.conflicts.length})`,
+    `- Workers: ${pulse.activeWorkers.length} active (${waitingWorkers.length} awaiting you), ${failedWorkers.length} failed, ${pulse.conflicts.length} worktree conflicts`,
     "- Ready Frontier (Next Dispatch Batch):",
     readySummary,
   ].join("\n");

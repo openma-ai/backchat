@@ -138,21 +138,8 @@ async function fetchCoordinatorJson<T>(
   return payload;
 }
 
-export interface CoordinatorPromptDto {
-  readonly projectId: string;
-  readonly scratchpadDir: string;
-  readonly systemPrompt: string;
-  readonly pulse: CoordinatorPulseDto;
-}
-
 export function fetchCoordinatorPulse(projectId: string): Promise<CoordinatorPulseDto> {
   return fetchCoordinatorJson<CoordinatorPulseDto>("/api/coordinator/pulse", {
-    searchParams: { projectId },
-  });
-}
-
-export function fetchCoordinatorPrompt(projectId: string): Promise<CoordinatorPromptDto> {
-  return fetchCoordinatorJson<CoordinatorPromptDto>("/api/coordinator/prompt", {
     searchParams: { projectId },
   });
 }

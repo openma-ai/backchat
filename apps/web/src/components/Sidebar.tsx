@@ -267,12 +267,9 @@ import {
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
-import {
-  fetchCoordinatorPrompt,
-  updateCoordinatorConfig,
-  type CoordinatorPulseDto,
-} from "./coordinator/coordinatorApi";
+import { updateCoordinatorConfig, type CoordinatorPulseDto } from "./coordinator/coordinatorApi";
 import { SidebarCoordinatorPin } from "./coordinator/SidebarCoordinatorPin";
+import { useRightPanelStore } from "../rightPanelStore";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
   composerDraftHasUserContent,
@@ -3154,7 +3151,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
     : null;
 
-  const handleStartCoordinatorThread = async (
+  const handleOpenCoordinatorThread = async (
     projectRef: ScopedProjectRef,
     pulse: CoordinatorPulseDto | null,
   ) => {
@@ -3164,18 +3161,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const existingThread = threadByKey.get(scopedThreadKey(existingRef));
       if (existingThread) {
         if (isMobile) setOpenMobile(false);
+        useRightPanelStore.getState().open(existingRef, "coordinator");
         navigateToThread(existingRef);
         return;
       }
     }
-    const promptPayload = await fetchCoordinatorPrompt(projectRef.projectId).catch(() => null);
     if (isMobile) setOpenMobile(false);
-    const created = await handleNewThread(
-      projectRef,
-      promptPayload ? { prompt: promptPayload.systemPrompt } : undefined,
-    );
+    const created = await handleNewThread(projectRef);
     if (created?.threadId) {
-      void updateCoordinatorConfig({
+      const targetRef = scopeThreadRef(projectRef.environmentId, created.threadId);
+      useRightPanelStore.getState().open(targetRef, "coordinator");
+      await updateCoordinatorConfig({
         projectId: projectRef.projectId,
         coordinatorThreadId: created.threadId,
       }).catch(() => undefined);
@@ -3499,8 +3495,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               <SidebarCoordinatorPin
                 projectId={scopedProjectGroups[0].memberProjectRefs[0].projectId}
                 projectName={scopedProjectGroups[0].displayName}
-                onStartCoordinatorThread={(pulse) =>
-                  handleStartCoordinatorThread(scopedProjectGroups[0]!.memberProjectRefs[0]!, pulse)
+                activeThreadId={routeThreadRef?.threadId ?? null}
+                onOpenCoordinatorThread={(pulse) =>
+                  handleOpenCoordinatorThread(scopedProjectGroups[0]!.memberProjectRefs[0]!, pulse)
                 }
               />
             ) : null}

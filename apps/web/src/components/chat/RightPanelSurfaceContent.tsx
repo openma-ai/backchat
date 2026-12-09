@@ -22,6 +22,7 @@ import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
 } from "../PersistentThreadTerminals";
+import { CoordinatorIssuesPanel } from "../coordinator/CoordinatorIssuesPanel";
 import { IssueDetailPanel } from "../issue/IssueDetailPanel";
 import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestDetailPanel } from "../pullRequest/PullRequestDetailPanel";
@@ -232,6 +233,14 @@ export function RightPanelSurfaceContent(props: {
       );
     case "pull-requests":
       return <ThreadPullRequestsPanel threadRef={threadRef} />;
+    case "coordinator":
+      if (!props.files.projectId) return null;
+      return (
+        <CoordinatorIssuesPanel
+          projectId={props.files.projectId}
+          projectName={props.files.projectName ?? ""}
+        />
+      );
     case "thread":
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (

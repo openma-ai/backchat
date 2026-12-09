@@ -1411,3 +1411,15 @@ export async function resolveProjectIssueGraphBackend(input: {
 
   return makeLocalSqliteIssueGraphBackend(input.store);
 }
+
+const sharedCoordinatorStores = new Map<string, CoordinatorStore>();
+
+export function getSharedCoordinatorStore(stateDir: string): CoordinatorStore {
+  const dbPath = NodePath.join(stateDir, "coordinator-dag.sqlite");
+  let existing = sharedCoordinatorStores.get(dbPath);
+  if (!existing) {
+    existing = new CoordinatorStore(dbPath);
+    sharedCoordinatorStores.set(dbPath, existing);
+  }
+  return existing;
+}

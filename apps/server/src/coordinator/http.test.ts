@@ -1,13 +1,10 @@
+// @effect-diagnostics nodeBuiltinImport:off - Creates isolated temporary directories for HTTP router tests.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  AuthOrchestrationOperateScope,
-  AuthOrchestrationReadScope,
-  type AuthScope,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpRouter } from "effect/http";
@@ -26,7 +23,11 @@ function makeTempDir(prefix: string): string {
   return dir;
 }
 
-function makeFakeAuthLayer(tokens: Record<string, ReadonlyArray<AuthScope>>) {
+type CoordinatorTestScope =
+  | typeof AuthOrchestrationReadScope
+  | typeof AuthOrchestrationOperateScope;
+
+function makeFakeAuthLayer(tokens: Record<string, ReadonlyArray<CoordinatorTestScope>>) {
   return Layer.succeed(EnvironmentAuth.EnvironmentAuth, {
     authenticateHttpRequest: (request: {
       readonly headers: Record<string, string | undefined>;
@@ -36,7 +37,7 @@ function makeFakeAuthLayer(tokens: Record<string, ReadonlyArray<AuthScope>>) {
       const token = match?.[1]?.trim();
       const scopes = token ? tokens[token] : undefined;
       if (!scopes) {
-        return Effect.fail(new Error("unauthorized"));
+        return Effect.fail("unauthorized");
       }
       return Effect.succeed({
         sessionId: `session-${token}`,
@@ -47,7 +48,7 @@ function makeFakeAuthLayer(tokens: Record<string, ReadonlyArray<AuthScope>>) {
   } as unknown as EnvironmentAuth.EnvironmentAuth["Service"]);
 }
 
-function createCoordinatorTestHandler(tokens: Record<string, ReadonlyArray<AuthScope>>) {
+function createCoordinatorTestHandler(tokens: Record<string, ReadonlyArray<CoordinatorTestScope>>) {
   const cwd = makeTempDir("coordinator-http-cwd-");
   const layerConfig = ServerConfig.layerTest(cwd, { prefix: "coordinator-http-state-" });
   const layerApp = Layer.merge(CoordinatorHttp.layer, ServerHttp.layerBrowserApiCors).pipe(
