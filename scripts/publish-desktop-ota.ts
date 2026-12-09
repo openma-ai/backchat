@@ -27,7 +27,125 @@ const WEB_DIST_DIR = NodePath.join(REPO_ROOT, "apps", "web", "dist");
 const DEFAULT_SECRET_FILE = NodePath.join(NodeOS.homedir(), ".backchat", "tunnel-admin-secret");
 const DEFAULT_KEY_FILE = NodePath.join(NodeOS.homedir(), ".backchat", "desktop-ota-ed25519.pem");
 const CHECK_BATCH_SIZE = 200;
-const UPLOAD_CONCURRENCY = 12;
+const UPLOAD_CONCURRENCY_R2 = 24;
+const UPLOAD_CONCURRENCY_WORKER = 4;
+const MAX_FETCH_ATTEMPTS = 5;
+const DEFAULT_R2_BUCKET = "backchat-releases";
+
+interface R2DirectConfig {
+  readonly accountId: string;
+  readonly bucket: string;
+  readonly accessKeyId: string;
+  readonly secretAccessKey: string;
+}
+
+function readR2DirectConfig(): R2DirectConfig | null {
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  const accountId = process.env.R2_ACCOUNT_ID?.trim() || process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  if (!accessKeyId || !secretAccessKey || !accountId) {
+    return null;
+  }
+  return {
+    accountId,
+    bucket: process.env.R2_RELEASES_BUCKET?.trim() || DEFAULT_R2_BUCKET,
+    accessKeyId,
+    secretAccessKey,
+  };
+}
+
+function hmacSha256(key: Buffer | string, data: string): Buffer {
+  return NodeCrypto.createHmac("sha256", key).update(data, "utf8").digest();
+}
+
+function signR2PutHeaders(
+  cfg: R2DirectConfig,
+  objectKey: string,
+  body: Buffer,
+  sha256Original: string,
+): { readonly url: string; readonly headers: Record<string, string> } {
+  const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${cfg.bucket}/${objectKey
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = NodeCrypto.createHash("sha256").update(body).digest("hex");
+
+  const canonicalHeadersList: Array<[string, string]> = [
+    ["content-type", "application/octet-stream"],
+    ["host", host],
+    ["x-amz-content-sha256", payloadHash],
+    ["x-amz-date", amzDate],
+    ["x-amz-meta-encoding", "gzip"],
+    ["x-amz-meta-sha256", sha256Original],
+  ];
+  const canonicalHeaders = canonicalHeadersList.map(([k, v]) => `${k}:${v}\n`).join("");
+  const signedHeaders = canonicalHeadersList.map(([k]) => k).join(";");
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    "",
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join("\n");
+
+  const credentialScope = `${dateStamp}/auto/s3/aws4_request`;
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    NodeCrypto.createHash("sha256").update(canonicalRequest, "utf8").digest("hex"),
+  ].join("\n");
+
+  const kDate = hmacSha256(`AWS4${cfg.secretAccessKey}`, dateStamp);
+  const kRegion = hmacSha256(kDate, "auto");
+  const kService = hmacSha256(kRegion, "s3");
+  const kSigning = hmacSha256(kService, "aws4_request");
+  const signature = NodeCrypto.createHmac("sha256", kSigning)
+    .update(stringToSign, "utf8")
+    .digest("hex");
+
+  return {
+    url: `https://${host}${canonicalUri}`,
+    headers: {
+      "content-type": "application/octet-stream",
+      "x-amz-content-sha256": payloadHash,
+      "x-amz-date": amzDate,
+      "x-amz-meta-encoding": "gzip",
+      "x-amz-meta-sha256": sha256Original,
+      authorization: `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+    },
+  };
+}
+
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      const resp = await fetch(url, init);
+      if ((resp.status >= 500 || resp.status === 429) && attempt < MAX_FETCH_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+        continue;
+      }
+      return resp;
+    } catch (error) {
+      lastError = error;
+      if (attempt < MAX_FETCH_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+        continue;
+      }
+    }
+  }
+  const detail =
+    lastError instanceof Error
+      ? `${lastError.message}${lastError.cause ? ` (${String(lastError.cause)})` : ""}`
+      : String(lastError);
+  throw new Error(`Network request failed for ${url}: ${detail}`);
+}
 
 interface CollectedFile {
   readonly relPath: string;
@@ -177,7 +295,7 @@ async function checkMissingBlobs(
     batches.push(hashes.slice(i, i + CHECK_BATCH_SIZE));
   }
   await runPool(batches, 4, async (batch) => {
-    const resp = await fetch(`${baseUrl}/api/admin/desktop-ota/blobs/check`, {
+    const resp = await fetchWithRetry(`${baseUrl}/api/admin/desktop-ota/blobs/check`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${adminSecret}`,
@@ -296,33 +414,54 @@ async function main(): Promise<void> {
   const adminSecret = readAdminSecret();
   const uniqueHashes = [...fileBySha.keys()];
   const missingHashes = await checkMissingBlobs(relayUrl, adminSecret, uniqueHashes);
+  const r2Direct = readR2DirectConfig();
+  const uploadConcurrency = r2Direct ? UPLOAD_CONCURRENCY_R2 : UPLOAD_CONCURRENCY_WORKER;
   console.log(
-    `[desktop-ota] Deduplication: ${uniqueHashes.length - missingHashes.size}/${uniqueHashes.length} blobs already in R2; uploading ${missingHashes.size} new blobs...`,
+    `[desktop-ota] Deduplication: ${uniqueHashes.length - missingHashes.size}/${uniqueHashes.length} blobs already in R2; uploading ${missingHashes.size} new blobs via ${r2Direct ? "direct R2 S3 API" : "Worker admin API"} (concurrency=${uploadConcurrency})...`,
   );
 
   let uploadedCount = 0;
   let uploadedCompressedBytes = 0;
   const missingList = [...missingHashes];
-  await runPool(missingList, UPLOAD_CONCURRENCY, async (sha256) => {
+  await runPool(missingList, uploadConcurrency, async (sha256) => {
     const file = fileBySha.get(sha256)!;
     const raw = NodeFS.readFileSync(file.fullPath);
     const compressed = NodeZlib.gzipSync(raw, { level: 6 });
-    const resp = await fetch(`${relayUrl}/api/admin/desktop-ota/blobs/${sha256}`, {
-      method: "PUT",
-      headers: {
-        authorization: `Bearer ${adminSecret}`,
-        "content-type": "application/octet-stream",
-      },
-      body: compressed,
-    });
+    const resp = r2Direct
+      ? await (() => {
+          const signed = signR2PutHeaders(
+            r2Direct,
+            `desktop-ota/blobs/${sha256}.gz`,
+            compressed,
+            sha256,
+          );
+          return fetchWithRetry(signed.url, {
+            method: "PUT",
+            headers: signed.headers,
+            body: compressed,
+          });
+        })()
+      : await fetchWithRetry(`${relayUrl}/api/admin/desktop-ota/blobs/${sha256}`, {
+          method: "PUT",
+          headers: {
+            authorization: `Bearer ${adminSecret}`,
+            "content-type": "application/octet-stream",
+          },
+          body: compressed,
+        });
     if (!resp.ok) {
       throw new Error(`Upload blob ${sha256} (${file.relPath}) failed (HTTP ${resp.status})`);
     }
     uploadedCount += 1;
     uploadedCompressedBytes += compressed.byteLength;
+    if (uploadedCount % 250 === 0 || uploadedCount === missingList.length) {
+      console.log(
+        `[desktop-ota] Uploaded ${uploadedCount}/${missingList.length} blobs (${(uploadedCompressedBytes / 1024 / 1024).toFixed(2)} MiB gzipped)...`,
+      );
+    }
   });
 
-  const manifestResp = await fetch(`${relayUrl}/api/admin/desktop-ota/manifest`, {
+  const manifestResp = await fetchWithRetry(`${relayUrl}/api/admin/desktop-ota/manifest`, {
     method: "PUT",
     headers: {
       authorization: `Bearer ${adminSecret}`,
