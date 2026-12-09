@@ -181,7 +181,7 @@ export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
   isolation: Schema.optional(
     Schema.Literals(["shared", "worktree", "mabox"]).annotate({
       description:
-        "'shared' (default): parent checkout. 'worktree': new git worktree from the parent commit. 'mabox': new isolated Mabox microVM worktree. Uncommitted edits stay out.",
+        "'shared' (default): parent checkout. 'mabox' (preferred for isolated Git work): new isolated Mabox microVM worktree from the parent commit. 'worktree': host git worktree fallback when Mabox is unavailable, non-Git, or explicitly requested. Uncommitted edits stay out.",
     }),
   ),
   mode: Schema.optional(
