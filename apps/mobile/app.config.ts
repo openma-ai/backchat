@@ -16,7 +16,7 @@ const runtimeVersionPolicy = process.env.MOBILE_VERSION_POLICY?.trim() || "appVe
 const mobileUpdatesUrl =
   process.env.T3CODE_MOBILE_UPDATES_URL?.trim() ||
   repoEnv.T3CODE_MOBILE_UPDATES_URL?.trim() ||
-  "https://relay.backchat.openma.ai/api/ota/manifest";
+  "https://api.backchat.openma.ai/api/ota/manifest";
 const mobileOtaChannel =
   process.env.T3CODE_MOBILE_OTA_CHANNEL?.trim() ||
   repoEnv.T3CODE_MOBILE_OTA_CHANNEL?.trim() ||

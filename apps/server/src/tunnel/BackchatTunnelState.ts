@@ -2,7 +2,8 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-export const DEFAULT_BACKCHAT_TUNNEL_RELAY_URL = "https://relay.backchat.openma.ai";
+export const DEFAULT_BACKCHAT_TUNNEL_RELAY_URL = "https://api.backchat.openma.ai";
+const LEGACY_BACKCHAT_TUNNEL_RELAY_ORIGIN = "https://relay.backchat.openma.ai";
 const BACKCHAT_TUNNEL_CONFIG_FILENAME = "backchat-tunnel.json";
 
 export interface BackchatTunnelPolicy {
@@ -31,6 +32,9 @@ function normalizeRelayUrl(raw: string): string {
   const parsed = new URL(trimmed);
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new Error(`Unsupported tunnel relay protocol: ${parsed.protocol}`);
+  }
+  if (parsed.origin.toLowerCase() === LEGACY_BACKCHAT_TUNNEL_RELAY_ORIGIN) {
+    return DEFAULT_BACKCHAT_TUNNEL_RELAY_URL;
   }
   return parsed.origin;
 }

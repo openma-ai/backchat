@@ -33,7 +33,8 @@ export interface TunnelWorkerEnv extends ApnsEnvConfig {
   readonly DESKTOP_UPDATE_REPO?: string;
 }
 
-const DEFAULT_CONTROL_HOST = "relay.backchat.openma.ai";
+const DEFAULT_CONTROL_HOST = "api.backchat.openma.ai";
+const LEGACY_CONTROL_HOSTS = ["relay.backchat.openma.ai"] as const;
 const DEFAULT_TUNNEL_DOMAIN = "openma.ai";
 const DEFAULT_SUBDOMAIN_PREFIX = "bc-";
 const DEFAULT_ADMIN_USERNAME = "admin";
@@ -347,6 +348,9 @@ function getControlHosts(env: TunnelWorkerEnv): Set<string> {
   const hosts = new Set<string>();
   const primary = (env.CONTROL_HOST ?? DEFAULT_CONTROL_HOST).trim().toLowerCase();
   if (primary) hosts.add(primary);
+  if (!env.CONTROL_HOST) {
+    for (const legacy of LEGACY_CONTROL_HOSTS) hosts.add(legacy);
+  }
   for (const extra of (env.EXTRA_CONTROL_HOSTS ?? "").split(",")) {
     const normalized = extra.trim().toLowerCase();
     if (normalized) hosts.add(normalized);

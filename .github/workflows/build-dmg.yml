@@ -190,7 +190,7 @@ jobs:
             echo "macOS signing disabled (missing one or more Apple signing secrets); building ad-hoc signed bundle."
           fi
 
-          export BACKCHAT_DESKTOP_UPDATE_URL="https://relay.backchat.openma.ai/api/desktop-updates"
+          export BACKCHAT_DESKTOP_UPDATE_URL="https://api.backchat.openma.ai/api/desktop-updates"
           vp run dist:desktop:artifact "${args[@]}"
 
           if [[ "${BACKCHAT_MAC_SIGNING:-}" == "developer-id" ]]; then

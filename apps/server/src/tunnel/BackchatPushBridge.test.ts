@@ -197,14 +197,14 @@ describe("BackchatPushBridge", () => {
     expect(delRes.ok).toBe(true);
 
     expect(calls).toHaveLength(4);
-    expect(calls[0]!.url).toBe("https://relay.backchat.openma.ai/api/push/devices");
+    expect(calls[0]!.url).toBe("https://api.backchat.openma.ai/api/push/devices");
     expect(calls[0]!.method).toBe("POST");
-    expect(calls[1]!.url).toBe("https://relay.backchat.openma.ai/api/push/live-activities");
+    expect(calls[1]!.url).toBe("https://api.backchat.openma.ai/api/push/live-activities");
     expect(calls[1]!.method).toBe("POST");
-    expect(calls[2]!.url).toBe("https://relay.backchat.openma.ai/api/push/snapshot");
+    expect(calls[2]!.url).toBe("https://api.backchat.openma.ai/api/push/snapshot");
     expect(calls[2]!.method).toBe("GET");
     expect(calls[3]!.url).toBe(
-      `https://relay.backchat.openma.ai/api/push/devices/${encodeURIComponent("iphone/dev 1")}`,
+      `https://api.backchat.openma.ai/api/push/devices/${encodeURIComponent("iphone/dev 1")}`,
     );
     expect(calls[3]!.method).toBe("DELETE");
 

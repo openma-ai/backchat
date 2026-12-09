@@ -7,13 +7,17 @@
     "enabled": true,
   },
   "vars": {
-    "CONTROL_HOST": "relay.backchat.openma.ai",
-    "EXTRA_CONTROL_HOSTS": "api.backchat.openma.dev",
+    "CONTROL_HOST": "api.backchat.openma.ai",
+    "EXTRA_CONTROL_HOSTS": "relay.backchat.openma.ai,api.backchat.openma.dev",
     "TUNNEL_DOMAIN": "openma.ai",
     "TUNNEL_SUBDOMAIN_PREFIX": "bc-",
     "ADMIN_USERNAME": "admin",
   },
   "routes": [
+    {
+      "pattern": "api.backchat.openma.ai",
+      "custom_domain": true,
+    },
     {
       "pattern": "relay.backchat.openma.ai",
       "custom_domain": true,

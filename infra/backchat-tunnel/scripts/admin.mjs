@@ -4,7 +4,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 const RELAY_URL = (
-  process.env.BACKCHAT_TUNNEL_RELAY_URL ?? "https://relay.backchat.openma.ai"
+  process.env.BACKCHAT_TUNNEL_RELAY_URL ?? "https://api.backchat.openma.ai"
 ).replace(/\/+$/u, "");
 const ACCOUNT_ID = process.env.CF_ACCOUNT_ID ?? "44af79e51582ca20c9003eb926540242";
 const ZONE_ID = process.env.CF_ZONE_ID ?? "150652341faa53aba0f73341275c097a";

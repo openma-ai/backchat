@@ -2,7 +2,7 @@
 
 Self-hosted transparent HTTP + WebSocket reverse tunnel relay on Cloudflare Workers + SQLite Durable Objects.
 
-- **Control Plane & Web Admin**: `https://relay.backchat.openma.ai/admin` (alias: `https://api.backchat.openma.dev/admin`)
+- **Control Plane & Web Admin**: `https://api.backchat.openma.ai/admin` (aliases: `https://relay.backchat.openma.ai/admin`, `https://api.backchat.openma.dev/admin`)
 - **Data Plane**: `https://bc-<slug>.openma.ai` (first-level wildcard under `openma.ai`, covered by Cloudflare's free SSL)
 - **Zero third-party tunnel binaries**: `apps/server` embeds an outbound TLS 443 WebSocket tunnel client (`apps/server/src/tunnel/BackchatTunnelClient.ts`) forwarding strictly to local loopback (`127.0.0.1:<port>` / `[::1]:<port>`).
 - **Non-tunnel `*.openma.ai` traffic untouched**: Any non-`bc-*` hostname on `openma.ai` (e.g. `backchat.openma.ai`, `app.openma.ai`, `www.openma.ai`, `docs.openma.ai`) passes straight through via `fetch(request)`.
@@ -20,7 +20,7 @@ Once added, every new machine gets an instant `https://bc-<slug>.openma.ai` HTTP
 
 ## Modes (B + C) & Admin Console
 
-Open `https://relay.backchat.openma.ai/admin` and sign in with:
+Open `https://api.backchat.openma.ai/admin` and sign in with:
 
 - **Username**: `admin`
 - **Password**: your `RELAY_ADMIN_SECRET` (saved locally at `~/.backchat/tunnel-admin-secret` on deploy)
