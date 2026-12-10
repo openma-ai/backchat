@@ -109,6 +109,9 @@ type HeldWebhookMetaRow = {
 
 const WARM_BOOTSTRAP_MAX_BYTES = 64 * 1024;
 const WARM_BOOTSTRAP_TTL_MS = 120_000;
+const WELL_KNOWN_ENV_PATH = "/.well-known/t3/environment";
+const WELL_KNOWN_ENV_CACHE_MAX_BYTES = 32 * 1024;
+const WELL_KNOWN_ENV_CACHE_TTL_MS = 60_000;
 
 interface WarmBootstrapEntry {
   readonly seq: number;
@@ -117,6 +120,13 @@ interface WarmBootstrapEntry {
   readonly encrypted: boolean;
   readonly body: Uint8Array;
   readonly updatedAt: number;
+}
+
+interface WellKnownEnvCacheEntry {
+  readonly body: ArrayBuffer;
+  readonly headers: ReadonlyArray<TunnelHeaderEntry>;
+  readonly cachedAt: number;
+  readonly hostGeneration: number;
 }
 
 interface PendingHttpStream {
@@ -301,6 +311,8 @@ export class TunnelNodeDO {
   private readonly clientStreamQueues = new Map<number, Promise<void>>();
   private readonly p2pStore = new P2pSignalingStore();
   private warmBootstrap: WarmBootstrapEntry | null = null;
+  private wellKnownEnvCache: WellKnownEnvCacheEntry | null = null;
+  private hostGeneration = 0;
   private readonly hostConnectWaiters = new Set<(connected: boolean) => void>();
   private readonly webhookReplayAttempts = new Map<string, number>();
 
@@ -1344,8 +1356,10 @@ export class TunnelNodeDO {
     }
     if (url.pathname === "/__tunnel/revoke" && request.method === "POST") {
       this.revoked = true;
+      this.hostGeneration += 1;
       this.p2pStore.clearHostAdvertisement();
       this.warmBootstrap = null;
+      this.wellKnownEnvCache = null;
       this.resolveHostConnectWaiters(false);
       this.teardownAllHostLanes(4003, "Tunnel node revoked", 404, { markDisconnected: true });
       return jsonResponse({ ok: true });
@@ -1487,6 +1501,102 @@ export class TunnelNodeDO {
     if (isWsUpgrade) {
       return this.handleClientWebSocket(request, url, publicHost, target.lane);
     }
+
+    const method = request.method.toUpperCase();
+    const isWellKnownEnvCandidate =
+      (method === "GET" || method === "HEAD") &&
+      url.pathname === WELL_KNOWN_ENV_PATH &&
+      url.search === "" &&
+      !request.headers.has("range");
+
+    if (isWellKnownEnvCandidate) {
+      const bypassCache =
+        request.headers.get("cache-control")?.toLowerCase().includes("no-cache") ?? false;
+      const cached = this.wellKnownEnvCache;
+      if (
+        !bypassCache &&
+        cached &&
+        cached.hostGeneration === this.hostGeneration &&
+        Date.now() - cached.cachedAt <= WELL_KNOWN_ENV_CACHE_TTL_MS
+      ) {
+        const hitHeaders = new Headers();
+        for (const [name, value] of cached.headers) {
+          hitHeaders.append(name, value);
+        }
+        hitHeaders.set("x-backchat-env-cache", "HIT");
+        hitHeaders.set("x-backchat-env-age-ms", String(Math.max(0, Date.now() - cached.cachedAt)));
+        if (method === "HEAD") {
+          hitHeaders.set("content-length", String(cached.body.byteLength));
+        }
+        return new Response(method === "HEAD" ? null : cached.body, {
+          status: 200,
+          headers: hitHeaders,
+        });
+      }
+
+      const expectedGeneration = this.hostGeneration;
+      const response = await this.handleClientHttp(request, url, publicHost, target.lane);
+      if (method === "GET" && response.status === 200 && response.body) {
+        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+        const acao = response.headers.get("access-control-allow-origin");
+        const vary = response.headers.get("vary")?.toLowerCase() ?? "";
+        const cacheControl = response.headers.get("cache-control")?.toLowerCase() ?? "";
+        const cacheable =
+          contentType.includes("application/json") &&
+          !response.headers.has("set-cookie") &&
+          !cacheControl.includes("private") &&
+          (!acao || acao === "*") &&
+          !vary.includes("origin");
+
+        if (cacheable) {
+          const cachedHeaders: Array<TunnelHeaderEntry> = [];
+          for (const headerName of [
+            "content-type",
+            "access-control-allow-origin",
+            "vary",
+            "etag",
+            "cache-control",
+          ]) {
+            const val = response.headers.get(headerName);
+            if (val !== null) {
+              cachedHeaders.push([headerName, val]);
+            }
+          }
+          const cacheClone = response.clone();
+          const populate = (async () => {
+            try {
+              const buf = await cacheClone.arrayBuffer();
+              if (
+                buf.byteLength === 0 ||
+                buf.byteLength > WELL_KNOWN_ENV_CACHE_MAX_BYTES ||
+                this.hostGeneration !== expectedGeneration ||
+                !this.getHostSocket()
+              ) {
+                return;
+              }
+              this.wellKnownEnvCache = {
+                body: buf,
+                headers: cachedHeaders,
+                cachedAt: Date.now(),
+                hostGeneration: expectedGeneration,
+              };
+            } catch {
+              // Ignore aborted/errored response streams when warming descriptor cache.
+            }
+          })();
+          if (this.ctx && typeof this.ctx.waitUntil === "function") {
+            this.ctx.waitUntil(populate);
+          } else {
+            void populate;
+          }
+          try {
+            response.headers.set("x-backchat-env-cache", "MISS");
+          } catch {}
+        }
+      }
+      return response;
+    }
+
     return this.handleClientHttp(request, url, publicHost, target.lane);
   }
 
@@ -1603,6 +1713,8 @@ export class TunnelNodeDO {
     }
     this.hasConnectedLaneOnce.add(lane);
     this.revoked = false;
+    this.hostGeneration += 1;
+    this.wellKnownEnvCache = null;
 
     // Tear down ONLY any previous host socket on THAT SAME lane.
     this.teardownHostLane(lane, 4001, "Replaced by newer tunnel connection", 503, {
@@ -1697,6 +1809,8 @@ export class TunnelNodeDO {
 
     if (options.markDisconnected && this.hostSockets.size === 0) {
       this.lastDisconnectedAt = Date.now();
+      this.hostGeneration += 1;
+      this.wellKnownEnvCache = null;
     }
     if (existing && existing !== options.alreadyClosedSocket) {
       try {
