@@ -1,5 +1,5 @@
 const DEFAULT_DESKTOP_UPDATE_REPO = "openma-ai/backchat";
-const MANIFEST_CACHE_TTL_SECONDS = 60;
+const MANIFEST_CACHE_TTL_SECONDS = 300;
 const MANIFEST_STALE_WHILE_REVALIDATE_SECONDS = 300;
 const IMMUTABLE_ASSET_MAX_AGE_SECONDS = 31_536_000;
 const R2_DESKTOP_UPDATES_PREFIX = "desktop-updates/";
@@ -110,6 +110,22 @@ function cacheControlHeaderFor(target: DesktopUpdateTarget): string {
     : `public, max-age=${MANIFEST_CACHE_TTL_SECONDS}, stale-while-revalidate=${MANIFEST_STALE_WHILE_REVALIDATE_SECONDS}`;
 }
 
+function buildR2ResponseHeaders(
+  meta: Pick<R2Object, "httpMetadata" | "httpEtag" | "uploaded">,
+  target: DesktopUpdateTarget,
+): Headers {
+  const headers = new Headers();
+  headers.set("content-type", meta.httpMetadata?.contentType ?? guessContentType(target.filename));
+  headers.set("etag", meta.httpEtag);
+  headers.set("last-modified", meta.uploaded.toUTCString());
+  headers.set("accept-ranges", "bytes");
+  headers.set("cache-control", cacheControlHeaderFor(target));
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("x-backchat-update-source", "r2");
+  headers.set("x-backchat-update-cache", "MISS");
+  return headers;
+}
+
 async function tryServeFromR2(
   bucket: R2Bucket,
   request: Request,
@@ -117,20 +133,32 @@ async function tryServeFromR2(
   target: DesktopUpdateTarget,
 ): Promise<Response | null> {
   const key = `${R2_DESKTOP_UPDATES_PREFIX}${target.filename}`;
+  const rangeHeader = request.headers.get("range");
+  const ifNoneMatch = request.headers.get("if-none-match");
+
+  // Full GET (the common path): single R2 get() instead of head() + get() to halve Class B ops.
+  if (method === "GET" && !rangeHeader) {
+    const obj = await bucket.get(key, ifNoneMatch ? { onlyIf: request.headers } : undefined);
+    if (!obj) return null;
+
+    const headers = buildR2ResponseHeaders(obj, target);
+    if (ifNoneMatch && ifNoneMatch === obj.httpEtag) {
+      if ("body" in obj && obj.body) {
+        await obj.body.cancel().catch(() => {});
+      }
+      return new Response(null, { status: 304, headers });
+    }
+    if (!("body" in obj) || !obj.body) {
+      return new Response(null, { status: 304, headers });
+    }
+    headers.set("content-length", String(obj.size));
+    return new Response(obj.body, { status: 200, headers });
+  }
+
   const head = await bucket.head(key);
   if (!head) return null;
 
-  const headers = new Headers();
-  headers.set("content-type", head.httpMetadata?.contentType ?? guessContentType(target.filename));
-  headers.set("etag", head.httpEtag);
-  headers.set("last-modified", head.uploaded.toUTCString());
-  headers.set("accept-ranges", "bytes");
-  headers.set("cache-control", cacheControlHeaderFor(target));
-  headers.set("x-content-type-options", "nosniff");
-  headers.set("x-backchat-update-source", "r2");
-  headers.set("x-backchat-update-cache", "MISS");
-
-  const ifNoneMatch = request.headers.get("if-none-match");
+  const headers = buildR2ResponseHeaders(head, target);
   if (ifNoneMatch && ifNoneMatch === head.httpEtag) {
     return new Response(null, { status: 304, headers });
   }
@@ -140,26 +168,18 @@ async function tryServeFromR2(
     return new Response(null, { status: 200, headers });
   }
 
-  const rangeHeader = request.headers.get("range");
-  if (rangeHeader) {
-    const parsed = parseSingleByteRange(rangeHeader, head.size);
-    if (!parsed) {
-      headers.set("content-range", `bytes */${head.size}`);
-      return new Response(null, { status: 416, headers });
-    }
-    const obj = await bucket.get(key, {
-      range: { offset: parsed.offset, length: parsed.length },
-    });
-    if (!obj) return null;
-    headers.set("content-length", String(parsed.length));
-    headers.set("content-range", `bytes ${parsed.offset}-${parsed.end}/${head.size}`);
-    return new Response(obj.body, { status: 206, headers });
+  const parsed = parseSingleByteRange(rangeHeader, head.size);
+  if (!parsed) {
+    headers.set("content-range", `bytes */${head.size}`);
+    return new Response(null, { status: 416, headers });
   }
-
-  const obj = await bucket.get(key);
+  const obj = await bucket.get(key, {
+    range: { offset: parsed.offset, length: parsed.length },
+  });
   if (!obj) return null;
-  headers.set("content-length", String(head.size));
-  return new Response(obj.body, { status: 200, headers });
+  headers.set("content-length", String(parsed.length));
+  headers.set("content-range", `bytes ${parsed.offset}-${parsed.end}/${head.size}`);
+  return new Response(obj.body, { status: 206, headers });
 }
 
 export async function handleDesktopUpdateRequest(

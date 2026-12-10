@@ -58,6 +58,8 @@ interface HostWsAttachment {
   readonly connectedAt: number;
   readonly colo: string | null;
   readonly caps?: ReadonlyArray<string>;
+  readonly rttMs?: number | null;
+  readonly reconnectCount?: number;
 }
 
 interface ClientWsAttachment {
@@ -184,12 +186,27 @@ function readWsAttachment(ws: WebSocket): TunnelWsAttachment | null {
       const caps = Array.isArray(candidate.caps)
         ? candidate.caps.filter((entry): entry is string => typeof entry === "string")
         : [];
+      const rttMs =
+        typeof candidate.rttMs === "number" &&
+        Number.isFinite(candidate.rttMs) &&
+        candidate.rttMs >= 0 &&
+        candidate.rttMs < 60_000
+          ? Math.round(candidate.rttMs)
+          : null;
+      const reconnectCount =
+        typeof candidate.reconnectCount === "number" &&
+        Number.isFinite(candidate.reconnectCount) &&
+        candidate.reconnectCount >= 0
+          ? Math.floor(candidate.reconnectCount)
+          : undefined;
       return {
         role: "host",
         lane: parseTunnelLane(typeof candidate.lane === "string" ? candidate.lane : undefined),
         connectedAt: candidate.connectedAt,
         colo: typeof candidate.colo === "string" ? candidate.colo : null,
         caps,
+        ...(rttMs !== null ? { rttMs } : {}),
+        ...(reconnectCount !== undefined ? { reconnectCount } : {}),
       };
     }
     if (candidate.role === "client" && typeof candidate.streamId === "number") {
@@ -328,7 +345,31 @@ export class TunnelNodeDO {
     if (attachment.colo !== null) {
       this.colo = attachment.colo;
     }
+    if (typeof attachment.rttMs === "number" && Number.isFinite(attachment.rttMs)) {
+      this.rttMs = attachment.rttMs;
+    }
+    if (
+      typeof attachment.reconnectCount === "number" &&
+      Number.isFinite(attachment.reconnectCount) &&
+      attachment.reconnectCount > this.reconnectCount
+    ) {
+      this.reconnectCount = attachment.reconnectCount;
+    }
     this.hostCapsByLane.set(lane, new Set(attachment.caps ?? []));
+  }
+
+  private persistHostAttachment(lane: TunnelLane, ws: WebSocket): void {
+    const connectedAt = this.hostConnectedAtByLane.get(lane) ?? Date.now();
+    const caps = Array.from(this.hostCapsByLane.get(lane) ?? []);
+    writeWsAttachment(ws, {
+      role: "host",
+      lane,
+      connectedAt,
+      colo: this.colo,
+      caps,
+      ...(this.rttMs !== null ? { rttMs: this.rttMs } : {}),
+      reconnectCount: this.reconnectCount,
+    });
   }
 
   private hasHostCap(cap: string, lane?: TunnelLane): boolean {
@@ -1596,6 +1637,8 @@ export class TunnelNodeDO {
       connectedAt: now,
       colo: this.colo,
       caps: Array.from(caps),
+      ...(this.rttMs !== null ? { rttMs: this.rttMs } : {}),
+      reconnectCount: this.reconnectCount,
     };
 
     if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
@@ -1841,6 +1884,15 @@ export class TunnelNodeDO {
 
     switch (message.t) {
       case "ping": {
+        if (
+          typeof message.rttMs === "number" &&
+          Number.isFinite(message.rttMs) &&
+          message.rttMs >= 0 &&
+          message.rttMs < 60_000
+        ) {
+          this.rttMs = Math.round(message.rttMs);
+          this.persistHostAttachment(lane, source);
+        }
         this.sendControlOnLane(
           lane,
           message.ts !== undefined ? { t: "pong", ts: message.ts } : { t: "pong" },
@@ -1852,6 +1904,7 @@ export class TunnelNodeDO {
           const sample = Date.now() - message.ts;
           if (sample >= 0 && sample < 60_000) {
             this.rttMs = Math.round(sample);
+            this.persistHostAttachment(lane, source);
           }
         }
         return;
@@ -2005,9 +2058,14 @@ export class TunnelNodeDO {
           clearTimeout(pending.timeoutId);
           this.pendingWs.delete(message.id);
           this.streamLane.delete(message.id);
+          const headers =
+            Array.isArray(message.headers) && message.headers.length > 0
+              ? buildWorkerResponseHeaders(message.headers)
+              : undefined;
           pending.resolve(
             new Response(message.message ?? "WebSocket upgrade rejected", {
               status: message.status || 403,
+              ...(headers ? { headers } : {}),
             }),
           );
         });

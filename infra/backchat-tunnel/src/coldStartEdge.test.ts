@@ -6,7 +6,14 @@ import worker, { isBlockedScannerPath } from "./worker.ts";
 describe("Worker edge scanner shield", () => {
   it("blocks common vulnerability scanner probe paths before waking Durable Objects", () => {
     expect(isBlockedScannerPath("/.env")).toBe(true);
+    expect(isBlockedScannerPath("/kyc/.env")).toBe(true);
+    expect(isBlockedScannerPath("/docker/.env.local")).toBe(true);
     expect(isBlockedScannerPath("/.git/config")).toBe(true);
+    expect(isBlockedScannerPath("/app/.git/HEAD")).toBe(true);
+    expect(isBlockedScannerPath("/.vscode/settings.json")).toBe(true);
+    expect(isBlockedScannerPath("/@fs/proc/self/environ")).toBe(true);
+    expect(isBlockedScannerPath("/wp-config.php~")).toBe(true);
+    expect(isBlockedScannerPath("/firebase-key.json")).toBe(true);
     expect(isBlockedScannerPath("/adminer.php")).toBe(true);
     expect(isBlockedScannerPath("/wp-login.php")).toBe(true);
     expect(isBlockedScannerPath("/wp-admin/install.php")).toBe(true);
@@ -15,8 +22,54 @@ describe("Worker edge scanner shield", () => {
     // Valid Backchat routes must never be blocked.
     expect(isBlockedScannerPath("/")).toBe(false);
     expect(isBlockedScannerPath("/ws")).toBe(false);
+    expect(isBlockedScannerPath("/.well-known/t3/environment")).toBe(false);
     expect(isBlockedScannerPath("/api/coordinator/pulse")).toBe(false);
     expect(isBlockedScannerPath("/assets/main-abcd1234.js")).toBe(false);
+  });
+
+  it("drops /cdn-cgi/* beacons at the Worker edge without touching RegistryDO or NodeDO", async () => {
+    let doCalls = 0;
+    const fakeEnv = {
+      TUNNEL_REGISTRY: {
+        idFromName: () => ({ toString: () => "registry" }),
+        get: () => ({
+          fetch: async () => {
+            doCalls += 1;
+            return new Response("{}", { status: 200 });
+          },
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: () => ({ toString: () => "node" }),
+        get: () => ({
+          fetch: async () => {
+            doCalls += 1;
+            return new Response("{}", { status: 200 });
+          },
+        }),
+      },
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+    } as never;
+
+    const rumPreflight = await worker.fetch(
+      new Request("https://bc-abcdef1234567890abcd.openma.ai/cdn-cgi/rum", {
+        method: "OPTIONS",
+        headers: { host: "bc-abcdef1234567890abcd.openma.ai" },
+      }),
+      fakeEnv,
+    );
+    expect(rumPreflight.status).toBe(204);
+
+    const cdnGet = await worker.fetch(
+      new Request("https://bc-abcdef1234567890abcd.openma.ai/cdn-cgi/trace", {
+        method: "GET",
+        headers: { host: "bc-abcdef1234567890abcd.openma.ai" },
+      }),
+      fakeEnv,
+    );
+    expect(cdnGet.status).toBe(404);
+    expect(doCalls).toBe(0);
   });
 
   it("serves neutral /api/v1/config with the same edge-cached policy payload as /api/tunnel/policy", async () => {
@@ -123,5 +176,105 @@ describe("NodeDO zero-SQLite in-memory warm bootstrap cache", () => {
       }),
     );
     expect(afterRevoke.status).toBe(204);
+  });
+
+  it("forwards ws_reject response headers and persists ping-reported rttMs across hibernation", async () => {
+    const sentToHost: Array<string> = [];
+    let attachment: unknown = null;
+    const hostWs = {
+      readyState: 1,
+      send: (msg: string | ArrayBuffer) => {
+        if (typeof msg === "string") sentToHost.push(msg);
+      },
+      close: () => {},
+      serializeAttachment: (value: unknown) => {
+        attachment = value;
+      },
+      deserializeAttachment: () => attachment,
+    } as unknown as WebSocket;
+
+    const fakeCtx = {
+      getWebSockets: (tag?: string) => (tag === "host" ? [hostWs] : []),
+      acceptWebSocket: () => {},
+      waitUntil: () => {},
+    } as unknown as DurableObjectState;
+
+    const node = new TunnelNodeDO(fakeCtx);
+    (
+      node as unknown as {
+        hostSockets: Map<string, WebSocket>;
+        hostConnectedAtByLane: Map<string, number>;
+        hostCapsByLane: Map<string, Set<string>>;
+      }
+    ).hostSockets.set("interactive", hostWs);
+    (
+      node as unknown as {
+        hostConnectedAtByLane: Map<string, number>;
+      }
+    ).hostConnectedAtByLane.set("interactive", 1_700_000_000_000);
+    (
+      node as unknown as {
+        hostCapsByLane: Map<string, Set<string>>;
+      }
+    ).hostCapsByLane.set("interactive", new Set(["deflate-raw"]));
+
+    // Host reports rttMs on timestamped ping -> DO updates rttMs and persists it into attachment.
+    (
+      node as unknown as {
+        onHostMessage: (source: WebSocket, lane: "interactive", raw: string) => void;
+      }
+    ).onHostMessage(hostWs, "interactive", JSON.stringify({ t: "ping", ts: 12345, rttMs: 47.4 }));
+
+    const statusBefore = (await (
+      await node.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { rttMs: number | null };
+    expect(statusBefore.rttMs).toBe(47);
+    expect(sentToHost).toContain(JSON.stringify({ t: "pong", ts: 12345 }));
+
+    // Fresh DO instance waking from hibernation restores rttMs from host WebSocket attachment.
+    const wokenNode = new TunnelNodeDO(fakeCtx);
+    const statusAfter = (await (
+      await wokenNode.fetch(new Request("https://node.internal/__tunnel/status"))
+    ).json()) as { rttMs: number | null; online: boolean };
+    expect(statusAfter.online).toBe(true);
+    expect(statusAfter.rttMs).toBe(47);
+
+    // ws_reject preserves status, custom headers (x-t3-tunnel-port-refused), and body.
+    const upgradePromise = node.fetch(
+      new Request("https://bc-abcdef1234567890abcd.openma.ai/api/preview/tunnel?port=54321", {
+        method: "GET",
+        headers: {
+          upgrade: "websocket",
+          host: "bc-abcdef1234567890abcd.openma.ai",
+          "x-backchat-public-host": "bc-abcdef1234567890abcd.openma.ai",
+        },
+      }),
+    );
+
+    const openMsg = sentToHost
+      .map((s) => JSON.parse(s) as { t: string; id?: number })
+      .find((m) => m.t === "ws_open");
+    expect(openMsg?.id).toBeTypeOf("number");
+
+    (
+      node as unknown as {
+        onHostMessage: (source: WebSocket, lane: "interactive", raw: string) => void;
+      }
+    ).onHostMessage(
+      hostWs,
+      "interactive",
+      JSON.stringify({
+        t: "ws_reject",
+        id: openMsg!.id,
+        status: 404,
+        message: "Nothing accepted a connection on loopback port 54321.",
+        headers: [["x-t3-tunnel-port-refused", "1"]],
+      }),
+    );
+
+    const rejected = await upgradePromise;
+    expect(rejected.status).toBe(404);
+    expect(rejected.headers.get("x-t3-tunnel-port-refused")).toBe("1");
+    expect(await rejected.text()).toBe("Nothing accepted a connection on loopback port 54321.");
   });
 });

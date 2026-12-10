@@ -30,7 +30,7 @@ const INCOMPRESSIBLE_EXACT_MIMES = new Set([
 export type TunnelHeaderEntry = readonly [name: string, value: string];
 
 export type TunnelControlMessage =
-  | { readonly t: "ping"; readonly ts?: number }
+  | { readonly t: "ping"; readonly ts?: number; readonly rttMs?: number }
   | { readonly t: "pong"; readonly ts?: number }
   | {
       readonly t: "http_req";
@@ -74,6 +74,7 @@ export type TunnelControlMessage =
       readonly id: number;
       readonly status: number;
       readonly message?: string;
+      readonly headers?: ReadonlyArray<TunnelHeaderEntry>;
     }
   | {
       readonly t: "ws_txt";
@@ -201,7 +202,7 @@ export function parseControlMessage(raw: string): TunnelControlMessage | null {
     if (typeof parsed !== "object" || parsed === null || !("t" in parsed)) {
       return null;
     }
-    const candidate = parsed as { t?: unknown; id?: unknown; ts?: unknown };
+    const candidate = parsed as { t?: unknown; id?: unknown; ts?: unknown; rttMs?: unknown };
     if (typeof candidate.t !== "string") {
       return null;
     }
@@ -213,6 +214,15 @@ export function parseControlMessage(raw: string): TunnelControlMessage | null {
       if (
         candidate.ts !== undefined &&
         (typeof candidate.ts !== "number" || !Number.isFinite(candidate.ts))
+      ) {
+        return null;
+      }
+      if (
+        candidate.t === "ping" &&
+        candidate.rttMs !== undefined &&
+        (typeof candidate.rttMs !== "number" ||
+          !Number.isFinite(candidate.rttMs) ||
+          candidate.rttMs < 0)
       ) {
         return null;
       }

@@ -51,10 +51,23 @@ const ENTRY_HTML_EDGE_TTL_SECONDS = 30;
 const NODE_AUTH_CACHE_TTL_MS = 30_000;
 const IMMUTABLE_ASSET_PATH_RE = /^\/assets\/.+-[\w-]{8}\.[^/]+$/;
 const SCANNER_PROBE_PATH_RE =
-  /^\/(?:\.env(?:[./]|$)|\.git(?:\/|$)|\.ds_store$|wp-(?:admin|login|content|includes)(?:\/|$)|xmlrpc\.php$|phpmyadmin(?:\/|$)|adminer(?:\.php|\/|$)|cgi-bin(?:\/|$))|\.(?:php|asp|aspx|jsp)$/i;
+  /(?:^|\/)(?:\.env(?:[._-][^/]*)?|\.git(?:\/|$)|\.vscode(?:\/|$)|\.svn(?:\/|$)|\.hg(?:\/|$)|\.aws(?:\/|$)|\.ds_store$|wp-(?:admin|login|content|includes|config)(?:[./-]|$)|xmlrpc\.php$|phpmyadmin(?:\/|$)|adminer(?:\.php|\/|$)|cgi-bin(?:\/|$)|firebase[^/]*\.json$)|^\/@fs\/|\.(?:php~?|asp|aspx|jsp)$/i;
 
 export function isBlockedScannerPath(pathname: string): boolean {
   return SCANNER_PROBE_PATH_RE.test(pathname);
+}
+
+function maybeHandleEdgeDroppedPath(method: string, pathname: string): Response | null {
+  if (pathname.startsWith("/cdn-cgi/")) {
+    if (method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    }
+    return jsonResponse({ error: "not_found" }, 404);
+  }
+  if (isBlockedScannerPath(pathname)) {
+    return jsonResponse({ error: "not_found" }, 404);
+  }
+  return null;
 }
 
 interface EdgeCacheLike {
@@ -424,6 +437,11 @@ async function handleControlRequest(
   env: TunnelWorkerEnv,
   ctx?: ExecutionContext,
 ): Promise<Response> {
+  const dropped = maybeHandleEdgeDroppedPath(request.method.toUpperCase(), url.pathname);
+  if (dropped) {
+    return dropped;
+  }
+
   const registry = getRegistryStub(env);
   const tunnelDomain = (env.TUNNEL_DOMAIN ?? DEFAULT_TUNNEL_DOMAIN).trim().toLowerCase();
   const subdomainPrefix = (env.TUNNEL_SUBDOMAIN_PREFIX ?? DEFAULT_SUBDOMAIN_PREFIX)
@@ -998,9 +1016,11 @@ async function handleDataPlaneRequest(
     return jsonResponse({ error: "method_not_allowed" }, 405);
   }
 
-  // Drop obvious vulnerability scanner probes at the Worker edge before touching RegistryDO or NodeDO.
-  if (isBlockedScannerPath(url.pathname)) {
-    return jsonResponse({ error: "not_found" }, 404);
+  // Drop Cloudflare RUM beacons (/cdn-cgi/*) and obvious vulnerability scanner probes at the Worker edge
+  // before touching RegistryDO or NodeDO.
+  const dropped = maybeHandleEdgeDroppedPath(method, url.pathname);
+  if (dropped) {
+    return dropped;
   }
 
   const resolved = await resolveSlugCached(slug, env, ctx);

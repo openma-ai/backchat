@@ -79,4 +79,68 @@ describe("desktop update edge accelerator", () => {
     );
     expect(badFile.status).toBe(404);
   });
+
+  it("serves full R2 GETs in a single bucket.get() call without a redundant head()", async () => {
+    let headCalls = 0;
+    let getCalls = 0;
+    const payload = new TextEncoder().encode("version: 0.1.23\n");
+    const uploaded = new Date("2026-12-09T00:00:00.000Z");
+
+    const mockBucket = {
+      head: async () => {
+        headCalls += 1;
+        return {
+          size: payload.byteLength,
+          httpEtag: '"etag-v1"',
+          uploaded,
+          httpMetadata: { contentType: "text/yaml; charset=utf-8" },
+        };
+      },
+      get: async (_key: string, options?: { onlyIf?: Headers }) => {
+        getCalls += 1;
+        const inm = options?.onlyIf?.get("if-none-match");
+        if (inm === '"etag-v1"') {
+          return {
+            size: payload.byteLength,
+            httpEtag: '"etag-v1"',
+            uploaded,
+            httpMetadata: { contentType: "text/yaml; charset=utf-8" },
+          };
+        }
+        return {
+          size: payload.byteLength,
+          httpEtag: '"etag-v1"',
+          uploaded,
+          httpMetadata: { contentType: "text/yaml; charset=utf-8" },
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(payload);
+              controller.close();
+            },
+          }),
+        };
+      },
+    } as unknown as R2Bucket;
+
+    const full = await handleDesktopUpdateRequest(
+      new Request("https://api.backchat.openma.ai/api/desktop-updates/latest-mac.yml"),
+      "latest-mac.yml",
+      { bucket: mockBucket },
+    );
+    expect(full.status).toBe(200);
+    expect(await full.text()).toBe("version: 0.1.23\n");
+    expect(headCalls).toBe(0);
+    expect(getCalls).toBe(1);
+
+    const notModified = await handleDesktopUpdateRequest(
+      new Request("https://api.backchat.openma.ai/api/desktop-updates/latest-mac.yml", {
+        headers: { "if-none-match": '"etag-v1"' },
+      }),
+      "latest-mac.yml",
+      { bucket: mockBucket },
+    );
+    expect(notModified.status).toBe(304);
+    expect(headCalls).toBe(0);
+    expect(getCalls).toBe(2);
+  });
 });

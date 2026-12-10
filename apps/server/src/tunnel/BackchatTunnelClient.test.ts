@@ -1759,4 +1759,126 @@ describe("BackchatTunnelClient", () => {
       await new Promise<void>((resolve) => localServer.close(() => resolve()));
     }
   });
+
+  it("preserves non-101 WebSocket rejection status, headers, and body (e.g. PreviewTunnel x-t3-tunnel-port-refused)", async () => {
+    const waiters: Array<{ readonly predicate: () => boolean; readonly resolve: () => void }> = [];
+    const notify = () => {
+      for (let i = waiters.length - 1; i >= 0; i -= 1) {
+        const w = waiters[i]!;
+        if (w.predicate()) {
+          waiters.splice(i, 1);
+          w.resolve();
+        }
+      }
+    };
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      predicate()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => waiters.push({ predicate, resolve }));
+
+    let seenHostHeader = "";
+    const localServer = NodeHttp.createServer((req, res) => {
+      seenHostHeader = req.headers.host ?? "";
+      res.writeHead(404, {
+        "content-type": "text/plain; charset=utf-8",
+        "x-t3-tunnel-port-refused": "1",
+      });
+      res.end("Nothing accepted a connection on loopback port 54321.");
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    const relaySockets = new Set<NodeNet.Socket>();
+    const laneSockets = new Map<TunnelLane, NodeNet.Socket>();
+    const receivedControls: Array<TunnelControlMessage> = [];
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const lane: TunnelLane = req.headers["x-backchat-lane"] === "bulk" ? "bulk" : "interactive";
+      const upgraded = socket as NodeNet.Socket;
+      relaySockets.add(upgraded);
+      laneSockets.set(lane, upgraded);
+      acceptUpgrade(req, upgraded);
+      attachServerWsParser(upgraded, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) {
+            receivedControls.push(parsed);
+            if (parsed.t === "ping") {
+              const reply: TunnelControlMessage =
+                parsed.ts !== undefined ? { t: "pong", ts: parsed.ts } : { t: "pong" };
+              upgraded.write(buildServerWsFrame(0x01, Buffer.from(JSON.stringify(reply), "utf8")));
+            }
+            notify();
+          }
+        }
+      });
+      notify();
+    });
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "abcdef1234567890abcd",
+      publicUrl: "https://bc-abcdef1234567890abcd.openma.ai",
+      nodeToken: "bcn_test_secret_token",
+      environmentId: "env-test-123",
+      localPort,
+      dualLane: false,
+      heartbeatIntervalMs: 30,
+    });
+
+    try {
+      client.start();
+      await waitUntil(() => client.isConnected() && laneSockets.has("interactive"));
+
+      // Trigger ws_open to /api/preview/tunnel which local server rejects with 404 + x-t3-tunnel-port-refused: 1.
+      laneSockets.get("interactive")!.write(
+        buildServerWsFrame(
+          0x01,
+          Buffer.from(
+            JSON.stringify({
+              t: "ws_open",
+              id: 777,
+              path: "/api/preview/tunnel?port=54321",
+              headers: [],
+            } satisfies TunnelControlMessage),
+            "utf8",
+          ),
+        ),
+      );
+
+      await waitUntil(() => receivedControls.some((m) => m.t === "ws_reject" && m.id === 777));
+
+      const rejectMsgs = receivedControls.filter(
+        (m): m is Extract<TunnelControlMessage, { readonly t: "ws_reject" }> =>
+          m.t === "ws_reject" && m.id === 777,
+      );
+      expect(rejectMsgs).toHaveLength(1);
+      expect(seenHostHeader).toBe("bc-abcdef1234567890abcd.openma.ai");
+      expect(rejectMsgs[0]?.status).toBe(404);
+      expect(rejectMsgs[0]?.message).toBe("Nothing accepted a connection on loopback port 54321.");
+      expect(rejectMsgs[0]?.headers).toEqual(
+        expect.arrayContaining([["x-t3-tunnel-port-refused", "1"]]),
+      );
+
+      // Verify subsequent timestamped ping includes measured rttMs.
+      await waitUntil(() =>
+        receivedControls.some((m) => m.t === "ping" && typeof m.rttMs === "number"),
+      );
+      const pingWithRtt = receivedControls.find(
+        (m): m is Extract<TunnelControlMessage, { readonly t: "ping" }> =>
+          m.t === "ping" && typeof m.rttMs === "number",
+      );
+      expect(pingWithRtt?.rttMs).toBeGreaterThanOrEqual(0);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
 });

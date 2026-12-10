@@ -2,7 +2,8 @@
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import * as NodeZlib from "node:zlib";
-import { Client as UndiciClient, WebSocket as UndiciWebSocket } from "undici";
+import * as NodeWS from "@effect/platform-node/NodeWS";
+import { WebSocket as UndiciWebSocket } from "undici";
 
 import {
   CLIENT_TUNNEL_CAPABILITIES,
@@ -162,8 +163,7 @@ interface HttpBackpressureTimer {
 
 interface ActiveLocalWs {
   readonly lane: TunnelLane;
-  readonly ws: UndiciWebSocket;
-  readonly dispatcher: UndiciClient;
+  readonly ws: NodeWS.WebSocket;
   opened: boolean;
   textBatch: Array<Uint8Array>;
   textBatchBytes: number;
@@ -250,6 +250,19 @@ function toLocalWsHeaders(
 }
 
 function toUint8ArraySync(data: unknown): Uint8Array | null {
+  if (Array.isArray(data)) {
+    const buffers: Array<Buffer> = [];
+    for (const part of data) {
+      if (Buffer.isBuffer(part)) {
+        buffers.push(part);
+      } else if (part instanceof Uint8Array) {
+        buffers.push(Buffer.from(part.buffer, part.byteOffset, part.byteLength));
+      } else if (part instanceof ArrayBuffer) {
+        buffers.push(Buffer.from(part));
+      }
+    }
+    return buffers.length > 0 ? Buffer.concat(buffers) : new Uint8Array(0);
+  }
   if (data instanceof Uint8Array) {
     return data;
   }
@@ -260,6 +273,14 @@ function toUint8ArraySync(data: unknown): Uint8Array | null {
     return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   }
   return null;
+}
+
+function rawWsDataToText(data: unknown): string {
+  if (typeof data === "string") {
+    return data;
+  }
+  const bytes = toUint8ArraySync(data);
+  return bytes ? textDecoder.decode(bytes) : "";
 }
 
 function headerToString(value: string | ReadonlyArray<string> | undefined): string | undefined {
@@ -562,7 +583,12 @@ export class BackchatTunnelClient {
       laneState.pendingPingSentAt = now;
     }
     if (withTimestamp) {
-      this.sendControl(laneState.lane, { t: "ping", ts: now });
+      const measuredRtt = laneState.rttMs ?? this.getPreferredRttMs();
+      this.sendControl(laneState.lane, {
+        t: "ping",
+        ts: now,
+        ...(measuredRtt !== null ? { rttMs: measuredRtt } : {}),
+      });
     } else {
       this.sendControl(laneState.lane, { t: "ping" });
     }
@@ -863,9 +889,12 @@ export class BackchatTunnelClient {
       this.activeWs.delete(id);
       this.clearWsTextBatch(entry);
       try {
-        entry.ws.close(1000, "Tunnel reconnecting");
+        if (entry.opened) {
+          entry.ws.close(1000, "Tunnel reconnecting");
+        } else {
+          entry.ws.terminate();
+        }
       } catch {}
-      void entry.dispatcher.close().catch(() => undefined);
     }
   }
 
@@ -1075,16 +1104,16 @@ export class BackchatTunnelClient {
       }
       if (frame.frameType === FRAME_WS_BIN) {
         const entry = this.activeWs.get(frame.streamId);
-        if (entry && entry.ws.readyState === UndiciWebSocket.OPEN) {
+        if (entry && entry.ws.readyState === NodeWS.WebSocket.OPEN) {
           try {
-            entry.ws.send(payload);
+            entry.ws.send(payload, { binary: true });
           } catch {}
         }
         return;
       }
       if (frame.frameType === FRAME_WS_TXT) {
         const entry = this.activeWs.get(frame.streamId);
-        if (entry && entry.ws.readyState === UndiciWebSocket.OPEN) {
+        if (entry && entry.ws.readyState === NodeWS.WebSocket.OPEN) {
           try {
             entry.ws.send(textDecoder.decode(payload));
           } catch {}
@@ -1093,13 +1122,13 @@ export class BackchatTunnelClient {
       }
       if (frame.frameType === FRAME_WS_TXT_BATCH) {
         const entry = this.activeWs.get(frame.streamId);
-        if (entry && entry.ws.readyState === UndiciWebSocket.OPEN) {
+        if (entry && entry.ws.readyState === NodeWS.WebSocket.OPEN) {
           const messages = decodeWsTextBatch(payload);
           if (!messages) {
             return;
           }
           for (const msgBytes of messages) {
-            if (entry.ws.readyState !== UndiciWebSocket.OPEN) {
+            if (entry.ws.readyState !== NodeWS.WebSocket.OPEN) {
               break;
             }
             try {
@@ -1173,7 +1202,7 @@ export class BackchatTunnelClient {
       }
       case "ws_txt": {
         const entry = this.activeWs.get(message.id);
-        if (entry && entry.ws.readyState === UndiciWebSocket.OPEN) {
+        if (entry && entry.ws.readyState === NodeWS.WebSocket.OPEN) {
           try {
             entry.ws.send(message.data);
           } catch {}
@@ -1188,12 +1217,15 @@ export class BackchatTunnelClient {
         this.activeWs.delete(message.id);
         this.clearWsTextBatch(entry);
         try {
-          entry.ws.close(
-            sanitizeWebSocketCloseCode(message.code),
-            (message.reason ?? "").slice(0, 120),
-          );
+          if (entry.opened) {
+            entry.ws.close(
+              sanitizeWebSocketCloseCode(message.code),
+              (message.reason ?? "").slice(0, 120),
+            );
+          } else {
+            entry.ws.terminate();
+          }
         } catch {}
-        void entry.dispatcher.close().catch(() => undefined);
         return;
       }
       default:
@@ -1418,31 +1450,25 @@ export class BackchatTunnelClient {
     const localHost = this.localHost;
     const localPort = this.options.localPort;
 
-    // Bind undici Client strictly to loopback while preserving public Host for DPoP and Origin checks.
-    const dispatcher = new UndiciClient(`http://${this.publicHost}`, {
-      connect: (_opts, cb) => {
-        const socket = NodeNet.connect({ host: localHost, port: localPort }, () => {
-          cb(null, socket);
-        });
-        socket.on("error", (err) => {
-          cb(err, null);
-        });
-      },
-    });
-
-    const localWs = new UndiciWebSocket(`ws://${this.publicHost}${safePath}`, {
-      dispatcher,
+    // Bind NodeWS strictly to loopback while preserving public Host for DPoP and Origin checks,
+    // and capture non-101 HTTP rejection status + headers (e.g. x-t3-tunnel-port-refused).
+    const wsOptions = {
       headers,
-      ...(message.protocols && message.protocols.length > 0
-        ? { protocols: [...message.protocols] }
-        : {}),
-    });
-    localWs.binaryType = "arraybuffer";
+      followRedirects: false,
+      createConnection: () => NodeNet.connect({ host: localHost, port: localPort }),
+    };
+    const localWs =
+      message.protocols && message.protocols.length > 0
+        ? new NodeWS.WebSocket(
+            `ws://${this.publicHost}${safePath}`,
+            [...message.protocols],
+            wsOptions,
+          )
+        : new NodeWS.WebSocket(`ws://${this.publicHost}${safePath}`, wsOptions);
 
     const entry: ActiveLocalWs = {
       lane,
       ws: localWs,
-      dispatcher,
       opened: false,
       textBatch: [],
       textBatchBytes: 0,
@@ -1450,7 +1476,7 @@ export class BackchatTunnelClient {
     };
     this.activeWs.set(message.id, entry);
 
-    localWs.addEventListener("open", () => {
+    localWs.on("open", () => {
       if (this.activeWs.get(message.id) !== entry) {
         return;
       }
@@ -1462,15 +1488,67 @@ export class BackchatTunnelClient {
       });
     });
 
-    localWs.addEventListener("message", (event) => {
+    localWs.on("unexpected-response", (_req, res) => {
+      if (this.activeWs.get(message.id) !== entry) {
+        res.resume();
+        try {
+          localWs.terminate();
+        } catch {}
+        return;
+      }
+      this.activeWs.delete(message.id);
+      this.clearWsTextBatch(entry);
+
+      const status =
+        res.statusCode && res.statusCode >= 200 && res.statusCode <= 599 && res.statusCode !== 101
+          ? res.statusCode
+          : 502;
+      const responseHeaders = collectRawHeaders(res.rawHeaders);
+      const chunks: Array<Buffer> = [];
+      let totalBytes = 0;
+      const MAX_REJECT_BODY_BYTES = 8 * 1024;
+      let sent = false;
+      const finish = () => {
+        if (sent) {
+          return;
+        }
+        sent = true;
+        const bodyText =
+          chunks.length > 0 ? Buffer.concat(chunks, totalBytes).toString("utf8") : undefined;
+        this.sendControl(lane, {
+          t: "ws_reject",
+          id: message.id,
+          status,
+          ...(bodyText ? { message: bodyText } : {}),
+          ...(responseHeaders.length > 0 ? { headers: responseHeaders } : {}),
+        });
+        try {
+          localWs.terminate();
+        } catch {}
+      };
+      res.on("data", (chunk: Buffer | string) => {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        if (totalBytes < MAX_REJECT_BODY_BYTES) {
+          const remaining = MAX_REJECT_BODY_BYTES - totalBytes;
+          const slice = buf.byteLength > remaining ? buf.subarray(0, remaining) : buf;
+          chunks.push(slice);
+          totalBytes += slice.byteLength;
+        }
+      });
+      res.on("end", finish);
+      res.on("close", finish);
+      res.on("error", finish);
+    });
+
+    localWs.on("message", (data, isBinary) => {
       if (this.activeWs.get(message.id) !== entry) {
         return;
       }
-      if (typeof event.data === "string") {
-        this.enqueueWsText(message.id, entry, event.data);
+      if (!isBinary) {
+        this.enqueueWsText(message.id, entry, rawWsDataToText(data));
         return;
       }
-      const bytes = toUint8ArraySync(event.data);
+      const bytes = toUint8ArraySync(data);
       if (bytes) {
         this.flushWsTextBatch(message.id, entry);
         const { bytes: outBytes, compressed } = maybeCompressPayload(bytes, true);
@@ -1478,7 +1556,7 @@ export class BackchatTunnelClient {
       }
     });
 
-    localWs.addEventListener("close", (event) => {
+    localWs.on("close", (code, reasonBuf) => {
       const existed = this.activeWs.get(message.id) === entry;
       if (existed) {
         this.activeWs.delete(message.id);
@@ -1488,32 +1566,33 @@ export class BackchatTunnelClient {
       } else {
         this.clearWsTextBatch(entry);
       }
-      void dispatcher.close().catch(() => undefined);
       if (!existed) {
         return;
       }
+      const reason = Buffer.isBuffer(reasonBuf)
+        ? reasonBuf.toString("utf8")
+        : String(reasonBuf ?? "");
       if (!entry.opened) {
         this.sendControl(lane, {
           t: "ws_reject",
           id: message.id,
           status: 403,
-          message: event.reason || "WebSocket upgrade closed",
+          message: reason || "WebSocket upgrade closed",
         });
         return;
       }
       this.sendControl(lane, {
         t: "ws_close",
         id: message.id,
-        code: sanitizeWebSocketCloseCode(event.code),
-        reason: event.reason,
+        code: sanitizeWebSocketCloseCode(code),
+        reason,
       });
     });
 
-    localWs.addEventListener("error", () => {
+    localWs.on("error", () => {
       if (!entry.opened && this.activeWs.get(message.id) === entry) {
         this.activeWs.delete(message.id);
         this.clearWsTextBatch(entry);
-        void dispatcher.close().catch(() => undefined);
         this.sendControl(lane, {
           t: "ws_reject",
           id: message.id,

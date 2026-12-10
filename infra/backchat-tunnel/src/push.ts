@@ -143,6 +143,7 @@ export interface ApnsDeliveryResult {
 export interface PushPublishSummary {
   readonly ok: boolean;
   readonly apnsConfigured: boolean;
+  readonly registeredDevices?: number;
   readonly alertsSent: number;
   readonly liveActivitiesSent: number;
   readonly prunedTokens: number;
@@ -1294,6 +1295,7 @@ export async function handlePushInternalRequest(
       const summary: PushPublishSummary = {
         ok: true,
         apnsConfigured: false,
+        registeredDevices: 0,
         alertsSent: 0,
         liveActivitiesSent: 0,
         prunedTokens: 0,
@@ -1313,6 +1315,7 @@ export async function handlePushInternalRequest(
       const summary: PushPublishSummary = {
         ok: true,
         apnsConfigured: true,
+        registeredDevices: 0,
         alertsSent: 0,
         liveActivitiesSent: 0,
         prunedTokens: 0,
@@ -1482,6 +1485,7 @@ export async function handlePushInternalRequest(
     const summary: PushPublishSummary = {
       ok: true,
       apnsConfigured: true,
+      registeredDevices: devices.length,
       alertsSent,
       liveActivitiesSent,
       prunedTokens,

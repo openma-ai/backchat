@@ -20,7 +20,12 @@ import {
   publishBackchatAgentActivity,
   shouldPublishBackchatAwarenessEvent,
 } from "./BackchatPushBridge.ts";
-import { writePersistedTunnelConfig } from "./BackchatTunnelState.ts";
+import {
+  fetchBackchatTunnelPolicy,
+  readPersistedTunnelConfig,
+  resetBackchatTunnelPolicyCacheForTest,
+  writePersistedTunnelConfig,
+} from "./BackchatTunnelState.ts";
 
 const tempDirs: Array<string> = [];
 
@@ -308,5 +313,111 @@ describe("BackchatPushBridge", () => {
       }),
     ).toBe(false);
     expect(backchatPushPublishIdentity(null)).toBe("null");
+  });
+
+  it("backs off publish calls when relay reports zero registered devices and clears backoff upon registration", async () => {
+    const stateDir = createTempStateDir();
+    writeSampleTunnelConfig(stateDir, "fedcba0987654321fedc");
+
+    let publishCalls = 0;
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith("/api/push/publish")) {
+        publishCalls += 1;
+        return new Response(
+          JSON.stringify({ ok: true, apnsConfigured: true, registeredDevices: 0 }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const first = await publishBackchatAgentActivity(
+      stateDir,
+      { environmentId: "env-local-1", threadId: "thread-1", state: makeActivityState() },
+      { fetchFn: mockFetch },
+    );
+    expect(first.ok).toBe(true);
+    expect(publishCalls).toBe(1);
+
+    // Second publish is skipped locally without hitting the relay while registeredDevices === 0.
+    const second = await publishBackchatAgentActivity(
+      stateDir,
+      { environmentId: "env-local-1", threadId: "thread-2", state: makeActivityState() },
+      { fetchFn: mockFetch },
+    );
+    expect(second).toEqual({ ok: true, configured: false, skipped: true });
+    expect(publishCalls).toBe(1);
+
+    // Registering a device immediately clears the zero-device backoff.
+    await forwardPushDeviceRegistration(
+      stateDir,
+      {
+        deviceId: "iphone-1",
+        label: "iPhone",
+        platform: "ios",
+        iosMajorVersion: 18,
+        pushToken: "tok",
+        preferences: {
+          liveActivitiesEnabled: true,
+          notificationsEnabled: true,
+          notifyOnApproval: true,
+          notifyOnInput: true,
+          notifyOnCompletion: true,
+          notifyOnFailure: true,
+        },
+      },
+      { fetchFn: mockFetch },
+    );
+
+    const third = await publishBackchatAgentActivity(
+      stateDir,
+      { environmentId: "env-local-1", threadId: "thread-2", state: makeActivityState() },
+      { fetchFn: mockFetch },
+    );
+    expect(third.ok).toBe(true);
+    expect(third.skipped).toBeUndefined();
+    expect(publishCalls).toBe(2);
+  });
+
+  it("auto-migrates legacy relay.backchat.openma.ai on disk and caches policy fetches", async () => {
+    const stateDir = createTempStateDir();
+    writeSampleTunnelConfig(stateDir, "11223344556677889900");
+
+    const loaded = readPersistedTunnelConfig(stateDir);
+    expect(loaded?.relayUrl).toBe("https://api.backchat.openma.ai");
+
+    // Verify on-disk file was also migrated away from legacy relay host.
+    const onDisk = JSON.parse(
+      NodeFS.readFileSync(NodePath.join(stateDir, "backchat-tunnel.json"), "utf8"),
+    ) as { relayUrl?: string };
+    expect(onDisk.relayUrl).toBe("https://api.backchat.openma.ai");
+
+    // Verify fetchBackchatTunnelPolicy caches repeated polls in memory.
+    resetBackchatTunnelPolicyCacheForTest();
+    const originalFetch = globalThis.fetch;
+    let configCalls = 0;
+    globalThis.fetch = (async () => {
+      configCalls += 1;
+      return new Response(
+        JSON.stringify({
+          openBeta: true,
+          inviteRequired: false,
+          tunnelDomain: "openma.ai",
+          subdomainPrefix: "bc-",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as typeof fetch;
+    try {
+      const p1 = await fetchBackchatTunnelPolicy("https://api.backchat.openma.ai");
+      const p2 = await fetchBackchatTunnelPolicy("https://relay.backchat.openma.ai");
+      expect(p1?.openBeta).toBe(true);
+      expect(p2?.openBeta).toBe(true);
+      expect(configCalls).toBe(1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetBackchatTunnelPolicyCacheForTest();
+    }
   });
 });

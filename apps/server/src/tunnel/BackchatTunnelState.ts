@@ -63,8 +63,9 @@ export function readPersistedTunnelConfig(stateDir: string): PersistedBackchatTu
     ) {
       return null;
     }
-    return {
-      relayUrl: normalizeRelayUrl(parsed.relayUrl),
+    const normalizedRelayUrl = normalizeRelayUrl(parsed.relayUrl);
+    const config: PersistedBackchatTunnelConfig = {
+      relayUrl: normalizedRelayUrl,
       slug: parsed.slug.trim().toLowerCase(),
       publicUrl: new URL(parsed.publicUrl).origin,
       nodeToken: parsed.nodeToken.trim(),
@@ -74,6 +75,14 @@ export function readPersistedTunnelConfig(stateDir: string): PersistedBackchatTu
         : {}),
       registeredAt: parsed.registeredAt,
     };
+    if (parsed.relayUrl.trim() !== normalizedRelayUrl) {
+      try {
+        writePersistedTunnelConfig(stateDir, config);
+      } catch {
+        // Best-effort on-disk migration from legacy relay host; never fail config reads.
+      }
+    }
+    return config;
   } catch {
     return null;
   }
@@ -107,36 +116,92 @@ export function removePersistedTunnelConfig(stateDir: string): boolean {
   }
 }
 
+const POLICY_CACHE_TTL_MS = 5 * 60_000;
+const POLICY_ERROR_CACHE_TTL_MS = 30_000;
+const policyCacheByRelay = new Map<
+  string,
+  { readonly policy: BackchatTunnelPolicy | null; readonly expiresAt: number }
+>();
+const inFlightPolicyByRelay = new Map<string, Promise<BackchatTunnelPolicy | null>>();
+
+export function resetBackchatTunnelPolicyCacheForTest(): void {
+  policyCacheByRelay.clear();
+  inFlightPolicyByRelay.clear();
+}
+
 export async function fetchBackchatTunnelPolicy(
   relayUrl: string = DEFAULT_BACKCHAT_TUNNEL_RELAY_URL,
+  options?: { readonly forceRefresh?: boolean },
 ): Promise<BackchatTunnelPolicy | null> {
+  let normalized: string;
   try {
-    const normalized = normalizeRelayUrl(relayUrl);
-    let response = await fetch(`${normalized}/api/v1/config`, {
-      headers: { accept: "application/json" },
-    });
-    if (response.status === 404) {
-      response = await fetch(`${normalized}/api/tunnel/policy`, {
-        headers: { accept: "application/json" },
-      });
-    }
-    if (!response.ok) {
-      return null;
-    }
-    const payload = (await response.json()) as Partial<BackchatTunnelPolicy>;
-    if (typeof payload.openBeta !== "boolean") {
-      return null;
-    }
-    return {
-      openBeta: payload.openBeta,
-      inviteRequired: payload.inviteRequired ?? !payload.openBeta,
-      tunnelDomain: typeof payload.tunnelDomain === "string" ? payload.tunnelDomain : "openma.ai",
-      subdomainPrefix:
-        typeof payload.subdomainPrefix === "string" ? payload.subdomainPrefix : "bc-",
-    };
+    normalized = normalizeRelayUrl(relayUrl);
   } catch {
     return null;
   }
+
+  const now = Date.now();
+  if (!options?.forceRefresh) {
+    const cached = policyCacheByRelay.get(normalized);
+    if (cached && cached.expiresAt > now) {
+      return cached.policy;
+    }
+    const existing = inFlightPolicyByRelay.get(normalized);
+    if (existing) {
+      return existing;
+    }
+  }
+
+  const request = (async (): Promise<BackchatTunnelPolicy | null> => {
+    try {
+      let response = await fetch(`${normalized}/api/v1/config`, {
+        headers: { accept: "application/json" },
+      });
+      if (response.status === 404) {
+        response = await fetch(`${normalized}/api/tunnel/policy`, {
+          headers: { accept: "application/json" },
+        });
+      }
+      if (!response.ok) {
+        policyCacheByRelay.set(normalized, {
+          policy: null,
+          expiresAt: Date.now() + POLICY_ERROR_CACHE_TTL_MS,
+        });
+        return null;
+      }
+      const payload = (await response.json()) as Partial<BackchatTunnelPolicy>;
+      if (typeof payload.openBeta !== "boolean") {
+        policyCacheByRelay.set(normalized, {
+          policy: null,
+          expiresAt: Date.now() + POLICY_ERROR_CACHE_TTL_MS,
+        });
+        return null;
+      }
+      const policy: BackchatTunnelPolicy = {
+        openBeta: payload.openBeta,
+        inviteRequired: payload.inviteRequired ?? !payload.openBeta,
+        tunnelDomain: typeof payload.tunnelDomain === "string" ? payload.tunnelDomain : "openma.ai",
+        subdomainPrefix:
+          typeof payload.subdomainPrefix === "string" ? payload.subdomainPrefix : "bc-",
+      };
+      policyCacheByRelay.set(normalized, {
+        policy,
+        expiresAt: Date.now() + POLICY_CACHE_TTL_MS,
+      });
+      return policy;
+    } catch {
+      policyCacheByRelay.set(normalized, {
+        policy: null,
+        expiresAt: Date.now() + POLICY_ERROR_CACHE_TTL_MS,
+      });
+      return null;
+    } finally {
+      inFlightPolicyByRelay.delete(normalized);
+    }
+  })();
+
+  inFlightPolicyByRelay.set(normalized, request);
+  return request;
 }
 
 export async function registerWithBackchatTunnel(input: {

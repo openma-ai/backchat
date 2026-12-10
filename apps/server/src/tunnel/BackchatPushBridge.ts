@@ -150,7 +150,7 @@ export async function forwardPushDeviceRegistration(
       error: "tunnel_not_configured",
     };
   }
-  apnsUnconfiguredUntilByRelay.delete(config.relayUrl);
+  pushSkipUntilByNode.delete(pushNodeBackoffKey(config));
   try {
     const response = await fetchJsonWithTimeout(
       `${config.relayUrl}/api/push/devices`,
@@ -162,6 +162,9 @@ export async function forwardPushDeviceRegistration(
       options,
     );
     const data = await parseOptionalJson(response);
+    if (response.ok) {
+      pushSkipUntilByNode.delete(pushNodeBackoffKey(config));
+    }
     return {
       ok: response.ok,
       configured: true,
@@ -245,6 +248,9 @@ export async function forwardLiveActivityRegistration(
       options,
     );
     const data = await parseOptionalJson(response);
+    if (response.ok) {
+      pushSkipUntilByNode.delete(pushNodeBackoffKey(config));
+    }
     return {
       ok: response.ok,
       configured: true,
@@ -307,8 +313,15 @@ export async function fetchBackchatPushSnapshot(
   }
 }
 
-const APNS_UNCONFIGURED_BACKOFF_MS = 10 * 60_000;
-const apnsUnconfiguredUntilByRelay = new Map<string, number>();
+const APNS_UNCONFIGURED_BACKOFF_MS = 60 * 60_000;
+const NO_DEVICES_BACKOFF_MS = 15 * 60_000;
+const pushSkipUntilByNode = new Map<string, number>();
+
+function pushNodeBackoffKey(
+  config: Pick<PersistedBackchatTunnelConfig, "relayUrl" | "slug">,
+): string {
+  return `${config.relayUrl}::${config.slug}`;
+}
 
 export async function publishBackchatAgentActivity(
   stateDir: string,
@@ -323,7 +336,8 @@ export async function publishBackchatAgentActivity(
       skipped: true,
     };
   }
-  const backoffUntil = apnsUnconfiguredUntilByRelay.get(config.relayUrl) ?? 0;
+  const backoffKey = pushNodeBackoffKey(config);
+  const backoffUntil = pushSkipUntilByNode.get(backoffKey) ?? 0;
   if (backoffUntil > Date.now()) {
     return {
       ok: true,
@@ -348,15 +362,17 @@ export async function publishBackchatAgentActivity(
       options,
     );
     const data = await parseOptionalJson(response);
-    if (
-      response.ok &&
-      typeof data === "object" &&
-      data !== null &&
-      (data as { apnsConfigured?: unknown }).apnsConfigured === false
-    ) {
-      apnsUnconfiguredUntilByRelay.set(config.relayUrl, Date.now() + APNS_UNCONFIGURED_BACKOFF_MS);
+    if (response.ok && typeof data === "object" && data !== null) {
+      const summary = data as { apnsConfigured?: unknown; registeredDevices?: unknown };
+      if (summary.apnsConfigured === false) {
+        pushSkipUntilByNode.set(backoffKey, Date.now() + APNS_UNCONFIGURED_BACKOFF_MS);
+      } else if (summary.registeredDevices === 0) {
+        pushSkipUntilByNode.set(backoffKey, Date.now() + NO_DEVICES_BACKOFF_MS);
+      } else {
+        pushSkipUntilByNode.delete(backoffKey);
+      }
     } else if (response.ok) {
-      apnsUnconfiguredUntilByRelay.delete(config.relayUrl);
+      pushSkipUntilByNode.delete(backoffKey);
     }
     return {
       ok: response.ok,
