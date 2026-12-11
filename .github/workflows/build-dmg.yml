@@ -105,10 +105,13 @@ jobs:
       - name: Check out Mabox source (or hit local binary cache)
         shell: bash
         env:
-          MABOX_REF: feat/vsock-pipe-bridge
+          MABOX_REF: v0.1.0
         run: |
           set -euo pipefail
           remote_sha=$(git ls-remote https://github.com/openma-ai/mabox.git "refs/heads/$MABOX_REF" | awk '{print $1}')
+          if [[ -z "$remote_sha" ]]; then
+            remote_sha=$(git ls-remote https://github.com/openma-ai/mabox.git "refs/tags/$MABOX_REF^{}" "refs/tags/$MABOX_REF" | tail -n1 | awk '{print $1}')
+          fi
           test -n "$remote_sha"
           echo "mabox_sha=$remote_sha" >> "$GITHUB_ENV"
 
