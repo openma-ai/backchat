@@ -233,6 +233,7 @@ export class ChromeExtensionBridgeHub {
   private registration: ChromeExtensionRegistrationState | null = null;
   private lastSeenEpochMs = 0;
   private preferredOverride: boolean | null = null;
+  private closed = false;
   private readonly queue: ChromeExtensionCommand[] = [];
   private readonly pending = new Map<string, PendingCommandEntry>();
   private readonly waiters = new Set<PollWaiter>();
@@ -240,6 +241,9 @@ export class ChromeExtensionBridgeHub {
   private readonly listeners = new Set<() => void>();
 
   subscribe(listener: () => void): () => void {
+    if (this.closed) {
+      return () => {};
+    }
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
@@ -253,7 +257,11 @@ export class ChromeExtensionBridgeHub {
   }
 
   isConnected(nowMs = DateTime.toEpochMillis(DateTime.nowUnsafe())): boolean {
-    return this.registration !== null && nowMs - this.lastSeenEpochMs <= STALE_EXTENSION_MS;
+    return (
+      !this.closed &&
+      this.registration !== null &&
+      nowMs - this.lastSeenEpochMs <= STALE_EXTENSION_MS
+    );
   }
 
   isPreferred(): boolean {
@@ -305,7 +313,7 @@ export class ChromeExtensionBridgeHub {
     nowIso = DateTime.formatIso(DateTime.nowUnsafe()),
     nowMs = DateTime.toEpochMillis(DateTime.nowUnsafe()),
   ): boolean {
-    if (!this.registration || this.registration.instanceId !== instanceId) {
+    if (this.closed || !this.registration || this.registration.instanceId !== instanceId) {
       return false;
     }
     this.registration = { ...this.registration, lastSeenAt: nowIso };
@@ -329,6 +337,9 @@ export class ChromeExtensionBridgeHub {
     command: ChromeExtensionCommand,
     timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
   ): Promise<unknown> {
+    if (this.closed) {
+      return Promise.reject(new Error("Chrome extension bridge closed"));
+    }
     if (!this.isConnected()) {
       return Promise.reject(new Error("Chrome extension bridge is not connected"));
     }
@@ -347,7 +358,7 @@ export class ChromeExtensionBridgeHub {
   }
 
   pollNextCommand(instanceId: string, waitMs = 20_000): Promise<ChromeExtensionCommand | null> {
-    if (!this.touchHeartbeat(instanceId)) {
+    if (this.closed || !this.touchHeartbeat(instanceId)) {
       return Promise.resolve(null);
     }
     const immediate = this.queue.shift();
@@ -404,6 +415,7 @@ export class ChromeExtensionBridgeHub {
   }
 
   close(): void {
+    this.closed = true;
     for (const waiter of this.waiters) {
       clearTimeout(waiter.timeout);
       waiter.resolve(null);
@@ -415,6 +427,19 @@ export class ChromeExtensionBridgeHub {
     }
     this.pending.clear();
     this.queue.length = 0;
+    const hadState =
+      this.registration !== null ||
+      this.lastSeenEpochMs !== 0 ||
+      this.preferredOverride !== null ||
+      this.pickedElements.length > 0;
+    this.registration = null;
+    this.lastSeenEpochMs = 0;
+    this.preferredOverride = null;
+    this.pickedElements.length = 0;
+    if (hadState) {
+      this.emitChange();
+    }
+    this.listeners.clear();
   }
 
   private dispatchToWaiters(): void {

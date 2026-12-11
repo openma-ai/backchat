@@ -126,4 +126,53 @@ describe("ChromeExtensionBridge", () => {
     expect(hub.getStatus().pickedElements).toHaveLength(0);
     hub.close();
   });
+
+  it("clears registration and picked state on close, notifies listeners, and rejects post-close work", async () => {
+    const hub = new ChromeExtensionBridgeHub();
+    let notifications = 0;
+    hub.subscribe(() => {
+      notifications += 1;
+    });
+
+    hub.register({
+      protocolVersion: CHROME_EXTENSION_PROTOCOL_VERSION,
+      extensionId: "ext-close",
+      extensionVersion: "0.2.0",
+      instanceId: "inst-close",
+      preferred: true,
+    });
+    hub.recordPickedElement({
+      id: "pick-close",
+      url: "https://app.local",
+      title: "App",
+      selector: "#go",
+      domPath: "html > body > button",
+      tagName: "BUTTON",
+      text: "Go",
+      outerHtmlSnippet: '<button id="go">Go</button>',
+      attributes: { id: "go" },
+      rect: { x: 0, y: 0, width: 10, height: 10 },
+      capturedAt: "2026-12-08T00:00:00.000Z",
+    });
+
+    const notificationsBeforeClose = notifications;
+    hub.close();
+
+    expect(hub.isConnected()).toBe(false);
+    expect(hub.isPreferred()).toBe(false);
+    expect(hub.getStatus()).toMatchObject({
+      connected: false,
+      preferred: false,
+      registration: null,
+      queuedCommandCount: 0,
+      pendingCommandCount: 0,
+      pickedElements: [],
+    });
+    expect(notifications).toBe(notificationsBeforeClose + 1);
+
+    await expect(
+      hub.enqueueCommand({ id: "after-close", type: "preview.status", payload: {} }, 5_000),
+    ).rejects.toThrow("Chrome extension bridge closed");
+    await expect(hub.pollNextCommand("inst-close", 5_000)).resolves.toBeNull();
+  });
 });

@@ -237,21 +237,25 @@ export class ServerBrowserContexts {
     const key = JSON.stringify([profileId, isolationKey ?? null]);
     const cached = this.contexts.get(key);
     if (cached) return cached;
-    const cleared = this.clearing.get(key)?.catch(constVoid) ?? Promise.resolve();
-    const pending = cleared
-      .then(() => this.createContext(profileId, isolationKey))
-      .then(async (context) => {
-        context.on("close", () => {
-          if (this.contexts.get(key) === pending) this.contexts.delete(key);
-          this.options.onContextClose?.(context);
-        });
-        for (const page of context.pages()) await page.close().catch(constVoid);
-        if (this.closing) {
-          await context.close().catch(constVoid);
-          throw new Error("The preview browser is closed.");
-        }
-        return context;
+    const clearing = this.clearing.get(key);
+    const created = clearing
+      ? clearing.catch(constVoid).then(() => {
+          if (this.closing) throw new Error("The preview browser is closed.");
+          return this.createContext(profileId, isolationKey);
+        })
+      : this.createContext(profileId, isolationKey);
+    const pending = created.then(async (context) => {
+      context.on("close", () => {
+        if (this.contexts.get(key) === pending) this.contexts.delete(key);
+        this.options.onContextClose?.(context);
       });
+      for (const page of context.pages()) await page.close().catch(constVoid);
+      if (this.closing) {
+        await context.close().catch(constVoid);
+        throw new Error("The preview browser is closed.");
+      }
+      return context;
+    });
     this.contexts.set(key, pending);
     void pending.catch(() => {
       if (this.contexts.get(key) === pending) this.contexts.delete(key);
@@ -344,7 +348,9 @@ export class ServerBrowserContexts {
     await Promise.allSettled(
       [...this.contexts.values()].map(async (pending) => (await pending).close()),
     );
+    await Promise.allSettled(this.clearing.values());
     const browser = await this.browser?.catch(() => undefined);
+    this.browser = undefined;
     await browser?.close().catch(constVoid);
     this.contexts.clear();
   }

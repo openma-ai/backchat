@@ -360,6 +360,65 @@ describe("ServerBrowserContexts", () => {
     expect(browser.created[0]?.close).toHaveBeenCalled();
   });
 
+  it("waits for an in-flight clearProfile during close", async () => {
+    const human = makeContext();
+    launches.persistent.mockResolvedValue(human as unknown as BrowserContext);
+    const removing = Promise.withResolvers<void>();
+    const finishRemove = Promise.withResolvers<void>();
+    let removeDone = false;
+    launches.rm.mockImplementationOnce(async () => {
+      removing.resolve();
+      await finishRemove.promise;
+      removeDone = true;
+    });
+
+    const pool = new ServerBrowserContexts(options());
+    await pool.contextFor("work/team");
+    const clearing = pool.clearProfile("work/team");
+    await removing.promise;
+
+    let closeDone = false;
+    const closing = pool.close().then(() => {
+      closeDone = true;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(closeDone).toBe(false);
+    expect(removeDone).toBe(false);
+
+    finishRemove.resolve();
+    await Promise.all([clearing, closing]);
+    expect(removeDone).toBe(true);
+    expect(closeDone).toBe(true);
+  });
+
+  it("does not launch a profile queued behind clearProfile after close is called", async () => {
+    const human = makeContext();
+    launches.persistent.mockResolvedValue(human as unknown as BrowserContext);
+    const removing = Promise.withResolvers<void>();
+    const finishRemove = Promise.withResolvers<void>();
+    launches.rm.mockImplementationOnce(async () => {
+      removing.resolve();
+      await finishRemove.promise;
+    });
+
+    const configuration = options();
+    const pool = new ServerBrowserContexts(configuration);
+    await pool.contextFor("work/team");
+    const launchesBeforeClear = launches.persistent.mock.calls.length;
+    const mkdirsBeforeClear = launches.mkdir.mock.calls.length;
+
+    const clearing = pool.clearProfile("work/team");
+    const reopening = expect(pool.contextFor("work/team")).rejects.toThrow("closed");
+    await removing.promise;
+    const closing = pool.close();
+
+    finishRemove.resolve();
+    await Promise.all([clearing, reopening, closing]);
+    expect(launches.persistent).toHaveBeenCalledTimes(launchesBeforeClear);
+    expect(launches.mkdir).toHaveBeenCalledTimes(mkdirsBeforeClear);
+  });
+
   it("uploads a file over 50 MB to a desktop tab, which shares the server's filesystem", async () => {
     const directory = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-upload-"));
     const userDataDir = NodePath.join(directory, "profile");
