@@ -16,6 +16,22 @@ function resolveDefaultCiHome(): string {
   return NodePath.join(NodeOS.homedir(), ".mabox-ci");
 }
 
+function loadWorkerEnvFile(): Record<string, string> {
+  const envPath = NodePath.join(NodeOS.homedir(), ".mabox", "worker.env");
+  if (!NodeFS.existsSync(envPath)) return {};
+  const out: Record<string, string> = {};
+  for (const rawLine of NodeFS.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim();
+    if (key) out[key] = val;
+  }
+  return out;
+}
+
 function readTokenFromEnvOrFile(): string {
   const envToken = process.env.MABOX_CI_TOKEN?.trim() || process.env.CI_WORKER_TOKEN?.trim();
   if (envToken) return envToken;
@@ -369,6 +385,7 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
           cwd: dirs.root,
           env: {
             ...process.env,
+            ...loadWorkerEnvFile(),
             PATH: extraPath,
             MABOX_CI_HOME: ciHome,
             CARGO_TARGET_DIR: dirs.cargoTarget,
