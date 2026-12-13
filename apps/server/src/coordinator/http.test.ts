@@ -4,6 +4,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { it as effectIt } from "@effect/vitest";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
@@ -291,6 +292,12 @@ describe("CoordinatorHttp end-to-end", () => {
       status: "running",
       deletedAt: null,
       archivedAt: null,
+      settledOverride: null,
+      lineage: {
+        parentThreadId: null,
+        relationshipToParent: null,
+        rootThreadId: ThreadId.make("thread-worker-eng-1"),
+      },
       worktreePath: null,
       pendingRuntimeRequest: null,
       lastError: null,
@@ -326,6 +333,12 @@ describe("CoordinatorHttp end-to-end", () => {
             status: "idle",
             deletedAt: null,
             archivedAt: null,
+            settledOverride: null,
+            lineage: {
+              parentThreadId: null,
+              relationshipToParent: null,
+              rootThreadId: command.threadId,
+            },
             worktreePath: null,
             pendingRuntimeRequest: null,
             lastError: null,
@@ -713,4 +726,98 @@ describe("CoordinatorHttp end-to-end", () => {
       await dispose();
     }
   });
+
+  effectIt.effect(
+    "filters archived, settled, hidden idle subagents, and auth_refresh requests in resolveProjectWorkers",
+    () => {
+      const projId = ProjectId.make("proj-filter");
+      const coordinatorThreadId = ThreadId.make("thread-coordinator");
+      const now = DateTime.makeUnsafe("2026-12-12T00:00:00.000Z");
+
+      const makeShell = (
+        id: string,
+        overrides: Record<string, unknown> = {},
+      ): OrchestrationV2ThreadShell => {
+        const threadId = ThreadId.make(id);
+        return {
+          id: threadId,
+          projectId: projId,
+          title: id,
+          status: "idle",
+          deletedAt: null,
+          archivedAt: null,
+          settledOverride: null,
+          lineage: {
+            parentThreadId: null,
+            relationshipToParent: null,
+            rootThreadId: threadId,
+          },
+          worktreePath: null,
+          pendingRuntimeRequest: null,
+          lastError: null,
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5-codex" },
+          issues: [],
+          pullRequests: [],
+          ...overrides,
+        } as unknown as OrchestrationV2ThreadShell;
+      };
+
+      const shells: ReadonlyArray<OrchestrationV2ThreadShell> = [
+        makeShell(coordinatorThreadId, { status: "running" }),
+        makeShell("thread-archived", { archivedAt: now, status: "running" }),
+        makeShell("thread-settled", { settledOverride: "settled", status: "failed" }),
+        makeShell("thread-deleted", { deletedAt: now, status: "running" }),
+        makeShell("thread-hidden-subagent-idle", {
+          status: "running",
+          lineage: {
+            parentThreadId: coordinatorThreadId,
+            relationshipToParent: "subagent",
+            rootThreadId: coordinatorThreadId,
+          },
+        }),
+        makeShell("thread-hidden-subagent-auth-refresh", {
+          status: "running",
+          lineage: {
+            parentThreadId: coordinatorThreadId,
+            relationshipToParent: "subagent",
+            rootThreadId: coordinatorThreadId,
+          },
+          pendingRuntimeRequest: { id: "req-auth-sub", kind: "auth_refresh", createdAt: now },
+        }),
+        makeShell("thread-hidden-subagent-waiting", {
+          status: "waiting",
+          lineage: {
+            parentThreadId: coordinatorThreadId,
+            relationshipToParent: "subagent",
+            rootThreadId: coordinatorThreadId,
+          },
+          pendingRuntimeRequest: { id: "req-sub-input", kind: "user_input", createdAt: now },
+        }),
+        makeShell("thread-listed-auth-refresh", {
+          status: "running",
+          pendingRuntimeRequest: { id: "req-auth", kind: "auth_refresh", createdAt: now },
+        }),
+        makeShell("thread-listed-approval", {
+          status: "waiting",
+          pendingRuntimeRequest: { id: "req-cmd", kind: "command", createdAt: now },
+        }),
+      ];
+
+      const fakeThreadManagement = Layer.succeed(ThreadManagementService.ThreadManagementService, {
+        getShellSnapshot: () => Effect.succeed({ threads: shells }),
+      } as unknown as ThreadManagementService.ThreadManagementService["Service"]);
+
+      return Effect.gen(function* () {
+        const workers = yield* CoordinatorHttp.resolveProjectWorkers(projId, coordinatorThreadId);
+        expect(
+          workers.map((worker) => ({ threadId: worker.threadId, status: worker.status })),
+        ).toEqual([
+          { threadId: "thread-hidden-subagent-waiting", status: "needs_input" },
+          { threadId: "thread-listed-auth-refresh", status: "running" },
+          { threadId: "thread-listed-approval", status: "needs_approval" },
+        ]);
+      }).pipe(Effect.provide(fakeThreadManagement));
+    },
+  );
 });

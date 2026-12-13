@@ -8,6 +8,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   CommandId,
+  isListedThreadLineage,
   IssueTrackerKind,
   type OrchestrationV2ThreadShell,
   type ProjectId,
@@ -155,8 +156,14 @@ async function listDirtyWorktreeFiles(worktreePath: string): Promise<ReadonlyArr
   }
 }
 
+function hasInteractivePendingRequest(
+  request: OrchestrationV2ThreadShell["pendingRuntimeRequest"],
+): request is NonNullable<OrchestrationV2ThreadShell["pendingRuntimeRequest"]> {
+  return request !== null && request.kind !== "auth_refresh";
+}
+
 function mapThreadShellStatus(shell: OrchestrationV2ThreadShell): ActiveWorkerSnapshot["status"] {
-  if (shell.pendingRuntimeRequest) {
+  if (hasInteractivePendingRequest(shell.pendingRuntimeRequest)) {
     return shell.pendingRuntimeRequest.kind === "user_input" ? "needs_input" : "needs_approval";
   }
   switch (shell.status) {
@@ -194,9 +201,23 @@ export const resolveProjectWorkers = Effect.fn("CoordinatorHttp.resolveProjectWo
       Effect.orElseSucceed(() => ({ threads: [] as ReadonlyArray<OrchestrationV2ThreadShell> })),
     );
 
-  const candidateShells = snapshot.threads.filter(
-    (shell) => shell.deletedAt === null && shell.id !== coordinatorThreadId,
-  );
+  const candidateShells = snapshot.threads.filter((shell) => {
+    if (
+      shell.deletedAt !== null ||
+      shell.archivedAt !== null ||
+      shell.settledOverride === "settled" ||
+      shell.id === coordinatorThreadId
+    ) {
+      return false;
+    }
+    if (
+      !isListedThreadLineage(shell.lineage) &&
+      !hasInteractivePendingRequest(shell.pendingRuntimeRequest)
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const uniqueWorktrees = new Set<string>();
   for (const shell of candidateShells) {
@@ -233,7 +254,7 @@ export const resolveProjectWorkers = Effect.fn("CoordinatorHttp.resolveProjectWo
       status,
       worktreePath: shell.worktreePath,
       dirtyFiles: shell.worktreePath ? (dirtyByWorktree.get(shell.worktreePath) ?? []) : [],
-      pendingPrompt: shell.pendingRuntimeRequest
+      pendingPrompt: hasInteractivePendingRequest(shell.pendingRuntimeRequest)
         ? `${shell.pendingRuntimeRequest.kind} request`
         : (shell.lastError ?? null),
       providerInstanceId: shell.providerInstanceId,

@@ -1,6 +1,6 @@
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ProjectId, ScopedProjectRef } from "@t3tools/contracts";
-import { T, useGT, Var } from "gt-react";
+import { part, plural, T, useGT, Var } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { fetchCoordinatorPulse, type CoordinatorPulseDto } from "./coordinatorApi";
+import type { ProjectCoordinatorLiveStatus } from "./coordinatorAvatarStatus";
 import { recordCoordinatorThread, useCoordinatorThreadId } from "./coordinatorThreadRegistry";
 
 export interface SidebarCoordinatorProjectMember extends ProjectFaviconProject {
@@ -25,6 +26,7 @@ export interface SidebarCoordinatorProjectItem extends SidebarCoordinatorProject
 interface SidebarCoordinatorPinProps {
   readonly projects: readonly SidebarCoordinatorProjectItem[];
   readonly activeThreadId?: string | null | undefined;
+  readonly liveStatusByProjectKey?: ReadonlyMap<string, ProjectCoordinatorLiveStatus> | undefined;
   readonly onOpenCoordinatorThread: (projectRef: ScopedProjectRef) => void | Promise<void>;
 }
 
@@ -58,11 +60,13 @@ function CoordinatorAvatarButton({
   project,
   projectRef,
   activeThreadId,
+  liveStatus,
   onOpenCoordinatorThread,
 }: {
   readonly project: SidebarCoordinatorProjectItem;
   readonly projectRef: ScopedProjectRef;
   readonly activeThreadId?: string | null | undefined;
+  readonly liveStatus?: ProjectCoordinatorLiveStatus | undefined;
   readonly onOpenCoordinatorThread: (projectRef: ScopedProjectRef) => void | Promise<void>;
 }) {
   const gt = useGT();
@@ -92,10 +96,21 @@ function CoordinatorAvatarButton({
     };
   }, [projectRef.projectId]);
 
-  const readyCount = pulse?.plan?.counts?.ready ?? 0;
-  const runningCount = pulse?.plan?.counts?.running ?? 0;
-  const needsYouCount = pulse?.needsYou?.length ?? 0;
-  const unreadCount = pulse?.unreadEvents?.length ?? 0;
+  const waitingCount =
+    liveStatus?.waitingCount ??
+    pulse?.needsYou?.filter(
+      (worker) =>
+        worker.status === "needs_approval" ||
+        worker.status === "needs_input" ||
+        worker.status === "failed",
+    ).length ??
+    0;
+  const runningCount =
+    liveStatus?.runningCount ??
+    pulse?.activeWorkers?.filter((worker) => worker.status === "running").length ??
+    pulse?.plan?.counts?.running ??
+    0;
+  const statusDot = waitingCount > 0 ? "waiting" : runningCount > 0 ? "running" : null;
   const boundThreadId = registeredThreadId ?? pulse?.config?.coordinatorThreadId ?? null;
   const isActive = Boolean(activeThreadId) && activeThreadId === boundThreadId;
 
@@ -118,6 +133,27 @@ function CoordinatorAvatarButton({
     setOpening(false);
   };
 
+  const waitingLabel =
+    waitingCount > 0
+      ? gt`${plural(
+          { count: waitingCount },
+          {
+            one: part`${{ count: waitingCount }} task waiting for you`,
+            other: part`${{ count: waitingCount }} tasks waiting for you`,
+          },
+        )}`
+      : null;
+  const runningLabel =
+    waitingCount === 0 && runningCount > 0
+      ? gt`${plural(
+          { count: runningCount },
+          {
+            one: part`${{ count: runningCount }} task running`,
+            other: part`${{ count: runningCount }} tasks running`,
+          },
+        )}`
+      : null;
+
   const tooltipLabel = (
     <div className="flex flex-col gap-0.5">
       <span className="font-medium">
@@ -125,33 +161,19 @@ function CoordinatorAvatarButton({
           <Var>{project.displayName}</Var> Coordinator
         </T>
       </span>
-      {needsYouCount > 0 ? (
-        <span className="text-warning-foreground tabular-nums">
-          <T>
-            <Var>{needsYouCount}</Var> waiting
-          </T>
-        </span>
-      ) : runningCount > 0 ? (
-        <span className="text-info-foreground tabular-nums">
-          <T>
-            <Var>{runningCount}</Var> running
-          </T>
-        </span>
-      ) : readyCount > 0 ? (
-        <span className="text-muted-foreground tabular-nums">
-          <T>
-            <Var>{readyCount}</Var> ready
-          </T>
-        </span>
+      {waitingLabel ? (
+        <span className="text-warning-foreground tabular-nums">{waitingLabel}</span>
+      ) : runningLabel ? (
+        <span className="text-info-foreground tabular-nums">{runningLabel}</span>
       ) : null}
     </div>
   );
 
   const ringClassName = isActive
     ? "ring-2 ring-foreground/80"
-    : needsYouCount > 0 || unreadCount > 0
+    : statusDot === "waiting"
       ? "ring-2 ring-warning/75 group-hover:ring-warning"
-      : runningCount > 0
+      : statusDot === "running"
         ? "ring-2 ring-info/70 group-hover:ring-info"
         : "ring-1 ring-sidebar-border/80 group-hover:ring-foreground/30";
 
@@ -195,33 +217,16 @@ function CoordinatorAvatarButton({
             defer
           />
         </span>
-        {needsYouCount > 0 ? (
+        {statusDot ? (
           <span
-            data-testid="sidebar-coordinator-badge"
-            className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs leading-none font-semibold text-white tabular-nums ring-2 ring-sidebar"
-          >
-            {needsYouCount > 99 ? "99+" : needsYouCount}
-          </span>
-        ) : runningCount > 0 ? (
-          <span
-            data-testid="sidebar-coordinator-badge"
-            className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info px-1 text-3xs leading-none font-semibold text-white tabular-nums ring-2 ring-sidebar"
-          >
-            {runningCount > 99 ? "99+" : runningCount}
-          </span>
-        ) : unreadCount > 0 ? (
-          <span
-            data-testid="sidebar-coordinator-badge"
+            data-testid="sidebar-coordinator-status-dot"
+            data-status={statusDot}
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+            className={cn(
+              "pointer-events-none absolute top-0 right-0 size-2 rounded-full ring-2 ring-sidebar",
+              statusDot === "waiting" ? "bg-warning" : "bg-info",
+            )}
           />
-        ) : readyCount > 0 ? (
-          <span
-            data-testid="sidebar-coordinator-badge"
-            className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sidebar-control-surface px-1 text-3xs leading-none font-medium text-sidebar-muted-foreground tabular-nums ring-2 ring-sidebar"
-          >
-            {readyCount > 99 ? "99+" : readyCount}
-          </span>
         ) : null}
       </span>
       <span
@@ -245,6 +250,7 @@ function CoordinatorAvatarButton({
 export function SidebarCoordinatorPin({
   projects,
   activeThreadId,
+  liveStatusByProjectKey,
   onOpenCoordinatorThread,
 }: SidebarCoordinatorPinProps) {
   const gt = useGT();
@@ -310,6 +316,7 @@ export function SidebarCoordinatorPin({
               project={project}
               projectRef={projectRef}
               activeThreadId={activeThreadId}
+              liveStatus={liveStatusByProjectKey?.get(project.projectKey)}
               onOpenCoordinatorThread={onOpenCoordinatorThread}
             />
           ))}

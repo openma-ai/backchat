@@ -274,6 +274,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { ensureCoordinatorThread } from "./coordinator/coordinatorApi";
+import { computeProjectCoordinatorLiveStatus } from "./coordinator/coordinatorAvatarStatus";
 import {
   filterOutCoordinatorThreads,
   useCoordinatorThreadIds,
@@ -3478,6 +3479,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
     : null;
 
+  const coordinatorProjects = scopedProjectGroups.length > 0 ? scopedProjectGroups : scopeGroups;
+  const coordinatorLiveStatusByProjectKey = computeProjectCoordinatorLiveStatus(
+    coordinatorProjects,
+    rawThreads,
+    coordinatorThreadIds,
+    primaryEnvironmentId,
+  );
   const handleOpenCoordinatorThread = async (projectRef: ScopedProjectRef) => {
     const ensured = await ensureCoordinatorThread({
       projectId: projectRef.projectId,
@@ -3579,10 +3587,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onClearSearch={clearThreadSearch}
             />
             <SidebarCoordinatorPin
-              projects={scopedProjectGroups.length > 0 ? scopedProjectGroups : scopeGroups}
+              projects={coordinatorProjects}
               activeThreadId={
                 routeThreadRef?.threadId ?? newThreadContext.activeDraftThread?.threadId ?? null
               }
+              liveStatusByProjectKey={coordinatorLiveStatusByProjectKey}
               onOpenCoordinatorThread={handleOpenCoordinatorThread}
             />
           </SidebarGroup>

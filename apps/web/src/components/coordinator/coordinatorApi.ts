@@ -123,6 +123,14 @@ export interface CoordinatorPulseDto {
   readonly needsYou: ReadonlyArray<{
     readonly threadId: string;
     readonly title: string;
+    readonly issueKey?: string | null;
+    readonly status: string;
+    readonly pendingPrompt?: string | null;
+  }>;
+  readonly activeWorkers?: ReadonlyArray<{
+    readonly threadId: string;
+    readonly title: string;
+    readonly issueKey?: string | null;
     readonly status: string;
     readonly pendingPrompt?: string | null;
   }>;

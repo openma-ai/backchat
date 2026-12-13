@@ -472,6 +472,35 @@ export class CoordinatorStore {
       .run(projectId, eventId);
   }
 
+  acknowledgeStaleProactiveEvents(projectId: string, activeEventIds: ReadonlySet<string>): number {
+    if (activeEventIds.size === 0) {
+      const result = this.db
+        .prepare(
+          "UPDATE coordinator_proactive_events SET status = 'acknowledged' WHERE project_id = ? AND status = 'unread'",
+        )
+        .run(projectId);
+      return Number(result.changes ?? 0);
+    }
+    const unreadRows = this.db
+      .prepare(
+        "SELECT event_id FROM coordinator_proactive_events WHERE project_id = ? AND status = 'unread'",
+      )
+      .all(projectId) as Array<{ event_id: string }>;
+    const staleIds = unreadRows
+      .map((row) => String(row.event_id))
+      .filter((eventId) => !activeEventIds.has(eventId));
+    if (staleIds.length === 0) return 0;
+    const update = this.db.prepare(
+      "UPDATE coordinator_proactive_events SET status = 'acknowledged' WHERE project_id = ? AND event_id = ? AND status = 'unread'",
+    );
+    let acknowledged = 0;
+    for (const eventId of staleIds) {
+      const result = update.run(projectId, eventId);
+      acknowledged += Number(result.changes ?? 0);
+    }
+    return acknowledged;
+  }
+
   upsertLocalMilestone(milestone: CoordinatorMilestoneRecord): void {
     this.db
       .prepare(

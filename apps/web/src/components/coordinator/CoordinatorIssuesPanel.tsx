@@ -190,9 +190,8 @@ export function CoordinatorIssuesPanel({
       setPulse(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches coordinator issue graph when the right panel opens for a project
@@ -250,9 +249,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleIssueRouteChange = async (
@@ -271,9 +269,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleIssueIsolationToggle = async (
@@ -293,9 +290,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleCreateIssue = async () => {
@@ -327,9 +323,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleAddBlock = async () => {
@@ -345,9 +340,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleRemoveBlock = async (fromKey: string, toKey: string) => {
@@ -358,9 +352,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleOpenNativeIssue = (item: CoordinatorPlannedIssueDto) => {
@@ -429,9 +422,8 @@ export function CoordinatorIssuesPanel({
       handleOpenLinkedThreadInMain(started.threadId);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleToggleMaboxPreferred = async () => {
@@ -446,9 +438,8 @@ export function CoordinatorIssuesPanel({
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const laneLabel = (lane: CoordinatorPlannedIssueDto["lane"]) => {
@@ -470,6 +461,8 @@ export function CoordinatorIssuesPanel({
     }
   };
 
+  const needsYouWorkers = pulse?.needsYou ?? [];
+  const needsAttentionLabel = gt`Needs attention`;
   const allIssues = pulse?.plan?.issues ?? [];
   const filteredIssues = allIssues.filter((item) => {
     switch (filter) {
@@ -712,6 +705,84 @@ export function CoordinatorIssuesPanel({
         <div className="mx-2.5 mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
           {error}
         </div>
+      ) : null}
+
+      {needsYouWorkers.length > 0 ? (
+        <section
+          data-testid="coordinator-needs-attention"
+          aria-label={needsAttentionLabel}
+          className="mx-2.5 mt-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-2xs"
+        >
+          <div className="flex items-center justify-between gap-2 font-medium text-warning-foreground">
+            <span className="flex items-center gap-1.5">
+              <AlertTriangleIcon className="size-3 shrink-0 text-warning" aria-hidden="true" />
+              <span>{needsAttentionLabel}</span>
+            </span>
+            <span className="tabular-nums opacity-80">{needsYouWorkers.length}</span>
+          </div>
+          <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto">
+            {needsYouWorkers.map((worker) => {
+              const statusLabel =
+                worker.status === "needs_approval"
+                  ? gt`Approval`
+                  : worker.status === "needs_input"
+                    ? gt`Input needed`
+                    : gt`Failed`;
+              return (
+                <li
+                  key={worker.threadId}
+                  data-testid={`coordinator-needs-attention-${worker.threadId}`}
+                  className="flex items-center gap-1 rounded border border-border/50 bg-background/80 transition-colors hover:bg-accent/60"
+                >
+                  <button
+                    type="button"
+                    disabled={!onNavigateToThread && !threadRef}
+                    onClick={() => handleOpenLinkedThreadInMain(worker.threadId)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 px-2 py-1 text-left disabled:cursor-default"
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <MessageSquareIcon
+                        className="size-3 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      {worker.issueKey ? (
+                        <span className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">
+                          {worker.issueKey}
+                        </span>
+                      ) : null}
+                      <span className="truncate text-xs text-foreground">{worker.title}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded px-1.5 py-0.5 text-3xs font-medium",
+                        worker.status === "failed"
+                          ? "bg-destructive/15 text-destructive"
+                          : "bg-warning/15 text-warning-foreground",
+                      )}
+                    >
+                      {statusLabel}
+                    </span>
+                  </button>
+                  {threadRef && onNavigateToThread ? (
+                    <SharedTooltipTrigger
+                      label={gt`Open ${{ title: worker.title }} in side pane`}
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => handleOpenLinkedThreadInSidePane(worker.threadId)}
+                          aria-label={gt`Open ${{ title: worker.title }} in side pane`}
+                          className="inline-flex shrink-0 cursor-pointer items-center self-stretch border-l border-border/50 px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        />
+                      }
+                    >
+                      <PanelRightOpenIcon className="size-3" aria-hidden="true" />
+                    </SharedTooltipTrigger>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
 
       {pulse && pulse.conflicts.length > 0 ? (

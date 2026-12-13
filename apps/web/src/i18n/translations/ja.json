@@ -11788,6 +11788,7 @@
   "5664e5b41918f53b": "In review",
   "e2409a74e480d0c1": "Blocked",
   "ceb132b860917898": "Blocked by failure",
+  "969c6dfdfacd5f51": "対応が必要",
   "cc61c0e08d01bcfe": "All",
   "0325345a208bc875": "Active",
   "5ee32e86ae80db74": "Default worker harness and model",
@@ -11801,6 +11802,8 @@
   "7d00f03d65d668f9": "New issue harness and model",
   "8510d9afefdf57e4": "Upstream (#1)",
   "0997c31ba8e331b9": "Blocks (#2)",
+  "a400c4040bb2a105": "承認待ち",
+  "23f95208892be655": [["title"], " をサイドペインで開く"],
   "79d28e2a491b99b5": "On critical path",
   "4d43f947e64ded01": "Critical path",
   "6bc562e138003e07": "Open in tracker",
@@ -11812,7 +11815,6 @@
   "e5827c328d4bc360": "Git Worktree isolation (click to switch to Mabox microVM)",
   "ce57c90d6a936163": ["依存関係を削除: ", ["from"], " が ", ["to"], " をブロック"],
   "870ab6723c105063": [["title"], " をメインビューで開く"],
-  "23f95208892be655": [["title"], " をサイドペインで開く"],
   "b50e77aee5b2eb3c": [["key"], " のスレッドを開始"],
   "45ac92ceb40179eb": ["マージ済み PR #", ["number"]],
   "06d4774f87b6f5f7": ["ドラフト PR #", ["number"]],
@@ -11829,6 +11831,24 @@
   "6a66ec6c8df1b2a3": "No managed issues yet. Ask the Steward in chat to break down a milestone, or click + above.",
   "913277783269809b": "No issues match this filter.",
   "ff6c392262a3629b": "スレッドを開始",
+  "3c6885d44b62642b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件のタスクが対応待ち"]
+      }
+    ]
+  ],
+  "41b0854544ece37e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件のタスクを実行中"]
+      }
+    ]
+  ],
   "6fe83ac412759d8b": [["project"], " Coordinator"],
   "2c7e71946e33ed0f": "コーディネーターを折りたたむ",
   "c93189d77de240a4": "コーディネーターを展開",
@@ -11839,27 +11859,6 @@
       "v": "v"
     },
     " Coordinator"
-  ],
-  "60d0b30642b6a0bc": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " waiting"
-  ],
-  "75f16d657263dc00": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " running"
-  ],
-  "02cc002e8c58e593": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ready"
   ],
   "98d972592024c01a": "リンクを開けませんでした",
   "66c2203e8ec53f5e": "バックエンドを追加できませんでした",
@@ -20569,7 +20568,6 @@
   "4a1a459e284d0d3e": "タイトルは数語にしてください。主な話題を先頭にしてください。",
   "66029954dc3532cb": "MCP サーバー",
   "c5f83d20a9dc96d6": "MCP サーバーは環境全体に適用されます。変更するには「すべてのプロジェクト」を選択してください。",
-  "969c6dfdfacd5f51": "対応が必要",
   "7acaee18e3a7470e": [["provider"], " でサインインが必要です"],
   "30a9a76e5bc07697": [["provider"], " で起動できませんでした"],
   "50c4ca8304c74866": [["server"], " を削除できませんでした"],

@@ -118,6 +118,10 @@ export function detectWorktreeFileConflicts(
   return conflicts.toSorted((left, right) => left.filePath.localeCompare(right.filePath));
 }
 
+function isIssueLinkedWorker(worker: ActiveWorkerSnapshot): boolean {
+  return Boolean(worker.issueKey) || (worker.issues?.length ?? 0) > 0;
+}
+
 /**
  * Evaluates a read-only proactive pulse (`pi-bot` zero-token silent discipline):
  * - Computes live Milestone DAG + critical path + Ready Frontier + Harness/Model routes.
@@ -157,7 +161,7 @@ export async function evaluateCoordinatorPulse(input: {
     (worker) =>
       worker.status === "needs_approval" ||
       worker.status === "needs_input" ||
-      worker.status === "failed",
+      (worker.status === "failed" && isIssueLinkedWorker(worker)),
   );
   const activeWorkers = input.workers.filter(
     (worker) =>
@@ -167,11 +171,13 @@ export async function evaluateCoordinatorPulse(input: {
   );
   const conflicts = detectWorktreeFileConflicts(activeWorkers);
   const wakeReasons: Array<string> = [];
+  const activeEventIds = new Set<string>();
 
   // 1. Newly unlocked Ready Frontier event (deduped by exact sorted ready key set).
   if (plan.readyFrontier.length > 0 && dispatchPlan.availableSlots > 0) {
     const frontierKeys = plan.readyFrontier.map((item) => item.node.key);
     const eventId = `frontier:${frontierKeys.join(",")}`;
+    activeEventIds.add(eventId);
     const summary = `${frontierKeys.length} issue(s) ready on topological frontier: ${frontierKeys.join(", ")}`;
     const inserted = input.store.recordProactiveEvent({
       projectId: input.projectId,
@@ -188,10 +194,11 @@ export async function evaluateCoordinatorPulse(input: {
     if (inserted) wakeReasons.push(summary);
   }
 
-  // 2. Worker failure events.
+  // 2. Worker failure events for issue-linked workers.
   for (const worker of input.workers) {
-    if (worker.status !== "failed") continue;
+    if (worker.status !== "failed" || !isIssueLinkedWorker(worker)) continue;
     const eventId = `worker-failed:${worker.threadId}`;
+    activeEventIds.add(eventId);
     const summary = `Worker "${worker.title}"${worker.issueKey ? ` (${worker.issueKey})` : ""} failed and needs triage.`;
     const inserted = input.store.recordProactiveEvent({
       projectId: input.projectId,
@@ -208,6 +215,7 @@ export async function evaluateCoordinatorPulse(input: {
   for (const worker of input.workers) {
     if (worker.status !== "needs_approval" && worker.status !== "needs_input") continue;
     const eventId = `worker-needs:${worker.threadId}:${worker.status}`;
+    activeEventIds.add(eventId);
     const summary = `Worker "${worker.title}" is waiting for ${worker.status === "needs_approval" ? "approval" : "user input"}.`;
     const inserted = input.store.recordProactiveEvent({
       projectId: input.projectId,
@@ -227,6 +235,7 @@ export async function evaluateCoordinatorPulse(input: {
   // 4. Cross-worktree dirty-file conflict events.
   for (const conflict of conflicts) {
     const eventId = `conflict:${conflict.filePath}:${conflict.threadIds.join(",")}`;
+    activeEventIds.add(eventId);
     const summary = `Worktree conflict risk on ${conflict.filePath} across threads ${conflict.threadIds.join(", ")}.`;
     const inserted = input.store.recordProactiveEvent({
       projectId: input.projectId,
@@ -239,6 +248,7 @@ export async function evaluateCoordinatorPulse(input: {
     if (inserted) wakeReasons.push(summary);
   }
 
+  input.store.acknowledgeStaleProactiveEvents(input.projectId, activeEventIds);
   const unreadEvents = input.store.listProactiveEvents(input.projectId, { unreadOnly: true });
 
   return {

@@ -6,6 +6,7 @@ import {
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
+  ThreadId,
   type ServerProvider,
 } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
@@ -242,12 +243,190 @@ it("clicking a sidebar Coordinator avatar directly opens the Steward thread with
   await expect.element(webAvatar).toBeVisible();
   await expect.element(maboxAvatar).toHaveAttribute("aria-current", "page");
   await expect
-    .element(screen.getByTestId("sidebar-coordinator-badge").first())
-    .toHaveTextContent("1");
+    .element(screen.getByTestId("sidebar-coordinator-status-dot"))
+    .not.toBeInTheDocument();
+  expect(document.querySelector('[data-testid="sidebar-coordinator-badge"]')).toBeNull();
 
   await maboxAvatar.click();
   expect(onOpenCoordinatorThread).toHaveBeenCalledWith(maboxProject.memberProjectRefs[0]);
   expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("renders minimal waiting and running status dots without numbers and stays clean when idle", async () => {
+  using _authReset = { [Symbol.dispose]: () => __resetDesktopPrimaryAuthForTests() };
+  using _bridge = stubDesktopEnvironment();
+
+  const idlePulse: CoordinatorPulseDto = {
+    ...SAMPLE_PULSE,
+    projectId: "proj-status-idle",
+    needsYou: [],
+    activeWorkers: [],
+    unreadEvents: [
+      {
+        eventId: "frontier:#101",
+        kind: "frontier_unlocked",
+        summary: "1 issue ready",
+        createdAt: "2026-12-08T00:00:00.000Z",
+      },
+    ],
+  };
+  const waitingPulse: CoordinatorPulseDto = {
+    ...SAMPLE_PULSE,
+    projectId: "proj-status-waiting",
+    needsYou: [
+      {
+        threadId: "thread-wait-1",
+        title: "Approve migration",
+        issueKey: "#101",
+        status: "needs_approval",
+        pendingPrompt: "command request",
+      },
+    ],
+    activeWorkers: [
+      {
+        threadId: "thread-wait-1",
+        title: "Approve migration",
+        issueKey: "#101",
+        status: "needs_approval",
+      },
+      {
+        threadId: "thread-run-2",
+        title: "Build index",
+        status: "running",
+      },
+    ],
+  };
+  const runningPulse: CoordinatorPulseDto = {
+    ...SAMPLE_PULSE,
+    projectId: "proj-status-running",
+    needsYou: [],
+    activeWorkers: [
+      {
+        threadId: "thread-run-1",
+        title: "Run tests",
+        status: "running",
+      },
+    ],
+  };
+
+  using _fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    const body = url.includes("proj-status-waiting")
+      ? waitingPulse
+      : url.includes("proj-status-running")
+        ? runningPulse
+        : idlePulse;
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  });
+
+  const idleProject = makeSidebarProject("proj-status-idle", "idle-repo");
+  const waitingProject = makeSidebarProject("proj-status-waiting", "waiting-repo");
+  const runningProject = makeSidebarProject("proj-status-running", "running-repo");
+
+  await using screen = await render(
+    <SidebarCoordinatorPin
+      projects={[idleProject, waitingProject, runningProject]}
+      onOpenCoordinatorThread={vi.fn()}
+    />,
+  );
+
+  const idleAvatar = screen.getByRole("button", { name: "idle-repo Coordinator" });
+  const waitingAvatar = screen.getByRole("button", { name: "waiting-repo Coordinator" });
+  const runningAvatar = screen.getByRole("button", { name: "running-repo Coordinator" });
+
+  const waitingDot = waitingAvatar.getByTestId("sidebar-coordinator-status-dot");
+  const runningDot = runningAvatar.getByTestId("sidebar-coordinator-status-dot");
+
+  await expect.element(waitingDot).toBeVisible();
+  await expect.element(waitingDot).toHaveAttribute("data-status", "waiting");
+  await expect.element(waitingDot).toHaveTextContent("");
+
+  await expect.element(runningDot).toBeVisible();
+  await expect.element(runningDot).toHaveAttribute("data-status", "running");
+  await expect.element(runningDot).toHaveTextContent("");
+
+  await expect
+    .element(idleAvatar.getByTestId("sidebar-coordinator-status-dot"))
+    .not.toBeInTheDocument();
+  expect(document.querySelector('[data-testid="sidebar-coordinator-badge"]')).toBeNull();
+});
+
+it("renders actionable Needs attention threads and navigates on click even when there are no managed issues", async () => {
+  using _authReset = { [Symbol.dispose]: () => __resetDesktopPrimaryAuthForTests() };
+  using _bridge = stubDesktopEnvironment();
+  const onNavigateToThread = vi.fn();
+
+  const emptyIssuesPulse: CoordinatorPulseDto = {
+    ...SAMPLE_PULSE,
+    projectId: "proj-empty-issues",
+    plan: {
+      ...SAMPLE_PULSE.plan,
+      criticalPath: [],
+      issues: [],
+      readyFrontier: [],
+      counts: {
+        total: 0,
+        done: 0,
+        inReview: 0,
+        running: 0,
+        ready: 0,
+        blocked: 0,
+        failed: 0,
+        blockedByFailure: 0,
+      },
+    },
+    dispatchPlan: {
+      ...SAMPLE_PULSE.dispatchPlan,
+      items: [],
+    },
+    needsYou: [
+      {
+        threadId: "thread-needs-approval-1",
+        title: "Run database migration",
+        issueKey: "ENG-7",
+        status: "needs_approval",
+        pendingPrompt: "command request",
+      },
+      {
+        threadId: "thread-needs-input-2",
+        title: "Confirm deployment region",
+        status: "needs_input",
+        pendingPrompt: "user_input request",
+      },
+    ],
+  };
+
+  using _fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(JSON.stringify(emptyIssuesPulse), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  );
+
+  await using screen = await render(
+    <div style={{ width: 380, height: 640 }}>
+      <CoordinatorIssuesPanel
+        projectId="proj-empty-issues"
+        projectName="mabox"
+        onNavigateToThread={onNavigateToThread}
+        providersOverride={SAMPLE_PROVIDERS}
+      />
+    </div>,
+  );
+
+  const section = screen.getByTestId("coordinator-needs-attention");
+  await expect.element(section).toBeVisible();
+  await expect.element(section.getByText("Needs attention")).toBeVisible();
+  await expect.element(section.getByText("ENG-7")).toBeVisible();
+  await expect.element(section.getByText("Approval")).toBeVisible();
+  await expect.element(section.getByText("Input needed")).toBeVisible();
+
+  await section.getByRole("button", { name: /Run database migration/ }).click();
+  expect(onNavigateToThread).toHaveBeenCalledWith(ThreadId.make("thread-needs-approval-1"));
 });
 
 it("collapses overflowing Coordinator avatars into a single row and remembers expanded state", async () => {

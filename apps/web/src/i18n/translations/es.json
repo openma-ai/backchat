@@ -12337,6 +12337,7 @@
   "5664e5b41918f53b": "In review",
   "e2409a74e480d0c1": "Blocked",
   "ceb132b860917898": "Blocked by failure",
+  "969c6dfdfacd5f51": "Requiere atención",
   "cc61c0e08d01bcfe": "All",
   "0325345a208bc875": "Active",
   "5ee32e86ae80db74": "Default worker harness and model",
@@ -12350,6 +12351,8 @@
   "7d00f03d65d668f9": "New issue harness and model",
   "8510d9afefdf57e4": "Upstream (#1)",
   "0997c31ba8e331b9": "Blocks (#2)",
+  "a400c4040bb2a105": "Aprobación",
+  "23f95208892be655": ["Abrir ", ["title"], " en el panel lateral"],
   "79d28e2a491b99b5": "On critical path",
   "4d43f947e64ded01": "Critical path",
   "6bc562e138003e07": "Open in tracker",
@@ -12361,7 +12364,6 @@
   "e5827c328d4bc360": "Git Worktree isolation (click to switch to Mabox microVM)",
   "ce57c90d6a936163": ["Eliminar dependencia: ", ["from"], " bloquea ", ["to"]],
   "870ab6723c105063": ["Abrir ", ["title"], " en la vista principal"],
-  "23f95208892be655": ["Abrir ", ["title"], " en el panel lateral"],
   "b50e77aee5b2eb3c": ["Iniciar hilo para ", ["key"]],
   "45ac92ceb40179eb": ["PR fusionado #", ["number"]],
   "06d4774f87b6f5f7": ["PR borrador #", ["number"]],
@@ -12378,6 +12380,26 @@
   "6a66ec6c8df1b2a3": "No managed issues yet. Ask the Steward in chat to break down a milestone, or click + above.",
   "913277783269809b": "No issues match this filter.",
   "ff6c392262a3629b": "Iniciar hilo",
+  "3c6885d44b62642b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tarea esperándote"],
+        "other": [["count"], " tareas esperándote"]
+      }
+    ]
+  ],
+  "41b0854544ece37e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tarea en ejecución"],
+        "other": [["count"], " tareas en ejecución"]
+      }
+    ]
+  ],
   "6fe83ac412759d8b": [["project"], " Coordinator"],
   "2c7e71946e33ed0f": "Contraer coordinadores",
   "c93189d77de240a4": "Expandir coordinadores",
@@ -12388,27 +12410,6 @@
       "v": "v"
     },
     " Coordinator"
-  ],
-  "60d0b30642b6a0bc": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " waiting"
-  ],
-  "75f16d657263dc00": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " running"
-  ],
-  "02cc002e8c58e593": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ready"
   ],
   "98d972592024c01a": "No se pudo abrir el enlace",
   "66c2203e8ec53f5e": "No se pudo añadir el backend",
@@ -21488,7 +21489,6 @@
   "4a1a459e284d0d3e": "Limita los títulos a unas pocas palabras. Empieza por el tema principal.",
   "66029954dc3532cb": "Servidores MCP",
   "c5f83d20a9dc96d6": "Los servidores MCP se aplican a todo el entorno. Selecciona Todos los proyectos para cambiarlos.",
-  "969c6dfdfacd5f51": "Requiere atención",
   "7acaee18e3a7470e": [["provider"], " requiere iniciar sesión"],
   "30a9a76e5bc07697": ["No se pudo iniciar en ", ["provider"]],
   "50c4ca8304c74866": ["No se pudo quitar ", ["server"]],

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Tests isolated scratchpad creation and proactive pulse evaluation on temp directories.
+// oxlint-disable effecttsgo/node-builtin-import -- Tests isolated scratchpad creation and proactive pulse evaluation on temp directories.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -116,6 +116,100 @@ describe("ProjectCoordinatorService", () => {
       assert.include(prompt, "NEVER modify files inside the main project repository");
       assert.include(prompt, firstPulse.scratchpadDir);
       assert.include(prompt, "Mabox microVM");
+    } finally {
+      store.close();
+      NodeFS.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("excludes unlinked failed chat threads from needsYou and auto-acknowledges resolved proactive events", async () => {
+    const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "backchat-coord-stale-"));
+    const store = new CoordinatorStore(NodePath.join(tempDir, "coordinator-dag.sqlite"));
+    try {
+      const backend = makeLocalSqliteIssueGraphBackend(store, () => "2026-12-08T06:00:00.000Z");
+
+      const firstPulse = await evaluateCoordinatorPulse({
+        stateDir: tempDir,
+        projectId: "p-stale",
+        store,
+        backend,
+        workers: [
+          {
+            threadId: "chat-failed-unlinked",
+            title: "Random broken chat",
+            status: "failed",
+          },
+          {
+            threadId: "worker-failed-linked",
+            title: "ENG-42 fix",
+            issueKey: "ENG-42",
+            status: "failed",
+          },
+          {
+            threadId: "worker-waiting",
+            title: "Need permission",
+            status: "needs_approval",
+            pendingPrompt: "command request",
+          },
+        ],
+        availableProviders: new Set(["codex"]),
+        fallbackDefaultTarget: { providerInstanceId: "codex" },
+        maboxAvailable: false,
+        nowIso: "2026-12-08T06:00:01.000Z",
+      });
+
+      assert.deepEqual(
+        firstPulse.needsYou.map((worker) => worker.threadId),
+        ["worker-failed-linked", "worker-waiting"],
+      );
+      assert.deepEqual(firstPulse.unreadEvents.map((event) => event.eventId).toSorted(), [
+        "worker-failed:worker-failed-linked",
+        "worker-needs:worker-waiting:needs_approval",
+      ]);
+
+      // Once the approval resolves, only the still-failed linked worker remains unread.
+      const secondPulse = await evaluateCoordinatorPulse({
+        stateDir: tempDir,
+        projectId: "p-stale",
+        store,
+        backend,
+        workers: [
+          {
+            threadId: "worker-failed-linked",
+            title: "ENG-42 fix",
+            issueKey: "ENG-42",
+            status: "failed",
+          },
+          {
+            threadId: "worker-waiting",
+            title: "Need permission",
+            status: "running",
+          },
+        ],
+        availableProviders: new Set(["codex"]),
+        fallbackDefaultTarget: { providerInstanceId: "codex" },
+        maboxAvailable: false,
+        nowIso: "2026-12-08T06:00:05.000Z",
+      });
+      assert.deepEqual(
+        secondPulse.unreadEvents.map((event) => event.eventId),
+        ["worker-failed:worker-failed-linked"],
+      );
+
+      // Once all active events clear, unreadEvents auto-clears completely.
+      const thirdPulse = await evaluateCoordinatorPulse({
+        stateDir: tempDir,
+        projectId: "p-stale",
+        store,
+        backend,
+        workers: [],
+        availableProviders: new Set(["codex"]),
+        fallbackDefaultTarget: { providerInstanceId: "codex" },
+        maboxAvailable: false,
+        nowIso: "2026-12-08T06:00:10.000Z",
+      });
+      assert.equal(thirdPulse.needsYou.length, 0);
+      assert.equal(thirdPulse.unreadEvents.length, 0);
     } finally {
       store.close();
       NodeFS.rmSync(tempDir, { recursive: true, force: true });
