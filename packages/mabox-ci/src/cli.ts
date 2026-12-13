@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics globalDate:off globalFetch:off nodeBuiltinImport:off -- standalone zero-dependency Mabox CI worker daemon and CLI.
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date, effecttsgo/global-fetch, effecttsgo/global-timers, effecttsgo/node-builtin-import -- standalone zero-dependency Mabox CI worker daemon and CLI.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -98,6 +98,101 @@ function detectFreeDiskGb(dirPath: string): number {
   }
 }
 
+interface SyspolicydHealth {
+  readonly pid: number;
+  readonly cpuPercent: number;
+  readonly rssMb: number;
+  readonly wedged: boolean;
+}
+
+function probeSyspolicydHealth(): SyspolicydHealth | null {
+  if (detectHostPlatform() !== "darwin") return null;
+  const res = NodeChildProcess.spawnSync("ps", ["-axo", "pid,pcpu,rss,comm"], {
+    encoding: "utf8",
+    timeout: 3_000,
+  });
+  if (res.status !== 0 || typeof res.stdout !== "string") return null;
+  for (const rawLine of res.stdout.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed.endsWith("/usr/libexec/syspolicyd")) continue;
+    const parts = trimmed.split(/\s+/);
+    const pid = Number(parts[0]);
+    const cpuPercent = Number(parts[1]);
+    const rssKb = Number(parts[2]);
+    if (!Number.isFinite(pid) || !Number.isFinite(cpuPercent) || !Number.isFinite(rssKb)) {
+      return null;
+    }
+    const rssMb = Math.round(rssKb / 1024);
+    return {
+      pid,
+      cpuPercent,
+      rssMb,
+      wedged: cpuPercent >= 350 && rssMb >= 1500,
+    };
+  }
+  return null;
+}
+
+function runPostJobGc(ciHome: string): void {
+  const tmpDir = NodeOS.tmpdir();
+  try {
+    for (const entry of NodeFS.readdirSync(tmpDir, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith("t3code-desktop-mac-stage-")) {
+        NodeFS.rmSync(NodePath.join(tmpDir, entry.name), { recursive: true, force: true });
+      }
+    }
+  } catch {}
+
+  const logsDir = NodePath.join(ciHome, "logs");
+  const cutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  try {
+    for (const entry of NodeFS.readdirSync(logsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".log")) continue;
+      const fullPath = NodePath.join(logsDir, entry.name);
+      if (NodeFS.statSync(fullPath).mtimeMs < cutoffMs) {
+        NodeFS.rmSync(fullPath, { force: true });
+      }
+    }
+  } catch {}
+
+  const maboxCacheDir = NodePath.join(ciHome, "cache", "mabox");
+  try {
+    const shaDirs = NodeFS.readdirSync(maboxCacheDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => {
+        const fullPath = NodePath.join(maboxCacheDir, entry.name);
+        return { fullPath, mtimeMs: NodeFS.statSync(fullPath).mtimeMs };
+      })
+      .toSorted((left, right) => right.mtimeMs - left.mtimeMs);
+    for (const stale of shaDirs.slice(2)) {
+      NodeFS.rmSync(stale.fullPath, { recursive: true, force: true });
+    }
+  } catch {}
+
+  const ghDiagDir = NodePath.join(ciHome, "gh-runner", "_diag");
+  const diagCutoffMs = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  try {
+    for (const entry of NodeFS.readdirSync(ghDiagDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".log")) continue;
+      const fullPath = NodePath.join(ghDiagDir, entry.name);
+      if (NodeFS.statSync(fullPath).mtimeMs < diagCutoffMs) {
+        NodeFS.rmSync(fullPath, { force: true });
+      }
+    }
+  } catch {}
+}
+
+function killJobProcessTree(child: NodeChildProcess.ChildProcess, signal: NodeJS.Signals): void {
+  const pid = child.pid;
+  if (typeof pid === "number" && pid > 0) {
+    try {
+      process.kill(-pid, signal);
+      return;
+    } catch {}
+  }
+  child.kill(signal);
+}
+
 function detectDeveloperDir(): string | null {
   if (process.env.DEVELOPER_DIR?.trim() && NodeFS.existsSync(process.env.DEVELOPER_DIR.trim())) {
     return process.env.DEVELOPER_DIR.trim();
@@ -185,6 +280,7 @@ cd ${q(targetDir)}
 git fetch origin ${q(ref)} --depth 1 2>/dev/null || git fetch origin --prune
 git checkout -f FETCH_HEAD 2>/dev/null || git checkout -f ${q(ref)}
 git clean -fd -e apps/mobile/ios -e node_modules -e target || true
+if [ "$(uname -s)" = "Darwin" ]; then xattr -dr com.apple.quarantine ${q(targetDir)} 2>/dev/null || true; fi
 echo "[mabox-ci] Checked out $(git rev-parse --short HEAD)"
 `;
 
@@ -271,6 +367,7 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
   }
 
   const dirs = ensureCiLayout(ciHome);
+  runPostJobGc(ciHome);
   const hostname = NodeOS.hostname();
   const workerId =
     typeof flags.name === "string" && flags.name.trim()
@@ -324,9 +421,16 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
         capabilities: detectCapabilities(),
       });
       heartbeatTimer = setInterval(() => {
+        const syspolicyd = probeSyspolicydHealth();
+        if (syspolicyd?.wedged) {
+          console.error(
+            `[mabox-ci] WARNING: macOS syspolicyd (pid=${syspolicyd.pid}) looks wedged (${syspolicyd.cpuPercent}% CPU, ${syspolicyd.rssMb} MB RAM).`,
+          );
+        }
         sendJson({
           type: "heartbeat",
           diskFreeGb: detectFreeDiskGb(ciHome),
+          ...(syspolicyd ? { syspolicyd } : {}),
         });
       }, 20_000);
     });
@@ -342,10 +446,10 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
       if (msg.type === "cancel" && activeJob && msg.jobId === activeJob.id) {
         activeJob.cancelled = true;
         console.log(`[mabox-ci] Cancelling job ${activeJob.id}`);
-        activeJob.child.kill("SIGTERM");
+        killJobProcessTree(activeJob.child, "SIGTERM");
         setTimeout(() => {
           if (activeJob && activeJob.id === msg.jobId) {
-            activeJob.child.kill("SIGKILL");
+            killJobProcessTree(activeJob.child, "SIGKILL");
           }
         }, 5_000).unref();
         return;
@@ -361,6 +465,13 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
         };
         if (activeJob) {
           sendJson({ type: "complete", jobId: job.id, exitCode: 1, summary: "worker busy" });
+          return;
+        }
+        const syspolicyd = probeSyspolicydHealth();
+        if (syspolicyd?.wedged) {
+          const reason = `host syspolicyd wedged (pid=${syspolicyd.pid}, ${syspolicyd.cpuPercent}% CPU, ${syspolicyd.rssMb} MB RAM)`;
+          console.error(`[mabox-ci] Refusing job ${job.id}: ${reason}`);
+          sendJson({ type: "complete", jobId: job.id, exitCode: 1, summary: reason });
           return;
         }
         console.log(`[mabox-ci] Running ${job.id} (${job.pipeline} @ ${job.ref})`);
@@ -383,6 +494,7 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
 
         const child = NodeChildProcess.spawn("/bin/bash", ["-lc", script], {
           cwd: dirs.root,
+          detached: true,
           env: {
             ...process.env,
             ...loadWorkerEnvFile(),
@@ -410,6 +522,7 @@ async function runWorker(flags: Record<string, string | boolean>): Promise<void>
           const cancelled = activeJob?.cancelled === true;
           activeJob = null;
           logStream.end();
+          runPostJobGc(ciHome);
           const exitCode = typeof code === "number" ? code : 1;
           console.log(`[mabox-ci] Finished ${job.id} (exit=${exitCode}, cancelled=${cancelled})`);
           sendJson({

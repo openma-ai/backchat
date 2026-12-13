@@ -32,6 +32,10 @@ on:
         description: Allow publishing a version <= live R2 latest-mac.yml (emergency asset replacement only)
         type: boolean
         default: false
+      mabox_ref:
+        description: Mabox git ref (branch or tag) to bundle (default 'main' = latest)
+        type: string
+        default: main
   push:
     branches:
       - release/**
@@ -128,7 +132,7 @@ jobs:
       - name: Check out Mabox source (or hit local binary cache)
         shell: bash
         env:
-          MABOX_REF: v0.1.0
+          MABOX_REF: ${{ github.event.inputs.mabox_ref || 'main' }}
         run: |
           set -euo pipefail
           remote_sha=$(git ls-remote https://github.com/openma-ai/mabox.git "refs/heads/$MABOX_REF" | awk '{print $1}')
@@ -218,6 +222,7 @@ jobs:
           save-pnpm-store: ${{ runner.environment != 'self-hosted' }}
 
       - name: Build Backchat macOS package
+        timeout-minutes: 30
         shell: bash
         env:
           SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
@@ -267,6 +272,12 @@ jobs:
           fi
 
           export BACKCHAT_DESKTOP_UPDATE_URL="https://api.backchat.openma.ai/api/desktop-updates"
+          if [[ -n "${T3CODE_MABOX_BIN_PATH:-}" ]]; then
+            xattr -d com.apple.quarantine "$T3CODE_MABOX_BIN_PATH" 2>/dev/null || true
+          fi
+          if [[ -n "${T3CODE_MABOX_VZ_HELPER_BIN_PATH:-}" ]]; then
+            xattr -d com.apple.quarantine "$T3CODE_MABOX_VZ_HELPER_BIN_PATH" 2>/dev/null || true
+          fi
           vp run dist:desktop:artifact "${args[@]}"
 
           if [[ "${BACKCHAT_MAC_SIGNING:-}" == "developer-id" && "${TARGET_MODE:-zip}" == "dmg" ]]; then
@@ -322,7 +333,18 @@ jobs:
               echo "::error::Outer DMG notarization failed after 3 attempts"
               exit 1
             fi
-            xcrun stapler staple "$dmg_file"
+            node -e '
+              const { spawnSync } = require("node:child_process");
+              const res = spawnSync("xcrun", ["stapler", "staple", process.argv[1]], {
+                stdio: "inherit",
+                timeout: 5 * 60 * 1000,
+              });
+              if (res.error) {
+                console.error("xcrun stapler failed:", res.error.message);
+                process.exit(1);
+              }
+              process.exit(res.status ?? 1);
+            ' "$dmg_file"
 
             if [[ -f release/latest-mac.yml ]]; then
               node -e '
@@ -343,6 +365,7 @@ jobs:
           fi
 
       - name: Verify packaged Backchat.app, DMG, signature, notarization, and Mabox
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -488,3 +511,10 @@ jobs:
               --title "Backchat $tag" \
               --notes "Signed and Apple-notarized Backchat macOS arm64 release with bundled Mabox runtime and Squirrel.Mac auto-update metadata."
           fi
+
+      - name: Clean up macOS staging temp directories
+        if: always()
+        shell: bash
+        run: |
+          tmp_root="${TMPDIR:-/tmp}"
+          find "$tmp_root" -maxdepth 1 -type d -name 't3code-desktop-mac-stage-*' -exec rm -rf {} + 2>/dev/null || true
