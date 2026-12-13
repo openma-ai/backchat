@@ -1,6 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off -- unit test creates temp directories, mock CLI script, and loopback health server.
+// oxlint-disable effecttsgo/node-builtin-import -- unit test creates temp directories, mock CLI script, and loopback health server.
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
+import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
@@ -45,6 +46,27 @@ function makeTempDir(prefix: string): string {
   const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
+}
+
+function allocateFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = NodeNet.createServer();
+    server.unref();
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (address === null || typeof address === "string") {
+        server.close();
+        reject(new Error("Failed to allocate loopback port."));
+        return;
+      }
+      const { port } = address;
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve(port);
+      });
+    });
+  });
 }
 
 afterEach(() => {
@@ -550,6 +572,122 @@ process.exit(1);
           yield* mabox.removeWorktree(forked.worktreePath);
           expect(NodeFS.existsSync(forked.worktreePath)).toBe(false);
         }).pipe(Effect.provide(testLayer));
+      }).pipe(Effect.scoped),
+  );
+
+  effectIt.live(
+    "ensureDaemon passes isolated --state-dir and succeeds when mabox dev becomes healthy",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-daemon-base-");
+        const stateDir = makeTempDir("mabox-daemon-state-");
+        const binDir = makeTempDir("mabox-daemon-bin-");
+        const port = yield* Effect.promise(allocateFreePort);
+        const endpoint = `http://127.0.0.1:${port}`;
+        const argsRecordPath = NodePath.join(stateDir, "spawn-args.json");
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const args = process.argv.slice(2);
+if (args[0] === "dev") {
+  fs.writeFileSync(${JSON.stringify(argsRecordPath)}, JSON.stringify(args));
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:8080";
+  const [host, portRaw] = addr.split(":");
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"ok":true}');
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host);
+} else {
+  process.exit(1);
+}
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+              stateDir,
+            }),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          yield* mabox.ensureDaemon();
+        }).pipe(Effect.provide(testLayer));
+
+        const expectedStateDir = NodePath.join(stateDir, "mabox-state");
+        const capturedArgs = JSON.parse(
+          NodeFS.readFileSync(argsRecordPath, "utf8"),
+        ) as ReadonlyArray<string>;
+        expect(capturedArgs).toEqual([
+          "dev",
+          "--addr",
+          `127.0.0.1:${port}`,
+          "--state-dir",
+          expectedStateDir,
+        ]);
+        expect(NodeFS.existsSync(NodePath.join(expectedStateDir, "daemon.log"))).toBe(true);
+      }).pipe(Effect.scoped),
+  );
+
+  effectIt.live(
+    "ensureDaemon surfaces mabox dev stderr in MaboxCommandError.detail on premature exit",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-daemon-fail-base-");
+        const binDir = makeTempDir("mabox-daemon-fail-bin-");
+        const port = yield* Effect.promise(allocateFreePort);
+        const endpoint = `http://127.0.0.1:${port}`;
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+process.stderr.write("Error: migration checksum mismatch for v1 (baseline_control_schema)\\n");
+process.exit(1);
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+            }),
+          ),
+        );
+
+        const error = yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          return yield* mabox.ensureDaemon().pipe(Effect.flip);
+        }).pipe(Effect.provide(testLayer));
+
+        expect(error._tag).toBe("MaboxCommandError");
+        expect(error.operation).toBe("ensureDaemon");
+        expect(error.exitCode).toBe(1);
+        expect(error.detail).toContain(
+          "migration checksum mismatch for v1 (baseline_control_schema)",
+        );
+        expect(NodeFS.existsSync(NodePath.join(baseDir, "state", "daemon.log"))).toBe(true);
       }).pipe(Effect.scoped),
   );
 });

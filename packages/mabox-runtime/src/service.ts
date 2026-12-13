@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalFetch:off -- mabox CLI orchestration spawns subprocesses with kill timers, inspects local anchor files, and checks GitHub releases for prebuilt VM artifacts.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-fetch -- mabox CLI orchestration spawns subprocesses with kill timers, inspects local anchor files, and checks GitHub releases for prebuilt VM artifacts.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
@@ -388,6 +388,16 @@ function checkEndpointHealth(endpoint: string): Promise<boolean> {
   });
 }
 
+function readDaemonLogTail(logPath: string, maxChars = 1200): string {
+  try {
+    const trimmed = NodeFS.readFileSync(logPath, "utf8").trim();
+    if (trimmed.length <= maxChars) return trimmed;
+    return trimmed.slice(-maxChars).trim();
+  } catch {
+    return "";
+  }
+}
+
 function allocateFreeLoopbackPort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = NodeNet.createServer();
@@ -590,6 +600,10 @@ export const make = Effect.gen(function* () {
   const config = yield* MaboxRuntimeConfig;
   const endpoint = resolveMaboxEndpoint(config.endpoint);
   const defaultBaseDir = config.baseDir ?? NodePath.join(NodeOS.homedir(), ".t3-mabox");
+  const daemonStateDir = config.stateDir
+    ? NodePath.join(config.stateDir, "mabox-state")
+    : NodePath.join(defaultBaseDir, "state");
+  const daemonLogPath = NodePath.join(daemonStateDir, "daemon.log");
   const guestAgentsDir = resolveMaboxGuestAgentsDir(defaultBaseDir);
   const getBinaryPath = () =>
     resolveMaboxBinaryPath({
@@ -624,7 +638,7 @@ export const make = Effect.gen(function* () {
         }
       }
       activePreviews.clear();
-      if (daemonProcess && daemonProcess.exitCode === null) {
+      if (daemonProcess && daemonProcess.exitCode === null && daemonProcess.signalCode === null) {
         daemonProcess.kill("SIGTERM");
         daemonProcess = null;
       }
@@ -705,14 +719,30 @@ export const make = Effect.gen(function* () {
     const parsedUrl = new URL(endpoint);
     const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || "8080"}`;
 
-    if (daemonProcess === null || daemonProcess.exitCode !== null) {
-      daemonProcess = yield* Effect.try({
-        try: () =>
-          NodeChildProcess.spawn(binary, ["dev", "--addr", listenAddr], {
-            cwd: NodeOS.homedir(),
-            env: { ...process.env, ...getMaboxEnvOverrides(binary) },
-            stdio: "ignore",
-          }),
+    const spawnErrorRef: { error: Error | null } = { error: null };
+    if (
+      daemonProcess === null ||
+      daemonProcess.exitCode !== null ||
+      daemonProcess.signalCode !== null
+    ) {
+      const spawned = yield* Effect.try({
+        try: () => {
+          NodeFS.mkdirSync(daemonStateDir, { recursive: true });
+          const logFd = NodeFS.openSync(daemonLogPath, "w");
+          try {
+            return NodeChildProcess.spawn(
+              binary,
+              ["dev", "--addr", listenAddr, "--state-dir", daemonStateDir],
+              {
+                cwd: NodeOS.homedir(),
+                env: { ...process.env, ...getMaboxEnvOverrides(binary) },
+                stdio: ["ignore", logFd, logFd],
+              },
+            );
+          } finally {
+            NodeFS.closeSync(logFd);
+          }
+        },
         catch: (cause) =>
           new MaboxCommandError({
             operation: "ensureDaemon",
@@ -720,7 +750,11 @@ export const make = Effect.gen(function* () {
             cause,
           }),
       });
-      daemonProcess.unref();
+      spawned.on("error", (error) => {
+        spawnErrorRef.error = error;
+      });
+      spawned.unref();
+      daemonProcess = spawned;
     }
 
     const deadline = (yield* Clock.currentTimeMillis) + DAEMON_START_TIMEOUT_MS;
@@ -728,19 +762,46 @@ export const make = Effect.gen(function* () {
       if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
         return;
       }
-      if (daemonProcess && daemonProcess.exitCode !== null) {
+      if (spawnErrorRef.error !== null) {
+        const spawnError = spawnErrorRef.error;
+        daemonProcess = null;
         return yield* new MaboxCommandError({
           operation: "ensureDaemon",
-          exitCode: daemonProcess.exitCode,
-          detail: `'mabox dev' exited prematurely with code ${daemonProcess.exitCode}.`,
+          detail: `Could not start 'mabox dev' using '${binary}': ${spawnError.message}`,
+          cause: spawnError,
+        });
+      }
+      if (daemonProcess && daemonProcess.exitCode !== null) {
+        const exitCode = daemonProcess.exitCode;
+        const logTail = readDaemonLogTail(daemonLogPath);
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          exitCode,
+          detail: logTail
+            ? `'mabox dev' exited prematurely with code ${exitCode}: ${logTail}`
+            : `'mabox dev' exited prematurely with code ${exitCode} (log: ${daemonLogPath}).`,
+        });
+      }
+      if (daemonProcess && daemonProcess.signalCode !== null) {
+        const signalCode = daemonProcess.signalCode;
+        const logTail = readDaemonLogTail(daemonLogPath);
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          exitCode: null,
+          detail: logTail
+            ? `'mabox dev' terminated prematurely with signal ${signalCode}: ${logTail}`
+            : `'mabox dev' terminated prematurely with signal ${signalCode} (log: ${daemonLogPath}).`,
         });
       }
       yield* Effect.sleep("150 millis");
     }
 
+    const logTail = readDaemonLogTail(daemonLogPath);
     return yield* new MaboxCommandError({
       operation: "ensureDaemon",
-      detail: `Timed out waiting for 'mabox dev' at ${endpoint}.`,
+      detail: logTail
+        ? `Timed out waiting for 'mabox dev' at ${endpoint}: ${logTail}`
+        : `Timed out waiting for 'mabox dev' at ${endpoint} (log: ${daemonLogPath}).`,
     });
   });
 
