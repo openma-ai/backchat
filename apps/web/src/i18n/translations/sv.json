@@ -12315,6 +12315,9 @@
   "6a66ec6c8df1b2a3": "No managed issues yet. Ask the Steward in chat to break down a milestone, or click + above.",
   "913277783269809b": "No issues match this filter.",
   "6fe83ac412759d8b": [["project"], " Coordinator"],
+  "2c7e71946e33ed0f": "Fäll ihop koordinatorer",
+  "c93189d77de240a4": "Expandera koordinatorer",
+  "d894cde1498c46ea": "Koordinatorer",
   "287557036f492d1c": [
     {
       "i": 1,
@@ -12329,19 +12332,19 @@
     },
     " waiting"
   ],
-  "02cc002e8c58e593": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ready"
-  ],
   "75f16d657263dc00": [
     {
       "i": 1,
       "v": "v"
     },
     " running"
+  ],
+  "02cc002e8c58e593": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ready"
   ],
   "98d972592024c01a": "Kunde inte öppna länken",
   "66c2203e8ec53f5e": "Kunde inte lägga till backend",

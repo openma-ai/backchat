@@ -11446,6 +11446,9 @@
   "6a66ec6c8df1b2a3": "No managed issues yet. Ask the Steward in chat to break down a milestone, or click + above.",
   "913277783269809b": "No issues match this filter.",
   "6fe83ac412759d8b": [["project"], " Coordinator"],
+  "2c7e71946e33ed0f": "收起协调器",
+  "c93189d77de240a4": "展开协调器",
+  "d894cde1498c46ea": "协调器",
   "287557036f492d1c": [
     {
       "i": 1,
@@ -11460,19 +11463,19 @@
     },
     " waiting"
   ],
-  "02cc002e8c58e593": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ready"
-  ],
   "75f16d657263dc00": [
     {
       "i": 1,
       "v": "v"
     },
     " running"
+  ],
+  "02cc002e8c58e593": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ready"
   ],
   "98d972592024c01a": "无法打开链接",
   "66c2203e8ec53f5e": "无法添加后端",

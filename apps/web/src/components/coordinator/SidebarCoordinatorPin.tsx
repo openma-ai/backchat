@@ -1,33 +1,87 @@
+import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import type { ProjectId, ScopedProjectRef } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
-import { BotIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
+import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { fetchCoordinatorPulse, type CoordinatorPulseDto } from "./coordinatorApi";
 
-interface SidebarCoordinatorPinProps {
-  readonly projectId: string;
-  readonly projectName: string;
-  readonly activeThreadId?: string | null;
-  readonly onOpenCoordinatorThread: (pulse: CoordinatorPulseDto | null) => void | Promise<void>;
+export interface SidebarCoordinatorProjectMember extends ProjectFaviconProject {
+  readonly id: ProjectId;
 }
 
-/** Pinned Project Coordinator thread row shown below the sidebar search bar when filtering a project. */
-export function SidebarCoordinatorPin({
-  projectId,
-  projectName,
+export interface SidebarCoordinatorProjectItem extends SidebarCoordinatorProjectMember {
+  readonly projectKey: string;
+  readonly displayName: string;
+  readonly memberProjects: readonly SidebarCoordinatorProjectMember[];
+  readonly memberProjectRefs: readonly ScopedProjectRef[];
+}
+
+interface SidebarCoordinatorPinProps {
+  readonly projects: readonly SidebarCoordinatorProjectItem[];
+  readonly activeThreadId?: string | null | undefined;
+  readonly onOpenCoordinatorThread: (
+    projectRef: ScopedProjectRef,
+    pulse: CoordinatorPulseDto | null,
+  ) => void | Promise<void>;
+}
+
+const EXPANDED_STORAGE_KEY = "backchat:sidebar-coordinator-strip-expanded";
+const pulseCache = new Map<string, CoordinatorPulseDto>();
+
+function readPersistedExpanded(): boolean {
+  try {
+    return (
+      typeof window !== "undefined" && window.localStorage.getItem(EXPANDED_STORAGE_KEY) === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function writePersistedExpanded(expanded: boolean): void {
+  try {
+    if (typeof window === "undefined") return;
+    if (expanded) {
+      window.localStorage.setItem(EXPANDED_STORAGE_KEY, "1");
+    } else {
+      window.localStorage.removeItem(EXPANDED_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private-mode failures.
+  }
+}
+
+function CoordinatorAvatarButton({
+  project,
+  projectRef,
   activeThreadId,
   onOpenCoordinatorThread,
-}: SidebarCoordinatorPinProps) {
+}: {
+  readonly project: SidebarCoordinatorProjectItem;
+  readonly projectRef: ScopedProjectRef;
+  readonly activeThreadId?: string | null | undefined;
+  readonly onOpenCoordinatorThread: (
+    projectRef: ScopedProjectRef,
+    pulse: CoordinatorPulseDto | null,
+  ) => void | Promise<void>;
+}) {
   const gt = useGT();
-  const [pulse, setPulse] = useState<CoordinatorPulseDto | null>(null);
+  const [pulse, setPulse] = useState<CoordinatorPulseDto | null>(
+    () => pulseCache.get(projectRef.projectId) ?? null,
+  );
   const [opening, setOpening] = useState(false);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads live server coordinator pulse for the scoped project while mounted
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads live server coordinator pulse for this project avatar while mounted
   useEffect(() => {
     let cancelled = false;
-    void fetchCoordinatorPulse(projectId)
+    void fetchCoordinatorPulse(projectRef.projectId)
       .then((data) => {
+        pulseCache.set(projectRef.projectId, data);
         if (!cancelled) setPulse(data);
       })
       .catch(() => {
@@ -36,7 +90,7 @@ export function SidebarCoordinatorPin({
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectRef.projectId]);
 
   const readyCount = pulse?.plan?.counts?.ready ?? 0;
   const runningCount = pulse?.plan?.counts?.running ?? 0;
@@ -50,63 +104,232 @@ export function SidebarCoordinatorPin({
   const handleClick = async () => {
     setOpening(true);
     try {
-      await onOpenCoordinatorThread(pulse);
+      await onOpenCoordinatorThread(projectRef, pulse);
+      const refreshed = await fetchCoordinatorPulse(projectRef.projectId).catch(() => null);
+      if (refreshed) {
+        pulseCache.set(projectRef.projectId, refreshed);
+        setPulse(refreshed);
+      }
     } finally {
       setOpening(false);
     }
   };
 
-  return (
-    <button
-      type="button"
-      data-testid="sidebar-coordinator-pin"
-      aria-label={gt`${{ project: projectName }} Coordinator`}
-      aria-current={isActive ? "page" : undefined}
-      disabled={opening}
-      onClick={() => void handleClick()}
-      className={cn(
-        "mx-2 mt-1 mb-0.5 flex h-9 w-[calc(100%-1rem)] cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-md px-2.5 text-left transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        isActive
-          ? "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-sidebar-border/70 light:ring-inset"
-          : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="relative flex size-4 shrink-0 items-center justify-center">
-          <BotIcon
-            className={cn("size-4", isActive ? "text-sidebar-foreground" : "text-muted-foreground")}
-          />
-          {needsYouCount > 0 || unreadCount > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-warning" />
-          ) : null}
-        </span>
-        <span className="truncate text-xs font-medium">
+  const tooltipLabel = (
+    <div className="flex flex-col gap-0.5">
+      <span className="font-medium">
+        <T>
+          <Var>{project.displayName}</Var> Coordinator
+        </T>
+      </span>
+      {needsYouCount > 0 ? (
+        <span className="text-warning-foreground tabular-nums">
           <T>
-            <Var>{projectName}</Var> Coordinator
+            <Var>{needsYouCount}</Var> waiting
           </T>
         </span>
-      </span>
-      <span className="flex shrink-0 items-center gap-1.5 text-2xs tabular-nums">
+      ) : runningCount > 0 ? (
+        <span className="text-info-foreground tabular-nums">
+          <T>
+            <Var>{runningCount}</Var> running
+          </T>
+        </span>
+      ) : readyCount > 0 ? (
+        <span className="text-muted-foreground tabular-nums">
+          <T>
+            <Var>{readyCount}</Var> ready
+          </T>
+        </span>
+      ) : null}
+    </div>
+  );
+
+  const ringClassName = isActive
+    ? "ring-2 ring-foreground/80"
+    : needsYouCount > 0 || unreadCount > 0
+      ? "ring-2 ring-warning/75 group-hover:ring-warning"
+      : runningCount > 0
+        ? "ring-2 ring-info/70 group-hover:ring-info"
+        : "ring-1 ring-sidebar-border/80 group-hover:ring-foreground/30";
+
+  return (
+    <SharedTooltipTrigger
+      side="bottom"
+      sideOffset={6}
+      label={tooltipLabel}
+      render={
+        <button
+          type="button"
+          data-testid="sidebar-coordinator-pin"
+          data-project-id={projectRef.projectId}
+          aria-label={gt`${{ project: project.displayName }} Coordinator`}
+          aria-current={isActive ? "page" : undefined}
+          disabled={opening}
+          onClick={() => void handleClick()}
+          className="group relative flex w-11 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-lg py-0.5 transition-opacity outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-60"
+        />
+      }
+    >
+      <span
+        className={cn(
+          "relative flex size-9 items-center justify-center rounded-full p-0.5 transition-colors",
+          ringClassName,
+        )}
+      >
+        <span
+          className={cn(
+            "flex size-full items-center justify-center overflow-hidden rounded-full transition-colors",
+            isActive
+              ? "bg-sidebar-row-active shadow-xs"
+              : "bg-sidebar-row-active/80 group-hover:bg-sidebar-row-active dark:bg-sidebar-control-surface/70 dark:group-hover:bg-sidebar-control-surface",
+          )}
+        >
+          <ProjectFavicon
+            project={project}
+            fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
+            monogramTitle={project.displayName}
+            className="size-4.5"
+          />
+        </span>
         {needsYouCount > 0 ? (
-          <span className="font-medium text-warning">
-            <T>
-              <Var>{needsYouCount}</Var> waiting
-            </T>
-          </span>
-        ) : readyCount > 0 ? (
-          <span className="text-muted-foreground">
-            <T>
-              <Var>{readyCount}</Var> ready
-            </T>
+          <span
+            data-testid="sidebar-coordinator-badge"
+            className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs leading-none font-semibold text-white tabular-nums ring-2 ring-sidebar"
+          >
+            {needsYouCount > 99 ? "99+" : needsYouCount}
           </span>
         ) : runningCount > 0 ? (
-          <span className="text-muted-foreground">
-            <T>
-              <Var>{runningCount}</Var> running
-            </T>
+          <span
+            data-testid="sidebar-coordinator-badge"
+            className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info px-1 text-3xs leading-none font-semibold text-white tabular-nums ring-2 ring-sidebar"
+          >
+            {runningCount > 99 ? "99+" : runningCount}
+          </span>
+        ) : unreadCount > 0 ? (
+          <span
+            data-testid="sidebar-coordinator-badge"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+          />
+        ) : readyCount > 0 ? (
+          <span
+            data-testid="sidebar-coordinator-badge"
+            className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sidebar-control-surface px-1 text-3xs leading-none font-medium text-sidebar-muted-foreground tabular-nums ring-2 ring-sidebar"
+          >
+            {readyCount > 99 ? "99+" : readyCount}
           </span>
         ) : null}
       </span>
-    </button>
+      <span
+        className={cn(
+          "w-full truncate text-center text-3xs leading-tight transition-colors",
+          isActive
+            ? "font-medium text-sidebar-foreground"
+            : "text-sidebar-muted-foreground group-hover:text-sidebar-foreground",
+        )}
+      >
+        {project.displayName}
+      </span>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * Strip of project Coordinator avatars pinned below the sidebar search bar.
+ * Collapses to a single scrollable row and stays wrapped across rows once expanded.
+ */
+export function SidebarCoordinatorPin({
+  projects,
+  activeThreadId,
+  onOpenCoordinatorThread,
+}: SidebarCoordinatorPinProps) {
+  const gt = useGT();
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useState(readPersistedExpanded);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  const visibleItems = projects.flatMap((project) => {
+    const projectRef = project.memberProjectRefs[0];
+    return projectRef ? [{ project, projectRef }] : [];
+  });
+  const itemCount = visibleItems.length;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks horizontal overflow of the collapsed avatar strip via ResizeObserver
+  useEffect(() => {
+    const node = listRef.current;
+    if (!node || expanded || itemCount <= 1) {
+      setIsOverflowing(false);
+      return;
+    }
+    const measure = () => {
+      setIsOverflowing(node.scrollWidth > node.clientWidth + 1);
+    };
+    measure();
+    return observeResize(node, measure);
+  }, [expanded, itemCount]);
+
+  if (itemCount === 0) {
+    return null;
+  }
+
+  const showToggle = itemCount > 1 && (expanded || isOverflowing);
+  const toggleLabel = expanded ? gt`Collapse coordinators` : gt`Expand coordinators`;
+
+  const handleToggleExpanded = () => {
+    setExpanded((current) => {
+      const next = !current;
+      writePersistedExpanded(next);
+      return next;
+    });
+  };
+
+  return (
+    <nav
+      aria-label={gt`Coordinators`}
+      data-testid="sidebar-coordinator-strip"
+      data-expanded={expanded ? "true" : "false"}
+      className="mt-1.5 flex items-start gap-1"
+    >
+      <div
+        ref={listRef}
+        className={cn(
+          "flex min-w-0 flex-1 items-start gap-1.5 px-1 pt-1 pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          expanded ? "max-h-72 flex-wrap gap-y-2 overflow-y-auto" : "flex-nowrap overflow-x-auto",
+        )}
+      >
+        {visibleItems.map(({ project, projectRef }) => (
+          <CoordinatorAvatarButton
+            key={project.projectKey}
+            project={project}
+            projectRef={projectRef}
+            activeThreadId={activeThreadId}
+            onOpenCoordinatorThread={onOpenCoordinatorThread}
+          />
+        ))}
+      </div>
+      {showToggle ? (
+        <SharedTooltipTrigger
+          side="bottom"
+          sideOffset={6}
+          label={toggleLabel}
+          render={
+            <button
+              type="button"
+              data-testid="sidebar-coordinator-toggle"
+              aria-label={toggleLabel}
+              aria-expanded={expanded}
+              onClick={handleToggleExpanded}
+              className="mt-2.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors outline-none select-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            />
+          }
+        >
+          {expanded ? (
+            <ChevronUpIcon className="size-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+          )}
+        </SharedTooltipTrigger>
+      ) : null}
+    </nav>
   );
 }

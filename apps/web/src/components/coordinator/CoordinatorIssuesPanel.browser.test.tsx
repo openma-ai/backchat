@@ -1,7 +1,9 @@
 import "~/index.css";
 
 import {
+  EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
+  ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
@@ -13,7 +15,7 @@ import { __resetDesktopPrimaryAuthForTests } from "~/environments/primary/deskto
 import { render, stubGlobal } from "../../../test/render";
 import { CoordinatorIssuesPanel } from "./CoordinatorIssuesPanel";
 import type { CoordinatorPulseDto } from "./coordinatorApi";
-import { SidebarCoordinatorPin } from "./SidebarCoordinatorPin";
+import { SidebarCoordinatorPin, type SidebarCoordinatorProjectItem } from "./SidebarCoordinatorPin";
 
 const SAMPLE_PROVIDERS: ReadonlyArray<ServerProvider> = [
   {
@@ -187,7 +189,31 @@ function stubDesktopEnvironment() {
   });
 }
 
-it("clicking the sidebar Coordinator pin directly opens the Steward thread without any modal", async () => {
+function makeSidebarProject(projectId: string, displayName: string): SidebarCoordinatorProjectItem {
+  const environmentId = EnvironmentId.make(PRIMARY_LOCAL_ENVIRONMENT_ID);
+  const id = ProjectId.make(projectId);
+  const ref = {
+    environmentId,
+    projectId: id,
+  };
+  const project = {
+    id,
+    environmentId,
+    workspaceRoot: `/tmp/${displayName}`,
+    title: displayName,
+    faviconPath: null,
+    projectIcon: null,
+  };
+  return {
+    ...project,
+    projectKey: `${environmentId}:${projectId}`,
+    displayName,
+    memberProjects: [project],
+    memberProjectRefs: [ref],
+  };
+}
+
+it("clicking a sidebar Coordinator avatar directly opens the Steward thread without any modal", async () => {
   using _authReset = { [Symbol.dispose]: () => __resetDesktopPrimaryAuthForTests() };
   using _bridge = stubDesktopEnvironment();
   using _fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
@@ -198,23 +224,84 @@ it("clicking the sidebar Coordinator pin directly opens the Steward thread witho
       }),
   );
 
+  const maboxProject = makeSidebarProject("proj-mabox", "mabox");
+  const webProject = makeSidebarProject("proj-web", "backchat-web");
   const onOpenCoordinatorThread = vi.fn();
   await using screen = await render(
     <SidebarCoordinatorPin
-      projectId="proj-mabox"
-      projectName="mabox"
+      projects={[maboxProject, webProject]}
       activeThreadId="thread-steward-1"
       onOpenCoordinatorThread={onOpenCoordinatorThread}
     />,
   );
 
-  const pin = screen.getByTestId("sidebar-coordinator-pin");
-  await expect.element(screen.getByText("1 ready")).toBeVisible();
-  await expect.element(pin).toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByTestId("sidebar-coordinator-strip")).toBeVisible();
+  const maboxAvatar = screen.getByRole("button", { name: "mabox Coordinator" });
+  const webAvatar = screen.getByRole("button", { name: "backchat-web Coordinator" });
+  await expect.element(maboxAvatar).toBeVisible();
+  await expect.element(webAvatar).toBeVisible();
+  await expect.element(maboxAvatar).toHaveAttribute("aria-current", "page");
+  await expect
+    .element(screen.getByTestId("sidebar-coordinator-badge").first())
+    .toHaveTextContent("1");
 
-  await pin.click();
-  expect(onOpenCoordinatorThread).toHaveBeenCalledWith(SAMPLE_PULSE);
+  await maboxAvatar.click();
+  expect(onOpenCoordinatorThread).toHaveBeenCalledWith(
+    maboxProject.memberProjectRefs[0],
+    SAMPLE_PULSE,
+  );
   expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("collapses overflowing Coordinator avatars into a single row and remembers expanded state", async () => {
+  using _authReset = { [Symbol.dispose]: () => __resetDesktopPrimaryAuthForTests() };
+  using _bridge = stubDesktopEnvironment();
+  using _fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(JSON.stringify(SAMPLE_PULSE), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  );
+  window.localStorage.removeItem("backchat:sidebar-coordinator-strip-expanded");
+
+  const projects = [
+    makeSidebarProject("proj-1", "alpha"),
+    makeSidebarProject("proj-2", "beta"),
+    makeSidebarProject("proj-3", "gamma"),
+    makeSidebarProject("proj-4", "delta"),
+    makeSidebarProject("proj-5", "epsilon"),
+    makeSidebarProject("proj-6", "zeta"),
+  ];
+
+  const first = await render(
+    <div style={{ width: 220 }}>
+      <SidebarCoordinatorPin projects={projects} onOpenCoordinatorThread={vi.fn()} />
+    </div>,
+  );
+  try {
+    const strip = first.getByTestId("sidebar-coordinator-strip");
+    const toggle = first.getByTestId("sidebar-coordinator-toggle");
+    await expect.element(strip).toHaveAttribute("data-expanded", "false");
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await toggle.click();
+    await expect.element(strip).toHaveAttribute("data-expanded", "true");
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+  } finally {
+    await first.unmount();
+  }
+
+  await using second = await render(
+    <div style={{ width: 220 }}>
+      <SidebarCoordinatorPin projects={projects} onOpenCoordinatorThread={vi.fn()} />
+    </div>,
+  );
+  const remountedStrip = second.getByTestId("sidebar-coordinator-strip");
+  const remountedToggle = second.getByTestId("sidebar-coordinator-toggle");
+  await expect.element(remountedStrip).toHaveAttribute("data-expanded", "true");
+  await remountedToggle.click();
+  await expect.element(remountedStrip).toHaveAttribute("data-expanded", "false");
 });
 
 it("renders managed issues in the right panel, filters by lane, and creates new issues inline", async () => {

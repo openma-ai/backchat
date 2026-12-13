@@ -3580,16 +3580,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
-            {scopedProjectGroups.length === 1 && scopedProjectGroups[0]?.memberProjectRefs[0] ? (
-              <SidebarCoordinatorPin
-                projectId={scopedProjectGroups[0].memberProjectRefs[0].projectId}
-                projectName={scopedProjectGroups[0].displayName}
-                activeThreadId={routeThreadRef?.threadId ?? null}
-                onOpenCoordinatorThread={(pulse) =>
-                  handleOpenCoordinatorThread(scopedProjectGroups[0]!.memberProjectRefs[0]!, pulse)
-                }
-              />
-            ) : null}
+            <SidebarCoordinatorPin
+              projects={scopedProjectGroups.length > 0 ? scopedProjectGroups : scopeGroups}
+              activeThreadId={
+                routeThreadRef?.threadId ?? newThreadContext.activeDraftThread?.threadId ?? null
+              }
+              onOpenCoordinatorThread={handleOpenCoordinatorThread}
+            />
           </SidebarGroup>
         }
       >
