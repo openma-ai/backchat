@@ -64,6 +64,10 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+import {
+  filterOutMobileCoordinatorThreads,
+  useMobileCoordinatorThreadKeys,
+} from "../coordinator/coordinatorThreadRegistry";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { ThreadSearchMatchExcerpt } from "../threads/thread-search-match";
 import { pickTriageEnvironment } from "../triage/triageTarget";
@@ -245,12 +249,17 @@ export function CommandPalette(props: {
   const runCommand = props.onCommand;
   const projects = useProjects();
   const sidebarOrderedProjects = useProjectsInSidebarOrder(projects);
-  const threads = useVisibleThreadShells();
+  const rawThreads = useVisibleThreadShells();
   const activeThreadRef = parseActiveThreadPath(props.pathname);
   const activeThread = useThreadShell(activeThreadRef);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const environments = useWorkspaceEnvironments();
   const { savedConnectionsById } = useSavedRemoteConnections();
+  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(savedConnectionsById);
+  const threads = useMemo(
+    () => filterOutMobileCoordinatorThreads(rawThreads, coordinatorThreadKeys),
+    [rawThreads, coordinatorThreadKeys],
+  );
   const [query, setQuery] = useState("");
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
   const [now] = useState(() => Date.now());

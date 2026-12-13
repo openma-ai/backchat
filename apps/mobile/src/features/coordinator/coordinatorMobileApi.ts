@@ -2,6 +2,11 @@ import type { SavedRemoteConnection } from "../../lib/connection";
 
 export type CoordinatorBackendKind = "linear" | "github" | "gitlab" | "local";
 
+export interface CoordinatorMobileThreadBinding {
+  readonly projectId: string;
+  readonly threadId: string;
+}
+
 export interface CoordinatorMobilePulse {
   readonly projectId: string;
   readonly backend: CoordinatorBackendKind;
@@ -197,6 +202,33 @@ async function requestJson<T>(
     throw new Error(payload.error || `Request failed (${response.status})`);
   }
   return payload;
+}
+
+export async function fetchMobileCoordinatorThreads(
+  connection: SavedRemoteConnection,
+): Promise<{ readonly threads: ReadonlyArray<CoordinatorMobileThreadBinding> }> {
+  const payload = await requestJson<{
+    readonly threads?: ReadonlyArray<CoordinatorMobileThreadBinding>;
+  }>(connection, "/api/coordinator/threads", { method: "GET" });
+  if (!Array.isArray(payload.threads)) {
+    throw new Error("Invalid coordinator threads response");
+  }
+  return { threads: payload.threads };
+}
+
+export function ensureMobileCoordinatorThread(
+  connection: SavedRemoteConnection,
+  input: { readonly projectId: string },
+): Promise<{
+  readonly ok: boolean;
+  readonly threadId: string;
+  readonly created: boolean;
+  readonly archived: boolean;
+}> {
+  return requestJson(connection, "/api/coordinator/thread/ensure", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 export function fetchMobileCoordinatorPulse(

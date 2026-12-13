@@ -39,6 +39,10 @@ import { buildThreadRouteParams } from "../threadRoutes";
 import { formatRelativeTimeLabel } from "../timestampFormat";
 import type { SidebarThreadSummary } from "../types";
 import { buildThreadActionItems, ITEM_ICON_CLASS } from "./CommandPalette.logic";
+import {
+  filterOutCoordinatorThreads,
+  useCoordinatorThreadIds,
+} from "./coordinator/coordinatorThreadRegistry";
 import { useEnvironmentLookups, useProjectLookups } from "./CommandPaletteLookups";
 import { ThreadCommandSubtitle } from "./ThreadCommandSubtitle";
 import {
@@ -124,11 +128,18 @@ function useThreadActionItems(input: {
   const { activeThread, runThread } = input;
   const messages = useMessages();
   const gt = useGT();
-  const threads = useVisibleThreadShells();
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const rawThreads = useVisibleThreadShells();
+  const coordinatorThreadIds = useCoordinatorThreadIds({ sync: false });
   const { environments } = useEnvironments();
   const { projectEnvironmentLocationById } = useEnvironmentLookups();
   const providerEntryByEnvironmentAndInstanceId = useProviderEntryByEnvironmentAndInstanceId();
   const { projectByKey } = useProjectLookups();
+  const threads = filterOutCoordinatorThreads(
+    rawThreads,
+    primaryEnvironmentId,
+    coordinatorThreadIds,
+  );
   return buildThreadActionItems(
     {
       threads,

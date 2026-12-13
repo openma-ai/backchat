@@ -54,7 +54,14 @@ import {
 } from "../../state/use-pending-new-tasks";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
 import { useWorkspaceState } from "../../state/workspace";
-import { useSavedEnvironmentLabels } from "../../state/use-remote-environment-registry";
+import {
+  useSavedEnvironmentLabels,
+  useSavedRemoteConnections,
+} from "../../state/use-remote-environment-registry";
+import {
+  filterOutMobileCoordinatorThreads,
+  useMobileCoordinatorThreadKeys,
+} from "../coordinator/coordinatorThreadRegistry";
 import {
   useThreadListProjectFolders,
   useThreadListV2,
@@ -178,9 +185,15 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   // The workspace keeps a hidden sidebar mounted. Search results read live rows, so the held
   // list is off screen and catches up meanwhile.
   useThreadListOnScreen(tabActive && props.visible && !searching);
-  const threads = useAtomValueWhileVisible(
+  const { savedConnectionsById } = useSavedRemoteConnections();
+  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(savedConnectionsById);
+  const rawThreads = useAtomValueWhileVisible(
     searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
     tabActive,
+  );
+  const threads = useMemo(
+    () => filterOutMobileCoordinatorThreads(rawThreads, coordinatorThreadKeys),
+    [rawThreads, coordinatorThreadKeys],
   );
   const selectedThreadKey = useSidebarRowThreadKey(props.selectedThreadKey);
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();

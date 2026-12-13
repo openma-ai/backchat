@@ -49,7 +49,7 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
-import { useEnvironmentIdentities } from "../state/environments";
+import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -57,6 +57,10 @@ import { useThreadSelectionStore } from "../threadSelectionStore";
 import { useUiStateStore } from "../uiStateStore";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
+import {
+  resetCoordinatorThreadRegistryForTests,
+  setCoordinatorThreads,
+} from "./coordinator/coordinatorThreadRegistry";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
@@ -436,7 +440,7 @@ describe("sidebar render isolation", () => {
     // Search stays isolated from thread rows, commits via Enter, and deep reopen skips row 0..5.
     const beforeSearch = rowRenders();
     await userEvent.type(searchInput, "project-095");
-    await expect.element(page.getByText("project-095")).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /project-095/ })).toBeVisible();
     expect(rowRenders() - beforeSearch, "searching projects re-rendered thread rows").toBe(0);
     await userEvent.keyboard("{Enter}");
     await expect.element(searchInput).not.toBeInTheDocument();
@@ -447,14 +451,14 @@ describe("sidebar render isolation", () => {
     vi.mocked(projectFaviconUrlAtom).mockClear();
     await userEvent.click(screen.getByRole("combobox", { name: "Projects: project-095" }));
     const reopenedSearch = page.getByPlaceholder("Search projects...");
-    await expect.element(page.getByText("project-095")).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /project-095/ })).toBeVisible();
     await vi.waitFor(() => expect(requestedMenuProjectCwds().size).toBeGreaterThan(0));
     expect(requestedMenuProjectCwds().has("/projects/project-002")).toBe(false);
 
     await userEvent.type(reopenedSearch, "project-001");
-    await expect.element(page.getByText("project-001")).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /project-001/ })).toBeVisible();
     await userEvent.clear(reopenedSearch);
-    await expect.element(page.getByText("project-095")).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /project-095/ })).toBeVisible();
 
     await userEvent.keyboard("{ArrowDown}{Shift>}{Enter}{/Shift}");
     await vi.waitFor(() =>
@@ -1393,5 +1397,69 @@ describe("sidebar thread hover card", () => {
         (element) => element.textContent === machineName,
       );
     await expect.poll(() => cardLine()?.getAttribute("dir")).toBe("rtl");
+  });
+});
+
+describe("sidebar coordinator thread hiding", () => {
+  it("hides bound coordinator threads from regular list and search while keeping the active coordinator pin highlighted", async () => {
+    using stack = new DisposableStack();
+    stack.defer(() => resetCoordinatorThreadRegistryForTests());
+    stack.defer(() => vi.mocked(usePrimaryEnvironmentId).mockRestore());
+    stack.defer(() => vi.mocked(useThreadRouteTarget).mockRestore());
+    stack.defer(() => vi.mocked(useQuietThreadShells).mockReset());
+    stack.defer(() => vi.mocked(useProjects).mockReset());
+    stack.defer(() => vi.mocked(useHandleNewThread).mockReset());
+
+    const activeProject = project("mabox");
+    const coordinatorThreadId = ThreadId.make("coord-mabox-1");
+    const regularThreadId = ThreadId.make("regular-mabox-1");
+    const coordinatorThread = makeThreadFixture({
+      environmentId: activeProject.environmentId,
+      id: coordinatorThreadId,
+      projectId: activeProject.id,
+      title: "mabox Coordinator",
+    });
+    const regularThread = makeThreadFixture({
+      environmentId: activeProject.environmentId,
+      id: regularThreadId,
+      projectId: activeProject.id,
+      title: "Fix storage bug",
+    });
+
+    setCoordinatorThreads([{ projectId: activeProject.id, threadId: coordinatorThreadId }]);
+    vi.mocked(usePrimaryEnvironmentId).mockReturnValue(activeProject.environmentId);
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([coordinatorThread, regularThread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({
+      kind: "server",
+      threadRef: scopeThreadRef(activeProject.environmentId, coordinatorThreadId),
+    });
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: {
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+      },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: scopeThreadRef(activeProject.environmentId, coordinatorThreadId),
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Fix storage bug")).toBeVisible();
+    await expect.element(screen.getByText("mabox Coordinator")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: "mabox Coordinator" }))
+      .toHaveAttribute("aria-current", "page");
+
+    await userEvent.fill(screen.getByRole("combobox", { name: "Search threads" }), "Coordinator");
+    await expect.element(screen.getByText("mabox Coordinator")).not.toBeInTheDocument();
   });
 });

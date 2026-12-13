@@ -1,6 +1,11 @@
 import { readDesktopPrimaryBearerToken } from "~/environments/primary/desktopAuth";
 import { resolvePrimaryEnvironmentHttpUrl } from "~/environments/primary/target";
 
+export interface CoordinatorThreadBindingDto {
+  readonly projectId: string;
+  readonly threadId: string;
+}
+
 export interface CoordinatorRouteTargetDto {
   readonly providerInstanceId: string;
   readonly model?: string;
@@ -175,7 +180,27 @@ async function fetchCoordinatorJson<T>(
   return payload;
 }
 
-export function ensureCoordinatorThread(input: {
+type CoordinatorBindingListener = (projectId: string, threadId: string | null) => void;
+
+let coordinatorBindingListener: CoordinatorBindingListener | null = null;
+
+export function setCoordinatorBindingListener(listener: CoordinatorBindingListener | null): void {
+  coordinatorBindingListener = listener;
+}
+
+export async function fetchCoordinatorThreads(): Promise<{
+  readonly threads: ReadonlyArray<CoordinatorThreadBindingDto>;
+}> {
+  const payload = await fetchCoordinatorJson<{
+    readonly threads?: ReadonlyArray<CoordinatorThreadBindingDto>;
+  }>("/api/coordinator/threads");
+  if (!Array.isArray(payload.threads)) {
+    throw new Error("Invalid coordinator threads response");
+  }
+  return { threads: payload.threads };
+}
+
+export async function ensureCoordinatorThread(input: {
   readonly projectId: string;
   readonly modelSelection?: { readonly instanceId: string; readonly model: string };
 }): Promise<{
@@ -184,12 +209,21 @@ export function ensureCoordinatorThread(input: {
   readonly created: boolean;
   readonly archived: boolean;
 }> {
-  return fetchCoordinatorJson("/api/coordinator/thread/ensure", {
+  const result = await fetchCoordinatorJson<{
+    readonly ok: boolean;
+    readonly threadId: string;
+    readonly created: boolean;
+    readonly archived: boolean;
+  }>("/api/coordinator/thread/ensure", {
     init: {
       method: "POST",
       body: JSON.stringify(input),
     },
   });
+  if (typeof result.threadId === "string" && result.threadId.trim().length > 0) {
+    coordinatorBindingListener?.(input.projectId, result.threadId);
+  }
+  return result;
 }
 
 export function startCoordinatorIssueThread(input: {
@@ -208,10 +242,14 @@ export function startCoordinatorIssueThread(input: {
   });
 }
 
-export function fetchCoordinatorPulse(projectId: string): Promise<CoordinatorPulseDto> {
-  return fetchCoordinatorJson<CoordinatorPulseDto>("/api/coordinator/pulse", {
+export async function fetchCoordinatorPulse(projectId: string): Promise<CoordinatorPulseDto> {
+  const pulse = await fetchCoordinatorJson<CoordinatorPulseDto>("/api/coordinator/pulse", {
     searchParams: { projectId },
   });
+  if (pulse?.config && "coordinatorThreadId" in pulse.config) {
+    coordinatorBindingListener?.(projectId, pulse.config.coordinatorThreadId);
+  }
+  return pulse;
 }
 
 export function createCoordinatorIssue(input: {
@@ -285,7 +323,7 @@ export function removeCoordinatorBlockEdge(input: {
   });
 }
 
-export function updateCoordinatorConfig(input: {
+export async function updateCoordinatorConfig(input: {
   readonly projectId: string;
   readonly coordinatorThreadId?: string | null;
   readonly defaultTarget?: CoordinatorRouteTargetDto | null;
@@ -293,10 +331,14 @@ export function updateCoordinatorConfig(input: {
   readonly autopilot?: boolean;
   readonly maxConcurrency?: number;
 }): Promise<{ readonly ok: boolean }> {
-  return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/config", {
+  const result = await fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/config", {
     init: {
       method: "POST",
       body: JSON.stringify(input),
     },
   });
+  if (input.coordinatorThreadId !== undefined) {
+    coordinatorBindingListener?.(input.projectId, input.coordinatorThreadId);
+  }
+  return result;
 }

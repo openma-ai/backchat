@@ -2,6 +2,10 @@ import { useMessages } from "gt-react";
 
 import { orderItemsByPreferredIds, sortSidebarV2ProjectGroups } from "../components/Sidebar.logic";
 import {
+  filterOutCoordinatorThreads,
+  useCoordinatorThreadIds,
+} from "../components/coordinator/coordinatorThreadRegistry";
+import {
   getProjectOrderKey,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -15,14 +19,20 @@ export function useSidebarProjectGroups() {
   const projects = useProjects();
   // Activity order lags a running thread's streaming ticks until its next
   // real change; reading every tick re-rendered the whole sidebar with it.
-  const threads = useQuietThreadShells();
+  const rawThreads = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
   const projectOrder = useUiStateStore((store) => store.projectOrder);
   const sortOrder = useClientSettings((s) => s.sidebarProjectSortOrder);
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const environments = useEnvironmentIdentities();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const coordinatorThreadIds = useCoordinatorThreadIds({ sync: false });
   const resolve = useMessages();
+  const threads = filterOutCoordinatorThreads(
+    rawThreads,
+    primaryEnvironmentId,
+    coordinatorThreadIds,
+  );
   const orderedProjects = orderItemsByPreferredIds({
     items: projects,
     preferredIds: projectOrder,

@@ -11,17 +11,18 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { cn } from "../../lib/cn";
 import { useProjects } from "../../state/entities";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
-import { useAdaptiveWorkspaceLayout } from "../layout/AdaptiveWorkspaceLayout";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import {
   addMobileCoordinatorBlockEdge,
   createMobileCoordinatorIssue,
+  ensureMobileCoordinatorThread,
   fetchMobileCoordinatorPulse,
   stewardAvatarBadge,
   updateMobileCoordinatorConfig,
   type CoordinatorBackendKind,
   type CoordinatorMobilePulse,
 } from "./coordinatorMobileApi";
+import { recordMobileCoordinatorThread } from "./coordinatorThreadRegistry";
 
 type CoordinateSegment = "needs-you" | "frontier" | "workers";
 
@@ -52,7 +53,6 @@ export function CoordinateScreen() {
   const m = useMessages();
   const projects = useProjects().filter((project) => project.archivedAt == null);
   const { savedConnectionsById } = useSavedRemoteConnections();
-  const { startNewTask } = useAdaptiveWorkspaceLayout();
   const selectDetail = useSelectWorkspaceDetail();
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -80,12 +80,16 @@ export function CoordinateScreen() {
     setError(null);
     try {
       const data = await fetchMobileCoordinatorPulse(activeConnection, activeProject.id);
+      recordMobileCoordinatorThread(
+        activeProject.environmentId,
+        activeProject.id,
+        data.config.coordinatorThreadId,
+      );
       setPulse(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads live Coordinator pulse from the selected environment server
@@ -94,6 +98,11 @@ export function CoordinateScreen() {
     let cancelled = false;
     void fetchMobileCoordinatorPulse(activeConnection, activeProject.id)
       .then((data) => {
+        recordMobileCoordinatorThread(
+          activeProject.environmentId,
+          activeProject.id,
+          data.config.coordinatorThreadId,
+        );
         if (!cancelled) {
           setPulse(data);
           setError(null);
@@ -136,30 +145,50 @@ export function CoordinateScreen() {
     });
   };
 
-  const handleCreateIssue = async () => {
-    const title = newTitle.trim();
-    if (!title || !activeConnection) return;
+  const handleOpenSteward = async () => {
+    if (!activeConnection) return;
     setSubmitting(true);
     setError(null);
     try {
-      const labels = newLabels
-        .split(",")
-        .map((label) => label.trim())
-        .filter((label) => label.length > 0);
+      const ensured = await ensureMobileCoordinatorThread(activeConnection, {
+        projectId: activeProject.id,
+      });
+      recordMobileCoordinatorThread(
+        activeProject.environmentId,
+        activeProject.id,
+        ensured.threadId,
+      );
+      openThread(ensured.threadId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+    setSubmitting(false);
+  };
+
+  const handleCreateIssue = async () => {
+    const title = newTitle.trim();
+    if (!title || !activeConnection) return;
+    const isolation = pulse?.dispatchPlan.maboxAvailable ? "mabox" : "worktree";
+    const labels = newLabels
+      .split(",")
+      .map((label) => label.trim())
+      .filter((label) => label.length > 0);
+    setSubmitting(true);
+    setError(null);
+    try {
       await createMobileCoordinatorIssue(activeConnection, {
         projectId: activeProject.id,
         title,
         labels,
-        isolation: pulse?.dispatchPlan.maboxAvailable ? "mabox" : "worktree",
+        isolation,
       });
       setNewTitle("");
       setNewLabels("");
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleAddBlock = async () => {
@@ -179,9 +208,8 @@ export function CoordinateScreen() {
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleToggleMabox = async () => {
@@ -195,9 +223,8 @@ export function CoordinateScreen() {
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   return (
@@ -289,7 +316,8 @@ export function CoordinateScreen() {
         <View className="mt-3 flex-row gap-2">
           <Pressable
             accessibilityRole="button"
-            onPress={() => startNewTask()}
+            disabled={submitting || !activeConnection}
+            onPress={() => void handleOpenSteward()}
             className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 active:opacity-85"
           >
             <SymbolView name="robot" size={16} />

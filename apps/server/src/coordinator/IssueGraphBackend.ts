@@ -330,6 +330,24 @@ export class CoordinatorStore {
     return next;
   }
 
+  listCoordinatorThreads(): ReadonlyArray<{
+    readonly projectId: string;
+    readonly threadId: string;
+  }> {
+    const rows = this.db
+      .prepare(
+        `SELECT project_id, coordinator_thread_id
+         FROM coordinator_project_config
+         WHERE coordinator_thread_id IS NOT NULL AND TRIM(coordinator_thread_id) <> ''
+         ORDER BY updated_at DESC`,
+      )
+      .all() as Array<{ project_id: string; coordinator_thread_id: string }>;
+    return rows.map((row) => ({
+      projectId: String(row.project_id),
+      threadId: String(row.coordinator_thread_id).trim(),
+    }));
+  }
+
   listBindings(projectId: string): ReadonlyArray<CoordinatorIssueBinding> {
     const rows = this.db
       .prepare("SELECT * FROM coordinator_issue_bindings WHERE project_id = ? ORDER BY issue_key")

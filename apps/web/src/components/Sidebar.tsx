@@ -274,6 +274,10 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { ensureCoordinatorThread } from "./coordinator/coordinatorApi";
+import {
+  filterOutCoordinatorThreads,
+  useCoordinatorThreadIds,
+} from "./coordinator/coordinatorThreadRegistry";
 import { SidebarCoordinatorPin } from "./coordinator/SidebarCoordinatorPin";
 import { useRightPanelStore } from "../rightPanelStore";
 import {
@@ -1173,8 +1177,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
-  const threads = useQuietThreadShells(isSearchingThreads);
+  const rawThreads = useQuietThreadShells(isSearchingThreads);
+  const coordinatorThreadIds = useCoordinatorThreadIds({
+    syncKey:
+      primaryEnvironmentId !== null && connectedEnvironmentIds.includes(primaryEnvironmentId)
+        ? `connected:${primaryEnvironmentId}`
+        : "initial",
+  });
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
+  const threads = filterOutCoordinatorThreads(
+    rawThreads,
+    primaryEnvironmentId,
+    coordinatorThreadIds,
+  );
   const listedThreads =
     promotingDraftThreadKeys.length === 0
       ? threads

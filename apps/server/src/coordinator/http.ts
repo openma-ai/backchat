@@ -320,6 +320,19 @@ const AckEventBodySchema = Schema.Struct({
 });
 const decodeAckEventBody = Schema.decodeUnknownOption(AckEventBodySchema);
 
+const listThreadsRoute = HttpRouter.add(
+  "GET",
+  "/api/coordinator/threads",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthOrchestrationReadScope);
+    if (!authResult.ok) return authResult.response;
+
+    const config = yield* ServerConfig.ServerConfig;
+    const store = getCoordinatorStore(config.stateDir);
+    return json({ threads: store.listCoordinatorThreads() });
+  }),
+);
+
 const ensureThreadRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/thread/ensure",
@@ -844,6 +857,7 @@ const ackEventRoute = HttpRouter.add(
 );
 
 export const layer = Layer.mergeAll(
+  listThreadsRoute,
   ensureThreadRoute,
   startIssueThreadRoute,
   pulseRoute,

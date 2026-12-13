@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { fetchCoordinatorPulse, type CoordinatorPulseDto } from "./coordinatorApi";
+import { recordCoordinatorThread, useCoordinatorThreadId } from "./coordinatorThreadRegistry";
 
 export interface SidebarCoordinatorProjectMember extends ProjectFaviconProject {
   readonly id: ProjectId;
@@ -65,6 +66,7 @@ function CoordinatorAvatarButton({
   readonly onOpenCoordinatorThread: (projectRef: ScopedProjectRef) => void | Promise<void>;
 }) {
   const gt = useGT();
+  const registeredThreadId = useCoordinatorThreadId(projectRef.projectId);
   const [pulse, setPulse] = useState<CoordinatorPulseDto | null>(
     () => pulseCache.get(projectRef.projectId) ?? null,
   );
@@ -75,7 +77,11 @@ function CoordinatorAvatarButton({
     let cancelled = false;
     void fetchCoordinatorPulse(projectRef.projectId)
       .then((data) => {
+        if (!data || typeof data !== "object" || !data.config) return;
         pulseCache.set(projectRef.projectId, data);
+        if ("coordinatorThreadId" in data.config) {
+          recordCoordinatorThread(projectRef.projectId, data.config.coordinatorThreadId);
+        }
         if (!cancelled) setPulse(data);
       })
       .catch(() => {
@@ -90,23 +96,26 @@ function CoordinatorAvatarButton({
   const runningCount = pulse?.plan?.counts?.running ?? 0;
   const needsYouCount = pulse?.needsYou?.length ?? 0;
   const unreadCount = pulse?.unreadEvents?.length ?? 0;
-  const isActive =
-    Boolean(activeThreadId) &&
-    Boolean(pulse?.config?.coordinatorThreadId) &&
-    activeThreadId === pulse?.config?.coordinatorThreadId;
+  const boundThreadId = registeredThreadId ?? pulse?.config?.coordinatorThreadId ?? null;
+  const isActive = Boolean(activeThreadId) && activeThreadId === boundThreadId;
 
   const handleClick = async () => {
     setOpening(true);
-    try {
-      await onOpenCoordinatorThread(projectRef);
+    const opened = await Promise.resolve()
+      .then(() => onOpenCoordinatorThread(projectRef))
+      .then(() => true)
+      .catch(() => false);
+    if (opened) {
       const refreshed = await fetchCoordinatorPulse(projectRef.projectId).catch(() => null);
-      if (refreshed) {
+      if (refreshed?.config) {
         pulseCache.set(projectRef.projectId, refreshed);
+        if ("coordinatorThreadId" in refreshed.config) {
+          recordCoordinatorThread(projectRef.projectId, refreshed.config.coordinatorThreadId);
+        }
         setPulse(refreshed);
       }
-    } finally {
-      setOpening(false);
     }
+    setOpening(false);
   };
 
   const tooltipLabel = (
@@ -183,6 +192,7 @@ function CoordinatorAvatarButton({
             fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
             monogramTitle={project.displayName}
             className="size-4.5"
+            defer
           />
         </span>
         {needsYouCount > 0 ? (

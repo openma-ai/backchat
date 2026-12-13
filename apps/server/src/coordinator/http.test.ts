@@ -131,6 +131,19 @@ describe("CoordinatorHttp end-to-end", () => {
       );
       expect(readOk.status).toBe(200);
 
+      const threadsUnauth = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/threads"),
+      );
+      expect(threadsUnauth.status).toBe(401);
+
+      const threadsReadOk = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/threads", {
+          headers: { authorization: "DPoP read-only-token" },
+        }),
+      );
+      expect(threadsReadOk.status).toBe(200);
+      expect(await threadsReadOk.json()).toEqual({ threads: [] });
+
       const writeDenied = await handler(
         new Request("http://127.0.0.1:43210/api/coordinator/issues", {
           method: "POST",
@@ -442,6 +455,16 @@ describe("CoordinatorHttp end-to-end", () => {
       expect(firstBody.created).toBe(true);
       expect(createdCommands).toHaveLength(1);
 
+      const listAfterEnsure = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/threads", {
+          headers: { authorization: "Bearer desktop-token" },
+        }),
+      );
+      expect(listAfterEnsure.status).toBe(200);
+      expect(await listAfterEnsure.json()).toEqual({
+        threads: [{ projectId: projId, threadId: firstBody.threadId }],
+      });
+
       // Archive the bound coordinator thread — ensuring again must return the same thread, not overwrite it.
       const bound = threads.get(firstBody.threadId)!;
       threads.set(firstBody.threadId, {
@@ -616,6 +639,76 @@ describe("CoordinatorHttp end-to-end", () => {
       const started = (await startRes.json()) as { ok: boolean; threadId: string };
       expect(started.ok).toBe(true);
       expect(threads.get(started.threadId)?.issues?.[0]?.key).toBe("ENG-2");
+    } finally {
+      await dispose();
+    }
+  });
+
+  it("lists bound coordinator threads and drops or updates them when config changes", async () => {
+    const { handler, dispose } = createCoordinatorTestHandler({
+      "desktop-token": [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
+    });
+    const readHeaders = { authorization: "Bearer desktop-token" };
+    const writeHeaders = { ...readHeaders, "content-type": "application/json" };
+
+    try {
+      const initial = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/threads", { headers: readHeaders }),
+      );
+      expect(initial.status).toBe(200);
+      expect(await initial.json()).toEqual({ threads: [] });
+
+      await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/config", {
+          method: "POST",
+          headers: writeHeaders,
+          body: JSON.stringify({ projectId: "proj-a", coordinatorThreadId: "thread-a-1" }),
+        }),
+      );
+      await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/config", {
+          method: "POST",
+          headers: writeHeaders,
+          body: JSON.stringify({ projectId: "proj-b", coordinatorThreadId: "thread-b-1" }),
+        }),
+      );
+
+      const afterBind = (await (
+        await handler(
+          new Request("http://127.0.0.1:43210/api/coordinator/threads", { headers: readHeaders }),
+        )
+      ).json()) as { threads: ReadonlyArray<{ projectId: string; threadId: string }> };
+      expect(afterBind.threads).toHaveLength(2);
+      expect(afterBind.threads).toEqual(
+        expect.arrayContaining([
+          { projectId: "proj-a", threadId: "thread-a-1" },
+          { projectId: "proj-b", threadId: "thread-b-1" },
+        ]),
+      );
+
+      // Rebind proj-a to a new thread and clear proj-b.
+      await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/config", {
+          method: "POST",
+          headers: writeHeaders,
+          body: JSON.stringify({ projectId: "proj-a", coordinatorThreadId: "thread-a-2" }),
+        }),
+      );
+      await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/config", {
+          method: "POST",
+          headers: writeHeaders,
+          body: JSON.stringify({ projectId: "proj-b", coordinatorThreadId: null }),
+        }),
+      );
+
+      const afterUpdate = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/threads", { headers: readHeaders }),
+      );
+      expect(afterUpdate.status).toBe(200);
+      expect(await afterUpdate.json()).toEqual({
+        threads: [{ projectId: "proj-a", threadId: "thread-a-2" }],
+      });
     } finally {
       await dispose();
     }

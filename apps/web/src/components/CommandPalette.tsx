@@ -271,6 +271,10 @@ import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
 } from "./CommandPaletteThreadItems";
+import {
+  filterOutCoordinatorThreads,
+  useCoordinatorThreadIds,
+} from "./coordinator/coordinatorThreadRegistry";
 import { useCommandPaletteSettingsItems } from "./CommandPaletteSettingsItems";
 import { useCommandPaletteThemeItems } from "./CommandPaletteThemeItems";
 import {
@@ -617,8 +621,14 @@ function OpenCommandPaletteDialog(props: {
     if (activeThreadReferenceCopyTarget === null) return;
     await copyActiveReference(activeThreadReferenceCopyTarget, { notifySuccess: true });
   };
-  // Exclude subagents, delegated tasks, side chats, workflow steps, and departed copies so opening a project lands on a top-level thread.
-  const threads = filterSearchableThreads(useVisibleThreadShells());
+  // Exclude subagents, delegated tasks, side chats, workflow steps, coordinator threads, and departed copies so opening a project lands on a top-level thread.
+  const rawThreads = useVisibleThreadShells();
+  const coordinatorThreadIds = useCoordinatorThreadIds({ sync: false });
+  const threads = filterOutCoordinatorThreads(
+    filterSearchableThreads(rawThreads),
+    primaryEnvironmentId,
+    coordinatorThreadIds,
+  );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const providersByEnvironment = useEnvironmentProviders();
   const activeThreadRefForSubagents = activeThread

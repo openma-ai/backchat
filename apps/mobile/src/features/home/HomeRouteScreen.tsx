@@ -18,6 +18,11 @@ import {
 import { useThreadSearchHistory } from "./useThreadSearchHistory";
 
 import { useProjects } from "../../state/entities";
+import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+import {
+  filterOutMobileCoordinatorThreads,
+  useMobileCoordinatorThreadKeys,
+} from "../coordinator/coordinatorThreadRegistry";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
 import {
   searchThreadShellsAtom,
@@ -75,11 +80,17 @@ export function HomeRouteScreen() {
   useThreadListOnScreen(
     visible && !searching && (!layout.usesSplitView || Boolean(nativePrimaryColumn)),
   );
-  const threads = useLaunchingThreads(
+  const { savedConnectionsById } = useSavedRemoteConnections();
+  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(savedConnectionsById);
+  const rawThreads = useLaunchingThreads(
     useAtomValueWhileVisible(
       searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
       visible,
     ),
+  );
+  const threads = useMemo(
+    () => filterOutMobileCoordinatorThreads(rawThreads, coordinatorThreadKeys),
+    [rawThreads, coordinatorThreadKeys],
   );
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
   const navigation = useNavigation();
