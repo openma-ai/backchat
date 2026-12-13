@@ -5,8 +5,13 @@ import * as NodeNet from "node:net";
 import * as NodeZlib from "node:zlib";
 import * as NodeWS from "@effect/platform-node/NodeWS";
 import { WebSocket as UndiciWebSocket } from "undici";
+import { deriveEd25519PublicKey, encodeBase64Url } from "@t3tools/shared/e2eeChannel";
 
-import { signBackchatNodePopHeaders, unsealWebhookEnvelope } from "./BackchatE2eeIdentity.ts";
+import {
+  deriveWebhookEncryptionPublicKey,
+  signBackchatNodePopHeaders,
+  unsealWebhookEnvelope,
+} from "./BackchatE2eeIdentity.ts";
 import {
   CLIENT_TUNNEL_CAPABILITIES,
   COMPRESS_MAX_RATIO,
@@ -103,6 +108,11 @@ export interface BackchatTunnelSecurityAlert {
   readonly at: number;
 }
 
+export interface BackchatTunnelNodeSecurityState {
+  readonly popBound: boolean;
+  readonly webhookSealed: boolean;
+}
+
 export interface BackchatTunnelMetrics {
   readonly connected: boolean;
   readonly activeLanes: ReadonlyArray<TunnelLane>;
@@ -136,10 +146,13 @@ export interface BackchatTunnelClientOptions {
   readonly strictE2eeOnly?: boolean;
   readonly allowPlaintextWebhooks?: boolean;
   readonly identityPrivateKey?: Uint8Array;
+  readonly identityPublicKeyBase64Url?: string;
+  readonly webhookEncPublicKeyBase64Url?: string;
   readonly instanceId?: string;
   readonly onConnectionChange?: (connected: boolean) => void;
   readonly onP2pPunch?: (signal: BackchatP2pPunchSignal) => void;
   readonly onSecurityAlert?: (alert: BackchatTunnelSecurityAlert) => void;
+  readonly onNodeSecurity?: (state: BackchatTunnelNodeSecurityState) => void;
   readonly logger?: BackchatTunnelLogger;
   readonly heartbeatIntervalMs?: number;
   readonly pongTimeoutMs?: number;
@@ -391,6 +404,8 @@ export class BackchatTunnelClient {
   private readonly relayWsUrl: string;
   private readonly legacyRelayWsUrl: string;
   private readonly instanceId: string;
+  private readonly identityPubKeyBase64Url: string | null;
+  private readonly webhookEncPubKeyBase64Url: string | null;
   private useLegacyConnectPath = false;
   private hasEverConnected = false;
   private readonly publicHost: string;
@@ -429,6 +444,16 @@ export class BackchatTunnelClient {
   constructor(options: BackchatTunnelClientOptions) {
     this.options = options;
     this.instanceId = options.instanceId?.trim() || NodeCrypto.randomUUID();
+    this.identityPubKeyBase64Url =
+      options.identityPublicKeyBase64Url?.trim() ||
+      (options.identityPrivateKey
+        ? encodeBase64Url(deriveEd25519PublicKey(options.identityPrivateKey))
+        : null);
+    this.webhookEncPubKeyBase64Url =
+      options.webhookEncPublicKeyBase64Url?.trim() ||
+      (options.identityPrivateKey
+        ? deriveWebhookEncryptionPublicKey(options.identityPrivateKey).publicKeyBase64Url
+        : null);
     this.relayWsUrl = buildConnectWsUrl(options.relayUrl, "/api/v1/stream");
     this.legacyRelayWsUrl = buildConnectWsUrl(options.relayUrl, "/api/tunnel/connect");
     this.publicHost = new URL(options.publicUrl).host.toLowerCase();
@@ -1020,6 +1045,12 @@ export class BackchatTunnelClient {
       "x-backchat-instance-id": this.instanceId,
     };
     if (this.options.identityPrivateKey) {
+      if (this.identityPubKeyBase64Url) {
+        headers["x-backchat-identity-pubkey"] = this.identityPubKeyBase64Url;
+      }
+      if (this.webhookEncPubKeyBase64Url) {
+        headers["x-backchat-webhook-enc-pubkey"] = this.webhookEncPubKeyBase64Url;
+      }
       Object.assign(
         headers,
         signBackchatNodePopHeaders({
@@ -1271,6 +1302,15 @@ export class BackchatTunnelClient {
           message: message.message,
           at: message.at,
         });
+        return;
+      }
+      case "node_security": {
+        try {
+          this.options.onNodeSecurity?.({
+            popBound: message.popBound,
+            webhookSealed: message.webhookSealed,
+          });
+        } catch {}
         return;
       }
       case "http_req": {

@@ -96,6 +96,11 @@ export type TunnelControlMessage =
       readonly code: "takeover_blocked" | "session_replaced";
       readonly message: string;
       readonly at: number;
+    }
+  | {
+      readonly t: "node_security";
+      readonly popBound: boolean;
+      readonly webhookSealed: boolean;
     };
 
 export interface DecodedBinaryFrame {
@@ -234,6 +239,11 @@ export function parseControlMessage(raw: string): TunnelControlMessage | null {
           !Number.isFinite(candidate.rttMs) ||
           candidate.rttMs < 0)
       ) {
+        return null;
+      }
+    } else if (candidate.t === "node_security") {
+      const sec = parsed as { popBound?: unknown; webhookSealed?: unknown };
+      if (typeof sec.popBound !== "boolean" || typeof sec.webhookSealed !== "boolean") {
         return null;
       }
     }

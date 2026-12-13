@@ -1850,6 +1850,8 @@ export class TunnelNodeDO {
     const internalSlug = request.headers.get("x-backchat-internal-slug")?.trim() ?? "";
     const internalWebhookEncPubKey =
       request.headers.get("x-backchat-internal-webhook-enc-pubkey")?.trim() ?? "";
+    const internalPopBound = request.headers.get("x-backchat-internal-pop-bound") === "1";
+    const reportSecurityState = request.headers.get("x-backchat-internal-report-security") === "1";
     if (internalSlug.length > 0) {
       this.persistNodeMeta("slug", internalSlug);
     }
@@ -1983,6 +1985,14 @@ export class TunnelNodeDO {
     }
 
     this.resolveHostConnectWaiters(true);
+
+    if (reportSecurityState) {
+      this.sendControlOnLane(lane, {
+        t: "node_security",
+        popBound: internalPopBound,
+        webhookSealed: this.webhookEncPubKey !== null,
+      });
+    }
 
     if (this.sql) {
       const replayPromise = this.replayHeldWebhooks();

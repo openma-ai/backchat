@@ -305,6 +305,7 @@ export async function rotateBackchatTunnelToken(
   const relayUrl = normalizeRelayUrl(config.relayUrl);
   const path = "/api/v1/devices/rotate-token";
   const identity = getOrCreateBackchatE2eeIdentity(stateDir);
+  const webhookEncPubKey = deriveWebhookEncryptionPublicKey(identity.privateKey).publicKeyBase64Url;
   const popHeaders = signBackchatNodePopHeaders({
     identityPrivateKey32: identity.privateKey,
     method: "POST",
@@ -318,12 +319,16 @@ export async function rotateBackchatTunnelToken(
       authorization: `Bearer ${config.nodeToken}`,
       "x-backchat-slug": config.slug,
       "x-backchat-environment-id": config.environmentId,
+      "x-backchat-identity-pubkey": identity.publicKeyBase64Url,
+      "x-backchat-webhook-enc-pubkey": webhookEncPubKey,
       accept: "application/json",
       ...popHeaders,
     },
   });
   const payload = (await response.json().catch(() => ({}))) as {
     nodeToken?: string;
+    popBound?: boolean;
+    webhookSealed?: boolean;
     error?: string;
     message?: string;
   };
@@ -339,6 +344,8 @@ export async function rotateBackchatTunnelToken(
   const updated: PersistedBackchatTunnelConfig = {
     ...config,
     nodeToken: payload.nodeToken.trim(),
+    ...(typeof payload.popBound === "boolean" ? { popBound: payload.popBound } : {}),
+    ...(typeof payload.webhookSealed === "boolean" ? { webhookSealed: payload.webhookSealed } : {}),
   };
   writePersistedTunnelConfig(stateDir, updated);
   return updated;

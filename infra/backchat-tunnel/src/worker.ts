@@ -351,6 +351,7 @@ async function authenticateNodeRequest(
       readonly slug: string;
       readonly environmentId: string;
       readonly locationHint: TunnelLocationHint | null;
+      readonly popBound: boolean;
       readonly webhookEncPubKey: string | null;
     }
   | { readonly ok: false; readonly response: Response }
@@ -366,10 +367,13 @@ async function authenticateNodeRequest(
   const popNonce = request.headers.get("x-backchat-pop-nonce")?.trim() ?? "";
   const popSig = request.headers.get("x-backchat-pop-sig")?.trim() ?? "";
   const instanceId = request.headers.get("x-backchat-instance-id")?.trim() ?? "";
+  const identityPubKey = request.headers.get("x-backchat-identity-pubkey")?.trim() ?? "";
+  const webhookEncPubKeyHeader = request.headers.get("x-backchat-webhook-enc-pubkey")?.trim() ?? "";
   const hasPopHeaders = popTs.length > 0 || popNonce.length > 0 || popSig.length > 0;
+  const hasBindKeyHeaders = identityPubKey.length > 0 || webhookEncPubKeyHeader.length > 0;
 
   const cacheKey = `${slug}:${environmentId}:${await sha256Hex(nodeToken)}`;
-  if (options.allowCache && !hasPopHeaders) {
+  if (options.allowCache && !hasPopHeaders && !hasBindKeyHeaders) {
     const cached = nodeAuthCache.get(cacheKey);
     if (cached && !cached.popBound && cached.expiresAt > Date.now()) {
       return {
@@ -377,6 +381,7 @@ async function authenticateNodeRequest(
         slug,
         environmentId,
         locationHint: cached.locationHint,
+        popBound: false,
         webhookEncPubKey: cached.webhookEncPubKey,
       };
     }
@@ -397,6 +402,8 @@ async function authenticateNodeRequest(
       ...(popNonce.length > 0 ? { popNonce } : {}),
       ...(popSig.length > 0 ? { popSig } : {}),
       ...(instanceId.length > 0 ? { instanceId } : {}),
+      ...(identityPubKey.length > 0 ? { identityPubKey } : {}),
+      ...(webhookEncPubKeyHeader.length > 0 ? { webhookEncPubKey: webhookEncPubKeyHeader } : {}),
       ...(options.locationHint ? { locationHint: options.locationHint } : {}),
     }),
   });
@@ -421,6 +428,7 @@ async function authenticateNodeRequest(
     locationHint?: string | null;
     identityPubKey?: string | null;
     webhookEncPubKey?: string | null;
+    keysBound?: boolean;
   };
   const locationHint =
     typeof verified.locationHint === "string" && isValidLocationHint(verified.locationHint)
@@ -433,6 +441,10 @@ async function authenticateNodeRequest(
   const popBound =
     typeof verified.identityPubKey === "string" && verified.identityPubKey.trim().length > 0;
 
+  if (verified.keysBound === true) {
+    invalidateSlugCaches(slug, options.ctx);
+  }
+
   if (!popBound) {
     nodeAuthCache.set(cacheKey, {
       locationHint,
@@ -443,7 +455,7 @@ async function authenticateNodeRequest(
   } else {
     nodeAuthCache.delete(cacheKey);
   }
-  return { ok: true, slug, environmentId, locationHint, webhookEncPubKey };
+  return { ok: true, slug, environmentId, locationHint, popBound, webhookEncPubKey };
 }
 
 function buildPublicHostname(slug: string, env: TunnelWorkerEnv): string {
@@ -1118,11 +1130,22 @@ async function handleControlRequest(
     const clientIpHash = clientIp ? await sha256Hex(`ip:${clientIp}`) : "";
 
     const nodeStub = getNodeStub(env, auth.slug, effectiveLocationHint);
+    const wantsSecurityReport =
+      request.headers.has("x-backchat-identity-pubkey") ||
+      request.headers.has("x-backchat-webhook-enc-pubkey");
     const connectHeaders = new Headers(request.headers);
     stripInternalTunnelHeaders(connectHeaders);
+    connectHeaders.delete("x-backchat-identity-pubkey");
+    connectHeaders.delete("x-backchat-webhook-enc-pubkey");
     connectHeaders.set("x-backchat-internal-slug", auth.slug);
     if (clientIpHash) {
       connectHeaders.set("x-backchat-internal-client-ip-hash", clientIpHash);
+    }
+    if (auth.popBound) {
+      connectHeaders.set("x-backchat-internal-pop-bound", "1");
+    }
+    if (wantsSecurityReport) {
+      connectHeaders.set("x-backchat-internal-report-security", "1");
     }
     if (auth.webhookEncPubKey) {
       connectHeaders.set("x-backchat-internal-webhook-enc-pubkey", auth.webhookEncPubKey);

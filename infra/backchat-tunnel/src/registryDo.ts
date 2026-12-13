@@ -709,7 +709,34 @@ export class TunnelRegistryDO {
     }
 
     const now = Date.now();
-    if (row.identity_pub_key !== null) {
+    const rawIdentityPubKey =
+      typeof body.identityPubKey === "string" ? body.identityPubKey.trim() : "";
+    const rawWebhookEncPubKey =
+      typeof body.webhookEncPubKey === "string" ? body.webhookEncPubKey.trim() : "";
+    const candidateIdentityPubKey = rawIdentityPubKey.length > 0 ? rawIdentityPubKey : null;
+    const candidateWebhookEncPubKey = rawWebhookEncPubKey.length > 0 ? rawWebhookEncPubKey : null;
+
+    if (
+      row.identity_pub_key === null &&
+      candidateIdentityPubKey !== null &&
+      !isValidBase64UrlKey32(candidateIdentityPubKey)
+    ) {
+      return jsonResponse({ ok: false, error: "invalid_identity_pub_key" }, 400);
+    }
+    if (
+      row.webhook_enc_pub_key === null &&
+      candidateWebhookEncPubKey !== null &&
+      !isValidBase64UrlKey32(candidateWebhookEncPubKey)
+    ) {
+      return jsonResponse({ ok: false, error: "invalid_webhook_enc_pub_key" }, 400);
+    }
+
+    const popVerifyKey = row.identity_pub_key ?? candidateIdentityPubKey;
+    let effectiveIdentityPubKey = row.identity_pub_key;
+    let effectiveWebhookEncPubKey = row.webhook_enc_pub_key;
+    let keysBound = false;
+
+    if (popVerifyKey !== null) {
       const popMethod = typeof body.popMethod === "string" ? body.popMethod.trim() : "";
       const popPath = typeof body.popPath === "string" ? body.popPath.trim() : "";
       const popTsRaw = body.popTs;
@@ -759,7 +786,7 @@ export class TunnelRegistryDO {
         instanceId,
       });
       const validSig = await verifyEd25519PopSignature({
-        publicKeyBase64Url: row.identity_pub_key,
+        publicKeyBase64Url: popVerifyKey,
         payload,
         signatureBase64Url: popSig,
       });
@@ -772,6 +799,52 @@ export class TunnelRegistryDO {
         popNonce,
         now + NODE_POP_MAX_SKEW_MS * 2,
       );
+
+      // One-time in-place upgrade for legacy unbound nodes (keys are immutable once bound).
+      if (row.identity_pub_key === null && candidateIdentityPubKey !== null) {
+        if (candidateWebhookEncPubKey !== null) {
+          this.sql.exec(
+            "UPDATE nodes SET identity_pub_key = ?, webhook_enc_pub_key = COALESCE(webhook_enc_pub_key, ?) WHERE slug = ? AND identity_pub_key IS NULL",
+            candidateIdentityPubKey,
+            candidateWebhookEncPubKey,
+            slug,
+          );
+        } else {
+          this.sql.exec(
+            "UPDATE nodes SET identity_pub_key = ? WHERE slug = ? AND identity_pub_key IS NULL",
+            candidateIdentityPubKey,
+            slug,
+          );
+        }
+        const bound = this.sql
+          .exec<Pick<NodeRow, "identity_pub_key" | "webhook_enc_pub_key">>(
+            "SELECT identity_pub_key, webhook_enc_pub_key FROM nodes WHERE slug = ?",
+            slug,
+          )
+          .toArray()[0];
+        if (!bound || bound.identity_pub_key !== candidateIdentityPubKey) {
+          return jsonResponse({ ok: false, error: "invalid_pop_signature" }, 401);
+        }
+        effectiveIdentityPubKey = bound.identity_pub_key;
+        effectiveWebhookEncPubKey = bound.webhook_enc_pub_key;
+        keysBound = true;
+      } else if (row.webhook_enc_pub_key === null && candidateWebhookEncPubKey !== null) {
+        this.sql.exec(
+          "UPDATE nodes SET webhook_enc_pub_key = ? WHERE slug = ? AND webhook_enc_pub_key IS NULL",
+          candidateWebhookEncPubKey,
+          slug,
+        );
+        const bound = this.sql
+          .exec<Pick<NodeRow, "webhook_enc_pub_key">>(
+            "SELECT webhook_enc_pub_key FROM nodes WHERE slug = ?",
+            slug,
+          )
+          .toArray()[0];
+        effectiveWebhookEncPubKey = bound?.webhook_enc_pub_key ?? null;
+        if (effectiveWebhookEncPubKey !== null) {
+          keysBound = true;
+        }
+      }
     }
 
     const nextLocationHint = requestedLocationHint ?? row.location_hint ?? null;
@@ -791,8 +864,9 @@ export class TunnelRegistryDO {
       environmentId: row.environment_id,
       label: row.label,
       locationHint: nextLocationHint,
-      identityPubKey: row.identity_pub_key ?? null,
-      webhookEncPubKey: row.webhook_enc_pub_key ?? null,
+      identityPubKey: effectiveIdentityPubKey ?? null,
+      webhookEncPubKey: effectiveWebhookEncPubKey ?? null,
+      keysBound,
     });
   }
 
@@ -811,8 +885,18 @@ export class TunnelRegistryDO {
     }
 
     const row = this.sql
-      .exec<Pick<NodeRow, "slug" | "environment_id" | "token_hash" | "revoked_at">>(
-        "SELECT slug, environment_id, token_hash, revoked_at FROM nodes WHERE slug = ?",
+      .exec<
+        Pick<
+          NodeRow,
+          | "slug"
+          | "environment_id"
+          | "token_hash"
+          | "revoked_at"
+          | "identity_pub_key"
+          | "webhook_enc_pub_key"
+        >
+      >(
+        "SELECT slug, environment_id, token_hash, revoked_at, identity_pub_key, webhook_enc_pub_key FROM nodes WHERE slug = ?",
         slug,
       )
       .toArray()[0];
@@ -836,6 +920,8 @@ export class TunnelRegistryDO {
       ok: true,
       slug,
       nodeToken: nextToken,
+      popBound: row.identity_pub_key !== null,
+      webhookSealed: row.webhook_enc_pub_key !== null,
       rotatedAt: new Date(now).toISOString(),
     });
   }

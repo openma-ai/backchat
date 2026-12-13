@@ -2283,4 +2283,232 @@ describe("webhook holding & credential hardening", () => {
       ]),
     );
   });
+
+  it("upgrades legacy unbound nodes in-place once on first PoP connect without changing slug and refuses key overwrite", async () => {
+    installCfGlobals();
+    const fixedEpoch = 1_750_000_000_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(fixedEpoch);
+
+    const regMock = createMockDoState();
+    const registry = new TunnelRegistryDO(regMock.ctx);
+    const nodeMock = createMockDoState();
+    const nodeDo = new TunnelNodeDO(nodeMock.ctx);
+    nodeMock.setDO(nodeDo);
+
+    await registry.fetch(
+      new Request("https://registry.internal/internal/policy", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ openBeta: true }),
+      }),
+    );
+
+    const env = {
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+      TUNNEL_REGISTRY: {
+        idFromName: () => "global",
+        get: () => ({
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            registry.fetch(input instanceof Request ? input : new Request(input, init)),
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            nodeDo.fetch(input instanceof Request ? input : new Request(input, init)),
+        }),
+      },
+    } as unknown as TunnelWorkerEnv;
+
+    // 1. Register a legacy node WITHOUT identityPubKey or webhookEncPubKey.
+    const regRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/devices/register", {
+        method: "POST",
+        headers: {
+          host: "api.backchat.openma.ai",
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.20",
+        },
+        body: JSON.stringify({
+          environmentId: "env-legacy-upgrade",
+          label: "Legacy Mac",
+        }),
+      }),
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const legacy = (await regRes.json()) as {
+      slug: string;
+      nodeToken: string;
+      popBound: boolean;
+      webhookSealed: boolean;
+    };
+    expect(legacy.popBound).toBe(false);
+    expect(legacy.webhookSealed).toBe(false);
+
+    // 2. Old client without PoP can still connect cleanly (backward compatible).
+    const legacyConnect = (await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${legacy.nodeToken}`,
+          "x-backchat-slug": legacy.slug,
+          "x-backchat-environment-id": "env-legacy-upgrade",
+        },
+      }),
+      env,
+    )) as Response & { webSocket: MockWebSocket };
+    expect(legacyConnect.status).toBe(101);
+    legacyConnect.webSocket.accept();
+    legacyConnect.webSocket.close(1000, "restarting for upgrade");
+
+    const edKey = await generateEd25519KeyPair();
+    const xKey = await generateX25519KeyPair();
+
+    // 3. Presenting identityPubKey WITHOUT valid PoP fails and does NOT bind keys.
+    const unsignedBindRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${legacy.nodeToken}`,
+          "x-backchat-slug": legacy.slug,
+          "x-backchat-environment-id": "env-legacy-upgrade",
+          "x-backchat-identity-pubkey": edKey.publicKeyBase64Url,
+          "x-backchat-webhook-enc-pubkey": xKey.publicKeyBase64Url,
+        },
+      }),
+      env,
+    );
+    expect(unsignedBindRes.status).toBe(401);
+    expect(((await unsignedBindRes.json()) as { error: string }).error).toBe("pop_required");
+
+    // 4. Upgraded host connects with pubkey headers + valid Ed25519 PoP -> binds in-place on SAME slug!
+    const bindSig = await signPop(edKey.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: legacy.slug,
+      environmentId: "env-legacy-upgrade",
+      ts: fixedEpoch,
+      nonce: "nonce-bind-001",
+      instanceId: "inst-upgraded-1",
+    });
+    const upgradedConnect = (await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${legacy.nodeToken}`,
+          "x-backchat-slug": legacy.slug,
+          "x-backchat-environment-id": "env-legacy-upgrade",
+          "x-backchat-instance-id": "inst-upgraded-1",
+          "x-backchat-identity-pubkey": edKey.publicKeyBase64Url,
+          "x-backchat-webhook-enc-pubkey": xKey.publicKeyBase64Url,
+          "x-backchat-pop-ts": String(fixedEpoch),
+          "x-backchat-pop-nonce": "nonce-bind-001",
+          "x-backchat-pop-sig": bindSig,
+          "cf-connecting-ip": "203.0.113.20",
+        },
+      }),
+      env,
+    )) as Response & { webSocket: MockWebSocket };
+    expect(upgradedConnect.status).toBe(101);
+    const receivedControls: Array<TunnelControlMessage> = [];
+    upgradedConnect.webSocket.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        const msg = parseControlMessage(data);
+        if (msg) receivedControls.push(msg);
+      }
+    });
+    upgradedConnect.webSocket.accept();
+    expect(receivedControls).toContainEqual({
+      t: "node_security",
+      popBound: true,
+      webhookSealed: true,
+    });
+
+    // 5. After in-place binding, unsigned legacy connects are now rejected!
+    const noPopAfterBind = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${legacy.nodeToken}`,
+          "x-backchat-slug": legacy.slug,
+          "x-backchat-environment-id": "env-legacy-upgrade",
+        },
+      }),
+      env,
+    );
+    expect(noPopAfterBind.status).toBe(401);
+    expect(((await noPopAfterBind.json()) as { error: string }).error).toBe("pop_required");
+
+    // 6. Immutability: attacker with stolen nodeToken CANNOT overwrite bound keys with their own key!
+    const attackerEd = await generateEd25519KeyPair();
+    const attackerX = await generateX25519KeyPair();
+    const attackerSig = await signPop(attackerEd.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: legacy.slug,
+      environmentId: "env-legacy-upgrade",
+      ts: fixedEpoch,
+      nonce: "nonce-overwrite-attempt",
+      instanceId: "inst-attacker-x",
+    });
+    const overwriteAttempt = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${legacy.nodeToken}`,
+          "x-backchat-slug": legacy.slug,
+          "x-backchat-environment-id": "env-legacy-upgrade",
+          "x-backchat-instance-id": "inst-attacker-x",
+          "x-backchat-identity-pubkey": attackerEd.publicKeyBase64Url,
+          "x-backchat-webhook-enc-pubkey": attackerX.publicKeyBase64Url,
+          "x-backchat-pop-ts": String(fixedEpoch),
+          "x-backchat-pop-nonce": "nonce-overwrite-attempt",
+          "x-backchat-pop-sig": attackerSig,
+        },
+      }),
+      env,
+    );
+    expect(overwriteAttempt.status).toBe(401);
+    expect(((await overwriteAttempt.json()) as { error: string }).error).toBe(
+      "invalid_pop_signature",
+    );
+
+    // 7. Disconnect host and send an offline webhook to the SAME original slug -> sealed in SQLite!
+    upgradedConnect.webSocket.close(1000, "going offline");
+    const offlineHook = await worker.fetch(
+      new Request(`https://bc-${legacy.slug}.openma.ai/api/hooks/task-legacy/tok-1`, {
+        method: "POST",
+        headers: {
+          host: `bc-${legacy.slug}.openma.ai`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ secret: "upgraded-in-place-payload" }),
+      }),
+      env,
+    );
+    expect(offlineHook.status).toBe(202);
+    expect(await offlineHook.json()).toMatchObject({ queued: true, heldCount: 1, sealed: true });
+    const rows = nodeMock.db
+      .prepare("SELECT headers_json, body_b64, sealed_envelope FROM held_webhooks")
+      .all() as Array<{
+      headers_json: string;
+      body_b64: string;
+      sealed_envelope: string | null;
+    }>;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.headers_json).toBe("[]");
+    expect(rows[0]?.body_b64).toBe("");
+    expect(rows[0]?.sealed_envelope).not.toBeNull();
+    expect(rows[0]?.sealed_envelope).not.toContain("upgraded-in-place-payload");
+  });
 });

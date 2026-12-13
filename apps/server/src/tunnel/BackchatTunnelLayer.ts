@@ -130,6 +130,32 @@ export const layer = Layer.effectDiscard(
             strictE2eeOnly,
             allowPlaintextWebhooks,
             identityPrivateKey: identity.privateKey,
+            identityPublicKeyBase64Url: identity.publicKeyBase64Url,
+            onNodeSecurity: (security) => {
+              const current = readPersistedTunnelConfig(config.stateDir);
+              if (
+                !current ||
+                current.slug !== persisted.slug ||
+                current.environmentId !== persisted.environmentId
+              ) {
+                return;
+              }
+              if (
+                current.popBound === security.popBound &&
+                current.webhookSealed === security.webhookSealed
+              ) {
+                return;
+              }
+              try {
+                writePersistedTunnelConfig(config.stateDir, {
+                  ...current,
+                  popBound: security.popBound,
+                  webhookSealed: security.webhookSealed,
+                });
+              } catch {
+                // Best-effort sync of relay-confirmed key binding state.
+              }
+            },
             onSecurityAlert: (alert) => {
               // oxlint-disable-next-line effecttsgo/run-effect-inside-effect -- Synchronous callback invoked by Node WebSocket tunnel client outside Effect fiber.
               Effect.runSync(

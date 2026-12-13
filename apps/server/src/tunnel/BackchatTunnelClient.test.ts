@@ -1972,6 +1972,8 @@ describe("BackchatTunnelClient", () => {
     };
 
     const alerts: Array<BackchatTunnelSecurityAlert> = [];
+    const securityStates: Array<{ readonly popBound: boolean; readonly webhookSealed: boolean }> =
+      [];
     const client = new BackchatTunnelClient({
       relayUrl: `http://127.0.0.1:${relayPort}`,
       slug,
@@ -1985,6 +1987,7 @@ describe("BackchatTunnelClient", () => {
       identityPrivateKey: identity.privateKey,
       instanceId: "inst-mac-test-1",
       onSecurityAlert: (alert) => alerts.push(alert),
+      onNodeSecurity: (state) => securityStates.push(state),
       heartbeatIntervalMs: 60_000,
       pongTimeoutMs: 60_000,
     });
@@ -1993,8 +1996,14 @@ describe("BackchatTunnelClient", () => {
       client.start();
       await waitUntil(() => client.isConnected() && relaySockets.length === 1);
 
-      // 1. Verify Ed25519 PoP signature on WebSocket connect using WebCrypto!
+      // 1. Verify Ed25519 PoP signature & in-place key binding headers on WebSocket connect!
       expect(observedConnectHeaders).not.toBeNull();
+      expect(observedConnectHeaders?.["x-backchat-identity-pubkey"]).toBe(
+        encodeBase64Url(identity.publicKey),
+      );
+      expect(observedConnectHeaders?.["x-backchat-webhook-enc-pubkey"]).toBe(
+        webhookEncPub.publicKeyBase64Url,
+      );
       const popTs = String(observedConnectHeaders?.["x-backchat-pop-ts"] ?? "");
       const popNonce = String(observedConnectHeaders?.["x-backchat-pop-nonce"] ?? "");
       const popSig = String(observedConnectHeaders?.["x-backchat-pop-sig"] ?? "");
@@ -2178,7 +2187,18 @@ describe("BackchatTunnelClient", () => {
       );
       expect(strictErr?.status).toBe(403);
 
-      // 5. Security alert frame from relay is recorded in metrics & callback!
+      // 5. Security alert and node_security control frames from relay are dispatched to callbacks!
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "node_security",
+          popBound: true,
+          webhookSealed: true,
+        }),
+      );
+      await waitUntil(() => securityStates.length === 1);
+      expect(securityStates[0]).toEqual({ popBound: true, webhookSealed: true });
+
       sendServerText(
         hostSock,
         JSON.stringify({

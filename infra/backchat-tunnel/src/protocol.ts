@@ -114,6 +114,11 @@ export type TunnelControlMessage =
       readonly code: "takeover_blocked" | "session_replaced";
       readonly message: string;
       readonly at: number;
+    }
+  | {
+      readonly t: "node_security";
+      readonly popBound: boolean;
+      readonly webhookSealed: boolean;
     };
 
 export interface DecodedBinaryFrame {
