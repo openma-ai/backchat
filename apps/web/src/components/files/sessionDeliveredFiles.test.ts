@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { OrchestrationV2ProjectedTurnItem, ProjectEntry } from "@t3tools/contracts";
-import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/threadCheckpoints";
+import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
 
 import { collectSessionDeliveredFiles, selectProjectDocEntries } from "./sessionDeliveredFiles";
 
@@ -8,24 +8,30 @@ describe("collectSessionDeliveredFiles", () => {
   it("collects newest-first delivered files from file changes, checkpoints, and assistant links", () => {
     const turnItems = [
       {
-        type: "file_change",
-        fileName: "/repo/src/old.ts",
-        changes: [{ path: "/repo/src/old.ts", kind: "modified" }],
+        item: {
+          type: "file_change",
+          fileName: "/repo/src/old.ts",
+          changes: [{ path: "/repo/src/old.ts", operation: "modified" }],
+        },
       },
       {
-        type: "assistant_message",
-        text: [
-          "Delivered [design doc](file:///repo/docs/spec.md#L10-L20) and [summary](./REPORT.md).",
-          "External [site](https://example.com/foo.md) and outside [secret](file:///etc/passwd) should be ignored.",
-        ].join("\n"),
+        item: {
+          type: "assistant_message",
+          text: [
+            "Delivered [design doc](file:///repo/docs/spec.md#L10-L20) and [summary](./REPORT.md).",
+            "External [site](https://example.com/foo.md) and outside [secret](file:///etc/passwd) should be ignored.",
+          ].join("\n"),
+        },
       },
       {
-        type: "file_change",
-        fileName: "src/app.ts",
-        changes: [
-          { path: "src/app.ts", kind: "modified" },
-          { path: "src/removed.ts", kind: "deleted" },
-        ],
+        item: {
+          type: "file_change",
+          fileName: "src/app.ts",
+          changes: [
+            { path: "src/app.ts", operation: "modified" },
+            { path: "src/removed.ts", operation: "delete" },
+          ],
+        },
       },
     ] as unknown as ReadonlyArray<OrchestrationV2ProjectedTurnItem>;
 

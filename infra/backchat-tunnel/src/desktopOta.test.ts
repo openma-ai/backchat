@@ -1,3 +1,4 @@
+/* oxlint-disable effecttsgo/global-date -- Cloudflare Worker test double does not use Effect. */
 import { describe, expect, it } from "vite-plus/test";
 
 import { handleAdminDesktopOtaRequest, handlePublicDesktopOtaRequest } from "./desktopOta.ts";
@@ -33,7 +34,7 @@ function makeMemoryBucket(): R2Bucket {
         httpEtag: `"etag-${key}"`,
         uploaded: new Date("2026-12-08T00:00:00.000Z"),
         httpMetadata: item.httpMetadata ?? {},
-        body: new Response(slice).body,
+        body: new Response(new Uint8Array(slice)).body,
       } as unknown as R2ObjectBody;
     },
     async put(key: string, value: ArrayBuffer | string, options?: R2PutOptions) {

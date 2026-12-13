@@ -63,7 +63,7 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     t3ProjectFile,
   );
   const projectHasThreads = useProjectHasThreads(project);
-  const defaultWorkspaceMode = isScratch
+  const rawDefaultWorkspaceMode = isScratch
     ? "local"
     : resolveNewThreadEnvMode({
         projectSettings,
@@ -71,6 +71,8 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
         newProjectsRoot: serverConfig?.newProjectsRoot,
         projectHasThreads,
       });
+  const defaultWorkspaceMode: "local" | "worktree" =
+    rawDefaultWorkspaceMode === "mabox" ? "worktree" : rawDefaultWorkspaceMode;
   // While t3.json loads, the environment default is provisional; t3.json may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||

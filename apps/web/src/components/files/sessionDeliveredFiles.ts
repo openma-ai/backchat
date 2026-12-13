@@ -1,5 +1,5 @@
 import type { OrchestrationV2ProjectedTurnItem, ProjectEntry } from "@t3tools/contracts";
-import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/threadCheckpoints";
+import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { parseFileUrlHref, splitFilePathPosition } from "@t3tools/shared/fileLinks";
 import { isAbsolutePath, workspaceRelativeFilePath } from "@t3tools/shared/path";
 import * as Schema from "effect/Schema";
@@ -91,7 +91,7 @@ export function collectSessionDeliveredFiles(input: {
   const deletedPaths = new Set<string>();
 
   const record = (entry: SessionDeliveredFile) => {
-    if (entry.kind === "deleted") {
+    if (entry.kind === "deleted" || entry.kind === "delete") {
       if (!byPath.has(entry.path)) {
         deletedPaths.add(entry.path);
       }
@@ -120,7 +120,7 @@ export function collectSessionDeliveredFiles(input: {
 
   // 1. Scan turn items newest-first (captures live edits, checkpoints, and assistant file links).
   for (let index = input.turnItems.length - 1; index >= 0; index -= 1) {
-    const item = input.turnItems[index];
+    const item = input.turnItems[index]?.item;
     if (!item) continue;
 
     if (item.type === "file_change") {
@@ -132,7 +132,7 @@ export function collectSessionDeliveredFiles(input: {
           if (!normalized) continue;
           record({
             path: normalized,
-            ...(change.kind ? { kind: change.kind } : {}),
+            ...(change.operation ? { kind: change.operation } : {}),
             source: "file_change",
           });
         }

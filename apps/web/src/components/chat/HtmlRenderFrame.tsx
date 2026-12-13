@@ -1,6 +1,7 @@
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import {
   HTML_RENDER_COLUMN_WIDTH,
+  HTML_RENDER_FULLSCREEN_PARAM,
   htmlRenderFileName,
   htmlRenderFrameHeight,
   type HtmlRenderReference,
@@ -171,7 +172,9 @@ export function HtmlRenderFrame(props: {
                     const url = await resolveFreshUrl();
                     if (url !== null) {
                       setPipSrc(null);
-                      setExpandedSrc(url);
+                      const fullscreenUrl = new URL(url, window.location.href);
+                      fullscreenUrl.searchParams.set(HTML_RENDER_FULLSCREEN_PARAM, "");
+                      setExpandedSrc(fullscreenUrl.href);
                     }
                   }}
                 />

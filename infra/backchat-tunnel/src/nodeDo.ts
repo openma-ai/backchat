@@ -1,3 +1,4 @@
+/* oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- Cloudflare Durable Object runtime does not use Effect. */
 import { handleP2pInternalRequest, P2pSignalingStore } from "./p2p.ts";
 import {
   buildWorkerResponseHeaders,
@@ -1413,7 +1414,7 @@ export class TunnelNodeDO {
       if (entry.encoding) {
         headers.set("content-encoding", entry.encoding);
       }
-      return new Response(entry.body, { status: 200, headers });
+      return new Response(new Uint8Array(entry.body), { status: 200, headers });
     }
     if (url.pathname.startsWith("/__tunnel/p2p/")) {
       return handleP2pInternalRequest(request, this.p2pStore, (signal) => {

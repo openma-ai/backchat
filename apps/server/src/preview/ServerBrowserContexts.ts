@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Owns Playwright resources and their idle timer outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Owns Playwright resources and their idle timer outside the Effect runtime.
 import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
 import { constVoid } from "effect/Function";
 import * as NodeFSP from "node:fs/promises";
@@ -237,25 +237,24 @@ export class ServerBrowserContexts {
     const key = JSON.stringify([profileId, isolationKey ?? null]);
     const cached = this.contexts.get(key);
     if (cached) return cached;
-    const clearing = this.clearing.get(key);
-    const created = clearing
-      ? clearing.catch(constVoid).then(() => {
-          if (this.closing) throw new Error("The preview browser is closed.");
-          return this.createContext(profileId, isolationKey);
-        })
-      : this.createContext(profileId, isolationKey);
-    const pending = created.then(async (context) => {
-      context.on("close", () => {
-        if (this.contexts.get(key) === pending) this.contexts.delete(key);
-        this.options.onContextClose?.(context);
+    const cleared = this.clearing.get(key)?.catch(constVoid) ?? Promise.resolve();
+    const pending = cleared
+      .then(() => {
+        if (this.closing) throw new Error("The preview browser is closed.");
+        return this.createContext(profileId, isolationKey);
+      })
+      .then(async (context) => {
+        context.on("close", () => {
+          if (this.contexts.get(key) === pending) this.contexts.delete(key);
+          this.options.onContextClose?.(context);
+        });
+        for (const page of context.pages()) await page.close().catch(constVoid);
+        if (this.closing) {
+          await context.close().catch(constVoid);
+          throw new Error("The preview browser is closed.");
+        }
+        return context;
       });
-      for (const page of context.pages()) await page.close().catch(constVoid);
-      if (this.closing) {
-        await context.close().catch(constVoid);
-        throw new Error("The preview browser is closed.");
-      }
-      return context;
-    });
     this.contexts.set(key, pending);
     void pending.catch(() => {
       if (this.contexts.get(key) === pending) this.contexts.delete(key);
@@ -345,10 +344,10 @@ export class ServerBrowserContexts {
 
   private async dispose() {
     clearTimeout(this.idleTimer);
-    await Promise.allSettled(
-      [...this.contexts.values()].map(async (pending) => (await pending).close()),
-    );
-    await Promise.allSettled(this.clearing.values());
+    await Promise.allSettled([
+      ...this.clearing.values(),
+      ...[...this.contexts.values()].map(async (pending) => (await pending).close()),
+    ]);
     const browser = await this.browser?.catch(() => undefined);
     this.browser = undefined;
     await browser?.close().catch(constVoid);
