@@ -1,0 +1,209 @@
+name: Build Mabox Runner macOS App
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version for Mabox Runner.app (e.g. 0.1.0)
+        type: string
+        default: "0.1.0"
+      signing:
+        description: Signing mode ('auto' uses Developer ID + notarization when secrets exist; 'adhoc' builds an ad-hoc preview)
+        type: choice
+        default: auto
+        options:
+          - auto
+          - adhoc
+      publish_release:
+        description: Publish signed & notarized DMG/ZIP to GitHub Releases
+        type: boolean
+        default: true
+      runner_mode:
+        description: Runner pool (self-hosted Apple Silicon or github-hosted fallback)
+        type: choice
+        default: self-hosted
+        options:
+          - self-hosted
+          - github-hosted
+
+concurrency:
+  group: mabox-runner-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Mabox Runner macOS arm64
+    runs-on: ${{ inputs.runner_mode == 'github-hosted' && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]') }}
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build, sign, and notarize Mabox Runner.app & DMG
+        timeout-minutes: 15
+        shell: bash
+        env:
+          MABOX_RUNNER_VERSION: ${{ github.event.inputs.version || '0.1.0' }}
+          SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          for dir in "$HOME/.vite-plus/bin" "$HOME/.local/bin" "/opt/homebrew/bin"; do
+            [[ -d "$dir" ]] && export PATH="$dir:$PATH"
+          done
+          out_dir="${RUNNER_TEMP}/mabox-runner-out"
+          rm -rf "${out_dir}"
+          mkdir -p "${out_dir}"
+
+          use_dev_id=0
+          if [[ "$SIGNING_INPUT" != "adhoc" && -n "${MAC_CSC_LINK:-}" && -n "${MAC_CSC_KEY_PASSWORD:-}" && -n "${APPLE_API_KEY_BASE64:-}" && -n "${APPLE_API_KEY_ID:-}" && -n "${APPLE_API_ISSUER:-}" ]]; then
+            use_dev_id=1
+          fi
+
+          if [[ "$use_dev_id" == "1" ]]; then
+            echo "BACKCHAT_MAC_SIGNING=developer-id" >> "$GITHUB_ENV"
+            p12_path="$RUNNER_TEMP/mabox-runner-cert.p12"
+            keychain_path="$RUNNER_TEMP/mabox-runner-signing.keychain-db"
+            keychain_pass=$(openssl rand -hex 24)
+            api_key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
+
+            orig_keychains=()
+            while IFS= read -r kc; do
+              kc=$(printf '%s' "$kc" | sed 's/^[[:space:]]*"//; s/"[[:space:]]*$//')
+              [[ -n "$kc" ]] && orig_keychains+=("$kc")
+            done < <(security list-keychains -d user)
+
+            cleanup_signing() {
+              if [[ ${#orig_keychains[@]} -gt 0 ]]; then
+                security list-keychains -d user -s "${orig_keychains[@]}" >/dev/null 2>&1 || true
+              fi
+              security delete-keychain "$keychain_path" >/dev/null 2>&1 || true
+              rm -f "$p12_path" "$api_key_path"
+            }
+            trap cleanup_signing EXIT
+
+            (umask 077 && printf '%s' "${MAC_CSC_LINK#*,}" | tr -d '[:space:]' | base64 --decode > "$p12_path")
+            (umask 077 && printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$api_key_path")
+
+            security create-keychain -p "$keychain_pass" "$keychain_path"
+            security set-keychain-settings -lut 21600 "$keychain_path"
+            security unlock-keychain -p "$keychain_pass" "$keychain_path"
+            security list-keychains -d user -s "$keychain_path" "${orig_keychains[@]}"
+            security import "$p12_path" -P "$MAC_CSC_KEY_PASSWORD" -A -t cert -f pkcs12 -k "$keychain_path"
+            security set-key-partition-list -S apple-tool:,apple: -k "$keychain_pass" "$keychain_path" >/dev/null
+
+            sign_identity=$(security find-identity -v -p codesigning "$keychain_path" | awk '/Developer ID Application:/ {print $2; exit}')
+            test -n "$sign_identity"
+
+            export MAC_SIGN_IDENTITY="$sign_identity"
+            export MAC_SIGN_KEYCHAIN="$keychain_path"
+            bash packages/mabox-ci/macos/build.sh --out-dir="${out_dir}"
+
+            app_bundle="${out_dir}/Mabox Runner.app"
+            dmg_path="${out_dir}/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.dmg"
+            zip_path="${out_dir}/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.zip"
+
+            echo "Notarizing Mabox Runner.app..."
+            notarize_zip="${RUNNER_TEMP}/mabox-runner-notarize.zip"
+            ditto -c -k --keepParent "$app_bundle" "$notarize_zip"
+            xcrun notarytool submit "$notarize_zip" \
+              --key "$api_key_path" \
+              --key-id "$APPLE_API_KEY_ID" \
+              --issuer "$APPLE_API_ISSUER" \
+              --wait
+            rm -f "$notarize_zip"
+            node -e '
+              const { spawnSync } = require("node:child_process");
+              const res = spawnSync("xcrun", ["stapler", "staple", process.argv[1]], {
+                stdio: "inherit",
+                timeout: 5 * 60 * 1000,
+              });
+              if (res.error) { console.error(res.error.message); process.exit(1); }
+              process.exit(res.status ?? 1);
+            ' "$app_bundle"
+
+            echo "Packaging stapled ZIP and rebuilding stapled DMG..."
+            ditto -c -k --keepParent "$app_bundle" "$zip_path"
+            rm -f "$dmg_path"
+            dmg_stage="${out_dir}/dmg-stage"
+            rm -rf "$dmg_stage"
+            mkdir -p "$dmg_stage"
+            cp -R "$app_bundle" "$dmg_stage/"
+            ln -s /Applications "$dmg_stage/Applications"
+            hdiutil create -volname "Mabox Runner" -srcfolder "$dmg_stage" -ov -format UDZO "$dmg_path"
+            rm -rf "$dmg_stage"
+            /usr/bin/codesign --force --sign "$sign_identity" --timestamp --keychain "$keychain_path" "$dmg_path"
+
+            echo "Notarizing & stapling DMG..."
+            xcrun notarytool submit "$dmg_path" \
+              --key "$api_key_path" \
+              --key-id "$APPLE_API_KEY_ID" \
+              --issuer "$APPLE_API_ISSUER" \
+              --wait
+            node -e '
+              const { spawnSync } = require("node:child_process");
+              const res = spawnSync("xcrun", ["stapler", "staple", process.argv[1]], {
+                stdio: "inherit",
+                timeout: 5 * 60 * 1000,
+              });
+              if (res.error) { console.error(res.error.message); process.exit(1); }
+              process.exit(res.status ?? 1);
+            ' "$dmg_path"
+
+            echo "Verifying codesign, Gatekeeper, and notarization..."
+            /usr/bin/codesign --verify --deep --strict --verbose=2 "$app_bundle"
+            spctl --assess --type execute --verbose=4 "$app_bundle"
+            xcrun stapler validate "$app_bundle"
+            xcrun stapler validate "$dmg_path"
+
+            cleanup_signing
+            trap - EXIT
+          else
+            echo "BACKCHAT_MAC_SIGNING=adhoc" >> "$GITHUB_ENV"
+            bash packages/mabox-ci/macos/build.sh --out-dir="${out_dir}" --dmg
+            ditto -c -k --keepParent "${out_dir}/Mabox Runner.app" "${out_dir}/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.zip"
+          fi
+
+          mkdir -p release-mabox-runner
+          cp -f "${out_dir}/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.dmg" release-mabox-runner/
+          cp -f "${out_dir}/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.zip" release-mabox-runner/
+          ls -lh release-mabox-runner/
+
+      - name: Upload preview artifacts
+        if: github.event.inputs.publish_release != 'true' || env.BACKCHAT_MAC_SIGNING != 'developer-id'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mabox-runner-macos-arm64
+          path: release-mabox-runner/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: env.BACKCHAT_MAC_SIGNING == 'developer-id' && github.event.inputs.publish_release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MABOX_RUNNER_VERSION: ${{ github.event.inputs.version || '0.1.0' }}
+        run: |
+          set -euo pipefail
+          tag="mabox-runner-v${MABOX_RUNNER_VERSION}"
+          dmg="release-mabox-runner/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.dmg"
+          zip="release-mabox-runner/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.zip"
+          test -f "$dmg"
+          test -f "$zip"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$dmg" "$zip" --clobber
+          else
+            gh release create "$tag" "$dmg" "$zip" \
+              --target "$GITHUB_SHA" \
+              --title "Mabox Runner v${MABOX_RUNNER_VERSION}" \
+              --notes "Signed and Apple-notarized native SwiftUI menu bar app for Apple Silicon self-hosted GitHub Actions and Mabox CI runners."
+          fi
