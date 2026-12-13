@@ -1,6 +1,9 @@
 name: Build Mabox Runner macOS App
 
 on:
+  push:
+    tags:
+      - "mabox-runner-v*"
   workflow_dispatch:
     inputs:
       version:
@@ -47,7 +50,7 @@ jobs:
         timeout-minutes: 15
         shell: bash
         env:
-          MABOX_RUNNER_VERSION: ${{ github.event.inputs.version || '0.1.0' }}
+          MABOX_RUNNER_VERSION: ${{ github.event.inputs.version || (startsWith(github.ref, 'refs/tags/mabox-runner-v') && github.ref_name) || '0.1.0' }}
           SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
@@ -56,6 +59,8 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           set -euo pipefail
+          MABOX_RUNNER_VERSION="${MABOX_RUNNER_VERSION#mabox-runner-v}"
+          export MABOX_RUNNER_VERSION
           for dir in "$HOME/.vite-plus/bin" "$HOME/.local/bin" "/opt/homebrew/bin"; do
             [[ -d "$dir" ]] && export PATH="$dir:$PATH"
           done
@@ -178,7 +183,7 @@ jobs:
           ls -lh release-mabox-runner/
 
       - name: Upload preview artifacts
-        if: github.event.inputs.publish_release != 'true' || env.BACKCHAT_MAC_SIGNING != 'developer-id'
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release != 'true') || env.BACKCHAT_MAC_SIGNING != 'developer-id'
         uses: actions/upload-artifact@v4
         with:
           name: mabox-runner-macos-arm64
@@ -186,13 +191,14 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: env.BACKCHAT_MAC_SIGNING == 'developer-id' && github.event.inputs.publish_release == 'true'
+        if: env.BACKCHAT_MAC_SIGNING == 'developer-id' && (startsWith(github.ref, 'refs/tags/mabox-runner-v') || github.event.inputs.publish_release == 'true')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          MABOX_RUNNER_VERSION: ${{ github.event.inputs.version || '0.1.0' }}
+          MABOX_RUNNER_VERSION: ${{ github.event.inputs.version || (startsWith(github.ref, 'refs/tags/mabox-runner-v') && github.ref_name) || '0.1.0' }}
         run: |
           set -euo pipefail
+          MABOX_RUNNER_VERSION="${MABOX_RUNNER_VERSION#mabox-runner-v}"
           tag="mabox-runner-v${MABOX_RUNNER_VERSION}"
           dmg="release-mabox-runner/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.dmg"
           zip="release-mabox-runner/Mabox-Runner-${MABOX_RUNNER_VERSION}-arm64.zip"
