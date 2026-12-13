@@ -74,6 +74,28 @@ export function upsertBackchatIssueMeta(
 
 export type CoordinatorIssueRawState = "open" | "in_progress" | "in_review" | "done" | "failed";
 
+export interface CoordinatorNativeIssueRef {
+  readonly tracker: string;
+  readonly host: string;
+  readonly scope: string;
+  readonly key: string;
+}
+
+export interface CoordinatorLinkedThreadSummary {
+  readonly threadId: string;
+  readonly title: string;
+  readonly status: "running" | "needs_approval" | "needs_input" | "completed" | "failed" | "idle";
+}
+
+export interface CoordinatorLinkedPullRequestSummary {
+  readonly number: number;
+  readonly repository: string;
+  readonly host: string;
+  readonly url: string;
+  readonly state: "open" | "closed" | "merged" | null;
+  readonly isDraft: boolean;
+}
+
 export interface CoordinatorIssueNode {
   readonly key: string;
   readonly title: string;
@@ -86,6 +108,12 @@ export interface CoordinatorIssueNode {
   readonly threadId?: string | null;
   readonly prNumber?: number | null;
   readonly meta?: BackchatIssueMetaV1 | null;
+  /** Native T3 Code issue identity when backed by IssueService. */
+  readonly issueRef?: CoordinatorNativeIssueRef | null;
+  /** Native T3 Code threads linked to this issue via `shell.issues`. */
+  readonly linkedThreads?: ReadonlyArray<CoordinatorLinkedThreadSummary>;
+  /** Native T3 Code PRs/MRs attached to threads linked to this issue. */
+  readonly linkedPullRequests?: ReadonlyArray<CoordinatorLinkedPullRequestSummary>;
 }
 
 /** Single dependency primitive: `fromKey` hard-blocks `toKey` (`toKey` cannot start until `fromKey` is `done`). */

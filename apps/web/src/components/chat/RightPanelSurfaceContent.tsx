@@ -271,6 +271,17 @@ export function RightPanelSurfaceContent(props: {
           environmentId={props.environmentId}
           projectId={props.files.projectId}
           projectName={props.files.projectName ?? ""}
+          threadRef={threadRef}
+          onNavigateToThread={
+            props.onOpenInMainView
+              ? (targetThreadId) =>
+                  props.onOpenInMainView?.({
+                    id: `thread:${targetThreadId}`,
+                    kind: "thread",
+                    threadId: targetThreadId,
+                  })
+              : undefined
+          }
         />
       );
     case "subagents":

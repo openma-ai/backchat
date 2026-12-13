@@ -1,10 +1,20 @@
-// @effect-diagnostics nodeBuiltinImport:off - Creates isolated temporary directories for HTTP router tests.
+// oxlint-disable effecttsgo/node-builtin-import -- Creates isolated temporary directories for HTTP router tests.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
+  IssueTrackerKind,
+  type OrchestrationV2ServerCommand,
+  type OrchestrationV2ThreadShell,
+  ProjectId,
+  ProviderInstanceId,
+  ThreadId,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpRouter } from "effect/http";
@@ -13,6 +23,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerHttp from "../http.ts";
+import * as IssueService from "../issue/IssueService.ts";
+import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as CoordinatorHttp from "./http.ts";
 
 const tempDirs: Array<string> = [];
@@ -48,10 +60,14 @@ function makeFakeAuthLayer(tokens: Record<string, ReadonlyArray<CoordinatorTestS
   } as unknown as EnvironmentAuth.EnvironmentAuth["Service"]);
 }
 
-function createCoordinatorTestHandler(tokens: Record<string, ReadonlyArray<CoordinatorTestScope>>) {
+function createCoordinatorTestHandler(
+  tokens: Record<string, ReadonlyArray<CoordinatorTestScope>>,
+  extraLayer: Layer.Layer<never> = Layer.empty,
+) {
   const cwd = makeTempDir("coordinator-http-cwd-");
   const layerConfig = ServerConfig.layerTest(cwd, { prefix: "coordinator-http-state-" });
   const layerApp = Layer.merge(CoordinatorHttp.layer, ServerHttp.layerBrowserApiCors).pipe(
+    Layer.provideMerge(extraLayer),
     Layer.provideMerge(makeFakeAuthLayer(tokens)),
     Layer.provideMerge(layerConfig),
     Layer.provideMerge(NodeServices.layer),
@@ -232,6 +248,374 @@ describe("CoordinatorHttp end-to-end", () => {
       expect(prompt.projectId).toBe("proj-dag");
       expect(NodeFS.existsSync(prompt.scratchpadDir)).toBe(true);
       expect(prompt.systemPrompt).toContain(issue1.issue.key);
+
+      const unlink = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/blocks", {
+          method: "DELETE",
+          headers: authHeaders,
+          body: JSON.stringify({
+            projectId: "proj-dag",
+            fromKey: issue1.issue.key,
+            toKey: issue2.issue.key,
+          }),
+        }),
+      );
+      expect(unlink.status).toBe(200);
+    } finally {
+      await dispose();
+    }
+  });
+
+  it("ensures a dedicated Coordinator thread idempotently even when archived, and uses native IssueService + shell.issues", async () => {
+    const threads = new Map<string, OrchestrationV2ThreadShell>();
+    const createdCommands: Array<OrchestrationV2ServerCommand> = [];
+    const projId = ProjectId.make("proj-native");
+
+    const workerThread = {
+      id: ThreadId.make("thread-worker-eng-1"),
+      projectId: projId,
+      title: "Fix ENG-1",
+      status: "running",
+      deletedAt: null,
+      archivedAt: null,
+      worktreePath: null,
+      pendingRuntimeRequest: null,
+      lastError: null,
+      providerInstanceId: ProviderInstanceId.make("codex"),
+      modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5-codex" },
+      issues: [
+        {
+          tracker: IssueTrackerKind.make("linear"),
+          host: "linear.app",
+          scope: "ENG",
+          key: "ENG-1",
+          projectId: projId,
+          url: "https://linear.app/team/issue/ENG-1",
+          source: "manual",
+          linkedAt: "2026-12-12T00:00:00.000Z",
+          displayKey: "ENG-1",
+          title: "Implement schema",
+        },
+      ],
+    } as unknown as OrchestrationV2ThreadShell;
+    threads.set(workerThread.id, workerThread);
+
+    const fakeThreadManagement = Layer.succeed(ThreadManagementService.ThreadManagementService, {
+      getThreadShell: (threadId: ThreadId) => Effect.succeed(threads.get(threadId) ?? null),
+      getShellSnapshot: () => Effect.succeed({ threads: [...threads.values()] }),
+      dispatch: (command: OrchestrationV2ServerCommand) => {
+        createdCommands.push(command);
+        if (command.type === "thread.create") {
+          threads.set(command.threadId, {
+            id: command.threadId,
+            projectId: command.projectId,
+            title: command.title,
+            status: "idle",
+            deletedAt: null,
+            archivedAt: null,
+            worktreePath: null,
+            pendingRuntimeRequest: null,
+            lastError: null,
+            providerInstanceId: command.modelSelection.instanceId,
+            modelSelection: command.modelSelection,
+            issues: [],
+            pullRequests: [],
+          } as unknown as OrchestrationV2ThreadShell);
+        } else if (command.type === "thread.issue.link") {
+          const existing = threads.get(command.threadId);
+          if (existing) {
+            threads.set(command.threadId, {
+              ...existing,
+              issues: [
+                ...(existing.issues ?? []),
+                {
+                  tracker: command.tracker,
+                  host: command.host,
+                  scope: command.scope,
+                  key: command.key,
+                  projectId: command.projectId,
+                  url: command.url,
+                  source: command.source,
+                  linkedAt: "2026-12-12T02:00:00.000Z",
+                  displayKey: command.displayKey,
+                  title: command.title,
+                },
+              ],
+            } as unknown as OrchestrationV2ThreadShell);
+          }
+        }
+        return Effect.succeed({ sequence: createdCommands.length });
+      },
+    } as unknown as ThreadManagementService.ThreadManagementService["Service"]);
+
+    const fakeIssueService = Layer.succeed(IssueService.IssueService, {
+      list: () =>
+        Effect.succeed({
+          viewers: {},
+          trackers: [
+            {
+              tracker: IssueTrackerKind.make("linear"),
+              host: "linear.app",
+              projectCount: 1,
+              capabilities: null,
+              configured: true,
+              detail: null,
+            },
+          ],
+          scopes: [
+            {
+              projectId: projId,
+              tracker: IssueTrackerKind.make("linear"),
+              host: "linear.app",
+              scope: "ENG",
+            },
+          ],
+          entries: [
+            {
+              tracker: IssueTrackerKind.make("linear"),
+              host: "linear.app",
+              scope: "ENG",
+              key: "ENG-1",
+              displayKey: "ENG-1",
+              title: "Implement schema",
+              url: "https://linear.app/team/issue/ENG-1",
+              author: null,
+              state: { category: "open", name: "In Progress" },
+              createdAt: "2026-12-12T00:00:00.000Z",
+              updatedAt: "2026-12-12T00:00:00.000Z",
+              closedAt: null,
+              assignees: [],
+              labels: [],
+              commentCount: 0,
+              projectId: projId,
+              projectTitle: "Native Project",
+            },
+            {
+              tracker: IssueTrackerKind.make("linear"),
+              host: "linear.app",
+              scope: "ENG",
+              key: "ENG-2",
+              displayKey: "ENG-2",
+              title: "Wire UI",
+              url: "https://linear.app/team/issue/ENG-2",
+              author: null,
+              state: { category: "open", name: "Todo" },
+              createdAt: "2026-12-12T00:00:00.000Z",
+              updatedAt: "2026-12-12T00:00:00.000Z",
+              closedAt: null,
+              assignees: [],
+              labels: [],
+              commentCount: 0,
+              projectId: projId,
+              projectTitle: "Native Project",
+            },
+          ],
+          errors: [],
+          nextCursors: {},
+        }),
+    } as unknown as IssueService.IssueService["Service"]);
+
+    const { handler, dispose } = createCoordinatorTestHandler(
+      { "desktop-token": [AuthOrchestrationReadScope, AuthOrchestrationOperateScope] },
+      Layer.merge(fakeThreadManagement, fakeIssueService) as unknown as Layer.Layer<never>,
+    );
+    const authHeaders = {
+      authorization: "Bearer desktop-token",
+      "content-type": "application/json",
+    };
+
+    try {
+      const firstEnsure = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/thread/ensure", {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ projectId: projId }),
+        }),
+      );
+      expect(firstEnsure.status).toBe(200);
+      const firstBody = (await firstEnsure.json()) as {
+        ok: boolean;
+        threadId: string;
+        created: boolean;
+      };
+      expect(firstBody.ok).toBe(true);
+      expect(firstBody.created).toBe(true);
+      expect(createdCommands).toHaveLength(1);
+
+      // Archive the bound coordinator thread — ensuring again must return the same thread, not overwrite it.
+      const bound = threads.get(firstBody.threadId)!;
+      threads.set(firstBody.threadId, {
+        ...bound,
+        archivedAt: DateTime.makeUnsafe("2026-12-12T01:00:00.000Z"),
+      });
+
+      const secondEnsure = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/thread/ensure", {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ projectId: projId }),
+        }),
+      );
+      expect(secondEnsure.status).toBe(200);
+      const secondBody = (await secondEnsure.json()) as {
+        ok: boolean;
+        threadId: string;
+        created: boolean;
+        archived: boolean;
+      };
+      expect(secondBody.threadId).toBe(firstBody.threadId);
+      expect(secondBody.created).toBe(false);
+      expect(secondBody.archived).toBe(true);
+      expect(createdCommands).toHaveLength(1);
+
+      // Add a local dependency edge between two native Linear issues.
+      const addEdge = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/blocks", {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ projectId: projId, fromKey: "ENG-1", toKey: "ENG-2" }),
+        }),
+      );
+      expect(addEdge.status).toBe(200);
+
+      const pulseRes = await handler(
+        new Request(`http://127.0.0.1:43210/api/coordinator/pulse?projectId=${projId}`, {
+          headers: { authorization: "Bearer desktop-token" },
+        }),
+      );
+      expect(pulseRes.status).toBe(200);
+      const pulse = (await pulseRes.json()) as {
+        backend: string;
+        remoteSlug: string | null;
+        plan: {
+          issues: ReadonlyArray<{
+            lane: string;
+            blockedBy: ReadonlyArray<string>;
+            node: {
+              key: string;
+              issueRef?: { tracker: string; scope: string; key: string } | null;
+              linkedThreads?: ReadonlyArray<{ threadId: string; title: string }>;
+            };
+          }>;
+        };
+      };
+      expect(pulse.backend).toBe("linear");
+      expect(pulse.remoteSlug).toBe("ENG");
+      const eng1 = pulse.plan.issues.find((item) => item.node.key === "ENG-1");
+      const eng2 = pulse.plan.issues.find((item) => item.node.key === "ENG-2");
+      expect(eng1?.lane).toBe("running");
+      expect(eng1?.node.issueRef).toMatchObject({ tracker: "linear", scope: "ENG", key: "ENG-1" });
+      expect(eng1?.node.linkedThreads).toEqual([
+        { threadId: "thread-worker-eng-1", title: "Fix ENG-1", status: "running" },
+      ]);
+      expect(eng2?.lane).toBe("blocked");
+      expect(eng2?.blockedBy).toEqual(["ENG-1"]);
+
+      // Linear-aligned PR/MR auto-advancement: open non-draft PR -> in_review; merged PR -> done & unblocks ENG-2.
+      threads.set(workerThread.id, {
+        ...workerThread,
+        status: "idle",
+        pullRequests: [
+          {
+            host: "github.com",
+            repository: "openma-ai/backchat",
+            number: 42,
+            url: "https://github.com/openma-ai/backchat/pull/42",
+            source: "created",
+            linkedAt: "2026-12-12T01:30:00.000Z",
+            snapshot: {
+              state: "open",
+              title: "Implement schema",
+              headBranch: "feat/eng-1",
+              baseBranch: "main",
+              isDraft: false,
+              updatedAt: "2026-12-12T01:30:00.000Z",
+              syncedAt: "2026-12-12T01:30:00.000Z",
+            },
+            stack: null,
+          },
+        ],
+      } as unknown as OrchestrationV2ThreadShell);
+
+      const reviewPulse = (await (
+        await handler(
+          new Request(`http://127.0.0.1:43210/api/coordinator/pulse?projectId=${projId}`, {
+            headers: { authorization: "Bearer desktop-token" },
+          }),
+        )
+      ).json()) as {
+        plan: {
+          issues: ReadonlyArray<{
+            lane: string;
+            node: {
+              key: string;
+              linkedPullRequests?: ReadonlyArray<{ number: number; state: string | null }>;
+            };
+          }>;
+        };
+      };
+      const eng1Review = reviewPulse.plan.issues.find((item) => item.node.key === "ENG-1");
+      expect(eng1Review?.lane).toBe("in_review");
+      expect(eng1Review?.node.linkedPullRequests).toMatchObject([{ number: 42, state: "open" }]);
+
+      threads.set(workerThread.id, {
+        ...workerThread,
+        status: "completed",
+        pullRequests: [
+          {
+            host: "github.com",
+            repository: "openma-ai/backchat",
+            number: 42,
+            url: "https://github.com/openma-ai/backchat/pull/42",
+            source: "created",
+            linkedAt: "2026-12-12T01:30:00.000Z",
+            snapshot: {
+              state: "merged",
+              title: "Implement schema",
+              headBranch: "feat/eng-1",
+              baseBranch: "main",
+              isDraft: false,
+              updatedAt: "2026-12-12T02:00:00.000Z",
+              syncedAt: "2026-12-12T02:00:00.000Z",
+              mergedAt: "2026-12-12T02:00:00.000Z",
+            },
+            stack: null,
+          },
+        ],
+      } as unknown as OrchestrationV2ThreadShell);
+
+      const mergedPulse = (await (
+        await handler(
+          new Request(`http://127.0.0.1:43210/api/coordinator/pulse?projectId=${projId}`, {
+            headers: { authorization: "Bearer desktop-token" },
+          }),
+        )
+      ).json()) as {
+        plan: {
+          issues: ReadonlyArray<{ lane: string; node: { key: string } }>;
+        };
+      };
+      expect(mergedPulse.plan.issues.find((item) => item.node.key === "ENG-1")?.lane).toBe("done");
+      expect(mergedPulse.plan.issues.find((item) => item.node.key === "ENG-2")?.lane).toBe("ready");
+
+      // Starting a thread for ENG-2 creates a server thread and links it natively via thread.issue.link.
+      const startRes = await handler(
+        new Request("http://127.0.0.1:43210/api/coordinator/issues/start-thread", {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({
+            projectId: projId,
+            issueKey: "ENG-2",
+            title: "Wire UI",
+            url: "https://linear.app/team/issue/ENG-2",
+            issueRef: { tracker: "linear", host: "linear.app", scope: "ENG", key: "ENG-2" },
+          }),
+        }),
+      );
+      expect(startRes.status).toBe(200);
+      const started = (await startRes.json()) as { ok: boolean; threadId: string };
+      expect(started.ok).toBe(true);
+      expect(threads.get(started.threadId)?.issues?.[0]?.key).toBe("ENG-2");
     } finally {
       await dispose();
     }

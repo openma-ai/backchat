@@ -273,7 +273,7 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
-import { updateCoordinatorConfig, type CoordinatorPulseDto } from "./coordinator/coordinatorApi";
+import { ensureCoordinatorThread } from "./coordinator/coordinatorApi";
 import { SidebarCoordinatorPin } from "./coordinator/SidebarCoordinatorPin";
 import { useRightPanelStore } from "../rightPanelStore";
 import {
@@ -3463,31 +3463,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
     : null;
 
-  const handleOpenCoordinatorThread = async (
-    projectRef: ScopedProjectRef,
-    pulse: CoordinatorPulseDto | null,
-  ) => {
-    const existingId = pulse?.config.coordinatorThreadId;
-    if (existingId) {
-      const existingRef = scopeThreadRef(projectRef.environmentId, ThreadId.make(existingId));
-      const existingThread = threadByKey.get(scopedThreadKey(existingRef));
-      if (existingThread) {
-        if (isMobile) setOpenMobile(false);
-        useRightPanelStore.getState().open(existingRef, "coordinator");
-        navigateToThread(existingRef);
-        return;
-      }
-    }
+  const handleOpenCoordinatorThread = async (projectRef: ScopedProjectRef) => {
+    const ensured = await ensureCoordinatorThread({
+      projectId: projectRef.projectId,
+    });
+    const targetRef = scopeThreadRef(projectRef.environmentId, ThreadId.make(ensured.threadId));
     if (isMobile) setOpenMobile(false);
-    const created = await handleNewThread(projectRef);
-    if (created?.threadId) {
-      const targetRef = scopeThreadRef(projectRef.environmentId, created.threadId);
-      useRightPanelStore.getState().open(targetRef, "coordinator");
-      await updateCoordinatorConfig({
-        projectId: projectRef.projectId,
-        coordinatorThreadId: created.threadId,
-      }).catch(() => undefined);
-    }
+    useRightPanelStore.getState().open(targetRef, "coordinator");
+    navigateToThread(targetRef);
   };
 
   const handleNewThreadClick = (event?: ReactMouseEvent) => {

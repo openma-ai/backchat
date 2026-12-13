@@ -1,13 +1,19 @@
-// @effect-diagnostics nodeBuiltinImport:off - Opens the per-stateDir SQLite coordinator store, probes git worktrees, and checks bundled/PATH mabox binary.
+// oxlint-disable effecttsgo/node-builtin-import -- Opens the per-stateDir SQLite coordinator store, probes git worktrees, generates UUIDs, and checks bundled mabox binary.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeUtil from "node:util";
 
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  CommandId,
+  IssueTrackerKind,
   type OrchestrationV2ThreadShell,
   type ProjectId,
+  ProviderInstanceId,
+  ThreadId,
+  TrimmedNonEmptyString,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -15,6 +21,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
@@ -27,11 +34,11 @@ import {
   CoordinatorRouteTarget,
   CoordinatorRoutingRule,
 } from "./IssueDagCore.ts";
+import { getSharedCoordinatorStore } from "./IssueGraphBackend.ts";
 import {
-  getSharedCoordinatorStore,
-  makeLocalSqliteIssueGraphBackend,
-  resolveProjectIssueGraphBackend,
-} from "./IssueGraphBackend.ts";
+  createNativeCoordinatorIssue,
+  resolveNativeIssueGraphBackend,
+} from "./NativeIssueGraph.ts";
 import {
   buildCoordinatorSystemPrompt,
   evaluateCoordinatorPulse,
@@ -42,6 +49,16 @@ const NO_STORE = { "cache-control": "no-store" } as const;
 const execFileAsync = NodeUtil.promisify(NodeChildProcess.execFile);
 
 const getCoordinatorStore = getSharedCoordinatorStore;
+const ensureThreadGates = new Map<string, Semaphore.Semaphore>();
+
+function ensureGateForProject(projectId: string): Semaphore.Semaphore {
+  let gate = ensureThreadGates.get(projectId);
+  if (!gate) {
+    gate = Semaphore.makeUnsafe(1);
+    ensureThreadGates.set(projectId, gate);
+  }
+  return gate;
+}
 
 const json = (body: unknown, status = 200) =>
   HttpServerResponse.jsonUnsafe(body, { status, headers: NO_STORE });
@@ -91,6 +108,13 @@ const resolveProviderSnapshot = Effect.fn("CoordinatorHttp.resolveProviderSnapsh
     return {
       availableProviders: new Set<string>(),
       defaultTarget: { providerInstanceId: "codex" } satisfies CoordinatorRouteTarget,
+      providers: [] as ReadonlyArray<{
+        readonly instanceId: ProviderInstanceId;
+        readonly enabled: boolean;
+        readonly installed: boolean;
+        readonly status: string;
+        readonly models: ReadonlyArray<{ readonly slug: string; readonly isDefault?: boolean }>;
+      }>,
     };
   }
   const providers = yield* registryOpt.value.getProviders.pipe(Effect.orElseSucceed(() => []));
@@ -110,6 +134,7 @@ const resolveProviderSnapshot = Effect.fn("CoordinatorHttp.resolveProviderSnapsh
   return {
     availableProviders: available,
     defaultTarget: { providerInstanceId: fallbackProviderId } satisfies CoordinatorRouteTarget,
+    providers,
   };
 });
 
@@ -150,7 +175,7 @@ function mapThreadShellStatus(shell: OrchestrationV2ThreadShell): ActiveWorkerSn
   }
 }
 
-const resolveProjectWorkers = Effect.fn("CoordinatorHttp.resolveProjectWorkers")(function* (
+export const resolveProjectWorkers = Effect.fn("CoordinatorHttp.resolveProjectWorkers")(function* (
   projectId: string,
   coordinatorThreadId: string | null,
 ) {
@@ -173,46 +198,84 @@ const resolveProjectWorkers = Effect.fn("CoordinatorHttp.resolveProjectWorkers")
     (shell) => shell.deletedAt === null && shell.id !== coordinatorThreadId,
   );
 
-  return yield* Effect.tryPromise({
-    try: async () => {
-      const dirtyByWorktree = new Map<string, ReadonlyArray<string>>();
-      const uniqueWorktrees = new Set<string>();
-      for (const shell of candidateShells) {
-        const status = mapThreadShellStatus(shell);
-        if (
-          shell.worktreePath &&
-          (status === "running" || status === "needs_approval" || status === "needs_input")
-        ) {
-          uniqueWorktrees.add(shell.worktreePath);
-        }
-      }
-      await Promise.all(
-        [...uniqueWorktrees].map(async (wt) => {
-          dirtyByWorktree.set(wt, await listDirtyWorktreeFiles(wt));
-        }),
-      );
+  const uniqueWorktrees = new Set<string>();
+  for (const shell of candidateShells) {
+    const status = mapThreadShellStatus(shell);
+    if (
+      shell.worktreePath &&
+      (status === "running" || status === "needs_approval" || status === "needs_input")
+    ) {
+      uniqueWorktrees.add(shell.worktreePath);
+    }
+  }
+  const dirtyEntries = yield* Effect.forEach(
+    [...uniqueWorktrees],
+    (wt) =>
+      Effect.promise(() => listDirtyWorktreeFiles(wt)).pipe(
+        Effect.map((files) => [wt, files] as const),
+      ),
+    { concurrency: 4 },
+  );
+  const dirtyByWorktree = new Map<string, ReadonlyArray<string>>(dirtyEntries);
 
-      return candidateShells.map((shell): ActiveWorkerSnapshot => {
-        const status = mapThreadShellStatus(shell);
-        const linkedIssueKey = shell.issues?.[0]?.key ?? null;
-        return {
-          threadId: shell.id,
-          title: shell.title,
-          issueKey: linkedIssueKey,
-          status,
-          worktreePath: shell.worktreePath,
-          dirtyFiles: shell.worktreePath ? (dirtyByWorktree.get(shell.worktreePath) ?? []) : [],
-          pendingPrompt: shell.pendingRuntimeRequest
-            ? `${shell.pendingRuntimeRequest.kind} request`
-            : (shell.lastError ?? null),
-          providerInstanceId: shell.providerInstanceId,
-          model: shell.modelSelection.model,
-        };
-      });
-    },
-    catch: () => [] as ReadonlyArray<ActiveWorkerSnapshot>,
-  }).pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<ActiveWorkerSnapshot>));
+  return candidateShells.map((shell): ActiveWorkerSnapshot => {
+    const status = mapThreadShellStatus(shell);
+    const linkedIssueKey = shell.issues?.[0]?.displayKey ?? shell.issues?.[0]?.key ?? null;
+    const activePullRequests = (shell.pullRequests ?? []).filter(
+      (pr) => pr.source !== "stack-dismissed",
+    );
+    return {
+      threadId: shell.id,
+      title: shell.title,
+      issueKey: linkedIssueKey,
+      issues: shell.issues ?? [],
+      pullRequests: activePullRequests,
+      status,
+      worktreePath: shell.worktreePath,
+      dirtyFiles: shell.worktreePath ? (dirtyByWorktree.get(shell.worktreePath) ?? []) : [],
+      pendingPrompt: shell.pendingRuntimeRequest
+        ? `${shell.pendingRuntimeRequest.kind} request`
+        : (shell.lastError ?? null),
+      providerInstanceId: shell.providerInstanceId,
+      model: shell.modelSelection.model,
+    };
+  });
 });
+
+const EnsureThreadBodySchema = Schema.Struct({
+  projectId: Schema.String,
+  modelSelection: Schema.optionalKey(
+    Schema.Struct({
+      instanceId: Schema.String,
+      model: Schema.String,
+    }),
+  ),
+});
+const decodeEnsureThreadBody = Schema.decodeUnknownOption(EnsureThreadBodySchema);
+
+const StartIssueThreadBodySchema = Schema.Struct({
+  projectId: Schema.String,
+  issueKey: Schema.String,
+  title: Schema.String,
+  url: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  issueRef: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        tracker: Schema.String,
+        host: Schema.String,
+        scope: Schema.String,
+        key: Schema.String,
+      }),
+    ),
+  ),
+  modelSelection: Schema.optionalKey(
+    Schema.Struct({
+      instanceId: Schema.String,
+      model: Schema.String,
+    }),
+  ),
+});
+const decodeStartIssueThreadBody = Schema.decodeUnknownOption(StartIssueThreadBodySchema);
 
 const CreateIssueBodySchema = Schema.Struct({
   projectId: Schema.String,
@@ -226,12 +289,12 @@ const CreateIssueBodySchema = Schema.Struct({
 });
 const decodeCreateIssueBody = Schema.decodeUnknownOption(CreateIssueBodySchema);
 
-const AddBlockEdgeBodySchema = Schema.Struct({
+const BlockEdgeBodySchema = Schema.Struct({
   projectId: Schema.String,
   fromKey: Schema.String,
   toKey: Schema.String,
 });
-const decodeAddBlockEdgeBody = Schema.decodeUnknownOption(AddBlockEdgeBodySchema);
+const decodeBlockEdgeBody = Schema.decodeUnknownOption(BlockEdgeBodySchema);
 
 const UpdateMetaBodySchema = Schema.Struct({
   projectId: Schema.String,
@@ -257,6 +320,134 @@ const AckEventBodySchema = Schema.Struct({
 });
 const decodeAckEventBody = Schema.decodeUnknownOption(AckEventBodySchema);
 
+const ensureThreadRoute = HttpRouter.add(
+  "POST",
+  "/api/coordinator/thread/ensure",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    const parsed = decodeEnsureThreadBody(rawBody);
+    if (Option.isNone(parsed) || parsed.value.projectId.trim().length === 0) {
+      return json({ error: "Invalid ensure thread payload" }, 400);
+    }
+
+    const projectId = parsed.value.projectId.trim() as ProjectId;
+    const config = yield* ServerConfig.ServerConfig;
+    const store = getCoordinatorStore(config.stateDir);
+    const threadManagementOpt = yield* Effect.serviceOption(
+      ThreadManagementService.ThreadManagementService,
+    );
+    if (Option.isNone(threadManagementOpt)) {
+      return json({ error: "ThreadManagementService unavailable" }, 503);
+    }
+    const threadManagement = threadManagementOpt.value;
+    const ensureEffect = Effect.gen(function* () {
+      const projectConfig = store.getProjectConfig(projectId);
+
+      // Verify existing bound thread directly on the server (including archived/settled/snoozed threads).
+      if (projectConfig.coordinatorThreadId) {
+        const existingShell = yield* threadManagement
+          .getThreadShell(ThreadId.make(projectConfig.coordinatorThreadId))
+          .pipe(Effect.orElseSucceed(() => null));
+        if (
+          existingShell !== null &&
+          existingShell.deletedAt === null &&
+          existingShell.projectId === projectId
+        ) {
+          return json({
+            ok: true,
+            threadId: existingShell.id,
+            created: false,
+            archived: existingShell.archivedAt !== null,
+          });
+        }
+      }
+
+      // Create a dedicated server thread so ordinary user drafts are never hijacked or reused.
+      const { name: projectName } = yield* resolveProjectCwd(projectId);
+      const { providers, defaultTarget } = yield* resolveProviderSnapshot();
+      const readyProviders = providers.filter(
+        (provider) => provider.enabled && provider.installed && provider.status === "ready",
+      );
+      const preferredInstanceId =
+        parsed.value.modelSelection?.instanceId ??
+        projectConfig.defaultTarget?.providerInstanceId ??
+        defaultTarget.providerInstanceId;
+      const matchedProvider =
+        readyProviders.find((provider) => provider.instanceId === preferredInstanceId) ??
+        readyProviders[0] ??
+        providers[0];
+      const resolvedInstanceId =
+        matchedProvider?.instanceId ?? ProviderInstanceId.make(preferredInstanceId);
+      const resolvedModel =
+        (parsed.value.modelSelection?.instanceId === resolvedInstanceId
+          ? parsed.value.modelSelection.model.trim()
+          : "") ||
+        (projectConfig.defaultTarget?.providerInstanceId === resolvedInstanceId
+          ? (projectConfig.defaultTarget.model?.trim() ?? "")
+          : "") ||
+        matchedProvider?.models.find((model) => model.isDefault)?.slug ||
+        matchedProvider?.models[0]?.slug ||
+        "gpt-5-codex";
+
+      const threadId = ThreadId.make(NodeCrypto.randomUUID());
+      const commandId = CommandId.make(`coordinator:ensure:${NodeCrypto.randomUUID()}`);
+      const title = TrimmedNonEmptyString.make(`${projectName.trim() || projectId} Coordinator`);
+
+      const createdResult = yield* threadManagement
+        .dispatch({
+          type: "thread.create",
+          commandId,
+          threadId,
+          projectId,
+          title,
+          titleRenamed: true,
+          modelSelection: {
+            instanceId: resolvedInstanceId,
+            model: resolvedModel,
+          },
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          branch: null,
+          worktreePath: null,
+          createdBy: "user",
+          creationSource: "web",
+        })
+        .pipe(Effect.result);
+
+      if (Result.isFailure(createdResult)) {
+        return json(
+          {
+            error:
+              createdResult.failure instanceof Error
+                ? createdResult.failure.message
+                : String(createdResult.failure),
+          },
+          500,
+        );
+      }
+
+      const now = yield* DateTime.now;
+      store.upsertProjectConfig(
+        projectId,
+        { coordinatorThreadId: threadId },
+        DateTime.formatIso(now),
+      );
+      return json({
+        ok: true,
+        threadId,
+        created: true,
+        archived: false,
+      });
+    });
+
+    return yield* ensureGateForProject(projectId).withPermits(1)(ensureEffect);
+  }),
+);
+
 const pulseRoute = HttpRouter.add(
   "GET",
   "/api/coordinator/pulse",
@@ -275,44 +466,28 @@ const pulseRoute = HttpRouter.add(
     const config = yield* ServerConfig.ServerConfig;
     const store = getCoordinatorStore(config.stateDir);
     const projectConfig = store.getProjectConfig(projectId);
-    const { cwd } = yield* resolveProjectCwd(projectId);
     const { availableProviders, defaultTarget } = yield* resolveProviderSnapshot();
     const workers = yield* resolveProjectWorkers(projectId, projectConfig.coordinatorThreadId);
     const maboxAvailable = isMaboxBinaryAvailable(config.maboxBinPath);
+    const { backend } = yield* resolveNativeIssueGraphBackend({
+      projectId: projectId as ProjectId,
+      store,
+      workers,
+    });
 
     const pulse = yield* Effect.tryPromise({
-      try: async () => {
-        const backend = await resolveProjectIssueGraphBackend({
-          repoCwd: cwd || config.cwd,
+      try: () =>
+        evaluateCoordinatorPulse({
+          stateDir: config.stateDir,
+          projectId,
           store,
-        });
-        try {
-          return await evaluateCoordinatorPulse({
-            stateDir: config.stateDir,
-            projectId,
-            store,
-            backend,
-            workers,
-            availableProviders,
-            fallbackDefaultTarget: defaultTarget,
-            maboxAvailable,
-            milestoneId,
-          });
-        } catch {
-          if (backend.kind === "local") throw new Error("Local issue graph unavailable");
-          return await evaluateCoordinatorPulse({
-            stateDir: config.stateDir,
-            projectId,
-            store,
-            backend: makeLocalSqliteIssueGraphBackend(store),
-            workers,
-            availableProviders,
-            fallbackDefaultTarget: defaultTarget,
-            maboxAvailable,
-            milestoneId,
-          });
-        }
-      },
+          backend,
+          workers,
+          availableProviders,
+          fallbackDefaultTarget: defaultTarget,
+          maboxAvailable,
+          milestoneId,
+        }),
       catch: (error) => (error instanceof Error ? error.message : String(error)),
     }).pipe(Effect.result);
 
@@ -344,13 +519,14 @@ const promptRoute = HttpRouter.add(
     const { availableProviders, defaultTarget } = yield* resolveProviderSnapshot();
     const workers = yield* resolveProjectWorkers(projectId, projectConfig.coordinatorThreadId);
     const maboxAvailable = isMaboxBinaryAvailable(config.maboxBinPath);
+    const { backend } = yield* resolveNativeIssueGraphBackend({
+      projectId: projectId as ProjectId,
+      store,
+      workers,
+    });
 
     const result = yield* Effect.tryPromise({
       try: async () => {
-        const backend = await resolveProjectIssueGraphBackend({
-          repoCwd: cwd || config.cwd,
-          store,
-        });
         const pulse = await evaluateCoordinatorPulse({
           stateDir: config.stateDir,
           projectId,
@@ -382,6 +558,124 @@ const promptRoute = HttpRouter.add(
   }),
 );
 
+const startIssueThreadRoute = HttpRouter.add(
+  "POST",
+  "/api/coordinator/issues/start-thread",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    const parsed = decodeStartIssueThreadBody(rawBody);
+    if (
+      Option.isNone(parsed) ||
+      parsed.value.projectId.trim().length === 0 ||
+      parsed.value.issueKey.trim().length === 0 ||
+      parsed.value.title.trim().length === 0
+    ) {
+      return json({ error: "Invalid start issue thread payload" }, 400);
+    }
+
+    const threadManagementOpt = yield* Effect.serviceOption(
+      ThreadManagementService.ThreadManagementService,
+    );
+    if (Option.isNone(threadManagementOpt)) {
+      return json({ error: "ThreadManagementService unavailable" }, 503);
+    }
+    const threadManagement = threadManagementOpt.value;
+    const projectId = parsed.value.projectId.trim() as ProjectId;
+    const issueKey = parsed.value.issueKey.trim();
+    const issueTitle = parsed.value.title.trim();
+
+    const config = yield* ServerConfig.ServerConfig;
+    const store = getCoordinatorStore(config.stateDir);
+    const projectConfig = store.getProjectConfig(projectId);
+    const { providers, defaultTarget } = yield* resolveProviderSnapshot();
+    const readyProviders = providers.filter(
+      (provider) => provider.enabled && provider.installed && provider.status === "ready",
+    );
+    const preferredInstanceId =
+      parsed.value.modelSelection?.instanceId ??
+      projectConfig.defaultTarget?.providerInstanceId ??
+      defaultTarget.providerInstanceId;
+    const matchedProvider =
+      readyProviders.find((provider) => provider.instanceId === preferredInstanceId) ??
+      readyProviders[0] ??
+      providers[0];
+    const resolvedInstanceId =
+      matchedProvider?.instanceId ?? ProviderInstanceId.make(preferredInstanceId);
+    const resolvedModel =
+      (parsed.value.modelSelection?.instanceId === resolvedInstanceId
+        ? parsed.value.modelSelection.model.trim()
+        : "") ||
+      (projectConfig.defaultTarget?.providerInstanceId === resolvedInstanceId
+        ? (projectConfig.defaultTarget.model?.trim() ?? "")
+        : "") ||
+      matchedProvider?.models.find((model) => model.isDefault)?.slug ||
+      matchedProvider?.models[0]?.slug ||
+      "gpt-5-codex";
+
+    const threadId = ThreadId.make(NodeCrypto.randomUUID());
+    const threadTitle = TrimmedNonEmptyString.make(`${issueKey}: ${issueTitle}`.slice(0, 120));
+
+    const createdResult = yield* threadManagement
+      .dispatch({
+        type: "thread.create",
+        commandId: CommandId.make(`coordinator:issue-thread:${NodeCrypto.randomUUID()}`),
+        threadId,
+        projectId,
+        title: threadTitle,
+        modelSelection: {
+          instanceId: resolvedInstanceId,
+          model: resolvedModel,
+        },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        createdBy: "user",
+        creationSource: "web",
+      })
+      .pipe(Effect.result);
+
+    if (Result.isFailure(createdResult)) {
+      return json(
+        {
+          error:
+            createdResult.failure instanceof Error
+              ? createdResult.failure.message
+              : String(createdResult.failure),
+        },
+        500,
+      );
+    }
+
+    const issueRef = parsed.value.issueRef;
+    const url = parsed.value.url?.trim() ?? "";
+    if (issueRef && url.length > 0) {
+      yield* threadManagement
+        .dispatch({
+          type: "thread.issue.link",
+          commandId: CommandId.make(`coordinator:issue-link:${NodeCrypto.randomUUID()}`),
+          threadId,
+          tracker: IssueTrackerKind.make(issueRef.tracker),
+          host: TrimmedNonEmptyString.make(issueRef.host),
+          scope: TrimmedNonEmptyString.make(issueRef.scope),
+          key: TrimmedNonEmptyString.make(issueRef.key),
+          projectId,
+          url: TrimmedNonEmptyString.make(url),
+          displayKey: TrimmedNonEmptyString.make(issueKey),
+          title: TrimmedNonEmptyString.make(issueTitle),
+          source: "manual",
+        })
+        .pipe(Effect.ignore);
+    }
+
+    return json({ ok: true, threadId });
+  }),
+);
+
 const createIssueRoute = HttpRouter.add(
   "POST",
   "/api/coordinator/issues",
@@ -398,21 +692,19 @@ const createIssueRoute = HttpRouter.add(
 
     const config = yield* ServerConfig.ServerConfig;
     const store = getCoordinatorStore(config.stateDir);
-    const { cwd } = yield* resolveProjectCwd(parsed.value.projectId);
-
-    const created = yield* Effect.tryPromise({
-      try: async () => {
-        const backend = await resolveProjectIssueGraphBackend({
-          repoCwd: cwd || config.cwd,
-          store,
-        });
-        return backend.createIssue(parsed.value);
-      },
-      catch: (error) => (error instanceof Error ? error.message : String(error)),
+    const created = yield* createNativeCoordinatorIssue({
+      store,
+      create: parsed.value,
     }).pipe(Effect.result);
 
     if (Result.isFailure(created)) {
-      return json({ error: created.failure }, 500);
+      return json(
+        {
+          error:
+            created.failure instanceof Error ? created.failure.message : String(created.failure),
+        },
+        500,
+      );
     }
     return json({ ok: true, issue: created.success });
   }),
@@ -427,29 +719,48 @@ const addBlockEdgeRoute = HttpRouter.add(
 
     const request = yield* HttpServerRequest.HttpServerRequest;
     const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
-    const parsed = decodeAddBlockEdgeBody(rawBody);
+    const parsed = decodeBlockEdgeBody(rawBody);
     if (Option.isNone(parsed)) {
       return json({ error: "Invalid block edge payload" }, 400);
     }
 
     const config = yield* ServerConfig.ServerConfig;
     const store = getCoordinatorStore(config.stateDir);
-    const { cwd } = yield* resolveProjectCwd(parsed.value.projectId);
+    const { backend } = yield* resolveNativeIssueGraphBackend({
+      projectId: parsed.value.projectId as ProjectId,
+      store,
+      workers: [],
+    });
 
     const outcome = yield* Effect.tryPromise({
-      try: async () => {
-        const backend = await resolveProjectIssueGraphBackend({
-          repoCwd: cwd || config.cwd,
-          store,
-        });
-        await backend.addBlockEdge(parsed.value);
-      },
+      try: () => backend.addBlockEdge(parsed.value),
       catch: (error) => (error instanceof Error ? error.message : String(error)),
     }).pipe(Effect.result);
 
     if (Result.isFailure(outcome)) {
       return json({ error: outcome.failure }, 409);
     }
+    return json({ ok: true });
+  }),
+);
+
+const removeBlockEdgeRoute = HttpRouter.add(
+  "DELETE",
+  "/api/coordinator/blocks",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthOrchestrationOperateScope);
+    if (!authResult.ok) return authResult.response;
+
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const rawBody = yield* request.json.pipe(Effect.orElseSucceed(() => null));
+    const parsed = decodeBlockEdgeBody(rawBody);
+    if (Option.isNone(parsed)) {
+      return json({ error: "Invalid block edge payload" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const store = getCoordinatorStore(config.stateDir);
+    store.removeLocalBlockEdge(parsed.value.projectId, parsed.value.fromKey, parsed.value.toKey);
     return json({ ok: true });
   }),
 );
@@ -470,22 +781,20 @@ const updateMetaRoute = HttpRouter.add(
 
     const config = yield* ServerConfig.ServerConfig;
     const store = getCoordinatorStore(config.stateDir);
-    const { cwd } = yield* resolveProjectCwd(parsed.value.projectId);
-
-    const outcome = yield* Effect.tryPromise({
-      try: async () => {
-        const backend = await resolveProjectIssueGraphBackend({
-          repoCwd: cwd || config.cwd,
-          store,
-        });
-        await backend.updateIssueMeta(parsed.value);
-      },
-      catch: (error) => (error instanceof Error ? error.message : String(error)),
-    }).pipe(Effect.result);
-
-    if (Result.isFailure(outcome)) {
-      return json({ error: outcome.failure }, 500);
-    }
+    const nowIso = DateTime.formatIso(yield* DateTime.now);
+    store.upsertLocalIssueMeta(
+      parsed.value.projectId,
+      parsed.value.issueKey,
+      parsed.value.meta,
+      nowIso,
+    );
+    // Keep local fallback issue rows in sync when running without a native external tracker.
+    store.updateLocalIssueMeta(
+      parsed.value.projectId,
+      parsed.value.issueKey,
+      parsed.value.meta,
+      nowIso,
+    );
     return json({ ok: true });
   }),
 );
@@ -535,10 +844,13 @@ const ackEventRoute = HttpRouter.add(
 );
 
 export const layer = Layer.mergeAll(
+  ensureThreadRoute,
+  startIssueThreadRoute,
   pulseRoute,
   promptRoute,
   createIssueRoute,
   addBlockEdgeRoute,
+  removeBlockEdgeRoute,
   updateMetaRoute,
   updateConfigRoute,
   ackEventRoute,

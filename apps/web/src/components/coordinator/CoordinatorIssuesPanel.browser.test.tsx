@@ -246,10 +246,7 @@ it("clicking a sidebar Coordinator avatar directly opens the Steward thread with
     .toHaveTextContent("1");
 
   await maboxAvatar.click();
-  expect(onOpenCoordinatorThread).toHaveBeenCalledWith(
-    maboxProject.memberProjectRefs[0],
-    SAMPLE_PULSE,
-  );
+  expect(onOpenCoordinatorThread).toHaveBeenCalledWith(maboxProject.memberProjectRefs[0]);
   expect(document.querySelector('[role="dialog"]')).toBeNull();
 });
 

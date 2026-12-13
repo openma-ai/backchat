@@ -16,6 +16,28 @@ export interface CoordinatorIssueMetaDto {
   readonly blocks?: ReadonlyArray<string>;
 }
 
+export interface CoordinatorNativeIssueRefDto {
+  readonly tracker: string;
+  readonly host: string;
+  readonly scope: string;
+  readonly key: string;
+}
+
+export interface CoordinatorLinkedThreadDto {
+  readonly threadId: string;
+  readonly title: string;
+  readonly status: "running" | "needs_approval" | "needs_input" | "completed" | "failed" | "idle";
+}
+
+export interface CoordinatorLinkedPullRequestDto {
+  readonly number: number;
+  readonly repository: string;
+  readonly host: string;
+  readonly url: string;
+  readonly state: "open" | "closed" | "merged" | null;
+  readonly isDraft: boolean;
+}
+
 export interface CoordinatorPlannedIssueDto {
   readonly node: {
     readonly key: string;
@@ -27,6 +49,9 @@ export interface CoordinatorPlannedIssueDto {
     readonly threadId?: string | null;
     readonly prNumber?: number | null;
     readonly meta?: CoordinatorIssueMetaDto | null;
+    readonly issueRef?: CoordinatorNativeIssueRefDto | null;
+    readonly linkedThreads?: ReadonlyArray<CoordinatorLinkedThreadDto>;
+    readonly linkedPullRequests?: ReadonlyArray<CoordinatorLinkedPullRequestDto>;
   };
   readonly lane:
     | "done"
@@ -56,7 +81,7 @@ export interface CoordinatorFrontierItemDto {
 
 export interface CoordinatorPulseDto {
   readonly projectId: string;
-  readonly backend: "linear" | "github" | "gitlab" | "local";
+  readonly backend: "linear" | "github" | "gitlab" | "jira" | "local" | (string & {});
   readonly remoteSlug: string | null;
   readonly scratchpadDir: string;
   readonly config: {
@@ -150,6 +175,39 @@ async function fetchCoordinatorJson<T>(
   return payload;
 }
 
+export function ensureCoordinatorThread(input: {
+  readonly projectId: string;
+  readonly modelSelection?: { readonly instanceId: string; readonly model: string };
+}): Promise<{
+  readonly ok: boolean;
+  readonly threadId: string;
+  readonly created: boolean;
+  readonly archived: boolean;
+}> {
+  return fetchCoordinatorJson("/api/coordinator/thread/ensure", {
+    init: {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  });
+}
+
+export function startCoordinatorIssueThread(input: {
+  readonly projectId: string;
+  readonly issueKey: string;
+  readonly title: string;
+  readonly url?: string | null;
+  readonly issueRef?: CoordinatorNativeIssueRefDto | null;
+  readonly modelSelection?: { readonly instanceId: string; readonly model: string };
+}): Promise<{ readonly ok: boolean; readonly threadId: string }> {
+  return fetchCoordinatorJson("/api/coordinator/issues/start-thread", {
+    init: {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  });
+}
+
 export function fetchCoordinatorPulse(projectId: string): Promise<CoordinatorPulseDto> {
   return fetchCoordinatorJson<CoordinatorPulseDto>("/api/coordinator/pulse", {
     searchParams: { projectId },
@@ -209,6 +267,19 @@ export function addCoordinatorBlockEdge(input: {
   return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/blocks", {
     init: {
       method: "POST",
+      body: JSON.stringify(input),
+    },
+  });
+}
+
+export function removeCoordinatorBlockEdge(input: {
+  readonly projectId: string;
+  readonly fromKey: string;
+  readonly toKey: string;
+}): Promise<{ readonly ok: boolean }> {
+  return fetchCoordinatorJson<{ readonly ok: boolean }>("/api/coordinator/blocks", {
+    init: {
+      method: "DELETE",
       body: JSON.stringify(input),
     },
   });

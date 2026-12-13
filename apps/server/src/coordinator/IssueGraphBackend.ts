@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Uses node:child_process, node:fs, node:path, and node:sqlite for gh/glab CLI probes and local coordinator SQLite state.
+// oxlint-disable effecttsgo/node-builtin-import -- Uses node:child_process, node:fs, node:path, and node:sqlite for gh/glab CLI probes and local coordinator SQLite state.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -20,7 +20,13 @@ import {
   upsertBackchatIssueMeta,
 } from "./IssueDagCore.ts";
 
-export type IssueGraphBackendKind = "linear" | "github" | "gitlab" | "local";
+export type IssueGraphBackendKind =
+  | "linear"
+  | "github"
+  | "gitlab"
+  | "jira"
+  | "local"
+  | (string & {});
 
 export interface CoordinatorMilestoneRecord {
   readonly id: string;
@@ -211,6 +217,13 @@ export class CoordinatorStore {
         from_key TEXT NOT NULL,
         to_key TEXT NOT NULL,
         PRIMARY KEY (project_id, from_key, to_key)
+      );
+      CREATE TABLE IF NOT EXISTS coordinator_issue_meta (
+        project_id TEXT NOT NULL,
+        issue_key TEXT NOT NULL,
+        meta_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, issue_key)
       );
       CREATE TABLE IF NOT EXISTS coordinator_issue_bindings (
         project_id TEXT NOT NULL,
@@ -580,13 +593,26 @@ export class CoordinatorStore {
     };
   }
 
-  addLocalBlockEdge(projectId: string, fromKey: string, toKey: string): void {
-    const snapshot = this.loadLocalGraph(projectId);
-    const candidateEdges = [...snapshot.edges, { fromKey, toKey }];
-    const cycle = detectDependencyCycle(
-      snapshot.issues.map((issue) => issue.key),
-      candidateEdges,
-    );
+  listLocalBlockEdges(projectId: string): ReadonlyArray<CoordinatorBlockEdge> {
+    const edgeRows = this.db
+      .prepare("SELECT from_key, to_key FROM coordinator_blocks WHERE project_id = ?")
+      .all(projectId) as Array<{ from_key: string; to_key: string }>;
+    return edgeRows.map((row) => ({
+      fromKey: row.from_key,
+      toKey: row.to_key,
+    }));
+  }
+
+  addBlockEdgeChecked(
+    projectId: string,
+    fromKey: string,
+    toKey: string,
+    knownNodeKeys: ReadonlyArray<string>,
+  ): void {
+    const existingEdges = this.listLocalBlockEdges(projectId);
+    const candidateEdges = [...existingEdges, { fromKey, toKey }];
+    const allKeys = [...new Set([...knownNodeKeys, fromKey, toKey])];
+    const cycle = detectDependencyCycle(allKeys, candidateEdges);
     if (cycle !== null) {
       throw new Error(
         `Adding dependency ${fromKey} -> ${toKey} creates a cycle: ${cycle.join(" -> ")}`,
@@ -597,6 +623,56 @@ export class CoordinatorStore {
         "INSERT OR IGNORE INTO coordinator_blocks (project_id, from_key, to_key) VALUES (?, ?, ?)",
       )
       .run(projectId, fromKey, toKey);
+  }
+
+  removeLocalBlockEdge(projectId: string, fromKey: string, toKey: string): void {
+    this.db
+      .prepare(
+        "DELETE FROM coordinator_blocks WHERE project_id = ? AND from_key = ? AND to_key = ?",
+      )
+      .run(projectId, fromKey, toKey);
+  }
+
+  getLocalIssueMetaMap(projectId: string): ReadonlyMap<string, BackchatIssueMetaV1> {
+    const rows = this.db
+      .prepare("SELECT issue_key, meta_json FROM coordinator_issue_meta WHERE project_id = ?")
+      .all(projectId) as Array<{ issue_key: string; meta_json: string }>;
+    const map = new Map<string, BackchatIssueMetaV1>();
+    for (const row of rows) {
+      try {
+        map.set(row.issue_key, JSON.parse(row.meta_json) as BackchatIssueMetaV1);
+      } catch {
+        // Ignore corrupt local override rows.
+      }
+    }
+    return map;
+  }
+
+  upsertLocalIssueMeta(
+    projectId: string,
+    issueKey: string,
+    meta: BackchatIssueMetaV1,
+    nowIso: string,
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO coordinator_issue_meta (project_id, issue_key, meta_json, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(project_id, issue_key) DO UPDATE SET
+           meta_json = excluded.meta_json,
+           updated_at = excluded.updated_at`,
+      )
+      .run(projectId, issueKey, JSON.stringify(meta), nowIso);
+  }
+
+  addLocalBlockEdge(projectId: string, fromKey: string, toKey: string): void {
+    const snapshot = this.loadLocalGraph(projectId);
+    this.addBlockEdgeChecked(
+      projectId,
+      fromKey,
+      toKey,
+      snapshot.issues.map((issue) => issue.key),
+    );
   }
 
   updateLocalIssueMeta(

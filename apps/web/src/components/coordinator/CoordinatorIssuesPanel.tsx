@@ -2,7 +2,10 @@ import {
   EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   ProviderInstanceId,
+  ThreadId,
+  type IssueTrackerKind,
   type ProjectId,
+  type ScopedThreadRef,
   type ServerProvider,
 } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
@@ -16,6 +19,9 @@ import {
   CpuIcon,
   ExternalLinkIcon,
   GitBranchIcon,
+  MessageSquareIcon,
+  MessageSquarePlusIcon,
+  PanelRightOpenIcon,
   PlusIcon,
   RefreshCwIcon,
   XIcon,
@@ -31,10 +37,12 @@ import {
   providerInstanceEntriesFor,
   type ProviderInstanceEntry,
 } from "~/providerInstances";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { useEnvironmentProviders } from "~/state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "~/state/server";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { issueTrackerPresentation } from "../issue/issuePresentation";
+import { PULL_REQUEST_STATE_PRESENTATION } from "../pullRequest/pullRequestIcons";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -42,10 +50,13 @@ import {
   addCoordinatorBlockEdge,
   createCoordinatorIssue,
   fetchCoordinatorPulse,
+  removeCoordinatorBlockEdge,
+  startCoordinatorIssueThread,
   updateCoordinatorConfig,
   updateCoordinatorIssueMeta,
   type CoordinatorFrontierItemDto,
   type CoordinatorIssueMetaDto,
+  type CoordinatorLinkedPullRequestDto,
   type CoordinatorPlannedIssueDto,
   type CoordinatorPulseDto,
   type CoordinatorRouteTargetDto,
@@ -140,6 +151,8 @@ export interface CoordinatorIssuesPanelProps {
   readonly environmentId?: EnvironmentId;
   readonly projectId: string;
   readonly projectName: string;
+  readonly threadRef?: ScopedThreadRef | null;
+  readonly onNavigateToThread?: ((threadId: ThreadId) => void) | undefined;
   /** Optional provider snapshot override used in isolated browser tests. */
   readonly providersOverride?: ReadonlyArray<ServerProvider>;
 }
@@ -147,6 +160,8 @@ export interface CoordinatorIssuesPanelProps {
 export function CoordinatorIssuesPanel({
   environmentId = EnvironmentId.make(PRIMARY_LOCAL_ENVIRONMENT_ID),
   projectId,
+  threadRef = null,
+  onNavigateToThread,
   providersOverride,
 }: CoordinatorIssuesPanelProps) {
   const gt = useGT();
@@ -328,6 +343,90 @@ export function CoordinatorIssuesPanel({
       setBlockFrom("");
       setBlockTo("");
       await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRemoveBlock = async (fromKey: string, toKey: string) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await removeCoordinatorBlockEdge({ projectId, fromKey, toKey });
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenNativeIssue = (item: CoordinatorPlannedIssueDto) => {
+    const ref = item.node.issueRef;
+    if (!ref || !threadRef) return;
+    useRightPanelStore.getState().openIssue(threadRef, {
+      environmentId,
+      projectId: projectId as ProjectId,
+      tracker: ref.tracker as IssueTrackerKind,
+      host: ref.host,
+      scope: ref.scope,
+      key: ref.key,
+    });
+  };
+
+  const handleOpenLinkedThreadInMain = (linkedThreadId: string) => {
+    const targetId = ThreadId.make(linkedThreadId);
+    if (onNavigateToThread) {
+      onNavigateToThread(targetId);
+      return;
+    }
+    if (threadRef) {
+      useRightPanelStore.getState().openThread(threadRef, targetId);
+    }
+  };
+
+  const handleOpenLinkedThreadInSidePane = (linkedThreadId: string) => {
+    if (!threadRef) return;
+    useRightPanelStore.getState().openThread(threadRef, ThreadId.make(linkedThreadId));
+  };
+
+  const handleOpenLinkedPullRequest = (pr: CoordinatorLinkedPullRequestDto) => {
+    if (!threadRef) return;
+    useRightPanelStore.getState().openPullRequest(threadRef, {
+      environmentId,
+      projectId: projectId as ProjectId,
+      repository: pr.repository,
+      number: pr.number,
+      ...(pr.host ? { host: pr.host } : {}),
+    });
+  };
+
+  const handleStartIssueThread = async (
+    item: CoordinatorPlannedIssueDto,
+    rowPicker: { readonly instanceId: ProviderInstanceId; readonly model: string } | null,
+  ) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const started = await startCoordinatorIssueThread({
+        projectId,
+        issueKey: item.node.key,
+        title: item.node.title,
+        ...(item.node.url ? { url: item.node.url } : {}),
+        ...(item.node.issueRef ? { issueRef: item.node.issueRef } : {}),
+        ...(rowPicker
+          ? {
+              modelSelection: {
+                instanceId: rowPicker.instanceId as string,
+                model: rowPicker.model,
+              },
+            }
+          : {}),
+      });
+      await reload();
+      handleOpenLinkedThreadInMain(started.threadId);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -682,12 +781,29 @@ export function CoordinatorIssuesPanel({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-1.5">
                         <div className="min-w-0 flex-1">
-                          <span className="mr-1.5 font-mono text-xs text-muted-foreground tabular-nums">
-                            {item.node.key}
-                          </span>
-                          <span className="text-xs leading-snug text-foreground">
-                            {item.node.title}
-                          </span>
+                          {item.node.issueRef && threadRef ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenNativeIssue(item)}
+                              className="cursor-pointer text-left hover:underline"
+                            >
+                              <span className="mr-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                                {item.node.key}
+                              </span>
+                              <span className="text-xs leading-snug text-foreground">
+                                {item.node.title}
+                              </span>
+                            </button>
+                          ) : (
+                            <>
+                              <span className="mr-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                                {item.node.key}
+                              </span>
+                              <span className="text-xs leading-snug text-foreground">
+                                {item.node.title}
+                              </span>
+                            </>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center gap-1 pt-0.5">
                           {item.onCriticalPath ? (
@@ -811,7 +927,25 @@ export function CoordinatorIssuesPanel({
                         {item.blockedBy.length > 0 ? (
                           <>
                             <span className="opacity-40">·</span>
-                            <span className="font-mono">← {item.blockedBy.join(", ")}</span>
+                            <span className="inline-flex flex-wrap items-center gap-1 font-mono">
+                              {item.blockedBy.map((depKey) => (
+                                <span
+                                  key={depKey}
+                                  className="inline-flex items-center gap-0.5 rounded bg-muted/60 px-1 py-px"
+                                >
+                                  <span>← {depKey}</span>
+                                  <button
+                                    type="button"
+                                    disabled={submitting}
+                                    onClick={() => void handleRemoveBlock(depKey, item.node.key)}
+                                    aria-label={gt`Remove dependency ${{ from: depKey }} blocks ${{ to: item.node.key }}`}
+                                    className="cursor-pointer text-muted-foreground/70 hover:text-foreground"
+                                  >
+                                    <XIcon className="size-2.5" />
+                                  </button>
+                                </span>
+                              ))}
+                            </span>
                           </>
                         ) : null}
 
@@ -821,6 +955,102 @@ export function CoordinatorIssuesPanel({
                             <span className="font-mono">→ {item.blocks.join(", ")}</span>
                           </>
                         ) : null}
+
+                        {(item.node.linkedThreads ?? []).length > 0 ? (
+                          (item.node.linkedThreads ?? []).map((linked) => (
+                            <span
+                              key={linked.threadId}
+                              className="inline-flex max-w-44 items-center overflow-hidden rounded border border-border/60 bg-accent/40 text-3xs text-foreground/85"
+                            >
+                              <SharedTooltipTrigger
+                                label={gt`Open ${{ title: linked.title }} in main view`}
+                                render={
+                                  <button
+                                    type="button"
+                                    disabled={!onNavigateToThread && !threadRef}
+                                    onClick={() => handleOpenLinkedThreadInMain(linked.threadId)}
+                                    className="inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1 px-1 py-px transition-colors hover:bg-accent disabled:cursor-default"
+                                  />
+                                }
+                              >
+                                <MessageSquareIcon className="size-2.5 shrink-0 text-muted-foreground" />
+                                <span className="truncate">{linked.title}</span>
+                              </SharedTooltipTrigger>
+                              {threadRef && onNavigateToThread ? (
+                                <SharedTooltipTrigger
+                                  label={gt`Open ${{ title: linked.title }} in side pane`}
+                                  render={
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleOpenLinkedThreadInSidePane(linked.threadId)
+                                      }
+                                      aria-label={gt`Open ${{ title: linked.title }} in side pane`}
+                                      className="inline-flex shrink-0 cursor-pointer items-center border-l border-border/50 px-1 py-px text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                    />
+                                  }
+                                >
+                                  <PanelRightOpenIcon className="size-2.5" />
+                                </SharedTooltipTrigger>
+                              ) : null}
+                            </span>
+                          ))
+                        ) : (
+                          <SharedTooltipTrigger
+                            label={gt`Start thread for ${{ key: item.node.key }}`}
+                            render={
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => void handleStartIssueThread(item, rowPicker)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded border border-border/50 px-1 py-px text-3xs text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground disabled:opacity-50"
+                              />
+                            }
+                          >
+                            <MessageSquarePlusIcon className="size-2.5 shrink-0" />
+                            <span>
+                              <T>Start thread</T>
+                            </span>
+                          </SharedTooltipTrigger>
+                        )}
+
+                        {(item.node.linkedPullRequests ?? []).map((pr) => {
+                          const prPresentation =
+                            pr.state === "merged"
+                              ? PULL_REQUEST_STATE_PRESENTATION.merged
+                              : pr.state === "closed"
+                                ? PULL_REQUEST_STATE_PRESENTATION.closed
+                                : pr.isDraft
+                                  ? PULL_REQUEST_STATE_PRESENTATION.draft
+                                  : PULL_REQUEST_STATE_PRESENTATION.open;
+                          const PrIcon = prPresentation.Icon;
+                          return (
+                            <SharedTooltipTrigger
+                              key={`${pr.host}:${pr.repository}#${pr.number}`}
+                              label={
+                                pr.state === "merged"
+                                  ? gt`Merged PR #${{ number: pr.number }}`
+                                  : pr.isDraft
+                                    ? gt`Draft PR #${{ number: pr.number }}`
+                                    : gt`Open PR #${{ number: pr.number }}`
+                              }
+                              render={
+                                <button
+                                  type="button"
+                                  disabled={!threadRef}
+                                  onClick={() => handleOpenLinkedPullRequest(pr)}
+                                  className={cn(
+                                    "inline-flex cursor-pointer items-center gap-0.5 rounded border border-border/60 px-1 py-px font-mono text-3xs transition-colors hover:bg-accent disabled:cursor-default",
+                                    prPresentation.toneClassName,
+                                  )}
+                                />
+                              }
+                            >
+                              <PrIcon className="size-2.5 shrink-0" />
+                              <span>#{pr.number}</span>
+                            </SharedTooltipTrigger>
+                          );
+                        })}
 
                         {item.node.labels.slice(0, 2).map((label) => (
                           <span

@@ -24,10 +24,7 @@ export interface SidebarCoordinatorProjectItem extends SidebarCoordinatorProject
 interface SidebarCoordinatorPinProps {
   readonly projects: readonly SidebarCoordinatorProjectItem[];
   readonly activeThreadId?: string | null | undefined;
-  readonly onOpenCoordinatorThread: (
-    projectRef: ScopedProjectRef,
-    pulse: CoordinatorPulseDto | null,
-  ) => void | Promise<void>;
+  readonly onOpenCoordinatorThread: (projectRef: ScopedProjectRef) => void | Promise<void>;
 }
 
 const EXPANDED_STORAGE_KEY = "backchat:sidebar-coordinator-strip-expanded";
@@ -65,10 +62,7 @@ function CoordinatorAvatarButton({
   readonly project: SidebarCoordinatorProjectItem;
   readonly projectRef: ScopedProjectRef;
   readonly activeThreadId?: string | null | undefined;
-  readonly onOpenCoordinatorThread: (
-    projectRef: ScopedProjectRef,
-    pulse: CoordinatorPulseDto | null,
-  ) => void | Promise<void>;
+  readonly onOpenCoordinatorThread: (projectRef: ScopedProjectRef) => void | Promise<void>;
 }) {
   const gt = useGT();
   const [pulse, setPulse] = useState<CoordinatorPulseDto | null>(
@@ -104,7 +98,7 @@ function CoordinatorAvatarButton({
   const handleClick = async () => {
     setOpening(true);
     try {
-      await onOpenCoordinatorThread(projectRef, pulse);
+      await onOpenCoordinatorThread(projectRef);
       const refreshed = await fetchCoordinatorPulse(projectRef.projectId).catch(() => null);
       if (refreshed) {
         pulseCache.set(projectRef.projectId, refreshed);
@@ -288,46 +282,67 @@ export function SidebarCoordinatorPin({
       aria-label={gt`Coordinators`}
       data-testid="sidebar-coordinator-strip"
       data-expanded={expanded ? "true" : "false"}
-      className="mt-1.5 flex items-start gap-1"
+      className="mt-1.5 flex flex-col"
     >
-      <div
-        ref={listRef}
-        className={cn(
-          "flex min-w-0 flex-1 items-start gap-1.5 px-1 pt-1 pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          expanded ? "max-h-72 flex-wrap gap-y-2 overflow-y-auto" : "flex-nowrap overflow-x-auto",
-        )}
-      >
-        {visibleItems.map(({ project, projectRef }) => (
-          <CoordinatorAvatarButton
-            key={project.projectKey}
-            project={project}
-            projectRef={projectRef}
-            activeThreadId={activeThreadId}
-            onOpenCoordinatorThread={onOpenCoordinatorThread}
-          />
-        ))}
+      <div className="relative min-w-0">
+        <div
+          ref={listRef}
+          className={cn(
+            "flex min-w-0 items-start gap-1.5 px-1 pt-1 pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            expanded
+              ? "max-h-72 flex-wrap gap-y-2 overflow-y-auto"
+              : cn("flex-nowrap overflow-x-auto", showToggle && "pr-7"),
+          )}
+        >
+          {visibleItems.map(({ project, projectRef }) => (
+            <CoordinatorAvatarButton
+              key={`${projectRef.environmentId}:${projectRef.projectId}`}
+              project={project}
+              projectRef={projectRef}
+              activeThreadId={activeThreadId}
+              onOpenCoordinatorThread={onOpenCoordinatorThread}
+            />
+          ))}
+        </div>
+        {!expanded && showToggle ? (
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-start justify-end bg-gradient-to-l from-sidebar via-sidebar/90 to-transparent pt-3 pr-0.5">
+            <SharedTooltipTrigger
+              side="bottom"
+              sideOffset={6}
+              label={toggleLabel}
+              render={
+                <button
+                  type="button"
+                  data-testid="sidebar-coordinator-toggle"
+                  aria-label={toggleLabel}
+                  aria-expanded={false}
+                  onClick={handleToggleExpanded}
+                  className="pointer-events-auto flex size-5 cursor-pointer items-center justify-center rounded-full text-sidebar-muted-foreground transition-colors outline-none select-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                />
+              }
+            >
+              <ChevronDownIcon className="size-3" aria-hidden="true" />
+            </SharedTooltipTrigger>
+          </div>
+        ) : null}
       </div>
-      {showToggle ? (
+      {expanded && showToggle ? (
         <SharedTooltipTrigger
           side="bottom"
-          sideOffset={6}
+          sideOffset={4}
           label={toggleLabel}
           render={
             <button
               type="button"
               data-testid="sidebar-coordinator-toggle"
               aria-label={toggleLabel}
-              aria-expanded={expanded}
+              aria-expanded={true}
               onClick={handleToggleExpanded}
-              className="mt-2.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors outline-none select-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="mt-0.5 flex h-3.5 w-full cursor-pointer items-center justify-center rounded text-sidebar-muted-foreground/80 transition-colors outline-none select-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             />
           }
         >
-          {expanded ? (
-            <ChevronUpIcon className="size-3.5" aria-hidden="true" />
-          ) : (
-            <ChevronDownIcon className="size-3.5" aria-hidden="true" />
-          )}
+          <ChevronUpIcon className="size-3" aria-hidden="true" />
         </SharedTooltipTrigger>
       ) : null}
     </nav>

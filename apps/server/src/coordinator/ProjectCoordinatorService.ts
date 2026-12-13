@@ -1,8 +1,9 @@
-// @effect-diagnostics nodeBuiltinImport:off - Uses node:crypto, node:fs, and node:path for deterministic isolated scratchpad workspaces.
+// oxlint-disable effecttsgo/node-builtin-import -- Uses node:crypto, node:fs, and node:path for deterministic isolated scratchpad workspaces.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import type { ThreadIssueLink, ThreadPullRequestLink } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {
@@ -24,6 +25,10 @@ export interface ActiveWorkerSnapshot {
   readonly threadId: string;
   readonly title: string;
   readonly issueKey?: string | null;
+  /** Native T3 Code thread issue links (`shell.issues`) for canonical issue matching. */
+  readonly issues?: ReadonlyArray<ThreadIssueLink>;
+  /** Native T3 Code PR/MR links (`shell.pullRequests`) for Linear-style automatic progression. */
+  readonly pullRequests?: ReadonlyArray<ThreadPullRequestLink>;
   readonly status: "running" | "needs_approval" | "needs_input" | "completed" | "failed" | "idle";
   readonly worktreePath?: string | null;
   readonly dirtyFiles?: ReadonlyArray<string>;

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Checks bundled mabox binary existence on the local host.
+// oxlint-disable effecttsgo/node-builtin-import -- Checks bundled mabox binary existence on the local host.
 import * as NodeFS from "node:fs";
 
 import type { ProjectId, ThreadId } from "@t3tools/contracts";
@@ -10,11 +10,13 @@ import * as ServerConfig from "../config.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import type { CoordinatorRouteTarget } from "./IssueDagCore.ts";
-import { getSharedCoordinatorStore, resolveProjectIssueGraphBackend } from "./IssueGraphBackend.ts";
+import { getSharedCoordinatorStore } from "./IssueGraphBackend.ts";
+import { resolveNativeIssueGraphBackend } from "./NativeIssueGraph.ts";
 import {
   buildCoordinatorSystemPrompt,
   evaluateCoordinatorPulse,
 } from "./ProjectCoordinatorService.ts";
+import { resolveProjectWorkers } from "./http.ts";
 
 export interface CoordinatorAppContextEntry {
   readonly key: string;
@@ -71,19 +73,21 @@ export const resolveCoordinatorStewardAppContext = Effect.fn(
   const fallbackDefaultTarget: CoordinatorRouteTarget = { providerInstanceId: defaultProviderId };
   const maboxAvailable = Boolean(config.maboxBinPath && NodeFS.existsSync(config.maboxBinPath));
   const nowIso = DateTime.formatIso(yield* DateTime.now);
+  const workers = yield* resolveProjectWorkers(input.projectId, projectConfig.coordinatorThreadId);
+  const { backend } = yield* resolveNativeIssueGraphBackend({
+    projectId: input.projectId,
+    store,
+    workers,
+  });
 
   return yield* Effect.tryPromise({
     try: async (): Promise<CoordinatorAppContextEntry> => {
-      const backend = await resolveProjectIssueGraphBackend({
-        repoCwd,
-        store,
-      });
       const pulse = await evaluateCoordinatorPulse({
         stateDir: config.stateDir,
         projectId: input.projectId,
         store,
         backend,
-        workers: [],
+        workers,
         availableProviders,
         fallbackDefaultTarget,
         maboxAvailable,
