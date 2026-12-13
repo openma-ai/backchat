@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Reads hostname and manages loopback tunnel watcher.
 import * as NodeOS from "node:os";
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
@@ -12,6 +11,7 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerActivation from "../serverActivation.ts";
 import { loopbackUrlHostForAddress } from "../startupAccess.ts";
+import { getOrCreateBackchatE2eeIdentity } from "./BackchatE2eeIdentity.ts";
 import {
   BackchatTunnelClient,
   type BackchatTunnelMetrics,
@@ -79,6 +79,10 @@ export const layer = Layer.effectDiscard(
       Config.option,
       Effect.map((opt) => Option.getOrUndefined(opt)?.trim() === "1"),
     );
+    const allowPlaintextWebhooks = yield* Config.String("BACKCHAT_TUNNEL_ALLOW_WEBHOOKS").pipe(
+      Config.option,
+      Effect.map((opt) => Option.getOrUndefined(opt)?.trim() === "1"),
+    );
 
     yield* ServerActivation.forkParked(
       Effect.gen(function* () {
@@ -114,6 +118,7 @@ export const layer = Layer.effectDiscard(
             return;
           }
           stopActive();
+          const identity = getOrCreateBackchatE2eeIdentity(config.stateDir);
           const client = new BackchatTunnelClient({
             relayUrl: persisted.relayUrl,
             slug: persisted.slug,
@@ -123,6 +128,19 @@ export const layer = Layer.effectDiscard(
             localPort,
             localHost: loopbackHost,
             strictE2eeOnly,
+            allowPlaintextWebhooks,
+            identityPrivateKey: identity.privateKey,
+            onSecurityAlert: (alert) => {
+              // oxlint-disable-next-line effecttsgo/run-effect-inside-effect -- Synchronous callback invoked by Node WebSocket tunnel client outside Effect fiber.
+              Effect.runSync(
+                Effect.logWarning("Backchat tunnel security alert", {
+                  slug: persisted.slug,
+                  code: alert.code,
+                  message: alert.message,
+                  at: alert.at,
+                }),
+              );
+            },
           });
           client.start();
           activeClient = client;
@@ -155,6 +173,7 @@ export const layer = Layer.effectDiscard(
                 joinCode: envJoinCode,
                 environmentId,
                 label: envLabel,
+                stateDir: config.stateDir,
               }),
             catch: (cause) => new BackchatTunnelRegisterError({ cause }),
           }).pipe(

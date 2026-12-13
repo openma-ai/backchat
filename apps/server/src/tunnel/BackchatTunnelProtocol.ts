@@ -17,6 +17,10 @@ export const TUNNEL_LANES: readonly [TunnelLane, TunnelLane] = ["interactive", "
 export const CLIENT_TUNNEL_CAPABILITIES = "bin-ws-txt,ws-txt-batch,deflate-raw,dual-lane";
 
 export const TUNNEL_CHUNK_BYTES = 64 * 1024;
+export const NODE_POP_DOMAIN = "backchat-node-pop-v1";
+export const SEALED_WEBHOOK_HEADER = "x-backchat-sealed-webhook";
+export const SEALED_WEBHOOK_METHOD_HEADER = "x-backchat-sealed-webhook-method";
+export const SEALED_WEBHOOK_HKDF_INFO = "backchat-sealed-webhook-v1";
 
 const INCOMPRESSIBLE_EXACT_MIMES = new Set([
   "application/gzip",
@@ -86,6 +90,12 @@ export type TunnelControlMessage =
       readonly id: number;
       readonly code?: number;
       readonly reason?: string;
+    }
+  | {
+      readonly t: "security_alert";
+      readonly code: "takeover_blocked" | "session_replaced";
+      readonly message: string;
+      readonly at: number;
     };
 
 export interface DecodedBinaryFrame {

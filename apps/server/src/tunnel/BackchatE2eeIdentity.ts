@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off - Persists owner-only Ed25519 E2EE identity synchronously outside Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Persists owner-only Ed25519 E2EE identity synchronously outside Effect runtime.
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -105,7 +106,7 @@ function writeIdentityAtomically(
   payload: PersistedBackchatE2eeIdentity,
 ): "created" | "exists" {
   NodeFS.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-  const suffix = `${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 10)}`;
+  const suffix = `${process.pid}.${Date.now()}.${NodeCrypto.randomBytes(6).toString("hex")}`;
   const tmpPath = `${filePath}.tmp.${suffix}`;
   const serialized = `${JSON.stringify(payload, null, 2)}\n`;
 
@@ -186,6 +187,172 @@ export function getOrCreateBackchatE2eeIdentity(stateDir: string): BackchatE2eeI
 export function buildE2eePairingUrl(publicUrl: string, stateDir: string): string {
   const identity = getOrCreateBackchatE2eeIdentity(stateDir);
   return appendE2eeFingerprintToUrl(publicUrl, identity.fingerprint);
+}
+
+const ED25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
+const X25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b656e04220420", "hex");
+const X25519_SPKI_PREFIX = Buffer.from("302a300506032b656e032100", "hex");
+const WEBHOOK_X25519_DOMAIN_PREFIX = "backchat-webhook-x25519-v1:";
+const NODE_POP_DOMAIN = "backchat-node-pop-v1";
+const SEALED_WEBHOOK_HKDF_INFO = "backchat-sealed-webhook-v1";
+
+function deriveWebhookX25519Seed(identityPrivateKey32: Uint8Array): Buffer {
+  return NodeCrypto.createHash("sha256")
+    .update(WEBHOOK_X25519_DOMAIN_PREFIX)
+    .update(identityPrivateKey32)
+    .digest();
+}
+
+export function deriveWebhookEncryptionPublicKey(identityPrivateKey32: Uint8Array): {
+  readonly publicKey: Uint8Array;
+  readonly publicKeyBase64Url: string;
+} {
+  const xSeed = deriveWebhookX25519Seed(identityPrivateKey32);
+  const xPriv = NodeCrypto.createPrivateKey({
+    key: Buffer.concat([X25519_PKCS8_PREFIX, xSeed]),
+    format: "der",
+    type: "pkcs8",
+  });
+  const xPubDer = NodeCrypto.createPublicKey(xPriv).export({ format: "der", type: "spki" });
+  const publicKey = new Uint8Array(xPubDer.subarray(xPubDer.length - 32));
+  return {
+    publicKey,
+    publicKeyBase64Url: encodeBase64Url(publicKey),
+  };
+}
+
+export function signBackchatNodePopHeaders(input: {
+  readonly identityPrivateKey32: Uint8Array;
+  readonly method: string;
+  readonly path: string;
+  readonly slug: string;
+  readonly environmentId: string;
+  readonly instanceId?: string;
+  readonly ts?: number;
+  readonly nonce?: string;
+}): Record<string, string> {
+  const ts = input.ts ?? Date.now();
+  const nonce = input.nonce ?? encodeBase64Url(NodeCrypto.randomBytes(16));
+  const instanceId = input.instanceId ?? "";
+  const payload = Buffer.from(
+    [
+      NODE_POP_DOMAIN,
+      input.method.toUpperCase(),
+      input.path,
+      input.slug,
+      input.environmentId,
+      String(ts),
+      nonce,
+      instanceId,
+    ].join("\n"),
+    "utf8",
+  );
+  const edPriv = NodeCrypto.createPrivateKey({
+    key: Buffer.concat([ED25519_PKCS8_PREFIX, Buffer.from(input.identityPrivateKey32)]),
+    format: "der",
+    type: "pkcs8",
+  });
+  const signature = NodeCrypto.sign(null, payload, edPriv);
+  return {
+    "x-backchat-pop-ts": String(ts),
+    "x-backchat-pop-nonce": nonce,
+    "x-backchat-pop-sig": encodeBase64Url(new Uint8Array(signature)),
+    ...(instanceId.length > 0 ? { "x-backchat-instance-id": instanceId } : {}),
+  };
+}
+
+export interface UnsealedWebhookPayload {
+  readonly headers: ReadonlyArray<readonly [string, string]>;
+  readonly bodyBytes: Uint8Array;
+}
+
+export function unsealWebhookEnvelope(input: {
+  readonly identityPrivateKey32: Uint8Array;
+  readonly slug: string;
+  readonly method: string;
+  readonly path: string;
+  readonly envelopeJson: string;
+}): UnsealedWebhookPayload | null {
+  let parsed: { v?: unknown; epk?: unknown; iv?: unknown; ct?: unknown };
+  try {
+    parsed = JSON.parse(input.envelopeJson) as {
+      v?: unknown;
+      epk?: unknown;
+      iv?: unknown;
+      ct?: unknown;
+    };
+  } catch {
+    return null;
+  }
+  if (
+    parsed.v !== 1 ||
+    typeof parsed.epk !== "string" ||
+    typeof parsed.iv !== "string" ||
+    typeof parsed.ct !== "string"
+  ) {
+    return null;
+  }
+  try {
+    const epkRaw = decodeBase64Url(parsed.epk);
+    const iv = decodeBase64Url(parsed.iv);
+    const ct = decodeBase64Url(parsed.ct);
+    if (epkRaw.byteLength !== 32 || iv.byteLength !== 12 || ct.byteLength < 16) {
+      return null;
+    }
+
+    const xSeed = deriveWebhookX25519Seed(input.identityPrivateKey32);
+    const xPriv = NodeCrypto.createPrivateKey({
+      key: Buffer.concat([X25519_PKCS8_PREFIX, xSeed]),
+      format: "der",
+      type: "pkcs8",
+    });
+    const ephPub = NodeCrypto.createPublicKey({
+      key: Buffer.concat([X25519_SPKI_PREFIX, Buffer.from(epkRaw)]),
+      format: "der",
+      type: "spki",
+    });
+    const sharedSecret = NodeCrypto.diffieHellman({ privateKey: xPriv, publicKey: ephPub });
+    const aesKey = Buffer.from(
+      NodeCrypto.hkdfSync(
+        "sha256",
+        sharedSecret,
+        Buffer.from(epkRaw),
+        Buffer.from(SEALED_WEBHOOK_HKDF_INFO, "utf8"),
+        32,
+      ),
+    );
+    const aad = Buffer.from(`${input.slug}\n${input.method.toUpperCase()}\n${input.path}`, "utf8");
+    const decipher = NodeCrypto.createDecipheriv("aes-256-gcm", aesKey, iv);
+    decipher.setAAD(aad);
+    decipher.setAuthTag(ct.subarray(ct.byteLength - 16));
+    const decrypted = Buffer.concat([
+      decipher.update(ct.subarray(0, ct.byteLength - 16)),
+      decipher.final(),
+    ]);
+    const inner = JSON.parse(decrypted.toString("utf8")) as {
+      headers?: unknown;
+      bodyB64Url?: unknown;
+    };
+    if (!Array.isArray(inner.headers) || typeof inner.bodyB64Url !== "string") {
+      return null;
+    }
+    const headers: Array<readonly [string, string]> = [];
+    for (const entry of inner.headers) {
+      if (
+        Array.isArray(entry) &&
+        entry.length === 2 &&
+        typeof entry[0] === "string" &&
+        typeof entry[1] === "string"
+      ) {
+        headers.push([entry[0], entry[1]]);
+      }
+    }
+    const bodyBytes =
+      inner.bodyB64Url.length === 0 ? new Uint8Array(0) : decodeBase64Url(inner.bodyB64Url);
+    return { headers, bodyBytes };
+  } catch {
+    return null;
+  }
 }
 
 export function createServerE2eeSession(

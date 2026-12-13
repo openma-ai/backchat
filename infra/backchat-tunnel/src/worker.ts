@@ -1,3 +1,4 @@
+/* oxlint-disable effecttsgo/global-date, effecttsgo/global-fetch -- Cloudflare Workers runtime does not use Effect. */
 import { renderAdminHtml } from "./adminHtml.ts";
 import { handleAdminDesktopOtaRequest, handlePublicDesktopOtaRequest } from "./desktopOta.ts";
 import { handleDesktopUpdateRequest } from "./desktopUpdates.ts";
@@ -112,11 +113,14 @@ function isPublicImmutableCacheControl(headerValue: string | null): boolean {
 interface CachedSlugResolution {
   readonly active: boolean;
   readonly locationHint: TunnelLocationHint | null;
+  readonly webhookEncPubKey: string | null;
   readonly expiresAt: number;
 }
 
 interface CachedNodeAuth {
   readonly locationHint: TunnelLocationHint | null;
+  readonly webhookEncPubKey: string | null;
+  readonly popBound: boolean;
   readonly expiresAt: number;
 }
 
@@ -216,11 +220,19 @@ async function resolveSlugCached(
   slug: string,
   env: TunnelWorkerEnv,
   ctx?: ExecutionContext,
-): Promise<{ readonly active: boolean; readonly locationHint: TunnelLocationHint | null }> {
+): Promise<{
+  readonly active: boolean;
+  readonly locationHint: TunnelLocationHint | null;
+  readonly webhookEncPubKey: string | null;
+}> {
   const now = Date.now();
   const cached = slugResolveCache.get(slug);
   if (cached && cached.expiresAt > now) {
-    return { active: cached.active, locationHint: cached.locationHint };
+    return {
+      active: cached.active,
+      locationHint: cached.locationHint,
+      webhookEncPubKey: cached.webhookEncPubKey,
+    };
   }
 
   // Zero-cost Edge Cache lookup avoids a cross-region RegistryDO hop on cold Worker isolates.
@@ -233,18 +245,24 @@ async function resolveSlugCached(
         const parsed = (await edgeHit.json()) as {
           active?: boolean;
           locationHint?: string | null;
+          webhookEncPubKey?: string | null;
         };
         if (parsed.active === true) {
           const locationHint =
             typeof parsed.locationHint === "string" && isValidLocationHint(parsed.locationHint)
               ? parsed.locationHint
               : null;
+          const webhookEncPubKey =
+            typeof parsed.webhookEncPubKey === "string" && parsed.webhookEncPubKey.trim().length > 0
+              ? parsed.webhookEncPubKey.trim()
+              : null;
           slugResolveCache.set(slug, {
             active: true,
             locationHint,
+            webhookEncPubKey,
             expiresAt: now + RESOLVE_CACHE_ACTIVE_TTL_MS,
           });
-          return { active: true, locationHint };
+          return { active: true, locationHint, webhookEncPubKey };
         }
       }
     } catch {}
@@ -256,32 +274,42 @@ async function resolveSlugCached(
     slugResolveCache.set(slug, {
       active: false,
       locationHint: null,
+      webhookEncPubKey: null,
       expiresAt: now + RESOLVE_CACHE_INACTIVE_TTL_MS,
     });
-    return { active: false, locationHint: null };
+    return { active: false, locationHint: null, webhookEncPubKey: null };
   }
   const resolved = (await resolveRes.json()) as {
     active?: boolean;
     locationHint?: string | null;
+    webhookEncPubKey?: string | null;
   };
   const active = resolved.active === true;
   const locationHint =
     typeof resolved.locationHint === "string" && isValidLocationHint(resolved.locationHint)
       ? resolved.locationHint
       : null;
+  const webhookEncPubKey =
+    typeof resolved.webhookEncPubKey === "string" && resolved.webhookEncPubKey.trim().length > 0
+      ? resolved.webhookEncPubKey.trim()
+      : null;
   slugResolveCache.set(slug, {
     active,
     locationHint,
+    webhookEncPubKey,
     expiresAt: now + (active ? RESOLVE_CACHE_ACTIVE_TTL_MS : RESOLVE_CACHE_INACTIVE_TTL_MS),
   });
   if (active && edgeCache && edgeKey) {
-    const edgeResponse = new Response(JSON.stringify({ active: true, locationHint }), {
-      status: 200,
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": `public, max-age=${RESOLVE_EDGE_CACHE_TTL_SECONDS}`,
+    const edgeResponse = new Response(
+      JSON.stringify({ active: true, locationHint, webhookEncPubKey }),
+      {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": `public, max-age=${RESOLVE_EDGE_CACHE_TTL_SECONDS}`,
+        },
       },
-    });
+    );
     const putPromise = edgeCache.put(edgeKey, edgeResponse).catch(() => {});
     if (ctx && typeof ctx.waitUntil === "function") {
       ctx.waitUntil(putPromise);
@@ -289,19 +317,41 @@ async function resolveSlugCached(
       void putPromise;
     }
   }
-  return { active, locationHint };
+  return { active, locationHint, webhookEncPubKey };
+}
+
+function stripInternalTunnelHeaders(headers: Headers): void {
+  const toDelete: Array<string> = [];
+  headers.forEach((_value, rawKey) => {
+    const key = rawKey.toLowerCase();
+    if (
+      key.startsWith("x-backchat-internal-") ||
+      key === "x-backchat-sealed-webhook" ||
+      key === "x-backchat-sealed-webhook-method"
+    ) {
+      toDelete.push(rawKey);
+    }
+  });
+  for (const key of toDelete) {
+    headers.delete(key);
+  }
 }
 
 async function authenticateNodeRequest(
   request: Request,
   env: TunnelWorkerEnv,
-  options: { readonly allowCache?: boolean; readonly locationHint?: TunnelLocationHint } = {},
+  options: {
+    readonly allowCache?: boolean;
+    readonly locationHint?: TunnelLocationHint;
+    readonly ctx?: ExecutionContext;
+  } = {},
 ): Promise<
   | {
       readonly ok: true;
       readonly slug: string;
       readonly environmentId: string;
       readonly locationHint: TunnelLocationHint | null;
+      readonly webhookEncPubKey: string | null;
     }
   | { readonly ok: false; readonly response: Response }
 > {
@@ -312,14 +362,27 @@ async function authenticateNodeRequest(
     return { ok: false, response: jsonResponse({ error: "missing_tunnel_credentials" }, 401) };
   }
 
+  const popTs = request.headers.get("x-backchat-pop-ts")?.trim() ?? "";
+  const popNonce = request.headers.get("x-backchat-pop-nonce")?.trim() ?? "";
+  const popSig = request.headers.get("x-backchat-pop-sig")?.trim() ?? "";
+  const instanceId = request.headers.get("x-backchat-instance-id")?.trim() ?? "";
+  const hasPopHeaders = popTs.length > 0 || popNonce.length > 0 || popSig.length > 0;
+
   const cacheKey = `${slug}:${environmentId}:${await sha256Hex(nodeToken)}`;
-  if (options.allowCache) {
+  if (options.allowCache && !hasPopHeaders) {
     const cached = nodeAuthCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return { ok: true, slug, environmentId, locationHint: cached.locationHint };
+    if (cached && !cached.popBound && cached.expiresAt > Date.now()) {
+      return {
+        ok: true,
+        slug,
+        environmentId,
+        locationHint: cached.locationHint,
+        webhookEncPubKey: cached.webhookEncPubKey,
+      };
     }
   }
 
+  const requestUrl = new URL(request.url);
   const registry = getRegistryStub(env);
   const verifyRes = await registry.fetch("https://registry.internal/internal/verify-connect", {
     method: "POST",
@@ -328,25 +391,59 @@ async function authenticateNodeRequest(
       slug,
       environmentId,
       nodeToken,
+      popMethod: request.method.toUpperCase(),
+      popPath: requestUrl.pathname,
+      ...(popTs.length > 0 ? { popTs } : {}),
+      ...(popNonce.length > 0 ? { popNonce } : {}),
+      ...(popSig.length > 0 ? { popSig } : {}),
+      ...(instanceId.length > 0 ? { instanceId } : {}),
       ...(options.locationHint ? { locationHint: options.locationHint } : {}),
     }),
   });
   if (!verifyRes.ok) {
+    const clonedBody = (await verifyRes
+      .clone()
+      .json()
+      .catch(() => null)) as {
+      error?: string;
+      revoked?: boolean;
+    } | null;
+    if (clonedBody?.error === "token_reuse_revoked" && clonedBody.revoked === true) {
+      invalidateSlugCaches(slug, options.ctx);
+      await getNodeStub(env, slug, options.locationHint).fetch(
+        "https://node.internal/__tunnel/revoke",
+        { method: "POST" },
+      );
+    }
     return { ok: false, response: verifyRes };
   }
   const verified = (await verifyRes.json().catch(() => ({}))) as {
     locationHint?: string | null;
+    identityPubKey?: string | null;
+    webhookEncPubKey?: string | null;
   };
   const locationHint =
     typeof verified.locationHint === "string" && isValidLocationHint(verified.locationHint)
       ? verified.locationHint
       : (options.locationHint ?? null);
+  const webhookEncPubKey =
+    typeof verified.webhookEncPubKey === "string" && verified.webhookEncPubKey.trim().length > 0
+      ? verified.webhookEncPubKey.trim()
+      : null;
+  const popBound =
+    typeof verified.identityPubKey === "string" && verified.identityPubKey.trim().length > 0;
 
-  nodeAuthCache.set(cacheKey, {
-    locationHint,
-    expiresAt: Date.now() + NODE_AUTH_CACHE_TTL_MS,
-  });
-  return { ok: true, slug, environmentId, locationHint };
+  if (!popBound) {
+    nodeAuthCache.set(cacheKey, {
+      locationHint,
+      webhookEncPubKey,
+      popBound: false,
+      expiresAt: Date.now() + NODE_AUTH_CACHE_TTL_MS,
+    });
+  } else {
+    nodeAuthCache.delete(cacheKey);
+  }
+  return { ok: true, slug, environmentId, locationHint, webhookEncPubKey };
 }
 
 function buildPublicHostname(slug: string, env: TunnelWorkerEnv): string {
@@ -966,6 +1063,28 @@ async function handleControlRequest(
     });
   }
 
+  if (request.method === "POST" && url.pathname === "/api/v1/devices/rotate-token") {
+    const auth = await authenticateNodeRequest(request, env, {
+      allowCache: false,
+      ...(ctx ? { ctx } : {}),
+    });
+    if (!auth.ok) {
+      return auth.response;
+    }
+    const rotateRes = await registry.fetch("https://registry.internal/internal/rotate-token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        slug: auth.slug,
+        environmentId: auth.environmentId,
+      }),
+    });
+    if (rotateRes.ok) {
+      invalidateSlugCaches(auth.slug, ctx);
+    }
+    return rotateRes;
+  }
+
   if (
     request.method === "GET" &&
     (url.pathname === "/api/v1/stream" || url.pathname === "/api/tunnel/connect")
@@ -978,6 +1097,7 @@ async function handleControlRequest(
     const auth = await authenticateNodeRequest(request, env, {
       allowCache: false,
       ...(derivedLocationHint ? { locationHint: derivedLocationHint } : {}),
+      ...(ctx ? { ctx } : {}),
     });
     if (!auth.ok) {
       return auth.response;
@@ -987,11 +1107,26 @@ async function handleControlRequest(
     slugResolveCache.set(auth.slug, {
       active: true,
       locationHint: effectiveLocationHint,
+      webhookEncPubKey: auth.webhookEncPubKey,
       expiresAt: Date.now() + RESOLVE_CACHE_ACTIVE_TTL_MS,
     });
 
+    const clientIp =
+      request.headers.get("cf-connecting-ip")?.trim() ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "";
+    const clientIpHash = clientIp ? await sha256Hex(`ip:${clientIp}`) : "";
+
     const nodeStub = getNodeStub(env, auth.slug, effectiveLocationHint);
     const connectHeaders = new Headers(request.headers);
+    stripInternalTunnelHeaders(connectHeaders);
+    connectHeaders.set("x-backchat-internal-slug", auth.slug);
+    if (clientIpHash) {
+      connectHeaders.set("x-backchat-internal-client-ip-hash", clientIpHash);
+    }
+    if (auth.webhookEncPubKey) {
+      connectHeaders.set("x-backchat-internal-webhook-enc-pubkey", auth.webhookEncPubKey);
+    }
     if (cf?.colo) {
       connectHeaders.set("x-backchat-colo", cf.colo);
     }
@@ -1066,7 +1201,12 @@ async function handleDataPlaneRequest(
   }
 
   const forwardedHeaders = new Headers(request.headers);
+  stripInternalTunnelHeaders(forwardedHeaders);
   forwardedHeaders.set("x-backchat-public-host", publicHost);
+  forwardedHeaders.set("x-backchat-internal-slug", slug);
+  if (resolved.webhookEncPubKey) {
+    forwardedHeaders.set("x-backchat-internal-webhook-enc-pubkey", resolved.webhookEncPubKey);
+  }
 
   const forwardedRequest = new Request(request, {
     headers: forwardedHeaders,

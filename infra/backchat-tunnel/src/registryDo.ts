@@ -1,11 +1,16 @@
+/* oxlint-disable effecttsgo/global-date -- Cloudflare Durable Object runtime does not use Effect. */
 import { handleOtaAdminRequest, handleOtaManifestRequest, initOtaSchema } from "./ota.ts";
 import {
+  NODE_POP_MAX_SKEW_MS,
+  buildNodePopPayload,
+  isValidBase64UrlKey32,
   isValidLocationHint,
   isValidSlug,
   randomBase64Url,
   randomSlug,
   sha256Hex,
   timingSafeEqualStrings,
+  verifyEd25519PopSignature,
   type TunnelLocationHint,
 } from "./protocol.ts";
 import { handlePushInternalRequest, initPushSchema, type ApnsEnvConfig } from "./push.ts";
@@ -45,6 +50,8 @@ type NodeRow = {
   readonly last_connected_at: number | null;
   readonly revoked_at: number | null;
   readonly location_hint: string | null;
+  readonly identity_pub_key: string | null;
+  readonly webhook_enc_pub_key: string | null;
 };
 
 type SettingRow = {
@@ -189,14 +196,35 @@ export class TunnelRegistryDO {
         created_at INTEGER NOT NULL,
         last_connected_at INTEGER,
         revoked_at INTEGER,
-        location_hint TEXT
+        location_hint TEXT,
+        identity_pub_key TEXT,
+        webhook_enc_pub_key TEXT
       );
       CREATE INDEX IF NOT EXISTS idx_nodes_environment_id ON nodes(environment_id);
+      CREATE TABLE IF NOT EXISTS used_pop_nonces (
+        slug TEXT NOT NULL,
+        nonce TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        PRIMARY KEY (slug, nonce)
+      );
+      CREATE INDEX IF NOT EXISTS idx_used_pop_nonces_expires ON used_pop_nonces(expires_at);
+      CREATE TABLE IF NOT EXISTS rotated_node_tokens (
+        token_hash TEXT PRIMARY KEY,
+        slug TEXT NOT NULL,
+        rotated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_rotated_node_tokens_slug ON rotated_node_tokens(slug);
     `);
-    try {
-      this.sql.exec("ALTER TABLE nodes ADD COLUMN location_hint TEXT");
-    } catch {
-      // Column already exists on fresh or already-migrated DO SQLite instances.
+    for (const ddl of [
+      "ALTER TABLE nodes ADD COLUMN location_hint TEXT",
+      "ALTER TABLE nodes ADD COLUMN identity_pub_key TEXT",
+      "ALTER TABLE nodes ADD COLUMN webhook_enc_pub_key TEXT",
+    ]) {
+      try {
+        this.sql.exec(ddl);
+      } catch {
+        // Column already exists on fresh or already-migrated DO SQLite instances.
+      }
     }
     initOtaSchema(this.sql);
     initPushSchema(this.sql);
@@ -267,6 +295,9 @@ export class TunnelRegistryDO {
     }
     if (request.method === "POST" && pathname === "/internal/verify-connect") {
       return this.handleVerifyConnect(request);
+    }
+    if (request.method === "POST" && pathname === "/internal/rotate-token") {
+      return this.handleRotateToken(request);
     }
     if (request.method === "GET" && pathname.startsWith("/internal/resolve/")) {
       const slug = pathname.slice("/internal/resolve/".length);
@@ -460,6 +491,18 @@ export class TunnelRegistryDO {
     const requestedLabel = normalizeLabel(body.label);
     const locationHint = normalizeLocationHint(body.locationHint);
     const clientIpHash = typeof body.clientIpHash === "string" ? body.clientIpHash.trim() : "";
+    const rawIdentityPubKey =
+      typeof body.identityPubKey === "string" ? body.identityPubKey.trim() : "";
+    const rawWebhookEncPubKey =
+      typeof body.webhookEncPubKey === "string" ? body.webhookEncPubKey.trim() : "";
+    const identityPubKey = rawIdentityPubKey.length > 0 ? rawIdentityPubKey : null;
+    const webhookEncPubKey = rawWebhookEncPubKey.length > 0 ? rawWebhookEncPubKey : null;
+    if (identityPubKey !== null && !isValidBase64UrlKey32(identityPubKey)) {
+      return jsonResponse({ error: "invalid_identity_pub_key" }, 400);
+    }
+    if (webhookEncPubKey !== null && !isValidBase64UrlKey32(webhookEncPubKey)) {
+      return jsonResponse({ error: "invalid_webhook_enc_pub_key" }, 400);
+    }
     if (!environmentId) {
       return jsonResponse({ error: "environmentId is required" }, 400);
     }
@@ -591,13 +634,15 @@ export class TunnelRegistryDO {
     const tokenHash = await sha256Hex(nodeToken);
 
     this.sql.exec(
-      "INSERT INTO nodes (slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)",
+      "INSERT INTO nodes (slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint, identity_pub_key, webhook_enc_pub_key) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)",
       slug,
       environmentId,
       resolvedLabel,
       tokenHash,
       now,
       locationHint,
+      identityPubKey,
+      webhookEncPubKey,
     );
 
     return jsonResponse(
@@ -607,6 +652,8 @@ export class TunnelRegistryDO {
         label: resolvedLabel,
         locationHint,
         nodeToken,
+        popBound: identityPubKey !== null,
+        webhookSealed: webhookEncPubKey !== null,
         createdAt: new Date(now).toISOString(),
       },
       201,
@@ -632,7 +679,7 @@ export class TunnelRegistryDO {
 
     const row = this.sql
       .exec<NodeRow>(
-        "SELECT slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint FROM nodes WHERE slug = ?",
+        "SELECT slug, environment_id, label, token_hash, created_at, last_connected_at, revoked_at, location_hint, identity_pub_key, webhook_enc_pub_key FROM nodes WHERE slug = ?",
         slug,
       )
       .toArray()[0];
@@ -647,19 +694,96 @@ export class TunnelRegistryDO {
     const presentedHash = await sha256Hex(nodeToken);
     const matches = await timingSafeEqualStrings(presentedHash, row.token_hash);
     if (!matches) {
+      const reused = this.sql
+        .exec<{ readonly slug: string }>(
+          "SELECT slug FROM rotated_node_tokens WHERE token_hash = ? AND slug = ?",
+          presentedHash,
+          slug,
+        )
+        .toArray()[0];
+      if (reused) {
+        this.sql.exec("UPDATE nodes SET revoked_at = ? WHERE slug = ?", Date.now(), slug);
+        return jsonResponse({ ok: false, error: "token_reuse_revoked", revoked: true, slug }, 401);
+      }
       return jsonResponse({ ok: false, error: "invalid_token" }, 401);
+    }
+
+    const now = Date.now();
+    if (row.identity_pub_key !== null) {
+      const popMethod = typeof body.popMethod === "string" ? body.popMethod.trim() : "";
+      const popPath = typeof body.popPath === "string" ? body.popPath.trim() : "";
+      const popTsRaw = body.popTs;
+      const popTs =
+        typeof popTsRaw === "number"
+          ? popTsRaw
+          : typeof popTsRaw === "string"
+            ? Number.parseInt(popTsRaw, 10)
+            : Number.NaN;
+      const popNonce = typeof body.popNonce === "string" ? body.popNonce.trim() : "";
+      const popSig = typeof body.popSig === "string" ? body.popSig.trim() : "";
+      const instanceId = typeof body.instanceId === "string" ? body.instanceId.trim() : "";
+
+      if (
+        !popMethod ||
+        !popPath ||
+        !Number.isFinite(popTs) ||
+        popNonce.length < 8 ||
+        popNonce.length > 128 ||
+        !popSig
+      ) {
+        return jsonResponse({ ok: false, error: "pop_required" }, 401);
+      }
+      if (Math.abs(now - popTs) > NODE_POP_MAX_SKEW_MS) {
+        return jsonResponse({ ok: false, error: "pop_expired" }, 401);
+      }
+
+      this.sql.exec("DELETE FROM used_pop_nonces WHERE expires_at <= ?", now);
+      const existingNonce = this.sql
+        .exec<{ readonly nonce: string }>(
+          "SELECT nonce FROM used_pop_nonces WHERE slug = ? AND nonce = ?",
+          slug,
+          popNonce,
+        )
+        .toArray()[0];
+      if (existingNonce) {
+        return jsonResponse({ ok: false, error: "pop_replay" }, 401);
+      }
+
+      const payload = buildNodePopPayload({
+        method: popMethod,
+        path: popPath,
+        slug,
+        environmentId,
+        ts: popTs,
+        nonce: popNonce,
+        instanceId,
+      });
+      const validSig = await verifyEd25519PopSignature({
+        publicKeyBase64Url: row.identity_pub_key,
+        payload,
+        signatureBase64Url: popSig,
+      });
+      if (!validSig) {
+        return jsonResponse({ ok: false, error: "invalid_pop_signature" }, 401);
+      }
+      this.sql.exec(
+        "INSERT INTO used_pop_nonces (slug, nonce, expires_at) VALUES (?, ?, ?)",
+        slug,
+        popNonce,
+        now + NODE_POP_MAX_SKEW_MS * 2,
+      );
     }
 
     const nextLocationHint = requestedLocationHint ?? row.location_hint ?? null;
     if (requestedLocationHint !== null) {
       this.sql.exec(
         "UPDATE nodes SET last_connected_at = ?, location_hint = ? WHERE slug = ?",
-        Date.now(),
+        now,
         requestedLocationHint,
         slug,
       );
     } else {
-      this.sql.exec("UPDATE nodes SET last_connected_at = ? WHERE slug = ?", Date.now(), slug);
+      this.sql.exec("UPDATE nodes SET last_connected_at = ? WHERE slug = ?", now, slug);
     }
     return jsonResponse({
       ok: true,
@@ -667,6 +791,52 @@ export class TunnelRegistryDO {
       environmentId: row.environment_id,
       label: row.label,
       locationHint: nextLocationHint,
+      identityPubKey: row.identity_pub_key ?? null,
+      webhookEncPubKey: row.webhook_enc_pub_key ?? null,
+    });
+  }
+
+  private async handleRotateToken(request: Request): Promise<Response> {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ ok: false, error: "invalid_json" }, 400);
+    }
+
+    const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+    const environmentId = normalizeEnvironmentId(body.environmentId);
+    if (!isValidSlug(slug) || !environmentId) {
+      return jsonResponse({ ok: false, error: "invalid_credentials" }, 400);
+    }
+
+    const row = this.sql
+      .exec<Pick<NodeRow, "slug" | "environment_id" | "token_hash" | "revoked_at">>(
+        "SELECT slug, environment_id, token_hash, revoked_at FROM nodes WHERE slug = ?",
+        slug,
+      )
+      .toArray()[0];
+    if (!row || row.revoked_at !== null || row.environment_id !== environmentId) {
+      return jsonResponse({ ok: false, error: "node_not_active" }, 401);
+    }
+
+    const now = Date.now();
+    const nextToken = `bcn_${randomBase64Url(32)}`;
+    const nextHash = await sha256Hex(nextToken);
+
+    this.sql.exec(
+      "INSERT OR REPLACE INTO rotated_node_tokens (token_hash, slug, rotated_at) VALUES (?, ?, ?)",
+      row.token_hash,
+      slug,
+      now,
+    );
+    this.sql.exec("UPDATE nodes SET token_hash = ? WHERE slug = ?", nextHash, slug);
+
+    return jsonResponse({
+      ok: true,
+      slug,
+      nodeToken: nextToken,
+      rotatedAt: new Date(now).toISOString(),
     });
   }
 
@@ -676,8 +846,13 @@ export class TunnelRegistryDO {
       return jsonResponse({ active: false });
     }
     const row = this.sql
-      .exec<Pick<NodeRow, "slug" | "environment_id" | "revoked_at" | "location_hint">>(
-        "SELECT slug, environment_id, revoked_at, location_hint FROM nodes WHERE slug = ?",
+      .exec<
+        Pick<
+          NodeRow,
+          "slug" | "environment_id" | "revoked_at" | "location_hint" | "webhook_enc_pub_key"
+        >
+      >(
+        "SELECT slug, environment_id, revoked_at, location_hint, webhook_enc_pub_key FROM nodes WHERE slug = ?",
         slug,
       )
       .toArray()[0];
@@ -688,6 +863,7 @@ export class TunnelRegistryDO {
       active: true,
       environmentId: row.environment_id,
       locationHint: row.location_hint ?? null,
+      ...(row.webhook_enc_pub_key ? { webhookEncPubKey: row.webhook_enc_pub_key } : {}),
     });
   }
 

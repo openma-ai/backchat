@@ -1,11 +1,18 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Local HTTP/WS test harness uses Node net/http/ws/zlib timers directly.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Local HTTP/WS test harness uses Node net/http/ws/zlib timers directly.
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
 import * as NodeZlib from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 
-import { BackchatTunnelClient } from "./BackchatTunnelClient.ts";
+import {
+  generateEd25519Identity,
+  encodeBase64Url,
+  decodeBase64Url,
+} from "@t3tools/shared/e2eeChannel";
+
+import { deriveWebhookEncryptionPublicKey } from "./BackchatE2eeIdentity.ts";
+import { BackchatTunnelClient, type BackchatTunnelSecurityAlert } from "./BackchatTunnelClient.ts";
 import {
   CLIENT_TUNNEL_CAPABILITIES,
   decodeBinaryFrame,
@@ -18,7 +25,11 @@ import {
   FRAME_WS_TXT,
   FRAME_WS_TXT_BATCH,
   isCompressibleContentType,
+  NODE_POP_DOMAIN,
   parseControlMessage,
+  SEALED_WEBHOOK_HEADER,
+  SEALED_WEBHOOK_HKDF_INFO,
+  SEALED_WEBHOOK_METHOD_HEADER,
   TUNNEL_LANES,
   type DecodedBinaryFrame,
   type TunnelControlMessage,
@@ -1872,6 +1883,314 @@ describe("BackchatTunnelClient", () => {
           m.t === "ping" && typeof m.rttMs === "number",
       );
       expect(pingWithRtt?.rttMs).toBeGreaterThanOrEqual(0);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
+
+  it("signs WebSocket connects with Ed25519 PoP, unseals X25519+AES-GCM offline webhooks, enforces allowPlaintextWebhooks under strict E2EE, and surfaces security_alert", async () => {
+    const identity = generateEd25519Identity();
+    const webhookEncPub = deriveWebhookEncryptionPublicKey(identity.privateKey);
+    const slug = "abcdef1234567890abcd";
+    const environmentId = "env-pop-client-test";
+
+    const receivedLocalRequests: Array<{
+      method: string;
+      url: string;
+      customHeader: string | undefined;
+      body: string;
+    }> = [];
+
+    const localServer = NodeHttp.createServer((req, res) => {
+      const chunks: Array<Buffer> = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        receivedLocalRequests.push({
+          method: req.method ?? "GET",
+          url: req.url ?? "/",
+          customHeader:
+            typeof req.headers["x-webhook-sig"] === "string"
+              ? req.headers["x-webhook-sig"]
+              : undefined,
+          body: Buffer.concat(chunks).toString("utf8"),
+        });
+        res.writeHead(202, { "content-type": "application/json" });
+        res.end(JSON.stringify({ accepted: true }));
+      });
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    let observedConnectHeaders: NodeHttp.IncomingHttpHeaders | null = null;
+    const relaySockets: Array<NodeNet.Socket> = [];
+    const receivedControls: Array<TunnelControlMessage> = [];
+
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, rawSocket) => {
+      const socket = rawSocket as NodeNet.Socket;
+      observedConnectHeaders = req.headers;
+      acceptUpgrade(req, socket);
+      relaySockets.push(socket);
+      attachServerWsParser(socket, (opcode, data) => {
+        if (opcode === 0x01) {
+          const msg = parseControlMessage(data.toString("utf8"));
+          if (msg) receivedControls.push(msg);
+        }
+      });
+    });
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const waitUntil = (predicate: () => boolean): Promise<void> =>
+      new Promise((resolve, reject) => {
+        let ticks = 0;
+        const tick = () => {
+          if (predicate()) {
+            resolve();
+            return;
+          }
+          ticks += 1;
+          if (ticks > 500) {
+            reject(new Error("Timed out waiting for condition"));
+            return;
+          }
+          setTimeout(tick, 10);
+        };
+        tick();
+      });
+
+    const sendServerText = (socket: NodeNet.Socket, text: string) => {
+      socket.write(buildServerWsFrame(0x01, Buffer.from(text, "utf8")));
+    };
+    const sendServerBinary = (socket: NodeNet.Socket, data: Uint8Array) => {
+      socket.write(buildServerWsFrame(0x02, data));
+    };
+
+    const alerts: Array<BackchatTunnelSecurityAlert> = [];
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug,
+      publicUrl: `https://bc-${slug}.openma.ai`,
+      nodeToken: "bcn_test_pop_token",
+      environmentId,
+      localPort,
+      dualLane: false,
+      strictE2eeOnly: true,
+      allowPlaintextWebhooks: true,
+      identityPrivateKey: identity.privateKey,
+      instanceId: "inst-mac-test-1",
+      onSecurityAlert: (alert) => alerts.push(alert),
+      heartbeatIntervalMs: 60_000,
+      pongTimeoutMs: 60_000,
+    });
+
+    try {
+      client.start();
+      await waitUntil(() => client.isConnected() && relaySockets.length === 1);
+
+      // 1. Verify Ed25519 PoP signature on WebSocket connect using WebCrypto!
+      expect(observedConnectHeaders).not.toBeNull();
+      const popTs = String(observedConnectHeaders?.["x-backchat-pop-ts"] ?? "");
+      const popNonce = String(observedConnectHeaders?.["x-backchat-pop-nonce"] ?? "");
+      const popSig = String(observedConnectHeaders?.["x-backchat-pop-sig"] ?? "");
+      const instanceId = String(observedConnectHeaders?.["x-backchat-instance-id"] ?? "");
+      expect(instanceId).toBe("inst-mac-test-1");
+      expect(popNonce.length).toBeGreaterThanOrEqual(8);
+
+      const expectedPayload = new TextEncoder().encode(
+        [
+          NODE_POP_DOMAIN,
+          "GET",
+          "/api/v1/stream",
+          slug,
+          environmentId,
+          popTs,
+          popNonce,
+          instanceId,
+        ].join("\n"),
+      );
+      const wcPub = await crypto.subtle.importKey(
+        "raw",
+        identity.publicKey as Uint8Array<ArrayBuffer>,
+        { name: "Ed25519" },
+        false,
+        ["verify"],
+      );
+      const sigOk = await crypto.subtle.verify(
+        "Ed25519",
+        wcPub,
+        decodeBase64Url(popSig) as Uint8Array<ArrayBuffer>,
+        expectedPayload as Uint8Array<ArrayBuffer>,
+      );
+      expect(sigOk).toBe(true);
+
+      const hostSock = relaySockets[0]!;
+
+      // 2. Seal an offline POST /api/hooks/task-99/tok with WebCrypto X25519+HKDF+AES-256-GCM
+      const wcRecipPub = await crypto.subtle.importKey(
+        "raw",
+        webhookEncPub.publicKey as Uint8Array<ArrayBuffer>,
+        { name: "X25519" },
+        false,
+        [],
+      );
+      const ephemeral = (await crypto.subtle.generateKey({ name: "X25519" }, true, [
+        "deriveBits",
+      ])) as unknown as NodeCrypto.webcrypto.CryptoKeyPair;
+      const epkRaw = new Uint8Array(await crypto.subtle.exportKey("raw", ephemeral.publicKey));
+      const sharedBits = await crypto.subtle.deriveBits(
+        { name: "X25519", public: wcRecipPub },
+        ephemeral.privateKey,
+        256,
+      );
+      const hkdfKey = await crypto.subtle.importKey("raw", sharedBits, "HKDF", false, [
+        "deriveKey",
+      ]);
+      const aesKey = await crypto.subtle.deriveKey(
+        {
+          name: "HKDF",
+          hash: "SHA-256",
+          salt: epkRaw as Uint8Array<ArrayBuffer>,
+          info: new TextEncoder().encode(SEALED_WEBHOOK_HKDF_INFO),
+        },
+        hkdfKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt"],
+      );
+      const iv = NodeCrypto.randomBytes(12);
+      const hookPath = "/api/hooks/task-99/secret-tok";
+      const hookBody = JSON.stringify({ event: "deploy_done", ok: true });
+      const plaintext = new TextEncoder().encode(
+        JSON.stringify({
+          headers: [
+            ["content-type", "application/json"],
+            ["x-webhook-sig", "sha256=verified"],
+          ],
+          bodyB64Url: encodeBase64Url(new TextEncoder().encode(hookBody)),
+        }),
+      );
+      const aad = new TextEncoder().encode(`${slug}\nPOST\n${hookPath}`);
+      const ct = new Uint8Array(
+        await crypto.subtle.encrypt(
+          {
+            name: "AES-GCM",
+            iv: new Uint8Array(iv) as Uint8Array<ArrayBuffer>,
+            additionalData: aad as Uint8Array<ArrayBuffer>,
+          },
+          aesKey,
+          plaintext as Uint8Array<ArrayBuffer>,
+        ),
+      );
+      const sealedEnvelopeJson = JSON.stringify({
+        v: 1,
+        epk: encodeBase64Url(epkRaw),
+        iv: encodeBase64Url(new Uint8Array(iv)),
+        ct: encodeBase64Url(ct),
+      });
+
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "http_req",
+          id: 901,
+          method: "POST",
+          path: hookPath,
+          headers: [
+            [SEALED_WEBHOOK_HEADER, "1"],
+            [SEALED_WEBHOOK_METHOD_HEADER, "POST"],
+            ["content-type", "application/vnd.backchat.sealed-webhook+json"],
+          ],
+          hasBody: true,
+        }),
+      );
+      sendServerBinary(
+        hostSock,
+        encodeBinaryFrame(FRAME_HTTP_REQ_BODY, 901, new TextEncoder().encode(sealedEnvelopeJson)),
+      );
+      sendServerText(hostSock, JSON.stringify({ t: "http_req_end", id: 901 }));
+
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_res_end" && m.id === 901));
+      expect(receivedLocalRequests).toHaveLength(1);
+      expect(receivedLocalRequests[0]).toEqual({
+        method: "POST",
+        url: hookPath,
+        customHeader: "sha256=verified",
+        body: hookBody,
+      });
+
+      // 3. Tampered sealed webhook ciphertext is rejected with 403 and NEVER forwarded locally!
+      const tamperedEnvelope = JSON.stringify({
+        v: 1,
+        epk: encodeBase64Url(epkRaw),
+        iv: encodeBase64Url(new Uint8Array(iv)),
+        ct: encodeBase64Url(ct.map((b, i) => (i === 0 ? b ^ 0xff : b))),
+      });
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "http_req",
+          id: 902,
+          method: "POST",
+          path: hookPath,
+          headers: [
+            [SEALED_WEBHOOK_HEADER, "1"],
+            [SEALED_WEBHOOK_METHOD_HEADER, "POST"],
+          ],
+          hasBody: true,
+        }),
+      );
+      sendServerBinary(
+        hostSock,
+        encodeBinaryFrame(FRAME_HTTP_REQ_BODY, 902, new TextEncoder().encode(tamperedEnvelope)),
+      );
+      sendServerText(hostSock, JSON.stringify({ t: "http_req_end", id: 902 }));
+
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_err" && m.id === 902));
+      const decryptErr = receivedControls.find(
+        (m): m is Extract<TunnelControlMessage, { readonly t: "http_err" }> =>
+          m.t === "http_err" && m.id === 902,
+      );
+      expect(decryptErr?.status).toBe(403);
+      expect(receivedLocalRequests).toHaveLength(1);
+
+      // 4. Non-hook plaintext API is still blocked under strictE2eeOnly!
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "http_req",
+          id: 903,
+          method: "GET",
+          path: "/api/other",
+          headers: [],
+          hasBody: false,
+        }),
+      );
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_err" && m.id === 903));
+      const strictErr = receivedControls.find(
+        (m): m is Extract<TunnelControlMessage, { readonly t: "http_err" }> =>
+          m.t === "http_err" && m.id === 903,
+      );
+      expect(strictErr?.status).toBe(403);
+
+      // 5. Security alert frame from relay is recorded in metrics & callback!
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "security_alert",
+          code: "takeover_blocked",
+          message: "Blocked tunnel takeover attempt",
+          at: 1700000000000,
+        }),
+      );
+      await waitUntil(() => alerts.length === 1);
+      expect(alerts[0]?.code).toBe("takeover_blocked");
+      expect(client.getMetrics().lastSecurityAlert?.code).toBe("takeover_blocked");
     } finally {
       client.stop();
       for (const s of relaySockets) s.destroy();

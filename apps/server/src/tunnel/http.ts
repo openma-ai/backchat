@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off - Reads hostname as default tunnel machine label and proxies P2P offer signaling to relay.
+// oxlint-disable effecttsgo/global-fetch-in-effect, effecttsgo/global-json-in-effect -- Proxies P2P offer signaling JSON to backchat-tunnel relay.
 import * as NodeOS from "node:os";
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@t3tools/contracts";
 import {
@@ -17,6 +17,7 @@ import {
   buildE2eePairingUrl,
   createServerE2eeSession,
   getOrCreateBackchatE2eeIdentity,
+  signBackchatNodePopHeaders,
 } from "./BackchatE2eeIdentity.ts";
 import {
   fetchBackchatPushSnapshot,
@@ -37,6 +38,7 @@ import {
   readPersistedTunnelConfig,
   registerWithBackchatTunnel,
   removePersistedTunnelConfig,
+  rotateBackchatTunnelToken,
   writePersistedTunnelConfig,
 } from "./BackchatTunnelState.ts";
 
@@ -103,6 +105,8 @@ const statusRoute = HttpRouter.add(
       slug: active?.slug ?? null,
       relayUrl,
       label: active?.label ?? null,
+      popBound: active?.popBound ?? false,
+      webhookSealed: active?.webhookSealed ?? false,
       registeredAt: active?.registeredAt ?? null,
       metrics: active !== null ? getBackchatTunnelMetrics(config.stateDir) : null,
       policy,
@@ -145,6 +149,7 @@ const enableRoute = HttpRouter.add(
           ...(joinCode.length > 0 ? { joinCode } : {}),
           environmentId,
           label,
+          stateDir: config.stateDir,
         }),
       catch: (error) =>
         new TunnelHttpOperationError({
@@ -380,16 +385,52 @@ const e2eeHandshakeRoute = HttpRouter.add(
     const config = yield* ServerConfig.ServerConfig;
     const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
       .getEnvironmentId;
-    try {
-      const { serverHello } = createServerE2eeSession(
-        config.stateDir,
-        environmentId,
-        decoded.value,
-      );
-      return json(serverHello);
-    } catch {
+    const session = yield* Effect.try({
+      try: () => createServerE2eeSession(config.stateDir, environmentId, decoded.value),
+      catch: () => new TunnelHttpOperationError({ detail: "e2ee_handshake_failed" }),
+    }).pipe(Effect.result);
+    if (session._tag === "Failure") {
       return json({ error: "e2ee_handshake_failed" }, 400);
     }
+    return json(session.success.serverHello);
+  }),
+);
+
+const rotateTokenRoute = HttpRouter.add(
+  "POST",
+  "/api/tunnel/rotate-token",
+  Effect.gen(function* () {
+    const authResult = yield* authenticate(AuthAccessWriteScope);
+    if (!authResult.ok) return authResult.response;
+
+    const config = yield* ServerConfig.ServerConfig;
+    const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
+      .getEnvironmentId;
+    const persisted = readPersistedTunnelConfig(config.stateDir);
+    if (!persisted || persisted.environmentId !== environmentId) {
+      return json({ error: "tunnel_not_configured" }, 503);
+    }
+
+    const rotated = yield* Effect.tryPromise({
+      try: () => rotateBackchatTunnelToken(config.stateDir, persisted),
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+    }).pipe(Effect.result);
+
+    if (rotated._tag === "Failure") {
+      return json({ error: "tunnel_rotate_failed", message: rotated.failure.detail }, 400);
+    }
+
+    triggerBackchatTunnelReconcile(config.stateDir);
+    return json({
+      rotated: true,
+      slug: rotated.success.slug,
+      publicUrl: rotated.success.publicUrl,
+      popBound: rotated.success.popBound ?? false,
+      webhookSealed: rotated.success.webhookSealed ?? false,
+    });
   }),
 );
 
@@ -413,6 +454,14 @@ const p2pOfferRoute = HttpRouter.add(
     }
 
     const relayBase = persisted.relayUrl.replace(/\/+$/, "");
+    const identity = getOrCreateBackchatE2eeIdentity(config.stateDir);
+    const popHeaders = signBackchatNodePopHeaders({
+      identityPrivateKey32: identity.privateKey,
+      method: "POST",
+      path: "/api/p2p/offer",
+      slug: persisted.slug,
+      environmentId: persisted.environmentId,
+    });
     const forwarded = yield* Effect.tryPromise({
       try: async () => {
         const res = await fetch(`${relayBase}/api/p2p/offer`, {
@@ -423,6 +472,7 @@ const p2pOfferRoute = HttpRouter.add(
             "x-backchat-environment-id": persisted.environmentId,
             "content-type": "application/json",
             accept: "application/json",
+            ...popHeaders,
           },
           body: JSON.stringify(rawBody),
         });
@@ -448,6 +498,7 @@ export const layer = Layer.mergeAll(
   statusRoute,
   enableRoute,
   disableRoute,
+  rotateTokenRoute,
   pushRegisterDeviceRoute,
   pushUnregisterDeviceRoute,
   pushRegisterLiveActivityRoute,

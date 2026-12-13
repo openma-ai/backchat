@@ -1,4 +1,4 @@
-// @effect-diagnostics globalFetch:off globalTimers:off - Forwards zero-Clerk push registration and activity updates to backchat-tunnel relay via HTTP with AbortController timeouts.
+// oxlint-disable effecttsgo/global-timers, effecttsgo/global-date -- Tracks relay push backoff timestamps and AbortController timeouts outside Effect.
 import type { AgentAwarenessThread } from "../orchestration-v2/ProjectionStore.ts";
 import {
   isListedThreadLineage,
@@ -36,6 +36,10 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import { forkParked } from "../serverActivation.ts";
+import {
+  getOrCreateBackchatE2eeIdentity,
+  signBackchatNodePopHeaders,
+} from "./BackchatE2eeIdentity.ts";
 import {
   readPersistedTunnelConfig,
   type PersistedBackchatTunnelConfig,
@@ -92,15 +96,32 @@ class BackchatPushBridgeRequestError extends Schema.TaggedError<BackchatPushBrid
 ) {}
 
 function backchatPushAuthHeaders(
+  stateDir: string,
   config: PersistedBackchatTunnelConfig,
+  method: string,
+  path: string,
   includeJsonContentType = false,
 ): Record<string, string> {
+  let popHeaders: Record<string, string> = {};
+  try {
+    const identity = getOrCreateBackchatE2eeIdentity(stateDir);
+    popHeaders = signBackchatNodePopHeaders({
+      identityPrivateKey32: identity.privateKey,
+      method,
+      path,
+      slug: config.slug,
+      environmentId: config.environmentId,
+    });
+  } catch {
+    // Best-effort for test fixtures without writable stateDir.
+  }
   return {
     authorization: `Bearer ${config.nodeToken}`,
     "x-backchat-slug": config.slug,
     "x-backchat-environment-id": config.environmentId,
     accept: "application/json",
     ...(includeJsonContentType ? { "content-type": "application/json" } : {}),
+    ...popHeaders,
   };
 }
 
@@ -156,7 +177,7 @@ export async function forwardPushDeviceRegistration(
       `${config.relayUrl}/api/push/devices`,
       {
         method: "POST",
-        headers: backchatPushAuthHeaders(config, true),
+        headers: backchatPushAuthHeaders(stateDir, config, "POST", "/api/push/devices", true),
         body: JSON.stringify(payload),
       },
       options,
@@ -201,7 +222,13 @@ export async function forwardPushDeviceUnregistration(
       `${config.relayUrl}/api/push/devices/${encodeURIComponent(deviceId)}`,
       {
         method: "DELETE",
-        headers: backchatPushAuthHeaders(config, false),
+        headers: backchatPushAuthHeaders(
+          stateDir,
+          config,
+          "DELETE",
+          `/api/push/devices/${encodeURIComponent(deviceId)}`,
+          false,
+        ),
       },
       options,
     );
@@ -242,7 +269,13 @@ export async function forwardLiveActivityRegistration(
       `${config.relayUrl}/api/push/live-activities`,
       {
         method: "POST",
-        headers: backchatPushAuthHeaders(config, true),
+        headers: backchatPushAuthHeaders(
+          stateDir,
+          config,
+          "POST",
+          "/api/push/live-activities",
+          true,
+        ),
         body: JSON.stringify(payload),
       },
       options,
@@ -287,7 +320,7 @@ export async function fetchBackchatPushSnapshot(
       `${config.relayUrl}/api/push/snapshot`,
       {
         method: "GET",
-        headers: backchatPushAuthHeaders(config, false),
+        headers: backchatPushAuthHeaders(stateDir, config, "GET", "/api/push/snapshot", false),
       },
       options,
     );
@@ -350,7 +383,7 @@ export async function publishBackchatAgentActivity(
       `${config.relayUrl}/api/push/publish`,
       {
         method: "POST",
-        headers: backchatPushAuthHeaders(config, true),
+        headers: backchatPushAuthHeaders(stateDir, config, "POST", "/api/push/publish", true),
         body: JSON.stringify({
           slug: config.slug,
           environmentId: payload.environmentId,

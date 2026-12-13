@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderAdminHtml } from "./adminHtml.ts";
 import { RESUMABLE_WS_MAX_BYTES, RESUMABLE_WS_TTL_MS, TunnelNodeDO } from "./nodeDo.ts";
 import {
+  buildNodePopPayload,
   buildWorkerResponseHeaders,
   CAP_BIN_WS_TXT,
   CAP_DEFLATE_RAW,
@@ -11,6 +12,7 @@ import {
   decodeWsTextBatch,
   deflateRawWeb,
   deriveLocationHint,
+  encodeBase64Url,
   encodeBinaryFrame,
   encodeWsTextBatch,
   extractForwardedRequestHeaders,
@@ -27,6 +29,8 @@ import {
   parseTunnelLane,
   parseTunnelSlugFromHost,
   sanitizeWebSocketCloseCode,
+  SEALED_WEBHOOK_HEADER,
+  SEALED_WEBHOOK_METHOD_HEADER,
   selectPreferredLaneForHttp,
   timingSafeEqualStrings,
   TUNNEL_LANES,
@@ -1799,5 +1803,484 @@ describe("worker immutable asset edge cache", () => {
         (globalThis as Record<string, unknown>).caches = originalCaches;
       }
     }
+  });
+});
+
+describe("webhook holding & credential hardening", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    restoreCfGlobals();
+  });
+
+  async function generateEd25519KeyPair() {
+    const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair;
+    const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+    return {
+      privateKey: pair.privateKey,
+      publicKeyBase64Url: encodeBase64Url(rawPub),
+    };
+  }
+
+  async function generateX25519KeyPair() {
+    const pair = (await crypto.subtle.generateKey({ name: "X25519" }, true, [
+      "deriveBits",
+    ])) as CryptoKeyPair;
+    const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+    return {
+      privateKey: pair.privateKey,
+      publicKeyBase64Url: encodeBase64Url(rawPub),
+    };
+  }
+
+  async function signPop(
+    privateKey: CryptoKey,
+    input: {
+      method: string;
+      path: string;
+      slug: string;
+      environmentId: string;
+      ts: number;
+      nonce: string;
+      instanceId?: string;
+    },
+  ): Promise<string> {
+    const payload = buildNodePopPayload({
+      ...input,
+      instanceId: input.instanceId ?? "",
+    });
+    const sig = new Uint8Array(
+      await crypto.subtle.sign("Ed25519", privateKey, payload as Uint8Array<ArrayBuffer>),
+    );
+    return encodeBase64Url(sig);
+  }
+
+  it("enforces Ed25519 PoP binding, replay protection, and token rotation reuse revocation", async () => {
+    const fixedEpoch = Date.UTC(2026, 5, 1, 0, 0, 0);
+    vi.useFakeTimers();
+    vi.setSystemTime(fixedEpoch);
+    installCfGlobals();
+    const regMock = createMockDoState();
+    const registry = new TunnelRegistryDO(regMock.ctx);
+    const nodeMock = createMockDoState();
+    const nodeDo = new TunnelNodeDO(nodeMock.ctx);
+    nodeMock.setDO(nodeDo);
+
+    await registry.fetch(
+      new Request("https://registry.internal/internal/policy", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ openBeta: true }),
+      }),
+    );
+
+    const edKey = await generateEd25519KeyPair();
+    const xKey = await generateX25519KeyPair();
+
+    const env = {
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+      TUNNEL_REGISTRY: {
+        idFromName: () => "global",
+        get: () => ({
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            registry.fetch(input instanceof Request ? input : new Request(input, init)),
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            nodeDo.fetch(input instanceof Request ? input : new Request(input, init)),
+        }),
+      },
+    } as unknown as TunnelWorkerEnv;
+
+    const regRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/devices/register", {
+        method: "POST",
+        headers: {
+          host: "api.backchat.openma.ai",
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.10",
+        },
+        body: JSON.stringify({
+          environmentId: "env-pop-hardened",
+          label: "My Mac",
+          identityPubKey: edKey.publicKeyBase64Url,
+          webhookEncPubKey: xKey.publicKeyBase64Url,
+        }),
+      }),
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const registered = (await regRes.json()) as {
+      slug: string;
+      nodeToken: string;
+      popBound: boolean;
+      webhookSealed: boolean;
+    };
+    expect(registered.popBound).toBe(true);
+    expect(registered.webhookSealed).toBe(true);
+
+    // 1. Connecting with ONLY leaked nodeToken (no PoP signature) is rejected!
+    const noPopRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+        },
+      }),
+      env,
+    );
+    expect(noPopRes.status).toBe(401);
+    expect(((await noPopRes.json()) as { error: string }).error).toBe("pop_required");
+
+    // 2. Connecting with wrong Ed25519 key is rejected!
+    const attackerKey = await generateEd25519KeyPair();
+    const ts1 = fixedEpoch;
+    const badSig = await signPop(attackerKey.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: registered.slug,
+      environmentId: "env-pop-hardened",
+      ts: ts1,
+      nonce: "nonce-attacker-1",
+      instanceId: "inst-attacker",
+    });
+    const wrongKeyRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-instance-id": "inst-attacker",
+          "x-backchat-pop-ts": String(ts1),
+          "x-backchat-pop-nonce": "nonce-attacker-1",
+          "x-backchat-pop-sig": badSig,
+        },
+      }),
+      env,
+    );
+    expect(wrongKeyRes.status).toBe(401);
+    expect(((await wrongKeyRes.json()) as { error: string }).error).toBe("invalid_pop_signature");
+
+    // 3. Legitimate host connects with valid Ed25519 PoP signature -> 101!
+    const ts2 = fixedEpoch;
+    const validSig = await signPop(edKey.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: registered.slug,
+      environmentId: "env-pop-hardened",
+      ts: ts2,
+      nonce: "nonce-legit-001",
+      instanceId: "inst-legit-a",
+    });
+    const okConnect = (await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-instance-id": "inst-legit-a",
+          "x-backchat-pop-ts": String(ts2),
+          "x-backchat-pop-nonce": "nonce-legit-001",
+          "x-backchat-pop-sig": validSig,
+          "cf-connecting-ip": "203.0.113.10",
+        },
+      }),
+      env,
+    )) as Response & { webSocket: MockWebSocket };
+    expect(okConnect.status).toBe(101);
+    const legitHostWs = okConnect.webSocket;
+    const legitAlerts: Array<TunnelControlMessage> = [];
+    legitHostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        const msg = parseControlMessage(data);
+        if (msg) legitAlerts.push(msg);
+      }
+    });
+    legitHostWs.accept();
+
+    // 4. Replaying the exact same PoP nonce is rejected!
+    const replayRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-instance-id": "inst-legit-a",
+          "x-backchat-pop-ts": String(ts2),
+          "x-backchat-pop-nonce": "nonce-legit-001",
+          "x-backchat-pop-sig": validSig,
+          "cf-connecting-ip": "203.0.113.10",
+        },
+      }),
+      env,
+    );
+    expect(replayRes.status).toBe(401);
+    expect(((await replayRes.json()) as { error: string }).error).toBe("pop_replay");
+
+    // 5. Anti-hijack: even with a valid signature (e.g. full stateDir stolen!), a second machine
+    // on a different IP cannot silently hijack while legitimate machine is online -> 409 + security_alert!
+    const ts3 = fixedEpoch;
+    const clonedSig = await signPop(edKey.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: registered.slug,
+      environmentId: "env-pop-hardened",
+      ts: ts3,
+      nonce: "nonce-cloned-002",
+      instanceId: "inst-cloned-b",
+    });
+    const hijackRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-instance-id": "inst-cloned-b",
+          "x-backchat-pop-ts": String(ts3),
+          "x-backchat-pop-nonce": "nonce-cloned-002",
+          "x-backchat-pop-sig": clonedSig,
+          "cf-connecting-ip": "198.51.100.99",
+        },
+      }),
+      env,
+    );
+    expect(hijackRes.status).toBe(409);
+    expect(((await hijackRes.json()) as { error: string }).error).toBe("tunnel_session_conflict");
+    expect(legitAlerts.some((m) => m.t === "security_alert" && m.code === "takeover_blocked")).toBe(
+      true,
+    );
+
+    // 6. Token rotation + reuse detection auto-revokes the node!
+    const ts4 = fixedEpoch;
+    const rotateSig = await signPop(edKey.privateKey, {
+      method: "POST",
+      path: "/api/v1/devices/rotate-token",
+      slug: registered.slug,
+      environmentId: "env-pop-hardened",
+      ts: ts4,
+      nonce: "nonce-rotate-003",
+    });
+    const rotateRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/devices/rotate-token", {
+        method: "POST",
+        headers: {
+          host: "api.backchat.openma.ai",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-pop-ts": String(ts4),
+          "x-backchat-pop-nonce": "nonce-rotate-003",
+          "x-backchat-pop-sig": rotateSig,
+        },
+      }),
+      env,
+    );
+    expect(rotateRes.status).toBe(200);
+    const rotated = (await rotateRes.json()) as { nodeToken: string };
+    expect(rotated.nodeToken).not.toBe(registered.nodeToken);
+
+    // Presenting the OLD rotated token revokes the entire node immediately!
+    const ts5 = fixedEpoch;
+    const reuseSig = await signPop(edKey.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: registered.slug,
+      environmentId: "env-pop-hardened",
+      ts: ts5,
+      nonce: "nonce-reuse-004",
+      instanceId: "inst-cloned-b",
+    });
+    const reuseRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${registered.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-instance-id": "inst-cloned-b",
+          "x-backchat-pop-ts": String(ts5),
+          "x-backchat-pop-nonce": "nonce-reuse-004",
+          "x-backchat-pop-sig": reuseSig,
+        },
+      }),
+      env,
+    );
+    expect(reuseRes.status).toBe(401);
+    expect(((await reuseRes.json()) as { error: string }).error).toBe("token_reuse_revoked");
+
+    // Even the NEW token is now rejected because the node was auto-revoked!
+    const ts6 = fixedEpoch;
+    const afterRevokeSig = await signPop(edKey.privateKey, {
+      method: "GET",
+      path: "/api/v1/stream",
+      slug: registered.slug,
+      environmentId: "env-pop-hardened",
+      ts: ts6,
+      nonce: "nonce-after-revoke-005",
+    });
+    const afterRevokeRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/stream", {
+        headers: {
+          host: "api.backchat.openma.ai",
+          upgrade: "websocket",
+          authorization: `Bearer ${rotated.nodeToken}`,
+          "x-backchat-slug": registered.slug,
+          "x-backchat-environment-id": "env-pop-hardened",
+          "x-backchat-pop-ts": String(ts6),
+          "x-backchat-pop-nonce": "nonce-after-revoke-005",
+          "x-backchat-pop-sig": afterRevokeSig,
+        },
+      }),
+      env,
+    );
+    expect(afterRevokeRes.status).toBe(401);
+    expect(((await afterRevokeRes.json()) as { error: string }).error).toBe("node_not_active");
+  });
+
+  it("holds /api/hooks/ GET & large POST offline, seals them with X25519+AES-GCM in DO SQLite, and replays sealed envelopes", async () => {
+    installCfGlobals();
+    const mock = createMockDoState();
+    const nodeDo = new TunnelNodeDO(mock.ctx);
+    mock.setDO(nodeDo);
+
+    const xKey = await generateX25519KeyPair();
+    const slug = "hookseal1234567890ab";
+
+    // 1. Offline GET /api/hooks/:id/:token is queued & sealed!
+    const getRes = await nodeDo.fetch(
+      new Request(`https://bc-${slug}.openma.ai/api/hooks/task-1/secret-tok?ping=1`, {
+        method: "GET",
+        headers: {
+          "x-backchat-public-host": `bc-${slug}.openma.ai`,
+          "x-backchat-internal-slug": slug,
+          "x-backchat-internal-webhook-enc-pubkey": xKey.publicKeyBase64Url,
+          "x-custom-sig": "super-secret-header-value",
+        },
+      }),
+    );
+    expect(getRes.status).toBe(202);
+    expect(await getRes.json()).toMatchObject({ queued: true, heldCount: 1, sealed: true });
+
+    // 2. Offline POST /api/hooks/:id/:token with 400 KiB payload (> old 256 KiB cap, <= 1 MiB) succeeds!
+    const largeSecretBody = JSON.stringify({
+      secret: "top-secret-webhook-body",
+      pad: "A".repeat(400 * 1024),
+    });
+    const postRes = await nodeDo.fetch(
+      new Request(`https://bc-${slug}.openma.ai/api/hooks/task-2/secret-tok-2`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-backchat-public-host": `bc-${slug}.openma.ai`,
+          "x-backchat-internal-slug": slug,
+          "x-backchat-internal-webhook-enc-pubkey": xKey.publicKeyBase64Url,
+        },
+        body: largeSecretBody,
+      }),
+    );
+    expect(postRes.status).toBe(202);
+    expect(await postRes.json()).toMatchObject({ queued: true, heldCount: 2, sealed: true });
+
+    // Verify DO SQLite contains NO plaintext headers or body!
+    const rows = mock.db
+      .prepare("SELECT method, path, headers_json, body_b64, sealed_envelope FROM held_webhooks")
+      .all() as Array<{
+      method: string;
+      path: string;
+      headers_json: string;
+      body_b64: string;
+      sealed_envelope: string | null;
+    }>;
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.headers_json).toBe("[]");
+      expect(row.body_b64).toBe("");
+      expect(row.sealed_envelope).not.toBeNull();
+      expect(row.sealed_envelope).not.toContain("top-secret-webhook-body");
+      expect(row.sealed_envelope).not.toContain("super-secret-header-value");
+    }
+
+    // 3. When host connects, NodeDO replays both as sealed envelopes with original method header!
+    const replayed: Array<{
+      method: string;
+      path: string;
+      headers: ReadonlyArray<readonly [string, string]>;
+      bodyChunks: Array<Uint8Array>;
+    }> = [];
+    const reqById = new Map<number, (typeof replayed)[number]>();
+
+    const hostUpgrade = (await nodeDo.fetch(
+      new Request("https://node.internal/__tunnel/connect", {
+        headers: {
+          upgrade: "websocket",
+          "x-backchat-internal-slug": slug,
+          "x-backchat-internal-webhook-enc-pubkey": xKey.publicKeyBase64Url,
+        },
+      }),
+    )) as Response & { webSocket: MockWebSocket };
+    const hostWs = hostUpgrade.webSocket;
+    hostWs.addEventListener("message", (event) => {
+      const data = (event as { data: string | ArrayBuffer }).data;
+      if (typeof data === "string") {
+        const msg = parseControlMessage(data);
+        if (msg?.t === "http_req") {
+          const rec = { method: msg.method, path: msg.path, headers: msg.headers, bodyChunks: [] };
+          reqById.set(msg.id, rec);
+          replayed.push(rec);
+        } else if (msg?.t === "http_req_end") {
+          hostWs.send(
+            JSON.stringify({
+              t: "http_res",
+              id: msg.id,
+              status: 200,
+              headers: [["content-type", "application/json"]],
+              hasBody: false,
+            }),
+          );
+        }
+      } else {
+        const frame = decodeBinaryFrame(new Uint8Array(data));
+        if (frame?.frameType === FRAME_HTTP_REQ_BODY) {
+          reqById.get(frame.streamId)?.bodyChunks.push(frame.payload);
+        }
+      }
+    });
+    hostWs.accept();
+    await mock.flushWaitUntil();
+
+    expect(replayed).toHaveLength(2);
+    expect(replayed[0]?.path).toBe("/api/hooks/task-1/secret-tok?ping=1");
+    expect(replayed[0]?.headers).toEqual(
+      expect.arrayContaining([
+        [SEALED_WEBHOOK_HEADER, "1"],
+        [SEALED_WEBHOOK_METHOD_HEADER, "GET"],
+      ]),
+    );
+    expect(replayed[1]?.path).toBe("/api/hooks/task-2/secret-tok-2");
+    expect(replayed[1]?.headers).toEqual(
+      expect.arrayContaining([
+        [SEALED_WEBHOOK_HEADER, "1"],
+        [SEALED_WEBHOOK_METHOD_HEADER, "POST"],
+      ]),
+    );
   });
 });

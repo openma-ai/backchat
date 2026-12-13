@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Reads hostname and generates initial environment ID for CLI join.
+// oxlint-disable effecttsgo/node-builtin-import -- Reads hostname and generates initial environment ID for CLI join.
 import * as NodeCrypto from "node:crypto";
 import * as NodeOS from "node:os";
 import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
@@ -19,6 +19,7 @@ import {
   readPersistedTunnelConfig,
   registerWithBackchatTunnel,
   removePersistedTunnelConfig,
+  rotateBackchatTunnelToken,
   writePersistedTunnelConfig,
 } from "../tunnel/BackchatTunnelState.ts";
 import { baseDirFlag } from "./config.ts";
@@ -107,6 +108,7 @@ const joinCommand = Command.make("join", {
             ...(joinCode ? { joinCode } : {}),
             environmentId,
             label,
+            stateDir: paths.stateDir,
           }),
         catch: (error) =>
           new TunnelCliError({
@@ -176,7 +178,41 @@ const disconnectCommand = Command.make("disconnect", {
   ),
 );
 
+const rotateTokenCommand = Command.make("rotate-token", {
+  baseDir: baseDirFlag,
+}).pipe(
+  Command.withDescription(
+    "Rotate the Backchat tunnel node token (reusing the old token revokes the tunnel).",
+  ),
+  Command.withHandler((flags) =>
+    Effect.gen(function* () {
+      const paths = yield* resolveTunnelStateDir(Option.getOrUndefined(flags.baseDir));
+      const persisted = readPersistedTunnelConfig(paths.stateDir);
+      if (!persisted) {
+        return yield* new TunnelCliError({
+          detail: `Backchat tunnel is not configured (${backchatTunnelConfigPath(paths.stateDir)}).`,
+        });
+      }
+      const updated = yield* Effect.tryPromise({
+        try: () => rotateBackchatTunnelToken(paths.stateDir, persisted),
+        catch: (error) =>
+          new TunnelCliError({
+            detail: error instanceof Error ? error.message : String(error),
+          }),
+      });
+      yield* Console.log(
+        [
+          "Rotated Backchat tunnel node token.",
+          `Public URL: ${updated.publicUrl}`,
+          `Slug: ${updated.slug}`,
+          "Any running Backchat server will reconnect with the new token within 5 seconds.",
+        ].join("\n"),
+      );
+    }),
+  ),
+);
+
 export const tunnelCommand = Command.make("tunnel").pipe(
   Command.withDescription("Connect this machine through the self-hosted Backchat L7 tunnel relay."),
-  Command.withSubcommands([joinCommand, statusCommand, disconnectCommand]),
+  Command.withSubcommands([joinCommand, statusCommand, rotateTokenCommand, disconnectCommand]),
 );

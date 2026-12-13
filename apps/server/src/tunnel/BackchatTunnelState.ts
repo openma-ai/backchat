@@ -1,6 +1,12 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalFetch:off - Persists owner-only tunnel credentials and registers via HTTP outside Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-fetch -- Persists owner-only tunnel credentials and registers via HTTP outside Effect runtime.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
+
+import {
+  deriveWebhookEncryptionPublicKey,
+  getOrCreateBackchatE2eeIdentity,
+  signBackchatNodePopHeaders,
+} from "./BackchatE2eeIdentity.ts";
 
 export const DEFAULT_BACKCHAT_TUNNEL_RELAY_URL = "https://api.backchat.openma.ai";
 const LEGACY_BACKCHAT_TUNNEL_RELAY_ORIGIN = "https://relay.backchat.openma.ai";
@@ -20,6 +26,8 @@ export interface PersistedBackchatTunnelConfig {
   readonly nodeToken: string;
   readonly environmentId: string;
   readonly label?: string;
+  readonly popBound?: boolean;
+  readonly webhookSealed?: boolean;
   readonly registeredAt: string;
 }
 
@@ -73,6 +81,8 @@ export function readPersistedTunnelConfig(stateDir: string): PersistedBackchatTu
       ...(typeof parsed.label === "string" && parsed.label.trim().length > 0
         ? { label: parsed.label.trim() }
         : {}),
+      ...(typeof parsed.popBound === "boolean" ? { popBound: parsed.popBound } : {}),
+      ...(typeof parsed.webhookSealed === "boolean" ? { webhookSealed: parsed.webhookSealed } : {}),
       registeredAt: parsed.registeredAt,
     };
     if (parsed.relayUrl.trim() !== normalizedRelayUrl) {
@@ -209,13 +219,29 @@ export async function registerWithBackchatTunnel(input: {
   readonly joinCode?: string;
   readonly environmentId: string;
   readonly label?: string;
+  readonly stateDir?: string;
+  readonly identityPubKey?: string;
+  readonly webhookEncPubKey?: string;
 }): Promise<PersistedBackchatTunnelConfig> {
   const relayUrl = normalizeRelayUrl(input.relayUrl);
   const trimmedCode = input.joinCode?.trim() ?? "";
+  let identityPubKey = input.identityPubKey?.trim() || "";
+  let webhookEncPubKey = input.webhookEncPubKey?.trim() || "";
+  if (input.stateDir && (!identityPubKey || !webhookEncPubKey)) {
+    const identity = getOrCreateBackchatE2eeIdentity(input.stateDir);
+    if (!identityPubKey) {
+      identityPubKey = identity.publicKeyBase64Url;
+    }
+    if (!webhookEncPubKey) {
+      webhookEncPubKey = deriveWebhookEncryptionPublicKey(identity.privateKey).publicKeyBase64Url;
+    }
+  }
   const body = JSON.stringify({
     ...(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
     environmentId: input.environmentId.trim(),
     ...(input.label && input.label.trim().length > 0 ? { label: input.label.trim() } : {}),
+    ...(identityPubKey.length > 0 ? { identityPubKey } : {}),
+    ...(webhookEncPubKey.length > 0 ? { webhookEncPubKey } : {}),
   });
   const init: RequestInit = {
     method: "POST",
@@ -236,6 +262,8 @@ export async function registerWithBackchatTunnel(input: {
     nodeToken?: string;
     environmentId?: string;
     label?: string | null;
+    popBound?: boolean;
+    webhookSealed?: boolean;
     createdAt?: string;
     error?: string;
     message?: string;
@@ -264,6 +292,54 @@ export async function registerWithBackchatTunnel(input: {
     ...(typeof payload.label === "string" && payload.label.trim().length > 0
       ? { label: payload.label.trim() }
       : {}),
+    ...(typeof payload.popBound === "boolean" ? { popBound: payload.popBound } : {}),
+    ...(typeof payload.webhookSealed === "boolean" ? { webhookSealed: payload.webhookSealed } : {}),
     registeredAt: payload.createdAt ?? new Date().toISOString(),
   };
+}
+
+export async function rotateBackchatTunnelToken(
+  stateDir: string,
+  config: PersistedBackchatTunnelConfig,
+): Promise<PersistedBackchatTunnelConfig> {
+  const relayUrl = normalizeRelayUrl(config.relayUrl);
+  const path = "/api/v1/devices/rotate-token";
+  const identity = getOrCreateBackchatE2eeIdentity(stateDir);
+  const popHeaders = signBackchatNodePopHeaders({
+    identityPrivateKey32: identity.privateKey,
+    method: "POST",
+    path,
+    slug: config.slug,
+    environmentId: config.environmentId,
+  });
+  const response = await fetch(`${relayUrl}${path}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${config.nodeToken}`,
+      "x-backchat-slug": config.slug,
+      "x-backchat-environment-id": config.environmentId,
+      accept: "application/json",
+      ...popHeaders,
+    },
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    nodeToken?: string;
+    error?: string;
+    message?: string;
+  };
+  if (
+    !response.ok ||
+    typeof payload.nodeToken !== "string" ||
+    payload.nodeToken.trim().length === 0
+  ) {
+    throw new Error(
+      `Tunnel token rotation failed (${response.status}): ${payload.message ?? payload.error ?? response.statusText}`,
+    );
+  }
+  const updated: PersistedBackchatTunnelConfig = {
+    ...config,
+    nodeToken: payload.nodeToken.trim(),
+  };
+  writePersistedTunnelConfig(stateDir, updated);
+  return updated;
 }

@@ -108,6 +108,12 @@ export type TunnelControlMessage =
       readonly id: number;
       readonly code?: number;
       readonly reason?: string;
+    }
+  | {
+      readonly t: "security_alert";
+      readonly code: "takeover_blocked" | "session_replaced";
+      readonly message: string;
+      readonly at: number;
     };
 
 export interface DecodedBinaryFrame {
@@ -420,7 +426,10 @@ export function extractForwardedRequestHeaders(
       HOP_BY_HOP_REQUEST_HEADERS.has(name) ||
       connectionTokens.has(name) ||
       name === "host" ||
-      name === "x-forwarded-for"
+      name === "x-forwarded-for" ||
+      name === SEALED_WEBHOOK_HEADER ||
+      name === SEALED_WEBHOOK_METHOD_HEADER ||
+      name.startsWith("x-backchat-internal-")
     ) {
       return;
     }
@@ -481,6 +490,194 @@ export async function timingSafeEqualStrings(left: string, right: string): Promi
     diff |= leftHash.charCodeAt(i) ^ rightHash.charCodeAt(i);
   }
   return diff === 0;
+}
+
+export const NODE_POP_DOMAIN = "backchat-node-pop-v1";
+export const NODE_POP_MAX_SKEW_MS = 60_000;
+export const SEALED_WEBHOOK_HEADER = "x-backchat-sealed-webhook";
+export const SEALED_WEBHOOK_METHOD_HEADER = "x-backchat-sealed-webhook-method";
+export const SEALED_WEBHOOK_CONTENT_TYPE = "application/vnd.backchat.sealed-webhook+json";
+export const SEALED_WEBHOOK_HKDF_INFO = "backchat-sealed-webhook-v1";
+
+export interface SealedWebhookEnvelope {
+  readonly v: 1;
+  readonly epk: string;
+  readonly iv: string;
+  readonly ct: string;
+}
+
+export function encodeBase64Url(bytes: Uint8Array): string {
+  if (bytes.byteLength === 0) {
+    return "";
+  }
+  let binary = "";
+  const chunkSize = 8192;
+  for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+    const slice = bytes.subarray(offset, Math.min(offset + chunkSize, bytes.byteLength));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+export function decodeBase64Url(input: string): Uint8Array | null {
+  const trimmed = input.trim();
+  if (trimmed.length === 0 || !/^[A-Za-z0-9_-]+$/.test(trimmed)) {
+    return null;
+  }
+  const mod = trimmed.length % 4;
+  if (mod === 1) {
+    return null;
+  }
+  const padded =
+    trimmed.replace(/-/g, "+").replace(/_/g, "/") + (mod === 0 ? "" : "=".repeat(4 - mod));
+  try {
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      out[i] = binary.charCodeAt(i);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function isValidBase64UrlKey32(value: string): boolean {
+  const decoded = decodeBase64Url(value);
+  return decoded !== null && decoded.byteLength === 32;
+}
+
+export function buildNodePopPayload(input: {
+  readonly method: string;
+  readonly path: string;
+  readonly slug: string;
+  readonly environmentId: string;
+  readonly ts: number;
+  readonly nonce: string;
+  readonly instanceId: string;
+}): Uint8Array {
+  return new TextEncoder().encode(
+    [
+      NODE_POP_DOMAIN,
+      input.method.toUpperCase(),
+      input.path,
+      input.slug,
+      input.environmentId,
+      String(input.ts),
+      input.nonce,
+      input.instanceId,
+    ].join("\n"),
+  );
+}
+
+export async function verifyEd25519PopSignature(input: {
+  readonly publicKeyBase64Url: string;
+  readonly payload: Uint8Array;
+  readonly signatureBase64Url: string;
+}): Promise<boolean> {
+  const publicKeyBytes = decodeBase64Url(input.publicKeyBase64Url);
+  const signatureBytes = decodeBase64Url(input.signatureBase64Url);
+  if (!publicKeyBytes || publicKeyBytes.byteLength !== 32) {
+    return false;
+  }
+  if (!signatureBytes || signatureBytes.byteLength !== 64) {
+    return false;
+  }
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      publicKeyBytes as Uint8Array<ArrayBuffer>,
+      { name: "Ed25519" },
+      false,
+      ["verify"],
+    );
+    return await crypto.subtle.verify(
+      "Ed25519",
+      key,
+      signatureBytes as Uint8Array<ArrayBuffer>,
+      input.payload as Uint8Array<ArrayBuffer>,
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function buildSealedWebhookAad(slug: string, method: string, path: string): Uint8Array {
+  return new TextEncoder().encode(`${slug}\n${method.toUpperCase()}\n${path}`);
+}
+
+export async function sealWebhookEnvelope(input: {
+  readonly recipientX25519PubKeyBase64Url: string;
+  readonly slug: string;
+  readonly method: string;
+  readonly path: string;
+  readonly headers: ReadonlyArray<TunnelHeaderEntry>;
+  readonly bodyBytes: Uint8Array;
+}): Promise<SealedWebhookEnvelope | null> {
+  const recipientPubBytes = decodeBase64Url(input.recipientX25519PubKeyBase64Url);
+  if (!recipientPubBytes || recipientPubBytes.byteLength !== 32) {
+    return null;
+  }
+  try {
+    const recipientKey = await crypto.subtle.importKey(
+      "raw",
+      recipientPubBytes as Uint8Array<ArrayBuffer>,
+      { name: "X25519" },
+      false,
+      [],
+    );
+    const ephemeral = (await crypto.subtle.generateKey({ name: "X25519" }, true, [
+      "deriveBits",
+    ])) as CryptoKeyPair;
+    const epkRaw = new Uint8Array(await crypto.subtle.exportKey("raw", ephemeral.publicKey));
+    const sharedBits = await crypto.subtle.deriveBits(
+      { name: "X25519", public: recipientKey },
+      ephemeral.privateKey,
+      256,
+    );
+    const hkdfKey = await crypto.subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]);
+    const aesKey = await crypto.subtle.deriveKey(
+      {
+        name: "HKDF",
+        hash: "SHA-256",
+        salt: epkRaw as Uint8Array<ArrayBuffer>,
+        info: new TextEncoder().encode(SEALED_WEBHOOK_HKDF_INFO),
+      },
+      hkdfKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt"],
+    );
+    const iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    const bodyB64 = encodeBase64Url(input.bodyBytes);
+    const plaintext = new TextEncoder().encode(
+      JSON.stringify({
+        headers: input.headers,
+        bodyB64Url: bodyB64,
+      }),
+    );
+    const aad = buildSealedWebhookAad(input.slug, input.method, input.path);
+    const ciphertext = new Uint8Array(
+      await crypto.subtle.encrypt(
+        {
+          name: "AES-GCM",
+          iv: iv as Uint8Array<ArrayBuffer>,
+          additionalData: aad as Uint8Array<ArrayBuffer>,
+        },
+        aesKey,
+        plaintext as Uint8Array<ArrayBuffer>,
+      ),
+    );
+    return {
+      v: 1,
+      epk: encodeBase64Url(epkRaw),
+      iv: encodeBase64Url(iv),
+      ct: encodeBase64Url(ciphertext),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function randomBase64Url(byteLength: number): string {

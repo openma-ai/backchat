@@ -1,10 +1,12 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off globalRandom:off - Outbound WebSocket tunnel client manages Node sockets, jittered backoff, and reconnect timers directly.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-date, effecttsgo/global-random -- Outbound WebSocket tunnel client manages Node sockets, jittered backoff, and reconnect timers directly.
+import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import * as NodeZlib from "node:zlib";
 import * as NodeWS from "@effect/platform-node/NodeWS";
 import { WebSocket as UndiciWebSocket } from "undici";
 
+import { signBackchatNodePopHeaders, unsealWebhookEnvelope } from "./BackchatE2eeIdentity.ts";
 import {
   CLIENT_TUNNEL_CAPABILITIES,
   COMPRESS_MAX_RATIO,
@@ -22,6 +24,8 @@ import {
   parseControlMessage,
   sanitizeLocalRequestPath,
   sanitizeWebSocketCloseCode,
+  SEALED_WEBHOOK_HEADER,
+  SEALED_WEBHOOK_METHOD_HEADER,
   TUNNEL_CHUNK_BYTES,
   TUNNEL_LANES,
   type TunnelControlMessage,
@@ -46,6 +50,9 @@ const WS_BATCH_FLUSH_MS = 16;
 const WS_BATCH_MAX_BYTES = 16 * 1024;
 const WS_BATCH_MAX_MESSAGES = 32;
 const REVOKED_CLOSE_CODE = 4003;
+const REPLACED_CLOSE_CODE = 4001;
+const REPLACED_MIN_RECONNECT_DELAY_MS = 5_000;
+const MAX_SEALED_WEBHOOK_ENVELOPE_BYTES = 2 * 1024 * 1024;
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -90,6 +97,12 @@ export interface BackchatTunnelLogger {
   readonly warn: (message: string, meta?: Record<string, unknown>) => void;
 }
 
+export interface BackchatTunnelSecurityAlert {
+  readonly code: "takeover_blocked" | "session_replaced";
+  readonly message: string;
+  readonly at: number;
+}
+
 export interface BackchatTunnelMetrics {
   readonly connected: boolean;
   readonly activeLanes: ReadonlyArray<TunnelLane>;
@@ -102,6 +115,7 @@ export interface BackchatTunnelMetrics {
   readonly savedBytes: number;
   readonly lastConnectedAt: number | null;
   readonly lastPongAt: number | null;
+  readonly lastSecurityAlert: BackchatTunnelSecurityAlert | null;
 }
 
 export interface BackchatP2pPunchSignal {
@@ -120,8 +134,12 @@ export interface BackchatTunnelClientOptions {
   readonly localHost?: "127.0.0.1" | "::1";
   readonly dualLane?: boolean;
   readonly strictE2eeOnly?: boolean;
+  readonly allowPlaintextWebhooks?: boolean;
+  readonly identityPrivateKey?: Uint8Array;
+  readonly instanceId?: string;
   readonly onConnectionChange?: (connected: boolean) => void;
   readonly onP2pPunch?: (signal: BackchatP2pPunchSignal) => void;
+  readonly onSecurityAlert?: (alert: BackchatTunnelSecurityAlert) => void;
   readonly logger?: BackchatTunnelLogger;
   readonly heartbeatIntervalMs?: number;
   readonly pongTimeoutMs?: number;
@@ -149,6 +167,14 @@ interface LaneState {
 interface ActiveHttpRequest {
   readonly lane: TunnelLane;
   readonly req: NodeHttp.ClientRequest;
+}
+
+interface PendingSealedWebhook {
+  readonly lane: TunnelLane;
+  readonly safePath: string;
+  readonly originalMethod: string;
+  readonly chunks: Array<Uint8Array>;
+  bufferedBytes: number;
 }
 
 interface ActiveHttpResponse {
@@ -328,9 +354,12 @@ const STRICT_E2EE_ALLOWED_HTTP_PREFIXES = [
   "/healthz",
 ] as const;
 
-function isPathAllowedUnderStrictE2ee(safePath: string): boolean {
+function isPathAllowedUnderStrictE2ee(safePath: string, allowPlaintextWebhooks: boolean): boolean {
   const pathname = (safePath.split("?")[0] ?? safePath).toLowerCase();
   if (pathname === "/" || pathname === "/index.html") {
+    return true;
+  }
+  if (allowPlaintextWebhooks && (pathname === "/api/hooks" || pathname.startsWith("/api/hooks/"))) {
     return true;
   }
   return STRICT_E2EE_ALLOWED_HTTP_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -361,6 +390,7 @@ function parseP2pPunchSignal(raw: string): BackchatP2pPunchSignal | null {
 export class BackchatTunnelClient {
   private readonly relayWsUrl: string;
   private readonly legacyRelayWsUrl: string;
+  private readonly instanceId: string;
   private useLegacyConnectPath = false;
   private hasEverConnected = false;
   private readonly publicHost: string;
@@ -384,10 +414,12 @@ export class BackchatTunnelClient {
   private rawBytesOut = 0;
   private lastConnectedAt: number | null = null;
   private lastPongAt: number | null = null;
+  private lastSecurityAlert: BackchatTunnelSecurityAlert | null = null;
   private lastWatchdogTick = Date.now();
   private watchdogTimer: ReturnType<typeof setInterval> | null = null;
 
   private readonly activeHttp = new Map<number, ActiveHttpRequest>();
+  private readonly pendingSealedWebhooks = new Map<number, PendingSealedWebhook>();
   private readonly activeHttpResponses = new Map<number, ActiveHttpResponse>();
   private readonly httpResponseBuffers = new Map<number, HttpResponseBuffer>();
   private readonly httpBackpressureTimers = new Map<number, HttpBackpressureTimer>();
@@ -396,6 +428,7 @@ export class BackchatTunnelClient {
 
   constructor(options: BackchatTunnelClientOptions) {
     this.options = options;
+    this.instanceId = options.instanceId?.trim() || NodeCrypto.randomUUID();
     this.relayWsUrl = buildConnectWsUrl(options.relayUrl, "/api/v1/stream");
     this.legacyRelayWsUrl = buildConnectWsUrl(options.relayUrl, "/api/tunnel/connect");
     this.publicHost = new URL(options.publicUrl).host.toLowerCase();
@@ -464,6 +497,7 @@ export class BackchatTunnelClient {
       savedBytes,
       lastConnectedAt: this.lastConnectedAt,
       lastPongAt: this.lastPongAt,
+      lastSecurityAlert: this.lastSecurityAlert,
     };
   }
 
@@ -798,6 +832,7 @@ export class BackchatTunnelClient {
         activeRes.res.destroy();
       } catch {}
     }
+    this.pendingSealedWebhooks.delete(id);
     const activeReq = this.activeHttp.get(id);
     if (activeReq) {
       this.activeHttp.delete(id);
@@ -871,6 +906,13 @@ export class BackchatTunnelClient {
       try {
         entry.res.destroy();
       } catch {}
+    }
+    for (const [id, entry] of this.pendingSealedWebhooks) {
+      if (entry.lane !== lane) {
+        continue;
+      }
+      this.pendingSealedWebhooks.delete(id);
+      this.cancelledHttpIds.delete(id);
     }
     for (const [id, entry] of this.activeHttp) {
       if (entry.lane !== lane) {
@@ -967,19 +1009,34 @@ export class BackchatTunnelClient {
       } catch {}
     }
 
+    const connectUrl = this.useLegacyConnectPath ? this.legacyRelayWsUrl : this.relayWsUrl;
+    const connectPathname = new URL(connectUrl).pathname;
     const headers: Record<string, string> = {
       authorization: `Bearer ${this.options.nodeToken}`,
       "x-backchat-slug": this.options.slug,
       "x-backchat-environment-id": this.options.environmentId,
       "x-backchat-caps": CLIENT_TUNNEL_CAPABILITIES,
       "x-backchat-lane": laneState.lane,
+      "x-backchat-instance-id": this.instanceId,
     };
+    if (this.options.identityPrivateKey) {
+      Object.assign(
+        headers,
+        signBackchatNodePopHeaders({
+          identityPrivateKey32: this.options.identityPrivateKey,
+          method: "GET",
+          path: connectPathname,
+          slug: this.options.slug,
+          environmentId: this.options.environmentId,
+          instanceId: this.instanceId,
+        }),
+      );
+    }
     const rttHint = laneState.rttMs ?? this.getPreferredRttMs();
     if (rttHint !== null) {
       headers["x-backchat-rtt-ms"] = String(rttHint);
     }
 
-    const connectUrl = this.useLegacyConnectPath ? this.legacyRelayWsUrl : this.relayWsUrl;
     const ws = new UndiciWebSocket(connectUrl, {
       headers,
     });
@@ -1034,6 +1091,21 @@ export class BackchatTunnelClient {
       if (event.code === REVOKED_CLOSE_CODE) {
         this.handleRevocation(laneState.lane, event.reason);
         return;
+      }
+
+      if (event.code === REPLACED_CLOSE_CODE) {
+        const alert: BackchatTunnelSecurityAlert = {
+          code: "session_replaced",
+          message:
+            event.reason ||
+            "Tunnel session was replaced by another connection; check for duplicate processes or leaked credentials.",
+          at: Date.now(),
+        };
+        this.recordSecurityAlert(alert);
+        laneState.reconnectDelayMs = Math.max(
+          laneState.reconnectDelayMs,
+          REPLACED_MIN_RECONNECT_DELAY_MS,
+        );
       }
 
       this.updateAggregateConnected();
@@ -1096,6 +1168,22 @@ export class BackchatTunnelClient {
       }
 
       if (frame.frameType === FRAME_HTTP_REQ_BODY) {
+        const pendingSealed = this.pendingSealedWebhooks.get(frame.streamId);
+        if (pendingSealed) {
+          pendingSealed.bufferedBytes += payload.byteLength;
+          if (pendingSealed.bufferedBytes > MAX_SEALED_WEBHOOK_ENVELOPE_BYTES) {
+            this.pendingSealedWebhooks.delete(frame.streamId);
+            this.sendControl(lane, {
+              t: "http_err",
+              id: frame.streamId,
+              status: 413,
+              message: "Sealed webhook envelope exceeds maximum size",
+            });
+            return;
+          }
+          pendingSealed.chunks.push(payload);
+          return;
+        }
         const active = this.activeHttp.get(frame.streamId);
         if (active && !active.req.destroyed) {
           active.req.write(payload);
@@ -1177,11 +1265,25 @@ export class BackchatTunnelClient {
         }
         return;
       }
+      case "security_alert": {
+        this.recordSecurityAlert({
+          code: message.code,
+          message: message.message,
+          at: message.at,
+        });
+        return;
+      }
       case "http_req": {
         this.handleHttpReq(lane, message);
         return;
       }
       case "http_req_end": {
+        const pendingSealed = this.pendingSealedWebhooks.get(message.id);
+        if (pendingSealed) {
+          this.pendingSealedWebhooks.delete(message.id);
+          this.finishSealedWebhookRequest(message.id, pendingSealed);
+          return;
+        }
         const active = this.activeHttp.get(message.id);
         if (active && !active.req.destroyed) {
           active.req.end();
@@ -1233,6 +1335,66 @@ export class BackchatTunnelClient {
     }
   }
 
+  private recordSecurityAlert(alert: BackchatTunnelSecurityAlert): void {
+    this.lastSecurityAlert = alert;
+    this.options.logger?.warn("Backchat tunnel security alert", {
+      slug: this.options.slug,
+      code: alert.code,
+      message: alert.message,
+      at: alert.at,
+    });
+    try {
+      this.options.onSecurityAlert?.(alert);
+    } catch {}
+  }
+
+  private finishSealedWebhookRequest(id: number, pending: PendingSealedWebhook): void {
+    if (!this.options.identityPrivateKey) {
+      this.sendControl(pending.lane, {
+        t: "http_err",
+        id,
+        status: 403,
+        message: "sealed_webhook_identity_unavailable",
+      });
+      return;
+    }
+    const rawEnvelope = concatUint8Arrays(pending.chunks, pending.bufferedBytes);
+    const envelopeJson = textDecoder.decode(rawEnvelope);
+    const unsealed = unsealWebhookEnvelope({
+      identityPrivateKey32: this.options.identityPrivateKey,
+      slug: this.options.slug,
+      method: pending.originalMethod,
+      path: pending.safePath,
+      envelopeJson,
+    });
+    if (!unsealed) {
+      this.options.logger?.warn("Failed to decrypt sealed offline webhook envelope", {
+        slug: this.options.slug,
+        path: pending.safePath,
+      });
+      this.sendControl(pending.lane, {
+        t: "http_err",
+        id,
+        status: 403,
+        message: "sealed_webhook_decrypt_failed",
+      });
+      return;
+    }
+    this.dispatchLocalHttpRequest(
+      pending.lane,
+      {
+        t: "http_req",
+        id,
+        method: pending.originalMethod,
+        path: pending.safePath,
+        headers: unsealed.headers,
+        hasBody: false,
+      },
+      pending.safePath,
+      unsealed.bodyBytes,
+    );
+  }
+
   private handleHttpReq(
     lane: TunnelLane,
     message: Extract<TunnelControlMessage, { readonly t: "http_req" }>,
@@ -1247,7 +1409,10 @@ export class BackchatTunnelClient {
       });
       return;
     }
-    if (this.options.strictE2eeOnly && !isPathAllowedUnderStrictE2ee(safePath)) {
+    if (
+      this.options.strictE2eeOnly &&
+      !isPathAllowedUnderStrictE2ee(safePath, this.options.allowPlaintextWebhooks === true)
+    ) {
       this.sendControl(lane, {
         t: "http_err",
         id: message.id,
@@ -1257,9 +1422,52 @@ export class BackchatTunnelClient {
       return;
     }
 
+    let isSealedWebhook = false;
+    let sealedMethod: string | null = null;
+    for (const [rawName, value] of message.headers) {
+      const lower = rawName.toLowerCase();
+      if (lower === SEALED_WEBHOOK_HEADER && value.trim() === "1") {
+        isSealedWebhook = true;
+      } else if (lower === SEALED_WEBHOOK_METHOD_HEADER && value.trim().length > 0) {
+        sealedMethod = value.trim().toUpperCase();
+      }
+    }
+
+    if (isSealedWebhook) {
+      const pending: PendingSealedWebhook = {
+        lane,
+        safePath,
+        originalMethod: sealedMethod ?? message.method.toUpperCase(),
+        chunks: [],
+        bufferedBytes: 0,
+      };
+      this.cancelledHttpIds.delete(message.id);
+      if (!message.hasBody) {
+        this.finishSealedWebhookRequest(message.id, pending);
+        return;
+      }
+      this.pendingSealedWebhooks.set(message.id, pending);
+      return;
+    }
+
+    this.dispatchLocalHttpRequest(lane, message, safePath);
+  }
+
+  private dispatchLocalHttpRequest(
+    lane: TunnelLane,
+    message: Extract<TunnelControlMessage, { readonly t: "http_req" }>,
+    safePath: string,
+    bufferedBody?: Uint8Array,
+  ): void {
     this.cancelledHttpIds.delete(message.id);
     const method = message.method.toUpperCase();
     const headers = toNodeHttpHeaders(message.headers, this.publicHost);
+    if (bufferedBody !== undefined) {
+      delete headers["content-length"];
+      if (bufferedBody.byteLength > 0 && method !== "GET" && method !== "HEAD") {
+        headers["content-length"] = String(bufferedBody.byteLength);
+      }
+    }
 
     // Hardcoded loopback-only target prevents any SSRF outside this server's local listener.
     const localReq = NodeHttp.request(
@@ -1426,7 +1634,13 @@ export class BackchatTunnelClient {
     });
 
     this.activeHttp.set(message.id, { lane, req: localReq });
-    if (!message.hasBody) {
+    if (bufferedBody !== undefined) {
+      if (bufferedBody.byteLength > 0 && method !== "GET" && method !== "HEAD") {
+        localReq.end(bufferedBody);
+      } else {
+        localReq.end();
+      }
+    } else if (!message.hasBody) {
       localReq.end();
     }
   }

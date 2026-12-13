@@ -217,7 +217,9 @@ import * as McpOAuthHttp from "./auth/mcpOAuthHttp.ts";
 import {
   relayHookBaseUrl,
   ScheduledTaskWebhookOrigin,
+  WEBHOOK_ROUTE_PREFIX,
 } from "./scheduledTasks/ScheduledTaskService.ts";
+import { readPersistedTunnelConfig } from "./tunnel/BackchatTunnelState.ts";
 import {
   CLOUD_ENDPOINT_RUNTIME_CONFIG,
   decodeRuntimeConfig,
@@ -681,24 +683,36 @@ const layerScheduledTaskWebhookOrigin = Layer.effect(
   ScheduledTaskWebhookOrigin,
   Effect.gen(function* () {
     const secrets = yield* ServerSecretStore.ServerSecretStore;
+    const serverConfig = yield* ServerConfig.ServerConfig;
+    const environmentIdentity = yield* ServerEnvironment.ServerEnvironmentIdentity;
     return Effect.gen(function* () {
       const [relayUrl, tunnelConfig] = yield* Effect.all([
         secrets.get(RELAY_URL_SECRET),
         secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG),
       ]).pipe(Effect.orElseSucceed(() => [Option.none(), Option.none()] as const));
-      if (Option.isNone(relayUrl) || Option.isNone(tunnelConfig)) {
-        return { relayHookBaseUrl: null };
-      }
-      const config = decodeRuntimeConfig(new TextDecoder().decode(tunnelConfig.value));
-      return {
-        relayHookBaseUrl: relayHookBaseUrl({
+      if (Option.isSome(relayUrl) && Option.isSome(tunnelConfig)) {
+        const config = decodeRuntimeConfig(new TextDecoder().decode(tunnelConfig.value));
+        const t3RelayBase = relayHookBaseUrl({
           relayUrl: new TextDecoder().decode(relayUrl.value),
           tunnelName: Option.isSome(config) ? config.value.tunnelName : undefined,
-        }),
-      };
+        });
+        if (t3RelayBase !== null) {
+          return { relayHookBaseUrl: t3RelayBase };
+        }
+      }
+      const persistedTunnel = readPersistedTunnelConfig(serverConfig.stateDir);
+      if (persistedTunnel !== null) {
+        const environmentId = yield* environmentIdentity.getEnvironmentId;
+        if (persistedTunnel.environmentId === environmentId) {
+          return {
+            relayHookBaseUrl: `${persistedTunnel.publicUrl.replace(/\/+$/u, "")}${WEBHOOK_ROUTE_PREFIX}`,
+          };
+        }
+      }
+      return { relayHookBaseUrl: null };
     });
   }),
-);
+).pipe(Layer.provide(layerServerEnvironment));
 
 const layerTaskFolders = TaskFolders.layer.pipe(
   Layer.provide(

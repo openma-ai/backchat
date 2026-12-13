@@ -25,6 +25,10 @@ import {
   parseTunnelLane,
   randomBase64Url,
   sanitizeWebSocketCloseCode,
+  SEALED_WEBHOOK_CONTENT_TYPE,
+  SEALED_WEBHOOK_HEADER,
+  SEALED_WEBHOOK_METHOD_HEADER,
+  sealWebhookEnvelope,
   selectPreferredLaneForHttp,
   TUNNEL_CHUNK_BYTES,
   TUNNEL_LANES,
@@ -49,7 +53,7 @@ export const RESUMABLE_WS_MAX_FRAMES = 256;
 const RESUME_ID_RE = /^[A-Za-z0-9_-]{8,96}$/;
 
 const MAX_HELD_WEBHOOKS = 50;
-const MAX_HELD_WEBHOOK_BODY_BYTES = 256 * 1024;
+const MAX_HELD_WEBHOOK_BODY_BYTES = 1024 * 1024;
 const HELD_WEBHOOK_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_WEBHOOK_REPLAY_ATTEMPTS = 3;
 
@@ -61,6 +65,8 @@ interface HostWsAttachment {
   readonly caps?: ReadonlyArray<string>;
   readonly rttMs?: number | null;
   readonly reconnectCount?: number;
+  readonly instanceId?: string | null;
+  readonly clientIpHash?: string | null;
 }
 
 interface ClientWsAttachment {
@@ -97,6 +103,7 @@ type HeldWebhookRow = {
   readonly path: string;
   readonly headers_json: string;
   readonly body_b64: string;
+  readonly sealed_envelope: string | null;
   readonly created_at: number;
 };
 
@@ -263,6 +270,8 @@ function base64ToBytes(b64: string): Uint8Array {
 
 function isWebhookHoldPath(pathname: string): boolean {
   return (
+    pathname === "/api/hooks" ||
+    pathname.startsWith("/api/hooks/") ||
     pathname === "/api/webhooks" ||
     pathname.startsWith("/api/webhooks/") ||
     pathname === "/hooks" ||
@@ -288,8 +297,14 @@ export class TunnelNodeDO {
   private readonly hostSockets = new Map<TunnelLane, WebSocket>();
   private readonly hostConnectedAtByLane = new Map<TunnelLane, number>();
   private readonly hostCapsByLane = new Map<TunnelLane, Set<string>>();
+  private readonly hostInstanceIdByLane = new Map<TunnelLane, string>();
+  private readonly hostClientIpHashByLane = new Map<TunnelLane, string>();
   private readonly hasConnectedLaneOnce = new Set<TunnelLane>();
   private lastDisconnectedAt: number | null = null;
+  private takeoverRejectCount = 0;
+  private lastTakeoverAttemptAt: number | null = null;
+  private nodeSlug: string | null = null;
+  private webhookEncPubKey: string | null = null;
   private colo: string | null = null;
   private rttMs: number | null = null;
   private reconnectCount = 0;
@@ -347,10 +362,63 @@ export class TunnelNodeDO {
         path TEXT NOT NULL,
         headers_json TEXT NOT NULL,
         body_b64 TEXT NOT NULL,
+        sealed_envelope TEXT,
         created_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_held_webhooks_created_at ON held_webhooks(created_at);
+      CREATE TABLE IF NOT EXISTS node_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
     `);
+    try {
+      this.sql.exec("ALTER TABLE held_webhooks ADD COLUMN sealed_envelope TEXT");
+    } catch {
+      // Column already exists on fresh or already-migrated DO SQLite instances.
+    }
+    this.loadPersistedNodeMeta();
+  }
+
+  private loadPersistedNodeMeta(): void {
+    if (!this.sql) {
+      return;
+    }
+    const rows = this.sql
+      .exec<{ readonly key: string; readonly value: string }>("SELECT key, value FROM node_meta")
+      .toArray();
+    for (const row of rows) {
+      if (row.key === "slug" && row.value.length > 0) {
+        this.nodeSlug = row.value;
+      } else if (row.key === "webhook_enc_pub_key" && row.value.length > 0) {
+        this.webhookEncPubKey = row.value;
+      }
+    }
+  }
+
+  private persistNodeMeta(key: "slug" | "webhook_enc_pub_key", value: string): void {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return;
+    }
+    if (key === "slug") {
+      if (this.nodeSlug === trimmed) {
+        return;
+      }
+      this.nodeSlug = trimmed;
+    } else {
+      if (this.webhookEncPubKey === trimmed) {
+        return;
+      }
+      this.webhookEncPubKey = trimmed;
+    }
+    if (!this.sql) {
+      return;
+    }
+    this.sql.exec(
+      "INSERT INTO node_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      key,
+      trimmed,
+    );
   }
 
   private applyHostAttachment(lane: TunnelLane, attachment: HostWsAttachment): void {
@@ -369,11 +437,19 @@ export class TunnelNodeDO {
       this.reconnectCount = attachment.reconnectCount;
     }
     this.hostCapsByLane.set(lane, new Set(attachment.caps ?? []));
+    if (typeof attachment.instanceId === "string" && attachment.instanceId.length > 0) {
+      this.hostInstanceIdByLane.set(lane, attachment.instanceId);
+    }
+    if (typeof attachment.clientIpHash === "string" && attachment.clientIpHash.length > 0) {
+      this.hostClientIpHashByLane.set(lane, attachment.clientIpHash);
+    }
   }
 
   private persistHostAttachment(lane: TunnelLane, ws: WebSocket): void {
     const connectedAt = this.hostConnectedAtByLane.get(lane) ?? Date.now();
     const caps = Array.from(this.hostCapsByLane.get(lane) ?? []);
+    const instanceId = this.hostInstanceIdByLane.get(lane) ?? null;
+    const clientIpHash = this.hostClientIpHashByLane.get(lane) ?? null;
     writeWsAttachment(ws, {
       role: "host",
       lane,
@@ -382,6 +458,8 @@ export class TunnelNodeDO {
       caps,
       ...(this.rttMs !== null ? { rttMs: this.rttMs } : {}),
       reconnectCount: this.reconnectCount,
+      ...(instanceId !== null ? { instanceId } : {}),
+      ...(clientIpHash !== null ? { clientIpHash } : {}),
     });
   }
 
@@ -1019,13 +1097,14 @@ export class TunnelNodeDO {
       return false;
     }
     const method = request.method.toUpperCase();
+    const isHookPath = isWebhookHoldPath(url.pathname);
+    if (isHookPath) {
+      return method === "GET" || method === "POST" || method === "PUT" || method === "PATCH";
+    }
     if (method !== "POST" && method !== "PUT" && method !== "PATCH") {
       return false;
     }
-    return (
-      isWebhookHoldPath(url.pathname) ||
-      request.headers.get("x-backchat-hold-offline")?.trim() === "1"
-    );
+    return request.headers.get("x-backchat-hold-offline")?.trim() === "1";
   }
 
   private async holdOfflineWebhook(
@@ -1041,6 +1120,16 @@ export class TunnelNodeDO {
         },
         503,
       );
+    }
+
+    const internalSlug = request.headers.get("x-backchat-internal-slug")?.trim() ?? "";
+    const internalWebhookEncPubKey =
+      request.headers.get("x-backchat-internal-webhook-enc-pubkey")?.trim() ?? "";
+    if (internalSlug.length > 0) {
+      this.persistNodeMeta("slug", internalSlug);
+    }
+    if (internalWebhookEncPubKey.length > 0) {
+      this.persistNodeMeta("webhook_enc_pub_key", internalWebhookEncPubKey);
     }
 
     const now = Date.now();
@@ -1100,20 +1189,51 @@ export class TunnelNodeDO {
     const method = request.method.toUpperCase();
     const path = `${url.pathname}${url.search}`;
     const headers = extractForwardedRequestHeaders(request, publicHost);
-    const bodyB64 = bytesToBase64(bodyBytes);
 
-    this.sql.exec(
-      "INSERT INTO held_webhooks (id, method, path, headers_json, body_b64, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      id,
-      method,
-      path,
-      JSON.stringify(headers),
-      bodyB64,
-      now,
-    );
+    const effectiveEncPubKey = this.webhookEncPubKey;
+    const effectiveSlug = this.nodeSlug ?? publicHost;
+    let sealedEnvelopeJson: string | null = null;
+    if (effectiveEncPubKey) {
+      const sealed = await sealWebhookEnvelope({
+        recipientX25519PubKeyBase64Url: effectiveEncPubKey,
+        slug: effectiveSlug,
+        method,
+        path,
+        headers,
+        bodyBytes,
+      });
+      if (!sealed) {
+        return jsonResponse({ error: "webhook_seal_failed" }, 500);
+      }
+      sealedEnvelopeJson = JSON.stringify(sealed);
+    }
+
+    if (sealedEnvelopeJson !== null) {
+      this.sql.exec(
+        "INSERT INTO held_webhooks (id, method, path, headers_json, body_b64, sealed_envelope, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        id,
+        method,
+        path,
+        "[]",
+        "",
+        sealedEnvelopeJson,
+        now,
+      );
+    } else {
+      const bodyB64 = bytesToBase64(bodyBytes);
+      this.sql.exec(
+        "INSERT INTO held_webhooks (id, method, path, headers_json, body_b64, sealed_envelope, created_at) VALUES (?, ?, ?, ?, ?, NULL, ?)",
+        id,
+        method,
+        path,
+        JSON.stringify(headers),
+        bodyB64,
+        now,
+      );
+    }
 
     const heldCount = this.getHeldWebhookCount();
-    return jsonResponse({ queued: true, id, heldCount }, 202);
+    return jsonResponse({ queued: true, id, heldCount, sealed: sealedEnvelopeJson !== null }, 202);
   }
 
   private async replayHeldWebhooks(): Promise<void> {
@@ -1125,7 +1245,7 @@ export class TunnelNodeDO {
       this.pruneExpiredWebhooks();
       const rows = this.sql
         .exec<HeldWebhookRow>(
-          "SELECT id, method, path, headers_json, body_b64, created_at FROM held_webhooks ORDER BY created_at ASC",
+          "SELECT id, method, path, headers_json, body_b64, sealed_envelope, created_at FROM held_webhooks ORDER BY created_at ASC",
         )
         .toArray();
 
@@ -1133,16 +1253,28 @@ export class TunnelNodeDO {
         if (!this.getHostSocket()) {
           break;
         }
-        let headers: Array<TunnelHeaderEntry> = [];
-        try {
-          const parsed: unknown = JSON.parse(row.headers_json);
-          if (Array.isArray(parsed)) {
-            headers = parsed as Array<TunnelHeaderEntry>;
-          }
-        } catch {}
+        let outcome: { readonly status: number; readonly transportError: boolean };
+        if (row.sealed_envelope !== null && row.sealed_envelope.length > 0) {
+          const envelopeBytes = textEncoder.encode(row.sealed_envelope);
+          const sealedHeaders: Array<TunnelHeaderEntry> = [
+            [SEALED_WEBHOOK_HEADER, "1"],
+            [SEALED_WEBHOOK_METHOD_HEADER, row.method],
+            ["content-type", SEALED_WEBHOOK_CONTENT_TYPE],
+            ["content-length", String(envelopeBytes.byteLength)],
+          ];
+          outcome = await this.dispatchBufferedHttp("POST", row.path, sealedHeaders, envelopeBytes);
+        } else {
+          let headers: Array<TunnelHeaderEntry> = [];
+          try {
+            const parsed: unknown = JSON.parse(row.headers_json);
+            if (Array.isArray(parsed)) {
+              headers = parsed as Array<TunnelHeaderEntry>;
+            }
+          } catch {}
 
-        const bodyBytes = base64ToBytes(row.body_b64);
-        const outcome = await this.dispatchBufferedHttp(row.method, row.path, headers, bodyBytes);
+          const bodyBytes = base64ToBytes(row.body_b64);
+          outcome = await this.dispatchBufferedHttp(row.method, row.path, headers, bodyBytes);
+        }
 
         if (!outcome.transportError && outcome.status >= 200 && outcome.status < 500) {
           this.sql.exec("DELETE FROM held_webhooks WHERE id = ?", row.id);
@@ -1363,6 +1495,10 @@ export class TunnelNodeDO {
       this.wellKnownEnvCache = null;
       this.resolveHostConnectWaiters(false);
       this.teardownAllHostLanes(4003, "Tunnel node revoked", 404, { markDisconnected: true });
+      if (this.sql) {
+        this.sql.exec("DELETE FROM held_webhooks");
+      }
+      this.webhookReplayAttempts.clear();
       return jsonResponse({ ok: true });
     }
     if (url.pathname === "/__tunnel/warm-bootstrap") {
@@ -1457,6 +1593,12 @@ export class TunnelNodeDO {
         rawBytesOut: this.rawBytesOut,
         savedBytes,
         heldWebhooks: this.getHeldWebhookCount(),
+        takeoverRejectCount: this.takeoverRejectCount,
+        lastTakeoverAttemptAt:
+          this.lastTakeoverAttemptAt === null
+            ? null
+            : new Date(this.lastTakeoverAttemptAt).toISOString(),
+        webhookSealed: this.webhookEncPubKey !== null,
         p2p: this.p2pStore.getStats(),
       });
     }
@@ -1705,6 +1847,57 @@ export class TunnelNodeDO {
     const lane = parseTunnelLane(request.headers.get("x-backchat-lane"));
     this.syncHostSocketsFromHibernation();
 
+    const internalSlug = request.headers.get("x-backchat-internal-slug")?.trim() ?? "";
+    const internalWebhookEncPubKey =
+      request.headers.get("x-backchat-internal-webhook-enc-pubkey")?.trim() ?? "";
+    if (internalSlug.length > 0) {
+      this.persistNodeMeta("slug", internalSlug);
+    }
+    if (internalWebhookEncPubKey.length > 0) {
+      this.persistNodeMeta("webhook_enc_pub_key", internalWebhookEncPubKey);
+    }
+
+    const incomingInstanceId = request.headers.get("x-backchat-instance-id")?.trim() ?? "";
+    const incomingClientIpHash =
+      request.headers.get("x-backchat-internal-client-ip-hash")?.trim() ?? "";
+
+    // Anti-hijack guard: if another host process from a different network currently holds an active
+    // session, block silent takeover and alert the legitimate online host.
+    if (incomingInstanceId.length > 0 && incomingClientIpHash.length > 0) {
+      for (const activeLane of TUNNEL_LANES) {
+        const activeSocket = this.hostSockets.get(activeLane);
+        if (!isSocketOpen(activeSocket)) {
+          continue;
+        }
+        const activeInstanceId = this.hostInstanceIdByLane.get(activeLane) ?? "";
+        const activeIpHash = this.hostClientIpHashByLane.get(activeLane) ?? "";
+        if (
+          activeInstanceId.length > 0 &&
+          activeIpHash.length > 0 &&
+          activeInstanceId !== incomingInstanceId &&
+          activeIpHash !== incomingClientIpHash
+        ) {
+          const alertAt = Date.now();
+          this.takeoverRejectCount += 1;
+          this.lastTakeoverAttemptAt = alertAt;
+          this.sendControlOnLane(activeLane, {
+            t: "security_alert",
+            code: "takeover_blocked",
+            message:
+              "Blocked tunnel connection attempt from another network while this machine is online.",
+            at: alertAt,
+          });
+          return jsonResponse(
+            {
+              error: "tunnel_session_conflict",
+              message: "Another host session is currently active for this tunnel node.",
+            },
+            409,
+          );
+        }
+      }
+    }
+
     const hadPriorLaneConnection =
       this.hasConnectedLaneOnce.has(lane) ||
       this.hostSockets.has(lane) ||
@@ -1742,6 +1935,16 @@ export class TunnelNodeDO {
     const caps = parseTunnelCapabilities(request.headers.get("x-backchat-caps"));
     this.hostCapsByLane.set(lane, caps);
     this.hostConnectedAtByLane.set(lane, now);
+    if (incomingInstanceId.length > 0) {
+      this.hostInstanceIdByLane.set(lane, incomingInstanceId);
+    } else {
+      this.hostInstanceIdByLane.delete(lane);
+    }
+    if (incomingClientIpHash.length > 0) {
+      this.hostClientIpHashByLane.set(lane, incomingClientIpHash);
+    } else {
+      this.hostClientIpHashByLane.delete(lane);
+    }
     this.hostSockets.set(lane, server);
 
     const hostAttachment: HostWsAttachment = {
@@ -1752,6 +1955,8 @@ export class TunnelNodeDO {
       caps: Array.from(caps),
       ...(this.rttMs !== null ? { rttMs: this.rttMs } : {}),
       reconnectCount: this.reconnectCount,
+      ...(incomingInstanceId.length > 0 ? { instanceId: incomingInstanceId } : {}),
+      ...(incomingClientIpHash.length > 0 ? { clientIpHash: incomingClientIpHash } : {}),
     };
 
     if (this.ctx && typeof this.ctx.acceptWebSocket === "function") {
@@ -1807,6 +2012,8 @@ export class TunnelNodeDO {
     this.hostSockets.delete(lane);
     this.hostConnectedAtByLane.delete(lane);
     this.hostCapsByLane.delete(lane);
+    this.hostInstanceIdByLane.delete(lane);
+    this.hostClientIpHashByLane.delete(lane);
 
     if (options.markDisconnected && this.hostSockets.size === 0) {
       this.lastDisconnectedAt = Date.now();
