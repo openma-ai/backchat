@@ -28,6 +28,10 @@ on:
         options:
           - self-hosted
           - github-hosted
+      allow_overwrite_version:
+        description: Allow publishing a version <= live R2 latest-mac.yml (emergency asset replacement only)
+        type: boolean
+        default: false
   push:
     branches:
       - release/**
@@ -48,6 +52,25 @@ jobs:
     steps:
       - name: Check out Backchat
         uses: actions/checkout@v4
+
+      - name: Preflight release versions and anti-overwrite check
+        shell: bash
+        env:
+          PUBLISH_RELEASE: ${{ github.event.inputs.publish_release == 'true' || startsWith(github.ref, 'refs/heads/release/') }}
+          ALLOW_OVERWRITE_VERSION: ${{ github.event.inputs.allow_overwrite_version == 'true' }}
+        run: |
+          set -euo pipefail
+          for dir in "$HOME/.vite-plus/bin" "$HOME/.local/bin" "/opt/homebrew/bin"; do
+            [[ -d "$dir" ]] && export PATH="$dir:$PATH"
+          done
+          args=()
+          if [[ "$PUBLISH_RELEASE" == "true" ]]; then
+            args+=(--check-live)
+          fi
+          if [[ "$ALLOW_OVERWRITE_VERSION" == "true" ]]; then
+            args+=(--allow-overwrite)
+          fi
+          node scripts/check-release-version.mjs "${args[@]}"
 
       - name: Preflight Apple Developer notarization credentials
         shell: bash
@@ -424,9 +447,15 @@ jobs:
           R2_RELEASES_BUCKET: backchat-releases
           GH_TOKEN: ${{ github.token }}
           TARGET_MODE: ${{ github.event.inputs.target_mode || 'zip' }}
+          ALLOW_OVERWRITE_VERSION: ${{ github.event.inputs.allow_overwrite_version == 'true' }}
         run: |
           set -euo pipefail
           test -f release/latest-mac.yml
+          verify_args=(--built-manifest release/latest-mac.yml --check-live)
+          if [[ "$ALLOW_OVERWRITE_VERSION" == "true" ]]; then
+            verify_args+=(--allow-overwrite)
+          fi
+          node scripts/check-release-version.mjs "${verify_args[@]}"
           version=$(awk '/^version:[[:space:]]*/ {print $2; exit}' release/latest-mac.yml | tr -d "\"'")
           test -n "$version"
           tag="v${version}"

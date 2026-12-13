@@ -38,3 +38,17 @@ vp i
 vp run i18n:check
 pnpm exec effect-tsgo tsrs --noEmit
 ```
+
+## Desktop release versioning
+
+Desktop packaging (`scripts/build-desktop-artifact.ts`) reads `apps/server/package.json`, not just `apps/desktop/package.json`. Never edit a single `package.json` to bump a release.
+
+- **Bump all 4 release manifests together**
+  ```bash
+  node scripts/update-release-package-versions.ts <x.y.z>
+  ```
+- **Verify manifest sync and live R2 version before pushing**
+  ```bash
+  node scripts/check-release-version.mjs --check-live
+  ```
+- `.github/workflows/build-dmg.yml` runs this check at preflight and again before uploading to R2, failing fast if manifests drift or if the version is `<=` the live `latest-mac.yml` feed.
