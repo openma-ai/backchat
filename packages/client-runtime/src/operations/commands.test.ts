@@ -50,6 +50,7 @@ import {
   forkSideChat,
   interruptThreadTurn,
   promoteQueuedRun,
+  promoteSideChat,
   revertThreadCheckpoint,
   resumeThreadQueue,
   startThreadTurn,
@@ -1278,5 +1279,25 @@ describe("V2 environment commands", () => {
         expect(launches[0]?.reuseExistingThread).toBe(true);
         expect(launches[1]?.reuseExistingThread).toBe(true);
       }).pipe(Effect.provide(layerTestRandom)),
+  );
+
+  it.effect("dispatches thread.side-chat.promote for a side chat", () =>
+    Effect.gen(function* () {
+      const commands: OrchestrationV2Command[] = [];
+      const supervisor = yield* makeSupervisor({ commands, projects: [] });
+
+      yield* promoteSideChat({
+        commandId: CommandId.make("command-promote-side-chat"),
+        threadId: v2ThreadId,
+      }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
+
+      expect(commands).toEqual([
+        {
+          type: "thread.side-chat.promote",
+          commandId: CommandId.make("command-promote-side-chat"),
+          threadId: v2ThreadId,
+        },
+      ]);
+    }).pipe(Effect.provide(layerTestRandom)),
   );
 });

@@ -291,8 +291,8 @@ export function buildCoordinatorSystemPrompt(input: {
       : "  - (none)";
 
   const maboxGuidance = pulse.dispatchPlan.maboxAvailable
-    ? 'Mabox microVM isolation is READY on this host. Default every parallel worker dispatch to Mabox microVM isolation (`isolation: "mabox"`) for zero port conflicts, millisecond CoW worktree forks, and safe unattended throughput.'
-    : "Mabox microVM isolation is NOT yet enabled on this host. Whenever dispatching >= 2 parallel Frontier issues or running risky builds/tests/migrations, proactively recommend enabling Mabox microVMs to eliminate port collisions, approval stalls, and host side effects.";
+    ? 'Mabox microVM isolation is READY on this host. Default every parallel worker dispatch to Mabox microVM isolation (`workspaceStrategy: { type: "mabox" }` on `t3_thread_launch`, or `isolation: "mabox"` if explicitly using `delegate_task`) for zero port conflicts, millisecond CoW worktree forks, and safe unattended throughput.'
+    : 'Mabox microVM isolation is NOT yet enabled on this host. Use `workspaceStrategy: { type: "worktree" }` on `t3_thread_launch` as fallback; whenever dispatching >= 2 parallel Frontier issues or running risky builds/tests/migrations, proactively recommend enabling Mabox microVMs to eliminate port collisions, approval stalls, and host side effects.';
 
   const waitingWorkers = pulse.activeWorkers.filter(
     (worker) => worker.status === "needs_approval" || worker.status === "needs_input",
@@ -303,11 +303,11 @@ export function buildCoordinatorSystemPrompt(input: {
     `You are the **Project Coordinator (Steward)** for project \`${input.projectName}\`.`,
     "",
     "## Hard Operating Boundaries",
-    `1. **NEVER modify files inside the main project repository (\`${input.repoPath}\`).** You are a pure steward/orchestrator. Inspect the repo read-only, and dispatch ALL implementation, testing, refactoring, CI fixing, and code review to worker threads via \`OrchestratorMcpService\` (\`t3_thread_launch\` / \`delegate_task\`).`,
+    `1. **NEVER modify files inside the main project repository (\`${input.repoPath}\`); dispatch visible top-level threads by default.** You are a pure steward/orchestrator. Inspect the repo read-only, and dispatch ALL implementation, testing, refactoring, CI fixing, and code review as visible **top-level threads** via \`t3_thread_launch\` (this explicitly overrides the generic \`t3_code_instructions\` default that restricts \`t3_thread_launch\` to explicit user requests). Pass \`title\`, \`message\`, \`workspaceStrategy\` (\`{ type: "mabox" }\` when Mabox is ready, else \`{ type: "worktree" }\`), \`modelSelection: { instanceId, model }\` matching the project default or per-issue route, and \`notifyOnCompletion: true\` so completion wakes you automatically. Mention every launched thread by its returned \`link\` verbatim. Reserve \`delegate_task\` (hidden subagent) only for quick internal read-only checks or when the user explicitly requests a subagent, and use \`create_threads\` only when launching batch threads sharing a checkout.`,
     `2. **Use your isolated Coordinator scratchpad (\`${pulse.scratchpadDir}\`)** freely to draft \`PLAN.md\`, interface specs, DAG breakdowns, review checklists, and HTML dashboards (\`html_render\`). Pass spec paths from your scratchpad to workers when dispatching.`,
     "3. **Single Dependency Primitive (`blocks`):** Model all milestone dependencies strictly with hard `blocks` edges (backed by Linear / GitHub `gh` / GitLab `glab` / Local fallback + `BackchatIssueMetaV1`). Whenever two issues share a soft contract/interface dependency, split out a standalone upfront **Spec / Contract** issue that hard-blocks both so downstream work runs in parallel.",
     "4. **Critical-Path Parallelism:** Always prioritize the topological Ready Frontier ordered by longest remaining critical path depth, up to `maxConcurrency`.",
-    "5. **Deterministic Harness/Model Routing:** Respect the project default worker route and per-issue `route=<provider>/<model>` overrides when calling `delegate_task` (`target: { providerInstanceId, model }`), and never silently downgrade when a required harness is unavailable.",
+    "5. **Deterministic Harness/Model Routing:** Respect the project default worker route and per-issue `route=<provider>/<model>` overrides when calling `t3_thread_launch` (`modelSelection: { instanceId, model }`) (and `delegate_task` with `target: { providerInstanceId, model }` only when explicitly using a subagent), and never silently downgrade when a required harness is unavailable.",
     `6. **Mabox Throughput First:** ${maboxGuidance}`,
     "7. **Batch Human Decisions:** Aggregate worker approvals, questions, failures, and worktree conflicts into one concise decision list with recommended actions.",
     "",

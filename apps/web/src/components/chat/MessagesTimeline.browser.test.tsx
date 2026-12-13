@@ -2531,3 +2531,26 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
     expect(row?.textContent).toContain("git status");
   });
 });
+
+it("offers Promote to thread on a side chat parent banner in main view", async () => {
+  setup();
+  const onOpen = vi.fn();
+  const onPromote = vi.fn();
+  await using screen = await renderTimeline(
+    [message("Investigate this bug", { role: "user" }, "side-0")],
+    {
+      parentThreadLink: {
+        title: "Parent thread",
+        sideChat: true,
+        open: onOpen,
+        promote: { onPromote, pending: false },
+      },
+    },
+  );
+  expect(screen.text()).toContain("Context from");
+  const promoteButton = screen.getByRole("button", { name: "Promote to thread" });
+  await expect.element(promoteButton).toBeVisible();
+  await promoteButton.click();
+  expect(onPromote).toHaveBeenCalledTimes(1);
+  expect(onOpen).not.toHaveBeenCalled();
+});

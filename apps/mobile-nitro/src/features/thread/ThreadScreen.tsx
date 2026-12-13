@@ -668,6 +668,29 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     serverEnvironment.configValueAtom(environmentId),
     (config) => config?.availableEditors.includes("devin") === true,
   );
+  const supportsSideChatPromote = useAtomValue(
+    serverEnvironment.configValueAtom(environmentId),
+    (config) => config?.environment.capabilities.sideChatPromote === true,
+  );
+  const canPromoteActiveSideChat =
+    shell?.lineage.sideChat === true && canOperate && supportsSideChatPromote;
+  const promoteActiveSideChat = async () => {
+    if (!canPromoteActiveSideChat) return;
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      threadEnvironment.promoteSideChat,
+      { environmentId, input: { threadId } },
+      { reportFailure: false },
+    );
+    if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
+    const error = squashAtomCommandFailure(result);
+    void showAlert(
+      m(msg("Could not promote side chat")),
+      error instanceof Error
+        ? (errorDisplayMessage(error, m) ?? error.message)
+        : m(msg("The side chat could not be promoted.")),
+    );
+  };
   const worktreePath = useAtomValue(environmentThreadDetails.worktreePathAtom(threadRef));
   // A thread bound for a worktree opens there or not at all, never in the project's own checkout.
   const requiresWorktreePath = useMemo(
@@ -707,6 +730,16 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
 
   // apps/mobile reaches these from its command palette and the thread row; Nitro has no palette.
   const threadMenuItems = [
+    ...(canPromoteActiveSideChat
+      ? [
+          {
+            id: "thread-promote-side-chat",
+            title: m(msg("Promote to thread")),
+            icon: "arrow.up.forward.square",
+            onPress: () => void promoteActiveSideChat(),
+          },
+        ]
+      : []),
     ...(hasDevin && editorCwd !== null
       ? [
           {

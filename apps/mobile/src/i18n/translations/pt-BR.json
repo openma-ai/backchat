@@ -4178,7 +4178,10 @@
   "db2eeccf47a34fa3": "Parar o agente?",
   "fac83bd7643624dd": ["Parar ", ["label"], "?"],
   "dbdf2bf688ab29ef": "Parar",
+  "f3fa014919a38f31": "Não foi possível promover o chat paralelo",
+  "4881726dfdfba9c3": "Não foi possível promover o chat paralelo.",
   "e24e37b097fc521a": ["Abrir no ", ["editor"]],
+  "e7410ef219696e8b": "Promover a thread",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -13380,6 +13383,7 @@
   "ded43a280aed9f20": "Abrir thread",
   "5097fdc4275cdf52": "Automação",
   "7635dd64bbbe10ec": "Abrir automação",
+  "712e9f40196e6d22": "Move este chat paralelo para a sua lista de threads",
   "2a2fa55f8a6965af": "Objetivo",
   "a49ef781dc54ea85": "Copiar objetivo",
   "ff14af278ec777a8": ["Dispensar a mensagem de ", ["guestName"]],

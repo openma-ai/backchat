@@ -1,18 +1,33 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { T, useGT } from "gt-react-native";
+import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  AuthOrchestrationOperateScope,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
+import { T, useGT, useMessages } from "gt-react-native";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
+import * as Dialog from "../../components/ui/Dialog";
 import { Menu } from "../../components/ui/Menu";
 import { cn } from "../../lib/cn";
 import { useSideChats } from "../../state/entities";
+import { serverEnvironment } from "../../state/server";
+import { useEnvironmentScope } from "../../state/session";
+import { threadEnvironment } from "../../state/threads";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 
 /**
  * The thread's side chats. Each opens as a normal thread, so its approvals and questions can be
- * answered from the phone; a long press deletes one.
+ * answered from the phone; a long press promotes or deletes one.
  */
 export function ThreadSideChatsRow(props: {
   readonly environmentId: EnvironmentId;
@@ -22,6 +37,36 @@ export function ThreadSideChatsRow(props: {
   const openLinkedThread = useOpenLinkedThread();
   const { confirmDeleteThread } = useThreadListActions();
   const gt = useGT();
+  const m = useMessages();
+  const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
+  const supportsSideChatPromote = useAtomValue(
+    serverEnvironment.configValueAtom(props.environmentId),
+    (config) => config?.environment.capabilities.sideChatPromote === true,
+  );
+  const canPromote = canOperate && supportsSideChatPromote;
+  const promoteSideChatCommand = useAtomCommand(threadEnvironment.promoteSideChat, {
+    reportFailure: false,
+  });
+
+  const promoteSideChat = async (sideChatId: ThreadId) => {
+    if (!canPromote) return;
+    const result = await promoteSideChatCommand({
+      environmentId: props.environmentId,
+      input: { threadId: sideChatId },
+    });
+    if (result._tag === "Success") {
+      openLinkedThread({ environmentId: props.environmentId, threadId: sideChatId });
+    } else if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      Dialog.alert(
+        gt`Could not promote side chat`,
+        error instanceof Error
+          ? (errorDisplayMessage(error, m) ?? error.message)
+          : gt`The side chat could not be promoted.`,
+      );
+    }
+  };
+
   if (sideChats.length === 0) return null;
   return (
     <View
@@ -53,6 +98,15 @@ export function ThreadSideChatsRow(props: {
                 shouldOpenOnLongPress
                 title={sideChat.title}
                 actions={[
+                  ...(canPromote
+                    ? [
+                        {
+                          id: "promote",
+                          title: gt`Promote to thread`,
+                          image: "arrow.up.forward.square",
+                        },
+                      ]
+                    : []),
                   {
                     id: "delete",
                     title: gt`Delete side chat`,
@@ -61,6 +115,7 @@ export function ThreadSideChatsRow(props: {
                   },
                 ]}
                 onPressAction={({ nativeEvent }) => {
+                  if (nativeEvent.event === "promote") void promoteSideChat(sideChat.id);
                   if (nativeEvent.event === "delete") confirmDeleteThread(sideChat);
                 }}
               >
@@ -74,8 +129,14 @@ export function ThreadSideChatsRow(props: {
                         : gt`Open side chat ${{ title: sideChat.title }}, needs input`
                   }
                   className="max-w-48 flex-row items-center gap-1.5 rounded-full bg-subtle px-2.5 py-1"
-                  accessibilityActions={[{ name: "delete", label: gt`Delete side chat` }]}
+                  accessibilityActions={[
+                    ...(canPromote ? [{ name: "promote", label: gt`Promote to thread` }] : []),
+                    { name: "delete", label: gt`Delete side chat` },
+                  ]}
                   onAccessibilityAction={(event) => {
+                    if (event.nativeEvent.actionName === "promote") {
+                      void promoteSideChat(sideChat.id);
+                    }
                     if (event.nativeEvent.actionName === "delete") confirmDeleteThread(sideChat);
                   }}
                   onPress={() =>

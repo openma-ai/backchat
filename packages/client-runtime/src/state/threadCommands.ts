@@ -44,6 +44,7 @@ import {
   markThreadUnread,
   mergeThreadBack,
   promoteQueuedRun,
+  promoteSideChat,
   reorderQueuedRun,
   resumeThreadQueue,
   retryWorkspacePreparation,
@@ -503,6 +504,12 @@ export function createThreadEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => JSON.stringify([environmentId, input.sourceThreadId]),
       },
     }),
+    promoteSideChat: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:promote-side-chat",
+      execute: promoteSideChat,
+      scheduler,
+      concurrency,
+    }),
     mergeBack: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:merge-back",
       execute: mergeThreadBack,
@@ -598,6 +605,7 @@ export function createThreadEnvironmentAtoms<R, E>(
     unsnooze: rowAction(sent.unsnooze),
     pin: rowAction(sent.pin),
     unpin: rowAction(sent.unpin),
+    promoteSideChat: rowAction(sent.promoteSideChat),
   };
   const triage = createThreadTriageOutbox({
     runtime,

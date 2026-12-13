@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowUpRightIcon, type LucideIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -13,6 +13,12 @@ export function TimelineSystemDivider(props: {
   readonly wrapDetail?: boolean;
   readonly actionLabel?: string;
   readonly onAction?: () => void;
+  readonly secondaryAction?: {
+    readonly label: string;
+    readonly tooltip?: string | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly onAction: () => void;
+  };
 }) {
   const Icon = props.icon;
   const content = (
@@ -77,6 +83,22 @@ export function TimelineSystemDivider(props: {
           {content}
         </span>
       )}
+      {props.secondaryAction ? (
+        <SharedTooltipTrigger
+          render={
+            <button
+              type="button"
+              disabled={props.secondaryAction.disabled}
+              onClick={props.secondaryAction.onAction}
+              className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border/70 bg-background px-2.5 py-1 font-medium transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          }
+          label={props.secondaryAction.tooltip ?? props.secondaryAction.label}
+        >
+          <ArrowUpRightIcon className="size-3 shrink-0" />
+          {props.secondaryAction.label}
+        </SharedTooltipTrigger>
+      ) : null}
       <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
     </div>
   );

@@ -4201,7 +4201,10 @@
   "db2eeccf47a34fa3": "Arrêter l’agent ?",
   "fac83bd7643624dd": ["Arrêter ", ["label"], " ?"],
   "dbdf2bf688ab29ef": "Arrêter",
+  "f3fa014919a38f31": "Impossible de promouvoir la discussion annexe",
+  "4881726dfdfba9c3": "Impossible de promouvoir la discussion annexe.",
   "e24e37b097fc521a": ["Ouvrir dans ", ["editor"]],
+  "e7410ef219696e8b": "Promouvoir en fil",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -13440,6 +13443,7 @@
   "ded43a280aed9f20": "Ouvrir le fil",
   "5097fdc4275cdf52": "Automatisation",
   "7635dd64bbbe10ec": "Ouvrir l’automatisation",
+  "712e9f40196e6d22": "Déplacer cette discussion annexe dans votre liste de fils",
   "2a2fa55f8a6965af": "Objectif",
   "a49ef781dc54ea85": "Copier l’objectif",
   "ff14af278ec777a8": ["Ignorer le message de ", ["guestName"]],

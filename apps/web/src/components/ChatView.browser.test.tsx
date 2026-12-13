@@ -934,3 +934,43 @@ it("a delegated thread names its source by the environment's current name in bot
     .element(page.getByText(/^From /), { timeout: 5_000 })
     .toHaveTextContent("From Render scenarios");
 });
+
+it("promotes a side chat from SideThreadPane into a top-level thread in main view", async () => {
+  const parent = threadWithHistory("thread-parent-promote", 1);
+  const sideChat = {
+    ...threadWithHistory("thread-side-promote", 1),
+    title: "Investigate timeout",
+    sideChatOf: parent.id,
+  };
+  using _environment = installFakeEnvironment([parent, sideChat], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const parentRef = scopeThreadRef(ENVIRONMENT_ID, parent.id);
+  useRightPanelStore.getState().openThread(parentRef, sideChat.id);
+  await page.viewport(1400, 900);
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${parent.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+
+  const promoteButton = page.getByRole("button", { name: "Promote to thread" });
+  await expect.element(promoteButton).toBeVisible();
+  await promoteButton.click();
+
+  await vi.waitFor(() => {
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "thread.side-chat.promote",
+        threadId: sideChat.id,
+      }),
+    );
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${sideChat.id}`);
+  });
+  await expect.element(page.getByText("Context from")).not.toBeInTheDocument();
+});

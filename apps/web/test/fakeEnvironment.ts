@@ -68,6 +68,7 @@ const descriptor = {
   capabilities: {
     repositoryIdentity: true,
     sideChats: true,
+    sideChatPromote: true,
     freshContext: true,
     fileAttachments: { maxUploadBytes: 10_000_000 },
   },
@@ -462,6 +463,22 @@ const handlers: Record<string, (input: never) => unknown> = {
     Effect.suspend(() => {
       dispatched.push(command);
       if (acceptCommands && !holdCommand(command)) {
+        if (command.type === "thread.side-chat.promote" && shellSubscriber !== null) {
+          const target = threads.find((thread) => thread.id === command.threadId);
+          if (target === undefined || target.sideChatOf === undefined) {
+            return Effect.succeed({ sequence: sequence + 1 });
+          }
+          const { sideChatOf: _sideChatOf, ...rest } = target;
+          const promoted: FakeThread = rest;
+          threads = threads.map((thread) => (thread.id === promoted.id ? promoted : thread));
+          sequence += 1;
+          return Queue.offer(shellSubscriber, {
+            kind: "thread.updated",
+            sequence,
+            location: "active",
+            thread: shellOf(promoted),
+          }).pipe(Effect.as({ sequence }));
+        }
         if (command.type !== "thread.fork" || !command.sideChat || shellSubscriber === null)
           return Effect.succeed({ sequence: sequence + 1 });
         const fork: FakeThread = {

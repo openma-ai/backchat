@@ -4145,7 +4145,10 @@
   "db2eeccf47a34fa3": "Stoppa agenten?",
   "fac83bd7643624dd": ["Stoppa ", ["label"], "?"],
   "dbdf2bf688ab29ef": "Stoppa",
+  "f3fa014919a38f31": "Kunde inte befordra sidochatten",
+  "4881726dfdfba9c3": "Kunde inte befordra sidochatten.",
   "e24e37b097fc521a": ["Öppna i ", ["editor"]],
+  "e7410ef219696e8b": "Befordra till tråd",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -13268,6 +13271,7 @@
   "ded43a280aed9f20": "Öppna tråd",
   "5097fdc4275cdf52": "Automatisering",
   "7635dd64bbbe10ec": "Öppna automatisering",
+  "712e9f40196e6d22": "Flytta den här sidochatten till din trådlista",
   "2a2fa55f8a6965af": "Målbeskrivning",
   "a49ef781dc54ea85": "Kopiera mål",
   "ff14af278ec777a8": ["Avvisa meddelande från ", ["guestName"]],

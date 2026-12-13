@@ -64,6 +64,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
+  ArrowUpRightIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -188,10 +189,12 @@ import {
   useCommandPalettePopupMount,
   useCommandPaletteStore,
 } from "../commandPaletteStore";
+import { useClosedViewStore } from "../closedViewStore";
 import {
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
+  type ThreadSurface,
   useRightPanelStore,
 } from "../rightPanelStore";
 import { getLatestThreadForProject, sortThreads } from "@t3tools/client-runtime/state/thread-sort";
@@ -558,6 +561,9 @@ function OpenCommandPaletteDialog(props: {
   const stopThreadSession = useAtomCommand(threadEnvironment.stopSession, {
     reportFailure: false,
   });
+  const promoteSideChat = useAtomCommand(threadEnvironment.promoteSideChat, {
+    reportFailure: false,
+  });
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
   });
@@ -859,6 +865,16 @@ function OpenCommandPaletteDialog(props: {
     addProjectEnvironmentId ??
     defaultAddProjectEnvironmentId;
   const canCreateProject = useEnvironmentScope(browseEnvironmentId, AuthOrchestrationOperateScope);
+  const canOperateActiveThread = useEnvironmentScope(
+    activeThread?.environmentId ?? null,
+    AuthOrchestrationOperateScope,
+  );
+  const canPromoteActiveSideChat =
+    activeThread !== null &&
+    activeThread.lineage.sideChat === true &&
+    canOperateActiveThread &&
+    environments.find((environment) => environment.environmentId === activeThread.environmentId)
+      ?.serverConfig?.environment.capabilities.sideChatPromote === true;
   const browseEnvironment =
     environments.find((environment) => environment.environmentId === browseEnvironmentId) ?? null;
   const browseEnvironmentIsDesktopLocal =
@@ -1808,6 +1824,38 @@ function OpenCommandPaletteDialog(props: {
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(threadRef, "subagents");
+      },
+    });
+  }
+
+  if (activeThread !== null && canPromoteActiveSideChat) {
+    const thread = activeThread;
+    actionItems.push({
+      kind: "action",
+      value: "action:promote-side-chat",
+      searchTerms: ["promote", "side chat", "upgrade", "top-level", "thread", "sidebar"],
+      title: gt`Promote side chat to thread`,
+      icon: <ArrowUpRightIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        const result = await promoteSideChat({
+          environmentId: thread.environmentId,
+          input: { threadId: thread.id },
+        });
+        if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+        if (thread.lineage.parentThreadId !== null) {
+          const parentRef = scopeThreadRef(thread.environmentId, thread.lineage.parentThreadId);
+          const surface: ThreadSurface = {
+            id: `thread:${thread.id}`,
+            kind: "thread",
+            threadId: thread.id,
+          };
+          useRightPanelStore.getState().closeSurface(parentRef, surface.id);
+          useClosedViewStore.getState().forget({
+            kind: "panel-tab",
+            threadRef: parentRef,
+            surface,
+          });
+        }
       },
     });
   }

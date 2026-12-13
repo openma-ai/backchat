@@ -60,6 +60,7 @@ export type ThreadGitMenuProps = {
   readonly onOpenFilesInspector?: () => void;
   readonly onOpenGitInspector?: () => void;
   readonly onMergeBack?: () => void;
+  readonly onPromoteSideChat?: () => void;
   readonly onPull: () => Promise<void>;
   readonly onRunAction: (input: GitActionRequestInput) => Promise<GitRunStackedActionResult | null>;
 };
@@ -424,6 +425,17 @@ export function useThreadGitMenuDefinition(props: ThreadGitMenuProps): AppBarMen
               icon: PullRequestGlyph.merged,
               subtitle: gt`Bring this thread's latest turn into its source`,
               onPress: props.onMergeBack,
+            },
+          ]
+        : []),
+      ...(props.onPromoteSideChat
+        ? [
+            {
+              id: "thread-promote-side-chat",
+              title: gt`Promote to thread`,
+              icon: "arrow.up.forward.square",
+              subtitle: gt`Move this side chat into your thread list`,
+              onPress: props.onPromoteSideChat,
             },
           ]
         : []),

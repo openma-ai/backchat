@@ -4184,7 +4184,10 @@
   "db2eeccf47a34fa3": "¿Detener el agente?",
   "fac83bd7643624dd": ["¿Detener ", ["label"], "?"],
   "dbdf2bf688ab29ef": "Detener",
+  "f3fa014919a38f31": "No se pudo promover el chat lateral",
+  "4881726dfdfba9c3": "No se pudo promover el chat lateral.",
   "e24e37b097fc521a": ["Abrir en ", ["editor"]],
+  "e7410ef219696e8b": "Promover a hilo",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -13397,6 +13400,7 @@
   "ded43a280aed9f20": "Abrir hilo",
   "5097fdc4275cdf52": "Automatización",
   "7635dd64bbbe10ec": "Abrir automatización",
+  "712e9f40196e6d22": "Mueve este chat lateral a tu lista de hilos",
   "2a2fa55f8a6965af": "Objetivo",
   "a49ef781dc54ea85": "Copiar objetivo",
   "ff14af278ec777a8": ["Descartar el mensaje de ", ["guestName"]],

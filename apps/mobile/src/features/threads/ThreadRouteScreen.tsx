@@ -784,6 +784,10 @@ function ThreadRouteContent(
     label: "load earlier thread history",
     reportFailure: false,
   });
+  const promoteSideChatCommand = useAtomCommand(threadEnvironment.promoteSideChat, {
+    label: "promote side chat",
+    reportFailure: false,
+  });
   const hasDeferredTurnWork =
     selectedThreadDetail?.visibleTurnItems.some(
       (row) => row.item.deferredWork?.deferredTurn === true,
@@ -1221,6 +1225,26 @@ function ThreadRouteContent(
       terminalId: targetTerminalId,
     });
   };
+  const canPromoteActiveSideChat =
+    selectedThread?.lineage.sideChat === true &&
+    canOperateThread &&
+    routeEnvironmentRuntime?.serverConfig?.environment.capabilities.sideChatPromote === true;
+  const handlePromoteActiveSideChat = async () => {
+    if (!canPromoteActiveSideChat || !selectedThread) return;
+    const result = await promoteSideChatCommand({
+      environmentId: selectedThread.environmentId,
+      input: { threadId: selectedThread.id },
+    });
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      Dialog.alert(
+        gt`Could not promote side chat`,
+        error instanceof Error
+          ? (errorDisplayMessage(error, m) ?? error.message)
+          : gt`The side chat could not be promoted.`,
+      );
+    }
+  };
   const threadGitControlProps = {
     environmentId: environmentIdRaw ?? "",
     threadId: threadId ?? "",
@@ -1230,6 +1254,9 @@ function ThreadRouteContent(
       mergeBackTargetThreadId !== null && mergeBackRun !== null
         ? () => void handleMergeBack()
         : undefined,
+    onPromoteSideChat: canPromoteActiveSideChat
+      ? () => void handlePromoteActiveSideChat()
+      : undefined,
     currentBranch: selectedThread?.branch ?? null,
     tracksRepositories: (selectedThreadProject?.trackedFolders?.length ?? 0) > 0,
     gitStatus: gitStatus.data,

@@ -4162,7 +4162,10 @@
   "db2eeccf47a34fa3": "Agent stoppen?",
   "fac83bd7643624dd": [["label"], " stoppen?"],
   "dbdf2bf688ab29ef": "Stoppen",
+  "f3fa014919a38f31": "Nebenchat konnte nicht hochgestuft werden",
+  "4881726dfdfba9c3": "Der Nebenchat konnte nicht hochgestuft werden.",
   "e24e37b097fc521a": ["In ", ["editor"], " öffnen"],
+  "e7410ef219696e8b": "Zu Thread hochstufen",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -13437,6 +13440,7 @@
   "ded43a280aed9f20": "Thread öffnen",
   "5097fdc4275cdf52": "Automatisierung",
   "7635dd64bbbe10ec": "Automatisierung öffnen",
+  "712e9f40196e6d22": "Diesen Nebenchat in deine Thread-Liste verschieben",
   "2a2fa55f8a6965af": "Zielvorgabe",
   "a49ef781dc54ea85": "Ziel kopieren",
   "ff14af278ec777a8": ["Nachricht von ", ["guestName"], " verwerfen"],

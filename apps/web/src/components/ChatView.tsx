@@ -213,9 +213,11 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
 import { PopoverCreateHandle } from "./ui/popover";
+import { useClosedViewStore } from "../closedViewStore";
 import {
   selectThreadPanelOpen,
   selectThreadRightPanelState,
+  type ThreadSurface,
   withoutConversationSurfaces,
   useRightPanelStore,
 } from "../rightPanelStore";
@@ -1551,6 +1553,46 @@ export default function ChatView(props: ChatViewProps) {
   const serverConfig = activeThread
     ? (activeEnvironment?.serverConfig ?? null)
     : (primaryEnvironment?.serverConfig ?? null);
+  const promoteSideChatCommand = useAtomCommand(threadEnvironment.promoteSideChat, {
+    reportFailure: false,
+  });
+  const [promotingSideChat, setPromotingSideChat] = useState(false);
+  const canPromoteActiveSideChat =
+    activeThread?.lineage.sideChat === true &&
+    !embedded &&
+    canOperateThread &&
+    serverConfig?.environment.capabilities.sideChatPromote === true;
+  const handlePromoteActiveSideChat = useStableCallback(async () => {
+    if (!canPromoteActiveSideChat || !activeThread || promotingSideChat) return;
+    setPromotingSideChat(true);
+    const result = await promoteSideChatCommand({
+      environmentId: activeThread.environmentId,
+      input: { threadId: activeThread.id },
+    });
+    setPromotingSideChat(false);
+    if (result._tag === "Success") {
+      if (sideChatParentRef !== null) {
+        const surface: ThreadSurface = {
+          id: `thread:${activeThread.id}`,
+          kind: "thread",
+          threadId: activeThread.id,
+        };
+        useRightPanelStore.getState().closeSurface(sideChatParentRef, surface.id);
+        useClosedViewStore.getState().forget({
+          kind: "panel-tab",
+          threadRef: sideChatParentRef,
+          surface,
+        });
+      }
+    } else if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      toastManager.add({
+        type: "error",
+        title: gt`Could not promote the side chat`,
+        ...(error instanceof Error ? { description: error.message } : {}),
+      });
+    }
+  });
   const providerEnvironmentId = (activeThread ? activeEnvironment : primaryEnvironment)
     ?.environmentId;
   const gitCwd = activeProject
@@ -4188,7 +4230,17 @@ export default function ChatView(props: ChatViewProps) {
                   {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                   onOpenThread={onOpenRelatedThreadStable}
                   subagentRequests={subagentRequests}
-                  parentThreadLink={parentThreadLink}
+                  parentThreadLink={
+                    parentThreadLink !== null && canPromoteActiveSideChat
+                      ? {
+                          ...parentThreadLink,
+                          promote: {
+                            onPromote: () => void handlePromoteActiveSideChat(),
+                            pending: promotingSideChat,
+                          },
+                        }
+                      : parentThreadLink
+                  }
                   workflowOpening={workflowOpening}
                   supportsConversationRollback={supportsConversationRollback}
                   threadStartCheckpointAvailable={threadStartCheckpointAvailable}

@@ -327,6 +327,7 @@ interface MessagesTimelineProps {
     /** What this thread is to it, when not its subagent or side chat: `Step of`, say. */
     readonly relation?: { readonly label: string; readonly actionLabel: string };
     readonly open?: () => void;
+    readonly promote?: { readonly onPromote: () => void; readonly pending?: boolean };
   } | null;
   workflowOpening?: WorkflowOpening | null;
   onForkFromRun?: (input: {
@@ -1456,6 +1457,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
               : {
                   actionLabel: parentThreadLink.relation?.actionLabel ?? gt`Open parent thread`,
                   onAction: parentThreadLink.open,
+                })}
+            {...(parentThreadLink.promote === undefined
+              ? {}
+              : {
+                  secondaryAction: {
+                    label: gt`Promote to thread`,
+                    tooltip: gt`Promote to top-level thread`,
+                    disabled: parentThreadLink.promote.pending,
+                    onAction: parentThreadLink.promote.onPromote,
+                  },
                 })}
           />
         </div>

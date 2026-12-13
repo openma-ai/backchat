@@ -168,6 +168,7 @@ export const androidSymbolIcons: Record<string, ImageLoader> = {
   "arrow.up": sym_arrow_up,
   "arrow.up.circle": sym_arrow_up_circle,
   "arrow.up.left.and.arrow.down.right": sym_arrows_diagonal2,
+  "arrow.up.forward.square": sym_arrow_up_right,
   "arrow.up.right": sym_arrow_up_right,
   "arrow.up.right.circle": sym_arrow_up_right_circle,
   "arrow.uturn.backward": sym_arrow_back_up,

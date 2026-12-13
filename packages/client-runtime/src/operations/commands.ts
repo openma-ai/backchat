@@ -289,6 +289,8 @@ export interface ForkSideChatInput extends CommandMetadata {
   readonly title?: string;
 }
 
+export type PromoteSideChatInput = ThreadCommandInput;
+
 export interface MergeThreadBackInput extends CommandMetadata {
   readonly sourceThreadId: ThreadId;
   readonly targetThreadId: ThreadId;
@@ -1255,6 +1257,18 @@ export const forkSideChat = Effect.fn("EnvironmentCommands.forkSideChat")(functi
       sourcePoint: { type: "latest_stable" },
       sideChat: true,
       ...(input.title === undefined ? {} : { title: input.title }),
+    }),
+  );
+});
+
+export const promoteSideChat = Effect.fn("EnvironmentCommands.promoteSideChat")(function* (
+  input: PromoteSideChatInput,
+) {
+  return yield* resendAfterSocketLoss(
+    dispatch({
+      type: "thread.side-chat.promote",
+      commandId: yield* allocateCommandId(input),
+      threadId: input.threadId,
     }),
   );
 });

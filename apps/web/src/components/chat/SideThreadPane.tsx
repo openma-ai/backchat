@@ -37,7 +37,7 @@ import {
   useRightPanelStore,
 } from "../../rightPanelStore";
 import { useQuietThreadProjection, useQuietThreadShell } from "../../state/entities";
-import { useEnvironmentProviders } from "../../state/environments";
+import { useEnvironment, useEnvironmentProviders } from "../../state/environments";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentShellStatus } from "../../state/shell";
@@ -182,6 +182,7 @@ export default function SideThreadPane(props: {
     unlistedDetail.error,
   );
   const projection = useQuietThreadProjection(threadRef)?.projection;
+  const serverConfig = useEnvironment(parentRef.environmentId)?.serverConfig ?? null;
   const providers = useEnvironmentProviders().get(parentRef.environmentId);
   const thread = shell ?? projection?.thread ?? null;
   // `EnvironmentThreadShell` omits `creationSource`; read the underlying wire shell or projection thread.
@@ -200,13 +201,22 @@ export default function SideThreadPane(props: {
     orchestrationEnvironment.stopWorkflow.permissionAtom(parentRef.environmentId),
   );
   const deleteThread = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
+  const promoteSideChatCommand = useAtomCommand(threadEnvironment.promoteSideChat, {
+    reportFailure: false,
+  });
   const interruptTurn = useAtomCommand(threadEnvironment.interruptTurn, { reportFailure: false });
   const stopWorkflowCommand = useAtomCommand(orchestrationEnvironment.stopWorkflow, {
     reportFailure: false,
   });
   const confirmThreadDelete = useClientSettings((settings) => settings.confirmThreadDelete);
   const [deleting, setDeleting] = useState(false);
+  const [promoting, setPromoting] = useState(false);
   const [stopping, setStopping] = useState(false);
+  const canPromoteSideChat =
+    canOperate &&
+    shell !== null &&
+    shell.lineage.sideChat === true &&
+    serverConfig?.environment.capabilities.sideChatPromote === true;
   // Closing an unused side chat deletes it, which would leave the link unreadable.
   const canAddToChat = shell !== null && shell.latestUserMessageAt !== null;
   const addToChat = () => {
@@ -216,6 +226,28 @@ export default function SideThreadPane(props: {
       .addThreadContexts(parentRef, [threadContextRecord(threadRef, shell.title)], {
         insertAtCaret: false,
       });
+  };
+
+  const promoteSideChat = async () => {
+    if (!canPromoteSideChat || promoting) return;
+    setPromoting(true);
+    const result = await promoteSideChatCommand({
+      environmentId: parentRef.environmentId,
+      input: { threadId },
+    });
+    setPromoting(false);
+    if (result._tag === "Success") {
+      useRightPanelStore.getState().closeSurface(parentRef, surface.id);
+      useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: parentRef, surface });
+      props.onOpenInMainView?.();
+    } else if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      toastManager.add({
+        type: "error",
+        title: gt`Could not promote the side chat`,
+        ...(error instanceof Error ? { description: error.message } : {}),
+      });
+    }
   };
 
   const deleteSideChat = async () => {
@@ -369,6 +401,23 @@ export default function SideThreadPane(props: {
             }
             side="bottom"
           />
+          {canPromoteSideChat ? (
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={gt`Promote to thread`}
+                  disabled={promoting}
+                  onClick={() => void promoteSideChat()}
+                >
+                  <ArrowUpRightIcon />
+                </Button>
+              }
+              label={gt`Promote to top-level thread`}
+              side="bottom"
+            />
+          ) : null}
           <Button
             variant="ghost"
             size="icon-xs"

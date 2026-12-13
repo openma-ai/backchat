@@ -3,6 +3,7 @@ import * as NodeSqlite from "node:sqlite";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
+  isListedThreadLineage,
   MessageId,
   EventId,
   NodeId,
@@ -47,6 +48,7 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import { diffThreadShell } from "./ShellStream.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
 declare module "node:sqlite" {
@@ -3311,4 +3313,100 @@ it.effect(
       assert.deepEqual(warnings, []);
     }).pipe(Effect.provide(layer));
   },
+);
+
+it.effect(
+  "promotes a side chat to a top-level thread, survives parent deletion, and is idempotent",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const projectId = ProjectId.make("project:side-chat-promote");
+      const parentThreadId = ThreadId.make("thread:side-chat-promote-parent");
+      const sideChatThreadId = ThreadId.make("thread:side-chat-promote-child");
+
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("create-side-chat-promote-parent"),
+        threadId: parentThreadId,
+        projectId,
+        title: "Parent thread",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: "feature/promote",
+        worktreePath: "/tmp/promote-wt",
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.fork",
+        commandId: CommandId.make("fork-side-chat-to-promote"),
+        sourceThreadId: parentThreadId,
+        targetThreadId: sideChatThreadId,
+        sourcePoint: { type: "latest_stable" },
+        title: "Investigate timeout",
+        sideChat: true,
+        createdBy: "user",
+        creationSource: "web",
+      });
+
+      const beforeThread = yield* projections.getThread(sideChatThreadId);
+      const beforeShell = yield* projections.getThreadShell(sideChatThreadId);
+      assert.isTrue(beforeThread.lineage.sideChat === true);
+      assert.equal(beforeThread.lineage.parentThreadId, parentThreadId);
+      assert.isFalse(isListedThreadLineage(beforeThread.lineage));
+      assert.isNotNull(beforeShell);
+
+      yield* TestClock.adjust("1 second");
+      const promotedDispatch = yield* orchestrator.dispatch({
+        type: "thread.side-chat.promote",
+        commandId: CommandId.make("promote-side-chat"),
+        threadId: sideChatThreadId,
+      });
+      assert.deepEqual(
+        promotedDispatch.storedEvents.map((stored) => stored.event.type),
+        ["thread.metadata-updated"],
+      );
+
+      const promotedThread = yield* projections.getThread(sideChatThreadId);
+      const afterShell = yield* projections.getThreadShell(sideChatThreadId);
+      assert.deepEqual(promotedThread.lineage, {
+        parentThreadId: null,
+        relationshipToParent: null,
+        rootThreadId: sideChatThreadId,
+      });
+      assert.isNull(promotedThread.forkedFrom);
+      assert.isTrue(isListedThreadLineage(promotedThread.lineage));
+      assert.equal(promotedThread.title, "Investigate timeout");
+      assert.equal(promotedThread.branch, "feature/promote");
+      assert.equal(promotedThread.worktreePath, "/tmp/promote-wt");
+      assert.isAbove(
+        DateTime.toEpochMillis(promotedThread.updatedAt),
+        DateTime.toEpochMillis(beforeThread.updatedAt),
+      );
+      assert.isNotNull(afterShell);
+      const patch = diffThreadShell(beforeShell, afterShell);
+      assert.isNotNull(patch);
+      assert.deepEqual(patch.lineage, {
+        parentThreadId: null,
+        relationshipToParent: null,
+        rootThreadId: sideChatThreadId,
+      });
+
+      const repeatDispatch = yield* orchestrator.dispatch({
+        type: "thread.side-chat.promote",
+        commandId: CommandId.make("promote-side-chat-repeat"),
+        threadId: sideChatThreadId,
+      });
+      assert.lengthOf(repeatDispatch.storedEvents, 0);
+
+      yield* orchestrator.dispatch({
+        type: "thread.delete",
+        commandId: CommandId.make("delete-parent-after-promote"),
+        threadId: parentThreadId,
+      });
+      assert.isNotNull((yield* projections.getThread(parentThreadId)).deletedAt);
+      assert.isNull((yield* projections.getThread(sideChatThreadId)).deletedAt);
+    }).pipe(Effect.provide(layerTest)),
 );

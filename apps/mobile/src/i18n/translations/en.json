@@ -4124,7 +4124,10 @@
   "db2eeccf47a34fa3": "Stop agent?",
   "fac83bd7643624dd": ["Stop ", ["label"], "?"],
   "dbdf2bf688ab29ef": "Stop",
+  "f3fa014919a38f31": "Could not promote side chat",
+  "4881726dfdfba9c3": "The side chat could not be promoted.",
   "e24e37b097fc521a": ["Open in ", ["editor"]],
+  "e7410ef219696e8b": "Promote to thread",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -13183,6 +13186,7 @@
   "ded43a280aed9f20": "Open thread",
   "5097fdc4275cdf52": "Automation",
   "7635dd64bbbe10ec": "Open automation",
+  "712e9f40196e6d22": "Move this side chat into your thread list",
   "2a2fa55f8a6965af": "Goal objective",
   "a49ef781dc54ea85": "Copy goal",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],

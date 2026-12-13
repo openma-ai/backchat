@@ -114,8 +114,22 @@ describe("ProjectCoordinatorService", () => {
         pulse: firstPulse,
       });
       assert.include(prompt, "NEVER modify files inside the main project repository");
+      assert.include(prompt, "t3_thread_launch");
+      assert.include(prompt, "notifyOnCompletion: true");
+      assert.include(prompt, 'workspaceStrategy: { type: "worktree" }');
+      assert.include(prompt, "modelSelection: { instanceId, model }");
       assert.include(prompt, firstPulse.scratchpadDir);
       assert.include(prompt, "Mabox microVM");
+
+      const maboxPrompt = buildCoordinatorSystemPrompt({
+        projectName: "mabox",
+        repoPath: "/Volumes/Media/workspaces/mabox",
+        pulse: {
+          ...firstPulse,
+          dispatchPlan: { ...firstPulse.dispatchPlan, maboxAvailable: true },
+        },
+      });
+      assert.include(maboxPrompt, 'workspaceStrategy: { type: "mabox" }');
     } finally {
       store.close();
       NodeFS.rmSync(tempDir, { recursive: true, force: true });

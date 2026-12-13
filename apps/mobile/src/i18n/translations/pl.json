@@ -4338,7 +4338,10 @@
   "db2eeccf47a34fa3": "Zatrzymać agenta?",
   "fac83bd7643624dd": ["Zatrzymać ", ["label"], "?"],
   "dbdf2bf688ab29ef": "Zatrzymaj",
+  "f3fa014919a38f31": "Nie udało się awansować czatu bocznego",
+  "4881726dfdfba9c3": "Nie udało się awansować czatu bocznego.",
   "e24e37b097fc521a": ["Otwórz w ", ["editor"]],
+  "e7410ef219696e8b": "Awansuj do wątku",
   "6e1ce29c65b7790b": [
     [
       "count",
@@ -14456,6 +14459,7 @@
   "ded43a280aed9f20": "Otwórz wątek",
   "5097fdc4275cdf52": "Automatyzacja",
   "7635dd64bbbe10ec": "Otwórz automatyzację",
+  "712e9f40196e6d22": "Przenieś ten czat boczny na listę wątków",
   "2a2fa55f8a6965af": "Cel",
   "a49ef781dc54ea85": "Kopiuj cel",
   "ff14af278ec777a8": ["Odrzuć wiadomość od ", ["guestName"]],
