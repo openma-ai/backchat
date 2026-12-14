@@ -39,6 +39,16 @@ import {
   SshConnectionRegistration,
 } from "./catalog.ts";
 import * as ConnectionCredentialStore from "./credentialStore.ts";
+import {
+  E2eePinStore,
+  isLoopbackHttpBaseUrl,
+  parsePairingUrlE2eeFingerprint,
+  verifyAndPinDescriptorE2eeIdentity,
+} from "./e2eePinStore.ts";
+import {
+  registerVerifiedE2eeHttpPeer,
+  unregisterVerifiedE2eeHttpPeerByOrigin,
+} from "../rpc/e2eeHttpFetch.ts";
 import { mapRemoteDpopEnvironmentError, mapRemoteEnvironmentError } from "./errors.ts";
 import {
   BearerConnectionTarget,
@@ -65,6 +75,7 @@ export interface PairingConnectionInput {
   readonly pairingUrl?: string;
   readonly host?: string;
   readonly pairingCode?: string;
+  readonly expectedE2eeFingerprint?: string;
   readonly expectedEnvironmentId?: EnvironmentId;
 }
 
@@ -186,6 +197,33 @@ export const preparePairingRegistration = Effect.fn(
   // An outdated server is still saved so it can be updated from this client.
   if (compatibilityError !== null && compatibilityError.serverUpdateRequired !== true) {
     return yield* compatibilityError;
+  }
+  const expectedPairingFingerprint =
+    input.expectedE2eeFingerprint?.trim() ||
+    (input.pairingUrl ? parsePairingUrlE2eeFingerprint(input.pairingUrl) : null) ||
+    undefined;
+  if (expectedPairingFingerprint !== undefined || !isLoopbackHttpBaseUrl(target.httpBaseUrl)) {
+    const verifiedE2ee = yield* verifyAndPinDescriptorE2eeIdentity({
+      environmentId: descriptor.environmentId,
+      descriptor,
+      ...(expectedPairingFingerprint !== undefined ? { expectedPairingFingerprint } : {}),
+      via: "direct",
+    }).pipe(
+      Effect.tapError(() =>
+        Effect.sync(() => unregisterVerifiedE2eeHttpPeerByOrigin(target.httpBaseUrl)),
+      ),
+    );
+    if (
+      verifiedE2ee !== null &&
+      descriptor.capabilities.httpE2ee === true &&
+      !isLoopbackHttpBaseUrl(target.httpBaseUrl)
+    ) {
+      registerVerifiedE2eeHttpPeer({
+        httpBaseUrl: target.httpBaseUrl,
+        environmentId: descriptor.environmentId,
+        verified: verifiedE2ee,
+      });
+    }
   }
   // A key-bound session renews itself, but only on a host that can renew it. The proof is made
   // before the one-time code is sent, so a device that cannot sign keeps the code for bearer.
@@ -554,6 +592,7 @@ export const make = Effect.gen(function* () {
   const httpClient = yield* HttpClient.HttpClient;
   const ssh = yield* ClientCapabilities.SshEnvironmentGateway;
   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
+  const e2eePinStore = yield* E2eePinStore;
 
   // Provisioning retains the delegated onboarding operation spans.
   return ConnectionOnboarding.of({
@@ -564,6 +603,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(EnvironmentRegistry.EnvironmentRegistry, registry),
       Effect.provideService(ClientCapabilities.ClientPresentation, presentation),
       Effect.provideService(HttpClient.HttpClient, httpClient),
+      Effect.provideService(E2eePinStore, e2eePinStore),
     ),
     pairDirectly: Effect.fnUntraced(
       function* (input) {
@@ -572,6 +612,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(EnvironmentRegistry.EnvironmentRegistry, registry),
       Effect.provideService(ClientCapabilities.ClientPresentation, presentation),
       Effect.provideService(HttpClient.HttpClient, httpClient),
+      Effect.provideService(E2eePinStore, e2eePinStore),
     ),
     registerSsh: Effect.fnUntraced(
       function* (input) {

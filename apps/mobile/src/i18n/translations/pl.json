@@ -8740,6 +8740,7 @@
   "699cbc0e36dd2d82": [["host"], " nie mógł nawiązać połączenia WebSocket."],
   "b98f498706dbc6e7": [["host"], " przestał odpowiadać na ", ["seconds"], " s."],
   "6fe3385a8943d5ae": [["host"], " rozłączył się."],
+  "7a580b8ef3605bdf": "No DPoP signer is available to authorize the websocket connection.",
   "7998b80e7bd5c098": [
     ["host"],
     " wysłał aktualizację konfiguracji serwera, której ten klient nie potrafi odczytać."

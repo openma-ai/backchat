@@ -7848,6 +7848,7 @@
   "699cbc0e36dd2d82": [["host"], " could not establish a WebSocket connection."],
   "b98f498706dbc6e7": [["host"], " stopped responding for ", ["seconds"], "s."],
   "6fe3385a8943d5ae": [["host"], " disconnected."],
+  "7a580b8ef3605bdf": "No DPoP signer is available to authorize the websocket connection.",
   "7998b80e7bd5c098": [["host"], " sent a server configuration update this client could not read."],
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
   "e64a058cde21bcdc": "Update the client and server to compatible versions.",

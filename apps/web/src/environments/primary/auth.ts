@@ -16,6 +16,7 @@ import { HttpClientError } from "effect/http";
 
 import {
   getPairingTokenFromUrl,
+  readHashParams,
   stripPairingTokenFromUrl as stripPairingTokenUrl,
 } from "@t3tools/shared/remote";
 
@@ -153,6 +154,11 @@ export function peekPairingTokenFromUrl(): string | null {
 export function stripPairingTokenFromUrl() {
   const url = new URL(window.location.href);
   const next = stripPairingTokenUrl(url);
+  const hashParams = readHashParams(next);
+  if (hashParams.has("e2ee")) {
+    hashParams.delete("e2ee");
+    next.hash = hashParams.toString();
+  }
   if (next.toString() === url.toString()) {
     return;
   }

@@ -7443,6 +7443,7 @@
   "699cbc0e36dd2d82": [["host"], "에서 WebSocket 연결을 설정할 수 없습니다."],
   "b98f498706dbc6e7": [["host"], "이(가) ", ["seconds"], "초 동안 응답하지 않습니다."],
   "6fe3385a8943d5ae": [["host"], " 연결이 끊어졌습니다."],
+  "7a580b8ef3605bdf": "No DPoP signer is available to authorize the websocket connection.",
   "7998b80e7bd5c098": [
     ["host"],
     "에서 이 클라이언트가 읽을 수 없는 서버 구성 업데이트를 보냈습니다."

@@ -8704,6 +8704,7 @@
   "699cbc0e36dd2d82": [["host"], " не удалось установить WebSocket-соединение."],
   "b98f498706dbc6e7": [["host"], " не отвечает уже ", ["seconds"], " с."],
   "6fe3385a8943d5ae": [["host"], " отключён."],
+  "7a580b8ef3605bdf": "No DPoP signer is available to authorize the websocket connection.",
   "7998b80e7bd5c098": [
     ["host"],
     " отправил обновление конфигурации сервера, которое этот клиент не смог прочитать."

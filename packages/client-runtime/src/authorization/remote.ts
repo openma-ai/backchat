@@ -9,6 +9,7 @@ import {
   type AuthWebSocketTicketUse,
 } from "@t3tools/contracts";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
+import { SOCKET_E2EE_QUERY_PARAM } from "@t3tools/shared/e2eeSocket";
 import { hashTelemetryId } from "@t3tools/shared/telemetryId";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -280,6 +281,24 @@ function rpcSocketUrl(wsBaseUrl: string): URL {
   }
   return url;
 }
+
+export const resolveRemoteE2eeWebSocketConnectionUrl = Effect.fn(
+  "clientRuntime.authorization.resolveRemoteE2eeWebSocketConnectionUrl",
+)(function* (input: {
+  readonly wsBaseUrl: string;
+  readonly clientMetadata?: AuthClientPresentationMetadata;
+  readonly connectionMethod?: ClientConnectionMethod;
+}) {
+  const url = rpcSocketUrl(input.wsBaseUrl);
+  url.searchParams.set(SOCKET_E2EE_QUERY_PARAM, "1");
+  appendClientConnectionParams(
+    url,
+    input.clientMetadata,
+    input.connectionMethod,
+    yield* readClientOwnerParams,
+  );
+  return url.toString();
+});
 
 export const resolveDirectBearerWebSocketConnection = Effect.fn(
   "clientRuntime.authorization.resolveDirectBearerWebSocketConnection",

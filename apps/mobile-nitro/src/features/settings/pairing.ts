@@ -1,3 +1,7 @@
+import {
+  appendE2eeFingerprintToUrl,
+  extractE2eeFingerprintFromUrl,
+} from "@t3tools/shared/e2eeChannel";
 import { readHostedPairingRequest } from "@t3tools/shared/remote";
 import { msg } from "gt-i18n";
 
@@ -21,38 +25,52 @@ function isIpLiteral(host: string): boolean {
   }
 }
 
-export function buildPairingUrl(host: string, code: string): string {
+export function buildPairingUrl(host: string, code: string, e2eeFingerprint?: string): string {
   const h = host.trim();
   const c = code.trim();
   if (!h) return "";
   if (!c) return h;
+  const trimmedFp = e2eeFingerprint?.trim() ?? "";
   try {
     const url = new URL(h.includes("://") ? h : `${isIpLiteral(h) ? "http" : "https"}://${h}`);
     // The code goes to the address shown, so a query cannot name another destination.
     url.search = "";
     url.hash = new URLSearchParams([["token", c]]).toString();
-    return url.toString();
+    const base = url.toString();
+    return trimmedFp.length > 0 ? appendE2eeFingerprintToUrl(base, trimmedFp) : base;
   } catch {
-    return `${h}#token=${c}`;
+    const base = `${h}#token=${c}`;
+    return trimmedFp.length > 0 ? appendE2eeFingerprintToUrl(base, trimmedFp) : base;
   }
 }
 
-export function parsePairingUrl(url: string): { host: string; code: string } {
+export function parsePairingUrl(url: string): { host: string; code: string; e2ee?: string } {
   const trimmed = url.trim();
   if (!trimmed) return { host: "", code: "" };
+  const e2ee = extractE2eeFingerprintFromUrl(trimmed) ?? undefined;
   try {
     const parsed = new URL(trimmed);
     const hosted = readHostedPairingRequest(parsed);
-    if (hosted) return { host: hosted.host.replace(/\/$/, ""), code: hosted.token };
+    if (hosted) {
+      return {
+        host: hosted.host.replace(/\/$/, ""),
+        code: hosted.token,
+        ...(e2ee !== undefined ? { e2ee } : {}),
+      };
+    }
     const hashToken = new URLSearchParams(parsed.hash.slice(1)).get("token");
     const queryToken = parsed.searchParams.get("token");
     const code = hashToken || queryToken || "";
     parsed.hash = "";
     parsed.search = "";
     parsed.pathname = "/";
-    return { host: parsed.toString().replace(/\/$/, ""), code };
+    return {
+      host: parsed.toString().replace(/\/$/, ""),
+      code,
+      ...(e2ee !== undefined ? { e2ee } : {}),
+    };
   } catch {
-    return { host: trimmed, code: "" };
+    return { host: trimmed, code: "", ...(e2ee !== undefined ? { e2ee } : {}) };
   }
 }
 

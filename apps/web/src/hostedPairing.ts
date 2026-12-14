@@ -1,4 +1,5 @@
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { extractE2eeFingerprintFromUrl } from "@t3tools/shared/e2eeChannel";
 
 import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
 
@@ -6,6 +7,7 @@ export interface HostedPairingRequest {
   readonly host: string;
   readonly token: string;
   readonly label: string;
+  readonly e2eeFingerprint?: string;
 }
 
 export type HostedAppChannel = "latest" | "nightly";
@@ -57,10 +59,13 @@ export function readHostedPairingRequest(url: URL = new URL(window.location.href
     return null;
   }
 
+  const e2eeFingerprint = extractE2eeFingerprintFromUrl(url.toString()) ?? undefined;
+
   return {
     host,
     token,
     label,
+    ...(e2eeFingerprint !== undefined ? { e2eeFingerprint } : {}),
   } satisfies HostedPairingRequest;
 }
 

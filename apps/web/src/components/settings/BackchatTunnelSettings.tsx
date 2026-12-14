@@ -1,3 +1,4 @@
+import { appendE2eeFingerprintToUrl } from "@t3tools/shared/e2eeChannel";
 import { T, useGT } from "gt-react";
 import { QrCodeIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { QRCodeSvg } from "../ui/qr-code";
 import { Spinner } from "../ui/spinner";
+import { Switch } from "../ui/switch";
 import { SettingsRow } from "./settingsLayout";
 
 interface TunnelPolicyPayload {
@@ -27,6 +29,8 @@ interface TunnelStatusPayload {
   readonly label: string | null;
   readonly registeredAt: string | null;
   readonly policy: TunnelPolicyPayload | null;
+  readonly strictE2eeOnly?: boolean;
+  readonly e2eeFingerprint?: string | null;
 }
 
 interface IssuedPairingLinkPayload {
@@ -35,12 +39,27 @@ interface IssuedPairingLinkPayload {
   readonly expiresAt: string;
 }
 
-function buildTunnelPairingUrl(publicUrl: string, credential: string): string {
+export function buildTunnelPairingUrl(
+  publicUrl: string,
+  credential: string,
+  e2eeFingerprint?: string | null,
+): string {
   const url = new URL(publicUrl);
   url.pathname = "/pair";
   url.search = "";
   url.hash = new URLSearchParams([["token", credential]]).toString();
-  return url.toString();
+  const baseUrl = url.toString();
+  const trimmedFp = e2eeFingerprint?.trim() ?? "";
+  return trimmedFp.length > 0 ? appendE2eeFingerprintToUrl(baseUrl, trimmedFp) : baseUrl;
+}
+
+export function formatE2eeFingerprint(fingerprint: string): string {
+  const trimmed = fingerprint.trim();
+  const chunks: Array<string> = [];
+  for (let i = 0; i < trimmed.length; i += 4) {
+    chunks.push(trimmed.slice(i, i + 4));
+  }
+  return chunks.join(" ");
 }
 
 async function fetchPrimaryJson<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -87,6 +106,7 @@ export function BackchatTunnelSettingsRow({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [mintingPair, setMintingPair] = useState(false);
+  const [updatingStrictE2ee, setUpdatingStrictE2ee] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pairingLink, setPairingLink] = useState<{
@@ -95,39 +115,47 @@ export function BackchatTunnelSettingsRow({
     readonly expiresAt: string;
   } | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedFingerprint, setCopiedFingerprint] = useState(false);
 
   const refreshStatus = async (): Promise<TunnelStatusPayload | null> => {
-    try {
-      const next = await fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/status");
-      setStatus(next);
-      setError(null);
-      return next;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : gt`Could not load tunnel status.`);
+    const result = await fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/status").then(
+      (next) => ({ ok: true as const, next }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    setLoading(false);
+    if (!result.ok) {
+      setError(
+        result.err instanceof Error ? result.err.message : gt`Could not load tunnel status.`,
+      );
       return null;
-    } finally {
-      setLoading(false);
     }
+    setStatus(result.next);
+    setError(null);
+    return result.next;
   };
 
-  const mintPairingQr = async (publicUrl: string) => {
+  const mintPairingQr = async (publicUrl: string, e2eeFingerprint?: string | null) => {
     setMintingPair(true);
     setError(null);
-    try {
-      const issued = await fetchPrimaryJson<IssuedPairingLinkPayload>("/api/auth/pairing-token", {
-        method: "POST",
-        body: JSON.stringify({ label: gt`Remote access QR` }),
-      });
-      setPairingLink({
-        url: buildTunnelPairingUrl(publicUrl, issued.credential),
-        code: issued.credential,
-        expiresAt: issued.expiresAt,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : gt`Could not create a pairing QR code.`);
-    } finally {
-      setMintingPair(false);
+    const result = await fetchPrimaryJson<IssuedPairingLinkPayload>("/api/auth/pairing-token", {
+      method: "POST",
+      body: JSON.stringify({ label: gt`Remote access QR` }),
+    }).then(
+      (issued) => ({ ok: true as const, issued }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    setMintingPair(false);
+    if (!result.ok) {
+      setError(
+        result.err instanceof Error ? result.err.message : gt`Could not create a pairing QR code.`,
+      );
+      return;
     }
+    setPairingLink({
+      url: buildTunnelPairingUrl(publicUrl, result.issued.credential, e2eeFingerprint),
+      code: result.issued.credential,
+      expiresAt: result.issued.expiresAt,
+    });
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads and polls the local server's external tunnel status while mounted.
@@ -164,37 +192,81 @@ export function BackchatTunnelSettingsRow({
     }
     setBusy(true);
     setError(null);
-    try {
-      const enabled = await fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/enable", {
-        method: "POST",
-        body: JSON.stringify(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
-      });
-      setInviteCode("");
-      await refreshStatus();
-      onChanged?.();
-      if (enabled.publicUrl) {
-        await mintPairingQr(enabled.publicUrl);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : gt`Could not enable remote access.`);
-    } finally {
+    const result = await fetchPrimaryJson<TunnelStatusPayload>("/api/tunnel/enable", {
+      method: "POST",
+      body: JSON.stringify(trimmedCode.length > 0 ? { joinCode: trimmedCode } : {}),
+    }).then(
+      (enabled) => ({ ok: true as const, enabled }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    if (!result.ok) {
       setBusy(false);
+      setError(
+        result.err instanceof Error ? result.err.message : gt`Could not enable remote access.`,
+      );
+      return;
     }
+    setInviteCode("");
+    const refreshed = await refreshStatus();
+    onChanged?.();
+    if (result.enabled.publicUrl) {
+      await mintPairingQr(
+        result.enabled.publicUrl,
+        refreshed?.e2eeFingerprint ?? result.enabled.e2eeFingerprint,
+      );
+    }
+    setBusy(false);
   };
 
   const handleDisable = async () => {
     setBusy(true);
     setError(null);
-    try {
-      await fetchPrimaryJson("/api/tunnel/disable", { method: "POST" });
-      setPairingLink(null);
-      await refreshStatus();
-      onChanged?.();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : gt`Could not disable remote access.`);
-    } finally {
+    const result = await fetchPrimaryJson("/api/tunnel/disable", { method: "POST" }).then(
+      () => ({ ok: true as const }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    if (!result.ok) {
       setBusy(false);
+      setError(
+        result.err instanceof Error ? result.err.message : gt`Could not disable remote access.`,
+      );
+      return;
     }
+    setPairingLink(null);
+    await refreshStatus();
+    onChanged?.();
+    setBusy(false);
+  };
+
+  const handleToggleStrictE2ee = async (strictE2eeOnly: boolean) => {
+    setUpdatingStrictE2ee(true);
+    setError(null);
+    const result = await fetchPrimaryJson<Partial<TunnelStatusPayload>>("/api/tunnel/e2ee/policy", {
+      method: "POST",
+      body: JSON.stringify({ strictE2eeOnly }),
+    }).then(
+      (updated) => ({ ok: true as const, updated }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    if (!result.ok) {
+      setUpdatingStrictE2ee(false);
+      setError(
+        result.err instanceof Error ? result.err.message : gt`Could not update strict E2EE policy.`,
+      );
+      return;
+    }
+    setStatus((current) =>
+      current
+        ? {
+            ...current,
+            ...result.updated,
+            strictE2eeOnly: result.updated.strictE2eeOnly ?? strictE2eeOnly,
+          }
+        : current,
+    );
+    await refreshStatus();
+    onChanged?.();
+    setUpdatingStrictE2ee(false);
   };
 
   const handleCopyPairingLink = () => {
@@ -202,6 +274,12 @@ export function BackchatTunnelSettingsRow({
     void navigator.clipboard.writeText(pairingLink.url);
     setCopiedLink(true);
     window.setTimeout(() => setCopiedLink(false), 1500);
+  };
+
+  const handleCopyFingerprint = (fingerprint: string) => {
+    void navigator.clipboard.writeText(fingerprint);
+    setCopiedFingerprint(true);
+    window.setTimeout(() => setCopiedFingerprint(false), 1500);
   };
 
   const openBeta = status?.policy?.openBeta === true;
@@ -218,6 +296,7 @@ export function BackchatTunnelSettingsRow({
 
   if (status?.configured && status.publicUrl) {
     const activePublicUrl = status.publicUrl;
+    const activeFingerprint = status.e2eeFingerprint?.trim() || null;
     return (
       <>
         <SettingsRow
@@ -244,7 +323,7 @@ export function BackchatTunnelSettingsRow({
                       setPairingLink(null);
                       return;
                     }
-                    void mintPairingQr(activePublicUrl);
+                    void mintPairingQr(activePublicUrl, activeFingerprint);
                   }}
                 >
                   {mintingPair ? (
@@ -300,7 +379,7 @@ export function BackchatTunnelSettingsRow({
                   size="sm"
                   variant="outline"
                   disabled={mintingPair}
-                  onClick={() => void mintPairingQr(activePublicUrl)}
+                  onClick={() => void mintPairingQr(activePublicUrl, activeFingerprint)}
                 >
                   {mintingPair ? <Spinner size="sm" /> : <T>New code</T>}
                 </Button>
@@ -308,6 +387,40 @@ export function BackchatTunnelSettingsRow({
             </div>
           </div>
         ) : null}
+        {activeFingerprint ? (
+          <SettingsRow
+            title={gt`E2EE fingerprint`}
+            description={
+              <span className="font-mono text-xs break-all">
+                {formatE2eeFingerprint(activeFingerprint)}
+              </span>
+            }
+            className="bg-muted/20 pl-7 sm:pl-8"
+            control={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => handleCopyFingerprint(activeFingerprint)}
+              >
+                {copiedFingerprint ? <T>Copied fingerprint</T> : <T>Copy fingerprint</T>}
+              </Button>
+            }
+          />
+        ) : null}
+        <SettingsRow
+          title={gt`Strict Zero-Knowledge E2EE`}
+          description={gt`Block plaintext HTTP and non-E2EE WebSocket traffic through Backchat Relay. Turn this on after your paired devices are updated.`}
+          className="bg-muted/20 pl-7 sm:pl-8"
+          control={
+            <Switch
+              checked={status.strictE2eeOnly === true}
+              disabled={!canWrite || updatingStrictE2ee || busy}
+              onCheckedChange={(checked) => void handleToggleStrictE2ee(checked)}
+              aria-label={gt`Strict Zero-Knowledge E2EE`}
+            />
+          }
+        />
       </>
     );
   }

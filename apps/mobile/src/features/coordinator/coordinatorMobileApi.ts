@@ -1,7 +1,13 @@
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { SavedRemoteConnection } from "../../lib/connection";
+
+const e2eeFetch = wrapFetchWithE2eeHttp(
+  (input, init) => globalThis.fetch(input, init),
+  resolveVerifiedE2eeHttpPeer,
+);
 
 export interface CoordinatorMobileThreadBinding {
   readonly projectId: string;
@@ -77,7 +83,7 @@ async function requestJson<T>(
   const url = buildCoordinatorEndpointUrl(connection.httpBaseUrl, path);
   const method = (init?.method ?? "GET").toUpperCase();
   const authHeaders = await buildCoordinatorAuthHeaders(connection, { method, url });
-  const response = await fetch(url, {
+  const response = await e2eeFetch(url, {
     ...init,
     method,
     headers: {

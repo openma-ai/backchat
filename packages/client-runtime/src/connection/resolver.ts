@@ -52,6 +52,15 @@ import {
 } from "./compatibility.ts";
 import { credentialConnectionId } from "./routes.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
+import {
+  E2eePinStore,
+  isLoopbackHttpBaseUrl,
+  verifyAndPinDescriptorE2eeIdentity,
+} from "./e2eePinStore.ts";
+import {
+  registerVerifiedE2eeHttpPeer,
+  unregisterVerifiedE2eeHttpPeerByOrigin,
+} from "../rpc/e2eeHttpFetch.ts";
 
 export class ConnectionResolver extends Context.Service<
   ConnectionResolver,
@@ -281,6 +290,7 @@ export const make = Effect.gen(function* () {
   const relay = yield* makeRelayBroker();
   const ssh = yield* makeSshBroker();
   const httpClient = yield* HttpClient.HttpClient;
+  const e2eePinStore = yield* E2eePinStore;
 
   const authorize = Effect.fn("clientRuntime.connection.broker.authorize")(function* (
     entry: ConnectionCatalogEntry,
@@ -318,6 +328,25 @@ export const make = Effect.gen(function* () {
         expected: target.environmentId,
         actual: descriptor.environmentId,
       });
+    }
+    if (!isLoopbackHttpBaseUrl(prepared.httpBaseUrl)) {
+      const verifiedE2ee = yield* verifyAndPinDescriptorE2eeIdentity({
+        environmentId: target.environmentId,
+        descriptor,
+        pinStore: e2eePinStore,
+        via: target._tag === "RelayConnectionTarget" ? "relay" : "direct",
+      }).pipe(
+        Effect.tapError(() =>
+          Effect.sync(() => unregisterVerifiedE2eeHttpPeerByOrigin(prepared.httpBaseUrl)),
+        ),
+      );
+      if (verifiedE2ee !== null && descriptor.capabilities.httpE2ee === true) {
+        registerVerifiedE2eeHttpPeer({
+          httpBaseUrl: prepared.httpBaseUrl,
+          environmentId: target.environmentId,
+          verified: verifiedE2ee,
+        });
+      }
     }
     return { prepared, descriptor };
   });

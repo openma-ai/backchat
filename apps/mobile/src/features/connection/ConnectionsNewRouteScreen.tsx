@@ -101,6 +101,7 @@ function PairingForm({
   const [initialPairing] = useState(() => parsePairingUrl(routePairingUrl || connectionPairingUrl));
   const [hostInput, setHostInput] = useState(linked?.host ?? initialPairing.host);
   const [codeInput, setCodeInput] = useState(initialPairing.code);
+  const [e2eeFingerprint, setE2eeFingerprint] = useState<string | undefined>(initialPairing.e2ee);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   // The user's own edit or submit dismisses the dev auto-connect report.
@@ -143,8 +144,10 @@ function PairingForm({
     if (pairing.code) {
       setHostInput(pairing.host);
       setCodeInput(pairing.code);
+      setE2eeFingerprint(pairing.e2ee);
     } else {
       setHostInput(value);
+      setE2eeFingerprint(undefined);
     }
     clearError();
   };
@@ -206,14 +209,15 @@ function PairingForm({
 
     try {
       const pairingUrl = extractPairingUrlFromQrPayload(data);
-      const { host, code } = parsePairingUrl(pairingUrl);
+      const { host, code, e2ee } = parsePairingUrl(pairingUrl);
       setHostInput(host);
       setCodeInput(code);
+      setE2eeFingerprint(e2ee);
       onChangeConnectionPairingUrl(pairingUrl);
       setScannerPaused(true);
       setScannerLocked(false);
       if (host.trim().length > 0) {
-        void submitPairingUrl(buildPairingUrl(host, code));
+        void submitPairingUrl(buildPairingUrl(host, code, e2ee));
       }
     } catch (error) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -245,16 +249,17 @@ function PairingForm({
 
     const pairing = parsePairingUrl(raw);
     setHostInput(pairing.host);
+    setE2eeFingerprint(pairing.e2ee);
     if (pairing.code) {
       setCodeInput(pairing.code);
-      await submitPairingUrl(buildPairingUrl(pairing.host, pairing.code));
+      await submitPairingUrl(buildPairingUrl(pairing.host, pairing.code, pairing.e2ee));
       return;
     }
     clearError();
   };
 
   const handleSubmit = async () => {
-    const pairingUrl = buildPairingUrl(hostInput, codeInput);
+    const pairingUrl = buildPairingUrl(hostInput, codeInput, e2eeFingerprint);
     await submitPairingUrl(pairingUrl);
   };
 

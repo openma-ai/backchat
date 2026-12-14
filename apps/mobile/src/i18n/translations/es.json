@@ -7990,6 +7990,7 @@
   "699cbc0e36dd2d82": [["host"], " no pudo establecer una conexión WebSocket."],
   "b98f498706dbc6e7": [["host"], " dejó de responder durante ", ["seconds"], " s."],
   "6fe3385a8943d5ae": [["host"], " se desconectó."],
+  "7a580b8ef3605bdf": "No DPoP signer is available to authorize the websocket connection.",
   "7998b80e7bd5c098": [
     ["host"],
     " envió una actualización de la configuración del servidor que este cliente no pudo leer."

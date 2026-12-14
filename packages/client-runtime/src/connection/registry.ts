@@ -45,6 +45,8 @@ import {
   PullRequestRoutingPermissions,
   pullRequestRoutingConnectionKey,
 } from "./pullRequestRoutingPermissions.ts";
+import { E2eePinStore } from "./e2eePinStore.ts";
+import { unregisterVerifiedE2eeHttpPeerByEnvironment } from "../rpc/e2eeHttpFetch.ts";
 import {
   connectionRouteId,
   connectionRoutes,
@@ -247,6 +249,7 @@ export const make = Effect.gen(function* () {
   const profiles = yield* ConnectionProfileStore.ConnectionProfileStore;
   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
   const pullRequestRoutingPermissions = yield* PullRequestRoutingPermissions;
+  const e2eePinStore = yield* E2eePinStore;
   const connectivity = yield* Connectivity.Connectivity;
   const driver = yield* ConnectionDriver.ConnectionDriver;
   const wakeups = yield* ConnectionWakeups.ConnectionWakeups;
@@ -948,6 +951,8 @@ export const make = Effect.gen(function* () {
     const entry = yield* getEntry(environmentId);
 
     yield* pullRequestRoutingPermissions.forget(environmentId);
+    yield* e2eePinStore.remove(environmentId);
+    unregisterVerifiedE2eeHttpPeerByEnvironment(environmentId);
     yield* registrations.remove(environmentId);
     yield* Ref.update(persistedEnvironmentIds, (current) => {
       const next = new Set(current);

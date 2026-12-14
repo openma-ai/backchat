@@ -1,3 +1,15 @@
+import {
+  clearVerifiedE2eeHttpPeers,
+  E2EE_HTTP_ENVELOPE_PATH,
+  registerVerifiedE2eeHttpPeer,
+} from "@t3tools/client-runtime/rpc";
+import {
+  deriveHttpX25519KeyPair,
+  encodeBase64Url,
+  generateEd25519Identity,
+  sealE2eeHttpResponse,
+  unsealE2eeHttpRequest,
+} from "@t3tools/shared/e2eeChannel";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { SavedRemoteConnection } from "../../lib/connection";
@@ -20,6 +32,7 @@ import {
 
 describe("coordinatorMobileApi", () => {
   afterEach(() => {
+    clearVerifiedE2eeHttpPeers();
     resetMobileCoordinatorThreadRegistryForTests();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -208,5 +221,65 @@ describe("coordinatorMobileApi", () => {
       expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBe("coord-2");
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("seals coordinator HTTP requests over /api/tunnel/e2ee/http when the peer is verified for httpE2ee", async () => {
+    const serverIdentity = generateEd25519Identity();
+    const serverHttpKeys = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+    registerVerifiedE2eeHttpPeer({
+      httpBaseUrl: "https://env-e2ee.backchat.test",
+      environmentId: "env-e2ee",
+      verified: {
+        fingerprint: serverIdentity.fingerprint,
+        httpX25519Pub: serverHttpKeys.publicKey,
+      },
+    });
+
+    const connection = {
+      environmentId: "env-e2ee",
+      httpBaseUrl: "https://env-e2ee.backchat.test",
+      bearerToken: "secret-mobile-bearer",
+    } as unknown as SavedRemoteConnection;
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      expect(url).toBe(`https://env-e2ee.backchat.test${E2EE_HTTP_ENVELOPE_PATH}`);
+      expect(new Headers(init?.headers).get("authorization")).toBeNull();
+      const envelope = new Uint8Array(await new Response(init?.body).arrayBuffer());
+      const unsealed = unsealE2eeHttpRequest({
+        envelope,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        serverHttpX25519Pub32: serverHttpKeys.publicKey,
+        environmentId: "env-e2ee",
+      });
+      expect(unsealed.request.path).toBe("/api/coordinator/threads");
+      expect(
+        new Headers(unsealed.request.headers as Array<[string, string]>).get("authorization"),
+      ).toBe("Bearer secret-mobile-bearer");
+      const sealedRes = sealE2eeHttpResponse({
+        resKey: unsealed.resKey,
+        resNonce: unsealed.resNonce,
+        requestNonce: unsealed.requestNonce,
+        response: {
+          status: 200,
+          headers: [["content-type", "application/json"]],
+          bodyBase64: encodeBase64Url(
+            new TextEncoder().encode(
+              JSON.stringify({ threads: [{ projectId: "proj-e2ee", threadId: "coord-e2ee" }] }),
+            ),
+          ),
+        },
+      });
+      return new Response(sealedRes.slice().buffer, {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      });
+    });
+
+    await expect(fetchMobileCoordinatorThreads(connection)).resolves.toEqual({
+      threads: [{ projectId: "proj-e2ee", threadId: "coord-e2ee" }],
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

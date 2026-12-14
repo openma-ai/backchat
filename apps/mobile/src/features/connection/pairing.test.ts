@@ -64,5 +64,15 @@ describe("parsePairingUrl", () => {
       host: "https://bc-demo.openma.ai",
       code: "ABC123",
     });
+    expect(
+      parsePairingUrl("https://bc-demo.openma.ai/pair#token=ABC123&e2ee=fp_PinValue-123"),
+    ).toEqual({
+      host: "https://bc-demo.openma.ai",
+      code: "ABC123",
+      e2ee: "fp_PinValue-123",
+    });
+    expect(buildPairingUrl("https://bc-demo.openma.ai", "ABC123", "fp_PinValue-123")).toBe(
+      "https://bc-demo.openma.ai/#token=ABC123&e2ee=fp_PinValue-123",
+    );
   });
 });

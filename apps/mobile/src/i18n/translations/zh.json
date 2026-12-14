@@ -7230,6 +7230,7 @@
   "699cbc0e36dd2d82": [["host"], " 无法建立 WebSocket 连接。"],
   "b98f498706dbc6e7": [["host"], " 已 ", ["seconds"], " 秒无响应。"],
   "6fe3385a8943d5ae": [["host"], " 已断开连接。"],
+  "7a580b8ef3605bdf": "No DPoP signer is available to authorize the websocket connection.",
   "7998b80e7bd5c098": [["host"], " 发送了此客户端无法读取的服务器配置更新。"],
   "0c2ec130fcde3ee4": [["host"], " 发送了不兼容的服务器配置。"],
   "e64a058cde21bcdc": "请将客户端和服务器更新到兼容的版本。",

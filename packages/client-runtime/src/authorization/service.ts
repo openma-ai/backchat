@@ -15,8 +15,18 @@ import {
   type RemoteEnvironmentAuthError,
   resolveDirectBearerWebSocketConnection,
   resolveRemoteDpopWebSocketConnectionUrl,
+  resolveRemoteE2eeWebSocketConnectionUrl,
   resolveRemoteWebSocketConnectionUrl,
 } from "./remote.ts";
+import {
+  E2eePinStore,
+  isLoopbackHttpBaseUrl,
+  verifyAndPinDescriptorE2eeIdentity,
+} from "../connection/e2eePinStore.ts";
+import {
+  registerVerifiedE2eeHttpPeer,
+  unregisterVerifiedE2eeHttpPeerByOrigin,
+} from "../rpc/e2eeHttpFetch.ts";
 import {
   credentialMissingError,
   environmentMismatchError,
@@ -196,6 +206,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   const tokenStore = yield* TokenStore.RemoteDpopAccessTokenStore;
   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
   const httpClient = yield* HttpClient.HttpClient;
+  const e2eePinStore = yield* E2eePinStore;
   const tokenLock = yield* Semaphore.make(1);
   const directTokenLocks = yield* KeyedLock.make<string>();
   const tokenOwners = new Map<
@@ -219,6 +230,44 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
     string,
     { readonly descriptor: ExecutionEnvironmentDescriptor; readonly at: bigint }
   >();
+
+  const verifyDescriptorE2ee = Effect.fn("clientRuntime.connection.remote.verifyDescriptorE2ee")(
+    function* (input: {
+      readonly httpBaseUrl: string;
+      readonly descriptor: ExecutionEnvironmentDescriptor;
+      readonly via: "relay" | "direct";
+    }) {
+      if (isLoopbackHttpBaseUrl(input.httpBaseUrl)) {
+        return null;
+      }
+      const verified = yield* verifyAndPinDescriptorE2eeIdentity({
+        environmentId: input.descriptor.environmentId,
+        descriptor: input.descriptor,
+        pinStore: e2eePinStore,
+        via: input.via,
+      }).pipe(
+        Effect.tapError(() =>
+          Effect.sync(() => unregisterVerifiedE2eeHttpPeerByOrigin(input.httpBaseUrl)),
+        ),
+      );
+      if (verified !== null && input.descriptor.capabilities.httpE2ee === true) {
+        registerVerifiedE2eeHttpPeer({
+          httpBaseUrl: input.httpBaseUrl,
+          environmentId: input.descriptor.environmentId,
+          verified,
+        });
+      }
+      return verified;
+    },
+  );
+
+  const supportsRemoteWsE2ee = (
+    httpBaseUrl: string,
+    descriptor: ExecutionEnvironmentDescriptor,
+  ): boolean =>
+    !isLoopbackHttpBaseUrl(httpBaseUrl) &&
+    descriptor.capabilities.wsE2ee === true &&
+    descriptor.e2eeIdentity !== undefined;
 
   /**
    * A saved LAN address can belong to another machine on a different network.
@@ -267,8 +316,20 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       readonly connectionMethod: ClientConnectionMethod;
     }) {
       const descriptor = yield* verifyDirectEndpoint(input);
-      const socket =
-        options.directWebSocketHeaders === true
+      yield* verifyDescriptorE2ee({
+        httpBaseUrl: input.httpBaseUrl,
+        descriptor,
+        via: input.connectionMethod === "relay" ? "relay" : "direct",
+      });
+      const socket = supportsRemoteWsE2ee(input.httpBaseUrl, descriptor)
+        ? {
+            socketUrl: yield* resolveRemoteE2eeWebSocketConnectionUrl({
+              wsBaseUrl: input.wsBaseUrl,
+              clientMetadata: presentation.metadata,
+              connectionMethod: input.connectionMethod,
+            }),
+          }
+        : options.directWebSocketHeaders === true
           ? yield* resolveDirectBearerWebSocketConnection({
               wsBaseUrl: input.wsBaseUrl,
               bearerToken: input.bearerToken,
@@ -415,6 +476,11 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           actual: descriptor.environmentId,
         });
       }
+      yield* verifyDescriptorE2ee({
+        httpBaseUrl: bootstrap.endpoint.httpBaseUrl,
+        descriptor,
+        via: "relay",
+      });
       const bootstrapProof = yield* signer
         .createProof({
           method: "POST",
@@ -648,7 +714,28 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
         httpBaseUrl: input.httpBaseUrl,
         connectionMethod: "direct",
       });
+      yield* verifyDescriptorE2ee({
+        httpBaseUrl: input.httpBaseUrl,
+        descriptor,
+        via: "direct",
+      });
       const connection = { connectionId: input.connectionId, httpBaseUrl: input.httpBaseUrl };
+      if (supportsRemoteWsE2ee(input.httpBaseUrl, descriptor)) {
+        const credential = yield* directDpopToken(connection);
+        const socketUrl = yield* resolveRemoteE2eeWebSocketConnectionUrl({
+          wsBaseUrl: input.wsBaseUrl,
+          clientMetadata: presentation.metadata,
+          connectionMethod: "direct",
+        });
+        return {
+          environmentId: descriptor.environmentId,
+          label: descriptor.label,
+          httpBaseUrl: input.httpBaseUrl,
+          socketUrl,
+          descriptor,
+          httpAuthorization: directHttpAuthorization(connection, credential),
+        };
+      }
       const openSocket = (credential: DpopConnectionCredential) =>
         resolveRemoteDpopWebSocketConnectionUrl({
           wsBaseUrl: input.wsBaseUrl,
@@ -722,13 +809,21 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
             httpBaseUrl: endpoint.httpBaseUrl,
             connectionMethod: "direct",
           });
+    if (directDescriptor !== undefined && endpoint !== undefined) {
+      yield* verifyDescriptorE2ee({
+        httpBaseUrl: endpoint.httpBaseUrl,
+        descriptor: directDescriptor,
+        via: "direct",
+      });
+    }
     const authorized = (
       token: TokenStore.RemoteDpopAccessToken,
       socketUrl: string,
       descriptor: ExecutionEnvironmentDescriptor,
     ) => ({ ...httpAuthorization(token, endpoint?.httpBaseUrl), socketUrl, descriptor });
-    // A cached token comes without a descriptor. That read needs no ticket, so
-    // it runs beside the ticket request, and a failed ticket abandons it.
+    // A cached token comes without a descriptor. We read the descriptor before
+    // opening the socket so E2EE hosts can upgrade to `/ws?e2ee=1` without
+    // requesting a plaintext wsTicket over the relay.
     type OpenSocketResult = Result.Result<
       ReturnType<typeof authorized>,
       RemoteEnvironmentAuthError | ConnectionAttemptError
@@ -739,29 +834,49 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       timeoutMs?: number,
     ): Effect.fn.Return<OpenSocketResult, ConnectionAttemptError> {
       staleRelayDescriptor = false;
-      const socket = createDpopSocketUrl(issued.token, timeoutMs, endpoint).pipe(Effect.result);
-      const known = directDescriptor ?? issued.descriptor;
-      if (known !== undefined) {
-        return Result.map(yield* socket, (socketUrl) => authorized(issued.token, socketUrl, known));
+      const targetEndpoint = endpoint ?? issued.token.endpoint;
+      let descriptor = directDescriptor ?? issued.descriptor;
+      if (descriptor === undefined) {
+        const descriptorResult = yield* fetchDescriptor(
+          issued.token.endpoint.httpBaseUrl,
+          "relay",
+          timeoutMs,
+        ).pipe(Effect.provideService(HttpClient.HttpClient, httpClient), Effect.result);
+        if (Result.isFailure(descriptorResult)) {
+          return Result.fail(descriptorResult.failure);
+        }
+        descriptor = descriptorResult.success;
+        if (descriptor.environmentId !== input.expectedEnvironmentId) {
+          staleRelayDescriptor = true;
+          return Result.fail(
+            environmentMismatchError({
+              expected: input.expectedEnvironmentId,
+              actual: descriptor.environmentId,
+            }),
+          );
+        }
+        const e2eeResult = yield* verifyDescriptorE2ee({
+          httpBaseUrl: targetEndpoint.httpBaseUrl,
+          descriptor,
+          via: connectionMethod,
+        }).pipe(Effect.result);
+        if (Result.isFailure(e2eeResult)) {
+          return Result.fail(e2eeResult.failure);
+        }
       }
-      const reading = yield* fetchDescriptor(issued.token.endpoint.httpBaseUrl, "relay").pipe(
-        Effect.provideService(HttpClient.HttpClient, httpClient),
-        Effect.forkChild,
+      if (supportsRemoteWsE2ee(targetEndpoint.httpBaseUrl, descriptor)) {
+        const socketUrl = yield* resolveRemoteE2eeWebSocketConnectionUrl({
+          wsBaseUrl: targetEndpoint.wsBaseUrl,
+          clientMetadata: presentation.metadata,
+          connectionMethod,
+        });
+        return Result.succeed(authorized(issued.token, socketUrl, descriptor));
+      }
+      const opened = yield* createDpopSocketUrl(issued.token, timeoutMs, endpoint).pipe(
+        Effect.result,
       );
-      const opened = yield* socket;
       if (Result.isFailure(opened)) {
-        yield* Fiber.interrupt(reading);
         return Result.fail(opened.failure);
-      }
-      const descriptor = yield* Fiber.join(reading);
-      if (descriptor.environmentId !== input.expectedEnvironmentId) {
-        staleRelayDescriptor = true;
-        return Result.fail(
-          environmentMismatchError({
-            expected: input.expectedEnvironmentId,
-            actual: descriptor.environmentId,
-          }),
-        );
       }
       return Result.succeed(authorized(issued.token, opened.success, descriptor));
     });

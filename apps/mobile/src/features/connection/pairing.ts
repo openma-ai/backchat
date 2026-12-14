@@ -1,3 +1,7 @@
+import {
+  appendE2eeFingerprintToUrl,
+  extractE2eeFingerprintFromUrl,
+} from "@t3tools/shared/e2eeChannel";
 import { readHostedPairingRequest, readPairingAppLink } from "@t3tools/shared/remote";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react-native";
@@ -28,27 +32,32 @@ export class PairingQrPayloadEmptyError extends Schema.TaggedError<PairingQrPayl
   }
 }
 
-export function buildPairingUrl(host: string, code: string): string {
+export function buildPairingUrl(host: string, code: string, e2eeFingerprint?: string): string {
   const h = host.trim();
   const c = code.trim();
   if (!h) return "";
   if (!c) return h;
+
+  const trimmedFp = e2eeFingerprint?.trim() ?? "";
 
   try {
     const url = new URL(h.includes("://") ? h : `${isIpLiteral(h) ? "http" : "https"}://${h}`);
     // The code goes to the address shown, so a query cannot name another destination.
     url.search = "";
     url.hash = new URLSearchParams([["token", c]]).toString();
-    return url.toString();
+    const base = url.toString();
+    return trimmedFp.length > 0 ? appendE2eeFingerprintToUrl(base, trimmedFp) : base;
   } catch {
-    return `${h}#token=${c}`;
+    const base = `${h}#token=${c}`;
+    return trimmedFp.length > 0 ? appendE2eeFingerprintToUrl(base, trimmedFp) : base;
   }
 }
 
-export function parsePairingUrl(url: string): { host: string; code: string } {
+export function parsePairingUrl(url: string): { host: string; code: string; e2ee?: string } {
   const raw = url.trim();
   if (!raw) return { host: "", code: "" };
   const trimmed = readPairingAppLink(raw) ?? raw;
+  const e2ee = extractE2eeFingerprintFromUrl(trimmed) ?? undefined;
 
   try {
     const parsed = new URL(trimmed);
@@ -57,6 +66,7 @@ export function parsePairingUrl(url: string): { host: string; code: string } {
       return {
         host: hostedPairingRequest.host.replace(/\/$/, ""),
         code: hostedPairingRequest.token,
+        ...(e2ee !== undefined ? { e2ee } : {}),
       };
     }
 
@@ -68,9 +78,13 @@ export function parsePairingUrl(url: string): { host: string; code: string } {
     parsed.hash = "";
     parsed.search = "";
     parsed.pathname = "/";
-    return { host: parsed.toString().replace(/\/$/, ""), code };
+    return {
+      host: parsed.toString().replace(/\/$/, ""),
+      code,
+      ...(e2ee !== undefined ? { e2ee } : {}),
+    };
   } catch {
-    return { host: trimmed, code: "" };
+    return { host: trimmed, code: "", ...(e2ee !== undefined ? { e2ee } : {}) };
   }
 }
 

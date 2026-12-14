@@ -15,6 +15,8 @@ import { TokenStore } from "@t3tools/client-runtime/authorization";
 import {
   ConnectionTransientError,
   CredentialStore,
+  E2eePinStore,
+  makeAsyncE2eePinStore,
   ProfileStore,
   PullRequestRoutingPermissions,
   makePullRequestRoutingPermissions,
@@ -25,7 +27,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
 import { mobileThreadTriageOutboxStore } from "../state/thread-triage-outbox-storage";
+import * as MobileSecureStorage from "../persistence/mobile-secure-storage";
 import * as CatalogStore from "./catalog-store";
+
+const E2EE_PINS_KEY = "t3code.e2ee-pins.v1";
 
 function targetPersistenceError(
   operation:
@@ -48,6 +53,24 @@ function targetPersistenceError(
 export const layer = Layer.effectContext(
   Effect.gen(function* () {
     const catalog = yield* CatalogStore.make();
+    const secureStorage = yield* MobileSecureStorage.MobileSecureStorage;
+    const e2eePinStore = yield* makeAsyncE2eePinStore({
+      readRaw: secureStorage.getItem(E2EE_PINS_KEY).pipe(
+        Effect.catch((error) =>
+          Effect.logWarning("Could not read mobile E2EE pins from secure storage.", {
+            error,
+          }).pipe(Effect.as(null)),
+        ),
+      ),
+      writeRaw: (raw) =>
+        secureStorage
+          .setItem(E2EE_PINS_KEY, raw)
+          .pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("Could not save mobile E2EE pins to secure storage.", { error }),
+            ),
+          ),
+    });
     const githubRoutingPermissions = yield* makePullRequestRoutingPermissions({
       read: catalog.read.pipe(Effect.map((document) => document.githubRoutingPermissions ?? [])),
       write: (githubRoutingPermissions) =>
@@ -186,6 +209,7 @@ export const layer = Layer.effectContext(
     });
     return Context.make(Persistence.ConnectionTargetStore, targetStore).pipe(
       Context.add(PullRequestRoutingPermissions, githubRoutingPermissions),
+      Context.add(E2eePinStore, e2eePinStore),
       Context.add(Persistence.ConnectionRegistrationStore, registrationStore),
       Context.add(ProfileStore.ConnectionProfileStore, profileStore),
       Context.add(CredentialStore.ConnectionCredentialStore, credentialStore),

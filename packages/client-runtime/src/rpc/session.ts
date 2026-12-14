@@ -4,6 +4,7 @@ import {
   applyServerProviderCheckStamps,
   applyServerProviderDeltas,
   applyUsageLimitSourceCheckStamps,
+  ORCHESTRATION_PROTOCOL_VERSION,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   type ServerConfig,
   type ServerConfigStreamEvent,
@@ -12,6 +13,13 @@ import {
   WsSubscribeServerConfigRpc,
   WS_METHODS,
 } from "@t3tools/contracts";
+import { verifyE2eeIdentityBundle } from "@t3tools/shared/e2eeChannel";
+import {
+  E2eeSocketError,
+  SOCKET_E2EE_QUERY_PARAM,
+  wrapClientE2eeSocket,
+  type E2eeAuthPayloadInput,
+} from "@t3tools/shared/e2eeSocket";
 import { KEYBINDINGS_DEFAULTS_DIGEST } from "@t3tools/shared/keybindings";
 import {
   DEFAULT_SOCKET_ACK_WINDOW,
@@ -23,6 +31,7 @@ import {
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -61,7 +70,14 @@ import {
   type ServerConfigProjection,
   withoutEnvironmentThemes,
 } from "../state/serverConfigProjection.ts";
+import {
+  E2EE_FINGERPRINT_MISMATCH_DETAIL,
+  E2eePinStore,
+  e2eeIdentityMismatchError,
+  isLoopbackHttpBaseUrl,
+} from "../connection/e2eePinStore.ts";
 import { environmentMismatchError } from "../connection/errors.ts";
+import * as ManagedRelay from "../relay/managedRelay.ts";
 import { recordServerClock } from "../clock.ts";
 
 const SOCKET_OPEN_TIMEOUT = "15 seconds";
@@ -307,11 +323,74 @@ function socketFailureLocation(via: "relay" | "direct") {
   return { hop: via === "relay" ? "tunnel" : "server", via } as const;
 }
 
+function mapE2eeSocketError(
+  error: E2eeSocketError,
+  via: "relay" | "direct",
+  socketFailure: () => ConnectionTransientError,
+): ConnectionAttemptError {
+  switch (error.reason) {
+    case "fingerprint_mismatch":
+    case "invalid_signature":
+      return e2eeIdentityMismatchError(E2EE_FINGERPRINT_MISMATCH_DETAIL, { via });
+    case "auth_rejected": {
+      const failureCause =
+        error.credentialFailureReason === "session_revoked"
+          ? ("session_revoked" as const)
+          : error.credentialFailureReason === "session_expired"
+            ? ("session_expired" as const)
+            : error.dpopFailureReason === "time_window"
+              ? ("clock_skew" as const)
+              : error.dpopFailureReason !== undefined
+                ? ("dpop_proof_rejected" as const)
+                : undefined;
+      return new ConnectionBlockedError({
+        reason: error.status === 403 ? "permission" : "authentication",
+        detail: error.detail,
+        hop: "server",
+        via,
+        ...(failureCause !== undefined ? { failureCause } : {}),
+        ...(error.status !== undefined ? { httpStatus: error.status } : {}),
+      });
+    }
+    case "transport_error":
+      return socketFailure();
+    case "invalid_handshake":
+    case "invalid_envelope":
+    case "decryption_failed":
+    case "replay_detected":
+    case "counter_overflow":
+    case "plaintext_frame_rejected":
+    case "unexpected_frame_flags":
+      return new ConnectionTransientErrorClass({
+        reason: "transport",
+        detail: error.detail,
+        ...socketFailureLocation(via),
+      });
+  }
+}
+
+function stripPlaintextAuthHeaders(
+  headers: Readonly<Record<string, string>> | undefined,
+): Readonly<Record<string, string>> | undefined {
+  if (headers === undefined) {
+    return undefined;
+  }
+  const filtered = Object.fromEntries(
+    Object.entries(headers).filter(([key]) => {
+      const lower = key.toLowerCase();
+      return lower !== "authorization" && lower !== "dpop";
+    }),
+  );
+  return Object.keys(filtered).length > 0 ? filtered : undefined;
+}
+
 /** @public */
 export const make = Effect.fn("RpcSessionFactory.make")(function* (
   options: RpcSessionOptions = {},
 ) {
   const webSocketConstructor = yield* Socket.WebSocketConstructor;
+  const e2eePinStore = yield* E2eePinStore;
+  const dpopSigner = yield* Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner);
   const keybindingsOverridesOnly =
     options.omitKeybindings !== true && options.keybindingsOverridesOnly === true;
   const serverConfigInputFor = (target: ConnectionTarget): ServerConfigSubscriptionInput => {
@@ -425,11 +504,132 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
     const socketUrl = new URL(connection.socketUrl);
     socketUrl.searchParams.set(SOCKET_FRAME_PARTS_QUERY_PARAM, "1");
     socketUrl.searchParams.set(SOCKET_ACK_WINDOW_QUERY_PARAM, String(DEFAULT_SOCKET_ACK_WINDOW));
+    const isRemoteEndpoint = !isLoopbackHttpBaseUrl(connection.httpBaseUrl);
+    const existingPin = isRemoteEndpoint
+      ? Option.getOrUndefined(yield* e2eePinStore.get(connection.environmentId))
+      : undefined;
+    const hasWsE2eeDescriptor =
+      connection.descriptor?.capabilities.wsE2ee === true &&
+      connection.descriptor.e2eeIdentity !== undefined;
+    if (
+      isRemoteEndpoint &&
+      connection.httpAuthorization !== null &&
+      existingPin !== undefined &&
+      !hasWsE2eeDescriptor
+    ) {
+      return yield* e2eeIdentityMismatchError(E2EE_FINGERPRINT_MISMATCH_DETAIL, { via });
+    }
+
+    let e2eeHandshakeConfig: {
+      readonly expectedFingerprint: string;
+      readonly authPayload: E2eeAuthPayloadInput;
+    } | null = null;
+    if (isRemoteEndpoint && hasWsE2eeDescriptor && connection.httpAuthorization !== null) {
+      const descriptorIdentity = connection.descriptor!.e2eeIdentity!;
+      const verifiedDescriptor = yield* Effect.try({
+        try: () =>
+          verifyE2eeIdentityBundle({
+            bundle: descriptorIdentity,
+            environmentId: connection.environmentId,
+            ...(existingPin !== undefined ? { expectedFingerprint: existingPin.fingerprint } : {}),
+          }),
+        catch: () => e2eeIdentityMismatchError(E2EE_FINGERPRINT_MISMATCH_DETAIL, { via }),
+      });
+      const auth = connection.httpAuthorization;
+      let authPayload: E2eeAuthPayloadInput;
+      if (auth._tag === "Bearer") {
+        authPayload = {
+          authorization: `Bearer ${auth.token}`,
+          protocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        };
+      } else {
+        if (Option.isNone(dpopSigner)) {
+          return yield* new ConnectionBlockedError({
+            reason: "configuration",
+            ...translatableDetail(
+              msg("No DPoP signer is available to authorize the websocket connection."),
+            ),
+            hop: "device",
+          });
+        }
+        const wsProofUrl = new URL("/ws", connection.httpBaseUrl).toString();
+        const dpopProof = yield* dpopSigner.value
+          .createProof({
+            method: "GET",
+            url: wsProofUrl,
+            accessToken: auth.accessToken,
+          })
+          .pipe(
+            Effect.mapError(
+              () =>
+                new ConnectionBlockedError({
+                  reason: "configuration",
+                  ...translatableDetail(msg("Could not create the websocket authorization proof.")),
+                  hop: "device",
+                }),
+            ),
+          );
+        authPayload = {
+          authorization: `DPoP ${auth.accessToken}`,
+          dpop: dpopProof,
+          protocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        };
+      }
+      e2eeHandshakeConfig = {
+        expectedFingerprint: existingPin?.fingerprint ?? verifiedDescriptor.fingerprint,
+        authPayload,
+      };
+      socketUrl.searchParams.set(SOCKET_E2EE_QUERY_PARAM, "1");
+      socketUrl.searchParams.delete("wsTicket");
+      socketUrl.searchParams.delete("token");
+      socketUrl.searchParams.delete("dpop");
+    }
+
+    const effectiveSocketHeaders =
+      e2eeHandshakeConfig !== null
+        ? stripPlaintextAuthHeaders(connection.socketHeaders)
+        : connection.socketHeaders;
+
+    const onVerifiedFingerprint = Effect.fn("RpcSession.onVerifiedFingerprint")(function* (
+      fingerprint: string,
+    ) {
+      const current = Option.getOrUndefined(yield* e2eePinStore.get(connection.environmentId));
+      if (current === undefined) {
+        const pinnedAt = DateTime.formatIso(yield* DateTime.now);
+        yield* e2eePinStore.set(connection.environmentId, {
+          fingerprint,
+          pinnedAt,
+          source: "tofu",
+        });
+      }
+    });
+
     const layerSocket = Layer.effect(
       Socket.Socket,
       Effect.gen(function* () {
         const clock = yield* Clock.Clock;
-        const socket = joinSocketFrameParts(yield* Effect.service(Socket.Socket));
+        const rawSocket = yield* Effect.service(Socket.Socket);
+        const baseSocket =
+          e2eeHandshakeConfig !== null
+            ? yield* wrapClientE2eeSocket(rawSocket, {
+                environmentId: connection.environmentId,
+                expectedFingerprint: e2eeHandshakeConfig.expectedFingerprint,
+                authPayload: e2eeHandshakeConfig.authPayload,
+                onVerifiedFingerprint,
+              }).pipe(
+                Effect.timeoutOrElse({
+                  duration: SOCKET_OPEN_TIMEOUT,
+                  orElse: () =>
+                    Effect.fail(
+                      new E2eeSocketError({
+                        reason: "transport_error",
+                        detail: `${connection.label} timed out during the E2EE WebSocket handshake.`,
+                      }),
+                    ),
+                }),
+              )
+            : rawSocket;
+        const socket = joinSocketFrameParts(baseSocket);
         return withIdleOnlyClientPings(socket, clock, {
           pingInterval,
           pingTimeout: PING_TIMEOUT_DURATION,
@@ -442,7 +642,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
       Layer.provide(
         Socket.layerWebSocket(socketUrl.toString(), {
           openTimeout: SOCKET_OPEN_TIMEOUT,
-          ...(connection.socketHeaders ? { headers: connection.socketHeaders } : {}),
+          ...(effectiveSocketHeaders ? { headers: effectiveSocketHeaders } : {}),
         }),
       ),
       Layer.provide(Layer.succeed(Socket.WebSocketConstructor, countingWebSocketConstructor)),
@@ -541,6 +741,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
       ),
     );
     const protocolContext = yield* Layer.build(layerProtocol).pipe(
+      Effect.mapError((error) => mapE2eeSocketError(error, via, socketFailure)),
       Effect.withSpan("environment.websocket.connect"),
     );
     // Building the protocol only starts the socket; this span times the

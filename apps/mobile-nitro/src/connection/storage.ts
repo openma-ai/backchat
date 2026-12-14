@@ -2,6 +2,8 @@ import { TokenStore } from "@t3tools/client-runtime/authorization";
 import {
   ConnectionTransientError,
   CredentialStore,
+  E2eePinStore,
+  makeAsyncE2eePinStore,
   makePullRequestRoutingPermissions,
   ProfileStore,
   PullRequestRoutingPermissions,
@@ -34,6 +36,7 @@ import { t3Platform } from "../platform/native.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
 
 const CONNECTION_CATALOG_KEY = "t3code.connection-catalog.v1";
+const E2EE_PINS_KEY = "t3code.e2ee-pins.v1";
 
 const CatalogJson = Schema.fromJsonString(ConnectionCatalogDocument);
 const decodeCatalog = Schema.decodeEffect(CatalogJson);
@@ -111,6 +114,29 @@ const targetError = (operation: TargetOperation) => (error: ConnectionTransientE
 export const layer = Layer.effectContext(
   Effect.gen(function* () {
     const catalog = yield* makeCatalog;
+    const e2eePinStore = yield* makeAsyncE2eePinStore({
+      readRaw: Effect.try({
+        try: () => t3Platform().getSecureItem(E2EE_PINS_KEY) ?? null,
+        catch: catalogError("load"),
+      }).pipe(
+        Effect.catch((error) =>
+          Effect.logWarning("Could not read mobile-nitro E2EE pins.", { error }).pipe(
+            Effect.as(null),
+          ),
+        ),
+      ),
+      writeRaw: (raw) =>
+        Effect.try({
+          try: () => {
+            t3Platform().setSecureItem(E2EE_PINS_KEY, raw);
+          },
+          catch: catalogError("save"),
+        }).pipe(
+          Effect.catch((error) =>
+            Effect.logWarning("Could not save mobile-nitro E2EE pins.", { error }),
+          ),
+        ),
+    });
     const routingPermissions = yield* makePullRequestRoutingPermissions({
       read: catalog.read.pipe(Effect.map((document) => document.githubRoutingPermissions ?? [])),
       write: (githubRoutingPermissions) =>
@@ -245,6 +271,7 @@ export const layer = Layer.effectContext(
     return Context.make(Persistence.ConnectionTargetStore, targetStore).pipe(
       Context.add(Persistence.ConnectionRegistrationStore, registrationStore),
       Context.add(PullRequestRoutingPermissions, routingPermissions),
+      Context.add(E2eePinStore, e2eePinStore),
       Context.add(ProfileStore.ConnectionProfileStore, profileStore),
       Context.add(CredentialStore.ConnectionCredentialStore, credentialStore),
       Context.add(TokenStore.RemoteDpopAccessTokenStore, tokenStore),
