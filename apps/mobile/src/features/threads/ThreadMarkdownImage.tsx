@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
 import type { AssetResource, EnvironmentId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -6,7 +7,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { Image } from "expo-image";
 import { T, useGT } from "gt-react-native";
 import { createContext, useContext, useId, useState } from "react";
-import { fetch } from "expo/fetch";
+import { fetch as expoFetch } from "expo/fetch";
 import { parse, SvgAst, type JsxAST } from "react-native-svg";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 
@@ -44,6 +45,15 @@ class SvgLoadError extends Schema.TaggedError<SvgLoadError>()("SvgLoadError", {
   cause: Schema.Defect(),
 }) {}
 
+const e2eeExpoFetch = wrapFetchWithE2eeHttp(
+  ((input, init) =>
+    expoFetch(
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url,
+      init as Parameters<typeof expoFetch>[1],
+    )) as typeof globalThis.fetch,
+  resolveVerifiedE2eeHttpPeer,
+);
+
 async function readSvgXml(uri: string, signal: AbortSignal): Promise<string> {
   if (INLINE_SVG_DATA_URL.test(uri)) {
     const comma = uri.indexOf(",");
@@ -55,7 +65,7 @@ async function readSvgXml(uri: string, signal: AbortSignal): Promise<string> {
     );
   }
   // expo/fetch, not the runtime HttpClient: it is the one that reads file:// URIs.
-  const response = await fetch(uri, { signal });
+  const response = await e2eeExpoFetch(uri, { signal });
   if (!response.ok && !(response.status === 0 && uri.startsWith("file://")))
     throw new Error(`SVG request failed: ${response.status}`);
   return response.text();

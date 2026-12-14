@@ -1,3 +1,4 @@
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { memo } from "react";
 import { Image } from "nitro-ui-renderer";
 import { ImageLoader } from "nitro-ui-renderer/hybrids";
@@ -51,7 +52,7 @@ export function imageLoaderFor(url: string): ImageLoader {
         }
         return bytes;
       }
-      const response = await fetch(url);
+      const response = await e2eeFetch(url);
       if (!response.ok) throw new Error(`Image request failed with ${response.status}`);
       return response.arrayBuffer();
     },
@@ -76,7 +77,7 @@ export function svgImageLoaderFor(url: string, pixelSize = SVG_PIXEL_SIZE): Imag
         }
         return rasterizeSvg(svg, pixelSize);
       }
-      const response = await fetch(url);
+      const response = await e2eeFetch(url);
       if (!response.ok) throw new Error(`Image request failed with ${response.status}`);
       return rasterizeSvg(await response.text(), pixelSize);
     },

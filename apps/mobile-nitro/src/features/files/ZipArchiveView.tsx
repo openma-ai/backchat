@@ -1,4 +1,5 @@
 import { filePreviewResponseSize, readFilePreviewSize } from "@t3tools/client-runtime/file-preview";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import {
   ARCHIVE_ENTRY_MAX_BYTES,
@@ -197,7 +198,7 @@ function ZipArchiveSession(props: {
         sizeBytes,
       });
       if (sizeBytes > props.limit) return tooLarge(sizeBytes);
-      const response = await fetch(url, { signal: abort.signal });
+      const response = await e2eeFetch(url, { signal: abort.signal });
       const headerSize = filePreviewResponseSize(response);
       const knownSize = headerSize ?? (sizeBytes > 0 ? sizeBytes : undefined);
       if (response.status === 413 || (headerSize ?? 0) > props.limit) {
@@ -258,7 +259,7 @@ function ZipArchiveSession(props: {
         if (abort.signal.aborted) return;
         setState(next);
         if (next.status === "failed" && next.canLoadAnyway && next.sizeBytes === undefined) {
-          void readFilePreviewSize(url, abort.signal).then((size) => {
+          void readFilePreviewSize(url, abort.signal, e2eeFetch).then((size) => {
             if (!abort.signal.aborted && size !== undefined) setState({ ...next, sizeBytes: size });
           });
         }

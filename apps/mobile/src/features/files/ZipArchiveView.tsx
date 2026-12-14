@@ -1,4 +1,5 @@
 import { filePreviewResponseSize, readFilePreviewSize } from "@t3tools/client-runtime/file-preview";
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
 import { errorDisplayMessage, Marked } from "@t3tools/client-runtime/errors";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
@@ -19,7 +20,7 @@ import {
 } from "@t3tools/shared/filePreview";
 import { LegendList } from "@legendapp/list/react-native";
 import * as Schema from "effect/Schema";
-import { fetch } from "expo/fetch";
+import { fetch as expoFetch } from "expo/fetch";
 import { File } from "expo-file-system";
 import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react-native";
@@ -59,6 +60,15 @@ import {
   type ZipEntry,
   type ZipTreeRow,
 } from "./zipTree";
+
+const e2eeExpoFetch = wrapFetchWithE2eeHttp(
+  ((input, init) =>
+    expoFetch(
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url,
+      init as Parameters<typeof expoFetch>[1],
+    )) as typeof globalThis.fetch,
+  resolveVerifiedE2eeHttpPeer,
+);
 
 export function isZipFile(file: { readonly name: string; readonly mimeType: string }) {
   const mime = file.mimeType.split(";", 1)[0]?.trim().toLowerCase();
@@ -229,7 +239,7 @@ function useZipArchive(input: {
         return openArchive(await file.arrayBuffer(), abort.signal);
       }
       downloadUrl = (await refresh()) ?? uri;
-      const response = await fetch(downloadUrl, { signal: abort.signal });
+      const response = await e2eeExpoFetch(downloadUrl, { signal: abort.signal });
       const headerSize = filePreviewResponseSize(response);
       if (response.status === 413 || (headerSize ?? 0) > limit) {
         void response.body?.cancel().catch(() => undefined);
@@ -264,7 +274,7 @@ function useZipArchive(input: {
         const failure = isZipFailureError(cause) ? cause.failure : NETWORK;
         setState({ status: "failed", failure });
         if (failure.canLoadAnyway && failure.sizeBytes === undefined) {
-          void readFilePreviewSize(downloadUrl, abort.signal, fetch).then((size) => {
+          void readFilePreviewSize(downloadUrl, abort.signal, e2eeExpoFetch).then((size) => {
             if (!abort.signal.aborted && size !== undefined)
               setState({ status: "failed", failure: { ...failure, sizeBytes: size } });
           });

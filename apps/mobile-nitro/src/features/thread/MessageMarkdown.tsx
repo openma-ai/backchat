@@ -3,6 +3,7 @@ import type { AssetResource, EnvironmentId, ScopedThreadRef } from "@t3tools/con
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { renderCodexInlineDirectivesAsMarkdown } from "@t3tools/shared/codexMarkdownDirectives";
 import { resolveMarkdownLinkPath, resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
@@ -487,7 +488,7 @@ function runLinkMenuAction(
           if (url === null) return;
           // The file itself, not its link: a share target wants the document.
           const download = new AbortController();
-          const response = await fetch(url, { signal: download.signal });
+          const response = await e2eeFetch(url, { signal: download.signal });
           if (!response.ok) {
             download.abort();
             return;

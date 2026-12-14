@@ -215,13 +215,24 @@ describe("wrapFetchWithE2eeHttp", () => {
     await e2eeFetch("https://remote.backchat.test/api/tunnel/e2ee/policy", { method: "POST" });
     await e2eeFetch("http://127.0.0.1:3773/api/status");
     await e2eeFetch("http://localhost:3773/api/status");
+    await e2eeFetch("data:image/png;base64,AA==");
+    await e2eeFetch("file:///tmp/local.svg");
+    await e2eeFetch("content://media/external/images/1");
 
     expect(passedUrls).toEqual([
       "https://remote.backchat.test/.well-known/t3/environment",
       "https://remote.backchat.test/api/tunnel/e2ee/policy",
       "http://127.0.0.1:3773/api/status",
       "http://localhost:3773/api/status",
+      "data:image/png;base64,AA==",
+      "file:///tmp/local.svg",
+      "content://media/external/images/1",
     ]);
+
+    // Unregistered external origins pass through unchanged with the default resolver
+    const passthroughFetch = wrapFetchWithE2eeHttp(mockFetch);
+    await passthroughFetch("https://api.github.com/repos/t3tools/t3code/releases");
+    expect(passedUrls.at(-1)).toBe("https://api.github.com/repos/t3tools/t3code/releases");
   });
 
   it("fails closed when the sealed response ciphertext is tampered", async () => {

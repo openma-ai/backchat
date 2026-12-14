@@ -1,3 +1,4 @@
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -60,7 +61,7 @@ function iosMajorVersion(): number {
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  fetchFn: typeof fetch = fetch,
+  fetchFn: typeof fetch = e2eeFetch,
   timeoutMs = DEFAULT_PUSH_REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
   const controller = new AbortController();

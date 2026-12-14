@@ -2272,6 +2272,7 @@ describe("BackchatTunnelClient", () => {
 
     const relaySockets: Array<NodeNet.Socket> = [];
     const receivedControls: Array<TunnelControlMessage> = [];
+    const receivedBinary: Array<DecodedBinaryFrame> = [];
     const relayServer = NodeHttp.createServer();
     relayServer.on("upgrade", (req, socket) => {
       const netSocket = socket as NodeNet.Socket;
@@ -2281,6 +2282,9 @@ describe("BackchatTunnelClient", () => {
         if (opcode === 0x01) {
           const parsed = parseControlMessage(payload.toString("utf8"));
           if (parsed) receivedControls.push(parsed);
+        } else if (opcode === 0x02) {
+          const frame = decodeBinaryFrame(payload);
+          if (frame) receivedBinary.push(frame);
         }
       });
     });
@@ -2322,6 +2326,33 @@ describe("BackchatTunnelClient", () => {
       );
       expect(envRes?.status).toBe(200);
       expect(receivedLocalHttpPaths).toContain("/.well-known/t3/environment");
+
+      // 1b. Blocks browser SPA & asset paths under pure app-only strictE2eeOnly
+      for (const [id, blockedPath] of [
+        [1002, "/"],
+        [1003, "/index.html"],
+        [1004, "/assets/app.js"],
+      ] as const) {
+        sendServerText(
+          hostSock,
+          JSON.stringify({
+            t: "http_req",
+            id,
+            method: "GET",
+            path: blockedPath,
+            headers: [],
+            hasBody: false,
+          }),
+        );
+        await waitUntil(() => receivedControls.some((m) => m.t === "http_err" && m.id === id));
+        const err = receivedControls.find(
+          (m): m is Extract<TunnelControlMessage, { readonly t: "http_err" }> =>
+            m.t === "http_err" && m.id === id,
+        );
+        expect(err?.status).toBe(403);
+        expect(err?.message).toContain("e2ee_required");
+      }
+      expect(receivedLocalHttpPaths).toEqual(["/.well-known/t3/environment"]);
 
       // 2. Blocks non-E2EE /ws upgrade
       sendServerText(
@@ -2405,6 +2436,23 @@ describe("BackchatTunnelClient", () => {
       );
       await waitUntil(() => receivedControls.some((m) => m.t === "ws_opened" && m.id === 2009));
       expect(receivedLocalWsPaths).toEqual(["/ws?e2ee=1&orchestrationProtocol=2&frameParts=1"]);
+
+      // 6. Binary frames on /ws?e2ee=1 skip deflate compression even when compressible
+      const compressiblePayload = new Uint8Array(1024).fill(0x41);
+      hostSock.write(
+        buildServerWsFrame(
+          0x02,
+          Buffer.from(encodeBinaryFrame(FRAME_WS_BIN, 2009, compressiblePayload)),
+        ),
+      );
+      await waitUntil(() =>
+        receivedBinary.some((f) => f.frameType === FRAME_WS_BIN && f.streamId === 2009),
+      );
+      const echoedBin = receivedBinary.find(
+        (f) => f.frameType === FRAME_WS_BIN && f.streamId === 2009,
+      );
+      expect(echoedBin?.compressed).toBe(false);
+      expect(echoedBin?.payload.byteLength).toBe(compressiblePayload.byteLength);
     } finally {
       client.stop();
       for (const s of relaySockets) s.destroy();

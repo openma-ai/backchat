@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { mediaReferenceFileName, mediaUrlReference } from "@t3tools/client-runtime/media-reference";
 import { makePullRequestMediaKindAtom } from "@t3tools/client-runtime/pull-request-markdown";
-import { fetch } from "expo/fetch";
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
+import { fetch as expoFetch } from "expo/fetch";
 import { useGT } from "gt-react-native";
 import { createContext, useContext, useState } from "react";
 import {
@@ -32,7 +33,16 @@ export const PullRequestMediaVisibleContext = createContext(true);
 
 export const PullRequestMediaContext = createContext<PullRequestMediaLocation | null>(null);
 
-const pullRequestMediaKind = makePullRequestMediaKindAtom(fetch);
+const e2eeExpoFetch = wrapFetchWithE2eeHttp(
+  ((input, init) =>
+    expoFetch(
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url,
+      init as Parameters<typeof expoFetch>[1],
+    )) as typeof globalThis.fetch,
+  resolveVerifiedE2eeHttpPeer,
+);
+
+const pullRequestMediaKind = makePullRequestMediaKindAtom(e2eeExpoFetch);
 
 export function usePullRequestMediaUrl(url: string) {
   const context = useContext(PullRequestMediaContext);

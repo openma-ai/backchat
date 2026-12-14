@@ -1,13 +1,8 @@
-import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { SavedRemoteConnection } from "../../lib/connection";
-
-const e2eeFetch = wrapFetchWithE2eeHttp(
-  (input, init) => globalThis.fetch(input, init),
-  resolveVerifiedE2eeHttpPeer,
-);
 
 export interface CoordinatorMobileThreadBinding {
   readonly projectId: string;

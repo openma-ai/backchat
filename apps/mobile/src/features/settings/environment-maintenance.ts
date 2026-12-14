@@ -1,3 +1,4 @@
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import {
   AuthEnvironmentMaintainScope,
   sessionGrantsScope,
@@ -57,7 +58,7 @@ const decodeRelease = Schema.decodeUnknownSync(Release);
 const decodeReleases = Schema.decodeUnknownSync(Schema.Array(Release));
 
 async function fetchReleases(url: string, accept: string, signal: AbortSignal) {
-  const response = await fetch(url, { signal, headers: { Accept: accept } });
+  const response = await e2eeFetch(url, { signal, headers: { Accept: accept } });
   if (!response.ok) {
     throw new Error(m(msg`Could not check releases (${{ status: response.status }}). Try again.`));
   }

@@ -1,4 +1,5 @@
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
 import { createRuntimeCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   cancelEnvironmentSpeechModelDownload,
@@ -187,15 +188,18 @@ export function runSpeech<A, E>(
     AtomRegistry.getResult(appAtomRegistry, connectionAtomRuntime).pipe(
       Effect.flatMap((context) =>
         effect.pipe(
-          Effect.provideService(FetchHttpClient.Fetch, async (url, options) => {
-            if (signal?.aborted || !canSend()) {
-              throw new VoiceTranscriptionError({
-                code: "cancelled",
-                message: m(msg("Your transcription choice changed.")),
-              });
-            }
-            return platformFetch(url, { ...options, redirect: "error" });
-          }),
+          Effect.provideService(
+            FetchHttpClient.Fetch,
+            wrapFetchWithE2eeHttp(async (url, options) => {
+              if (signal?.aborted || !canSend()) {
+                throw new VoiceTranscriptionError({
+                  code: "cancelled",
+                  message: m(msg("Your transcription choice changed.")),
+                });
+              }
+              return platformFetch(url, { ...options, redirect: "error" });
+            }, resolveVerifiedE2eeHttpPeer),
+          ),
           Effect.provide(context),
         ),
       ),

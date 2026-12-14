@@ -204,6 +204,7 @@ interface HttpBackpressureTimer {
 interface ActiveLocalWs {
   readonly lane: TunnelLane;
   readonly ws: NodeWS.WebSocket;
+  readonly isE2ee: boolean;
   opened: boolean;
   textBatch: Array<Uint8Array>;
   textBatchBytes: number;
@@ -365,7 +366,6 @@ const STRICT_E2EE_ALLOWED_HTTP_PREFIXES = [
   "/.well-known/t3/environment",
   "/api/tunnel/e2ee/",
   "/api/tunnel/p2p/",
-  "/assets/",
   "/healthz",
 ] as const;
 
@@ -410,11 +410,21 @@ function validateStrictE2eeWsUpgrade(
   return null;
 }
 
+function isE2eeWsPath(safePath: string): boolean {
+  try {
+    const parsed = new URL(safePath, "http://127.0.0.1");
+    if (parsed.pathname !== "/ws") {
+      return false;
+    }
+    const e2eeValues = parsed.searchParams.getAll(SOCKET_E2EE_QUERY_PARAM);
+    return e2eeValues.length > 0 && e2eeValues.every((value) => value === "1");
+  } catch {
+    return false;
+  }
+}
+
 function isPathAllowedUnderStrictE2ee(safePath: string, allowPlaintextWebhooks: boolean): boolean {
   const pathname = (safePath.split("?")[0] ?? safePath).toLowerCase();
-  if (pathname === "/" || pathname === "/index.html") {
-    return true;
-  }
   if (allowPlaintextWebhooks && (pathname === "/api/hooks" || pathname.startsWith("/api/hooks/"))) {
     return true;
   }
@@ -1778,6 +1788,7 @@ export class BackchatTunnelClient {
     const entry: ActiveLocalWs = {
       lane,
       ws: localWs,
+      isE2ee: isE2eeWsPath(safePath),
       opened: false,
       textBatch: [],
       textBatchBytes: 0,
@@ -1860,7 +1871,8 @@ export class BackchatTunnelClient {
       const bytes = toUint8ArraySync(data);
       if (bytes) {
         this.flushWsTextBatch(message.id, entry);
-        const { bytes: outBytes, compressed } = maybeCompressPayload(bytes, true);
+        // E2EE binary frames are already ChaCha20-Poly1305 ciphertext; skip futile deflate CPU work.
+        const { bytes: outBytes, compressed } = maybeCompressPayload(bytes, !entry.isE2ee);
         this.sendBinary(lane, FRAME_WS_BIN, message.id, outBytes, compressed, bytes.byteLength);
       }
     });

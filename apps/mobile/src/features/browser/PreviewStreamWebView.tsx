@@ -1,4 +1,5 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { Button } from "../../components/ui/Button";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import * as Dialog from "../../components/ui/Dialog";
@@ -94,7 +95,7 @@ async function sendFilesToPage(chooser: PreviewStreamFileChooser, pick: boolean)
     }
   }
   try {
-    const response = await fetch(chooser.uploadUrl, {
+    const response = await e2eeFetch(chooser.uploadUrl, {
       method: "POST",
       body,
       credentials: chooser.credentials ? "include" : "omit",

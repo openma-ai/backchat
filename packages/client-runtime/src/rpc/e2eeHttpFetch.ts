@@ -323,3 +323,9 @@ export function wrapFetchWithE2eeHttp(
 
   return wrapped as typeof globalThis.fetch;
 }
+
+export const e2eeFetch: typeof globalThis.fetch = wrapFetchWithE2eeHttp(
+  // oxlint-disable-next-line effecttsgo/global-fetch -- Shared drop-in fetch wrapper delegates to globalThis.fetch for non-Effect callers.
+  (input, init) => globalThis.fetch(input, init),
+  resolveVerifiedE2eeHttpPeer,
+);

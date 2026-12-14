@@ -1,3 +1,4 @@
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
@@ -35,7 +36,7 @@ class FaviconLoadError extends Schema.TaggedError<FaviconLoadError>()("FaviconLo
 
 /** UIImage cannot decode SVG, so SVG favicons are recolored for the scheme and rasterized. */
 async function loadFavicon(url: string, scheme: FaviconColorScheme, signal: AbortSignal) {
-  const response = await fetch(url, { signal });
+  const response = await e2eeFetch(url, { signal });
   if (!response.ok) throw new Error(`Favicon request failed with ${response.status}`);
   if (!(response.headers.get("content-type") ?? "").includes("svg")) {
     return response.arrayBuffer();

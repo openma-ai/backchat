@@ -20,6 +20,7 @@ import {
   transcribeEnvironmentPcm,
   VoiceTranscriptionError,
 } from "@t3tools/client-runtime/voice-input";
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import { effectiveSpeechLanguage } from "@t3tools/shared/speech";
@@ -124,14 +125,23 @@ export function runSpeech<A, E>(
     AtomRegistry.getResult(appAtomRegistry, connectionAtomRuntime).pipe(
       Effect.flatMap((context) =>
         effect.pipe(
-          Effect.provideService(FetchHttpClient.Fetch, async (url, options) => {
-            if (signal?.aborted || !canSend())
-              throw new VoiceTranscriptionError({
-                code: "cancelled",
-                message: m(msg("Your transcription choice changed.")),
-              });
-            return expoFetch(url, { ...options, redirect: "error" });
-          }),
+          Effect.provideService(
+            FetchHttpClient.Fetch,
+            wrapFetchWithE2eeHttp(
+              (async (url, options) => {
+                if (signal?.aborted || !canSend())
+                  throw new VoiceTranscriptionError({
+                    code: "cancelled",
+                    message: m(msg("Your transcription choice changed.")),
+                  });
+                return expoFetch(
+                  typeof url === "string" ? url : url instanceof URL ? url.toString() : url.url,
+                  { ...options, redirect: "error" } as Parameters<typeof expoFetch>[1],
+                );
+              }) as typeof globalThis.fetch,
+              resolveVerifiedE2eeHttpPeer,
+            ),
+          ),
           Effect.provide(context),
         ),
       ),

@@ -1,3 +1,4 @@
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import {
   previewStreamControlLabel,
   previewStreamHostSetupMessage,
@@ -74,7 +75,7 @@ async function answerFileChooser(chooser: PreviewStreamFileChooser) {
     m(msg("Choosing files for a page is not available in this app yet.")),
     [{ title: m(msg("Cancel")), style: "cancel" }],
   );
-  const response = await fetch(chooser.uploadUrl, {
+  const response = await e2eeFetch(chooser.uploadUrl, {
     method: "POST",
     body: new FormData(),
     credentials: chooser.credentials ? "include" : "omit",

@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { filePreviewDelimiter, parseDelimitedPreview } from "@t3tools/shared/delimitedPreview";
 import {
@@ -42,7 +43,7 @@ class AttachmentTextError extends Schema.TaggedError<AttachmentTextError>()("Att
 }) {}
 
 async function readAttachmentText(url: string, ranged: boolean, signal: AbortSignal) {
-  const response = await fetch(url, {
+  const response = await e2eeFetch(url, {
     signal,
     ...(ranged ? { headers: { Range: `bytes=0-${FILE_TEXT_PREVIEW_MAX_BYTES}` } } : {}),
   });
