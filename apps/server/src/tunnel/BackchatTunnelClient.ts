@@ -6,6 +6,7 @@ import * as NodeZlib from "node:zlib";
 import * as NodeWS from "@effect/platform-node/NodeWS";
 import { WebSocket as UndiciWebSocket } from "undici";
 import { deriveEd25519PublicKey, encodeBase64Url } from "@t3tools/shared/e2eeChannel";
+import { SOCKET_E2EE_QUERY_PARAM } from "@t3tools/shared/e2eeSocket";
 
 import {
   deriveWebhookEncryptionPublicKey,
@@ -361,11 +362,53 @@ function maybeCompressPayload(
 }
 
 const STRICT_E2EE_ALLOWED_HTTP_PREFIXES = [
+  "/.well-known/t3/environment",
   "/api/tunnel/e2ee/",
   "/api/tunnel/p2p/",
   "/assets/",
   "/healthz",
 ] as const;
+
+const STRICT_E2EE_FORBIDDEN_WS_QUERY_PARAMS = new Set([
+  "token",
+  "ticket",
+  "wsticket",
+  "dpop",
+  "authorization",
+  "access_token",
+]);
+
+const STRICT_E2EE_FORBIDDEN_WS_HEADERS = new Set(["authorization", "dpop"]);
+
+function validateStrictE2eeWsUpgrade(
+  safePath: string,
+  headers: ReadonlyArray<TunnelHeaderEntry>,
+): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(safePath, "http://127.0.0.1");
+  } catch {
+    return "e2ee_required: invalid WebSocket path under strict E2EE mode";
+  }
+  if (parsed.pathname !== "/ws") {
+    return "e2ee_required: non-E2EE WebSocket path blocked under strict E2EE mode";
+  }
+  const e2eeValues = parsed.searchParams.getAll(SOCKET_E2EE_QUERY_PARAM);
+  if (e2eeValues.length === 0 || e2eeValues.some((value) => value !== "1")) {
+    return "e2ee_required: WebSocket upgrade must set e2ee=1 under strict E2EE mode";
+  }
+  for (const [key] of parsed.searchParams.entries()) {
+    if (STRICT_E2EE_FORBIDDEN_WS_QUERY_PARAMS.has(key.toLowerCase())) {
+      return "e2ee_required: plaintext credential query parameters are forbidden under strict E2EE mode";
+    }
+  }
+  for (const [rawName] of headers) {
+    if (STRICT_E2EE_FORBIDDEN_WS_HEADERS.has(rawName.toLowerCase())) {
+      return "e2ee_required: plaintext authorization headers are forbidden on WebSocket upgrades under strict E2EE mode";
+    }
+  }
+  return null;
+}
 
 function isPathAllowedUnderStrictE2ee(safePath: string, allowPlaintextWebhooks: boolean): boolean {
   const pathname = (safePath.split("?")[0] ?? safePath).toLowerCase();
@@ -1698,6 +1741,18 @@ export class BackchatTunnelClient {
         message: "Invalid WebSocket path",
       });
       return;
+    }
+    if (this.options.strictE2eeOnly) {
+      const violation = validateStrictE2eeWsUpgrade(safePath, message.headers);
+      if (violation !== null) {
+        this.sendControl(lane, {
+          t: "ws_reject",
+          id: message.id,
+          status: 403,
+          message: violation,
+        });
+        return;
+      }
     }
 
     const headers = toLocalWsHeaders(message.headers, this.publicHost);

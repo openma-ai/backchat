@@ -4,6 +4,7 @@ import {
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   type ExecutionEnvironmentDescriptor,
 } from "@t3tools/contracts";
+import { createE2eeIdentityBundle } from "@t3tools/shared/e2eeChannel";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { MAX_SOCKET_ACK_WINDOW } from "@t3tools/shared/socketFrameParts";
 import * as Context from "effect/Context";
@@ -29,6 +30,7 @@ import { databaseMigrationHead } from "../persistence/databaseMigrationHead.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { isSpeechPlatformSupported } from "../speech/platform.ts";
+import { getOrCreateBackchatE2eeIdentity } from "../tunnel/BackchatE2eeIdentity.ts";
 import { resolveServerEnvironmentLabel } from "./ServerEnvironmentLabel.ts";
 import { detectServerEnvironmentMachineKind } from "./ServerEnvironmentMachine.ts";
 
@@ -217,11 +219,18 @@ export const make = Effect.gen(function* () {
     serverConfig.desktopTelemetryControlFd !== undefined;
 
   const databaseMigration = databaseMigrationHead(serverConfig.dbPath);
+  const e2eeIdentityRecord = getOrCreateBackchatE2eeIdentity(serverConfig.stateDir);
+  const e2eeIdentity = createE2eeIdentityBundle({
+    identityPrivateKey32: e2eeIdentityRecord.privateKey,
+    identityPublicKey32: e2eeIdentityRecord.publicKey,
+    environmentId,
+  });
   const baseDescriptor: Omit<ExecutionEnvironmentDescriptor, "label" | "platform"> = {
     environmentId,
     serverVersion: packageJson.version,
     orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
     ...(databaseMigration === undefined ? {} : { databaseMigration }),
+    e2eeIdentity,
     capabilities: {
       repositoryIdentity: true,
       connectionProbe: true,
@@ -325,6 +334,8 @@ export const make = Effect.gen(function* () {
       htmlPreviewTheme: true,
       agentFeedback: true,
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
+      wsE2ee: true,
+      httpE2ee: true,
     },
   };
 

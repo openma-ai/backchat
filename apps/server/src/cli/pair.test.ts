@@ -42,6 +42,9 @@ import { ServePortOccupiedError } from "./pair.ts";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { buildPairingAppLink } from "@t3tools/shared/remote";
+import { extractE2eeFingerprintFromUrl } from "@t3tools/shared/e2eeChannel";
+import { getOrCreateBackchatE2eeIdentity } from "../tunnel/BackchatE2eeIdentity.ts";
+import { writePersistedTunnelConfig } from "../tunnel/BackchatTunnelState.ts";
 
 const layerCliRuntime = Layer.mergeAll(
   NodeServices.layer,
@@ -741,5 +744,46 @@ describe("auth pairing create --base-url", () => {
 
       assert.equal(issued.pairUrl, `${new URL(baseUrl).origin}/pair#token=${issued.credential}`);
     }),
+  );
+});
+
+describe("t3 pair with Backchat Tunnel", () => {
+  it.effect("appends the host E2EE fingerprint to Backchat Tunnel pairing URLs", () =>
+    withDescriptorServer((origin) =>
+      Effect.gen(function* () {
+        const baseDir = NodeFS.mkdtempSync(
+          NodePath.join(NodeOS.tmpdir(), "t3-cli-pair-tunnel-e2ee-test-"),
+        );
+        const stateDir = NodePath.join(baseDir, "userdata");
+        NodeFS.mkdirSync(stateDir, { recursive: true });
+        yield* persistServerRuntimeState({
+          path: NodePath.join(stateDir, "server-runtime.json"),
+          state: {
+            ...baseState,
+            pid: process.pid,
+            port: Number(new URL(origin).port),
+            origin,
+          },
+        }).pipe(Effect.provide(NodeServices.layer));
+        writePersistedTunnelConfig(stateDir, {
+          relayUrl: "https://api.backchat.openma.ai",
+          slug: "bc-test-node",
+          publicUrl: "https://bc-test-node.openma.ai",
+          nodeToken: "node-secret-token",
+          environmentId: testDescriptor.environmentId,
+          registeredAt: "2026-06-20T00:00:00.000Z",
+        });
+
+        const output = yield* captureStdout(runCli(["pair", "--base-dir", baseDir]));
+        const urlMatch = output.match(/^Pairing URL: (.+)$/m);
+        expect(urlMatch?.[1]).toBeDefined();
+        const pairingUrl = urlMatch![1]!;
+        const identity = getOrCreateBackchatE2eeIdentity(stateDir);
+
+        expect(pairingUrl.startsWith("https://bc-test-node.openma.ai/pair#token=")).toBe(true);
+        expect(extractE2eeFingerprintFromUrl(pairingUrl)).toBe(identity.fingerprint);
+        expect(output).toContain(`App link: ${buildPairingAppLink(pairingUrl)}`);
+      }),
+    ),
   );
 });

@@ -646,6 +646,11 @@ export class EnvironmentAuth extends Context.Service<
       request: HttpServerRequest.HttpServerRequest,
       use: AuthWebSocketTicketUse,
     ) => Effect.Effect<AuthenticatedSession, ServerAuthCredentialError | ServerAuthInternalError>;
+    readonly authenticateInBandWebSocket: (input: {
+      readonly request: HttpServerRequest.HttpServerRequest;
+      readonly authorization: string;
+      readonly dpop?: string | undefined;
+    }) => Effect.Effect<AuthenticatedSession, ServerAuthCredentialError | ServerAuthInternalError>;
     readonly issueWebSocketTicket: (
       session: Pick<AuthenticatedSession, "sessionId" | "proofKeyThumbprint">,
       input?: { readonly use?: AuthWebSocketTicketUse },
@@ -1677,6 +1682,60 @@ export const make = Effect.gen(function* () {
       return yield* authenticateRequest(request);
     });
 
+  const authenticateInBandWebSocket: EnvironmentAuth["Service"]["authenticateInBandWebSocket"] =
+    Effect.fn("EnvironmentAuth.authenticateInBandWebSocket")(function* (input) {
+      const trimmedAuth = input.authorization.trim();
+      if (trimmedAuth.length === 0) {
+        return yield* new ServerAuthMissingCredentialError({});
+      }
+      const isBearer = /^Bearer /i.test(trimmedAuth);
+      const isDpop = /^DPoP /i.test(trimmedAuth);
+      if (!isBearer && !isDpop) {
+        return yield* new ServerAuthInvalidCredentialError({
+          diagnostic: "In-band WebSocket authorization must use Bearer or DPoP scheme.",
+        });
+      }
+      const token = trimmedAuth
+        .slice(isBearer ? AUTHORIZATION_PREFIX.length : DPOP_AUTHORIZATION_PREFIX.length)
+        .trim();
+      if (token.length === 0) {
+        return yield* new ServerAuthMissingCredentialError({});
+      }
+      const session = yield* authenticateToken(token);
+      if (session.proofKeyThumbprint) {
+        if (!isDpop) {
+          return yield* new ServerAuthInvalidCredentialError({
+            diagnostic: "DPoP-bound access token requires DPoP authorization.",
+            dpopFailureReason: "invalid_proof",
+          });
+        }
+        const proof = input.dpop?.trim();
+        if (!proof) {
+          return yield* new ServerAuthInvalidCredentialError({
+            diagnostic: "DPoP-bound access token requires a DPoP proof.",
+            dpopFailureReason: "invalid_proof",
+          });
+        }
+        yield* verifyRequestDpopProof({
+          request: input.request,
+          proof,
+          expectedThumbprint: session.proofKeyThumbprint,
+          expectedAccessToken: token,
+        }).pipe(
+          Effect.provideService(ServerSecretStore.ServerSecretStore, secretStore),
+          Effect.provideService(Digest.Digest, digest),
+        );
+        return session;
+      }
+      if (isDpop) {
+        return yield* new ServerAuthInvalidCredentialError({
+          diagnostic: "DPoP authorization requires a proof-bound access token.",
+          dpopFailureReason: "invalid_proof",
+        });
+      }
+      return session;
+    });
+
   /** The expiry of a verified peer link session, moved out when this use finds it a step short. */
   const renewPeerLinkSession = Effect.fnUntraced(function* (
     sessionId: AuthSessionId,
@@ -1834,6 +1893,7 @@ export const make = Effect.gen(function* () {
     revokeOtherClientSessions,
     authenticateHttpRequest,
     authenticateWebSocketUpgrade,
+    authenticateInBandWebSocket,
     issueWebSocketTicket,
     issueStartupPairingUrl,
     authenticateMcpClient,

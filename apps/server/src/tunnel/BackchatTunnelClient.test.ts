@@ -2220,4 +2220,198 @@ describe("BackchatTunnelClient", () => {
       await new Promise<void>((resolve) => localServer.close(() => resolve()));
     }
   });
+
+  it("enforces strict E2EE on WebSocket upgrades while allowing /.well-known/t3/environment and clean /ws?e2ee=1", async () => {
+    const waitUntil = (predicate: () => boolean, maxAttempts = 800): Promise<void> =>
+      new Promise((resolve, reject) => {
+        let attempts = 0;
+        const check = () => {
+          if (predicate()) {
+            resolve();
+            return;
+          }
+          attempts += 1;
+          if (attempts >= maxAttempts) {
+            reject(new Error("Timed out waiting for condition"));
+            return;
+          }
+          setTimeout(check, 5);
+        };
+        check();
+      });
+    const sendServerText = (socket: NodeNet.Socket, text: string) => {
+      socket.write(buildServerWsFrame(0x01, Buffer.from(text, "utf8")));
+    };
+    const receivedLocalWsPaths: Array<string> = [];
+    const receivedLocalHttpPaths: Array<string> = [];
+
+    const localServer = NodeHttp.createServer((req, res) => {
+      receivedLocalHttpPaths.push(req.url ?? "");
+      if (req.url === "/.well-known/t3/environment") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ environmentId: "env-strict-ws", capabilities: { wsE2ee: true } }));
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    localServer.on("upgrade", (req, socket) => {
+      const netSocket = socket as NodeNet.Socket;
+      receivedLocalWsPaths.push(req.url ?? "");
+      acceptUpgrade(req, netSocket);
+      attachServerWsParser(netSocket, (opcode, payload) => {
+        if (opcode === 0x02) {
+          netSocket.write(buildServerWsFrame(0x02, payload));
+        } else if (opcode === 0x08) {
+          netSocket.end(buildServerWsCloseFrame(1000));
+        }
+      });
+    });
+    await new Promise<void>((resolve) => localServer.listen(0, "127.0.0.1", () => resolve()));
+    const localPort = (localServer.address() as NodeNet.AddressInfo).port;
+
+    const relaySockets: Array<NodeNet.Socket> = [];
+    const receivedControls: Array<TunnelControlMessage> = [];
+    const relayServer = NodeHttp.createServer();
+    relayServer.on("upgrade", (req, socket) => {
+      const netSocket = socket as NodeNet.Socket;
+      relaySockets.push(netSocket);
+      acceptUpgrade(req, netSocket);
+      attachServerWsParser(netSocket, (opcode, payload) => {
+        if (opcode === 0x01) {
+          const parsed = parseControlMessage(payload.toString("utf8"));
+          if (parsed) receivedControls.push(parsed);
+        }
+      });
+    });
+    await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", () => resolve()));
+    const relayPort = (relayServer.address() as NodeNet.AddressInfo).port;
+
+    const client = new BackchatTunnelClient({
+      relayUrl: `http://127.0.0.1:${relayPort}`,
+      slug: "strict-ws-node",
+      publicUrl: "https://strict-ws-node.openma.ai",
+      nodeToken: "secret-node-token",
+      environmentId: "env-strict-ws",
+      localPort,
+      dualLane: false,
+      strictE2eeOnly: true,
+    });
+
+    try {
+      client.start();
+      await waitUntil(() => client.isConnected() && relaySockets.length === 1);
+      const hostSock = relaySockets[0]!;
+
+      // 1. Allows /.well-known/t3/environment under strictE2eeOnly
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "http_req",
+          id: 1001,
+          method: "GET",
+          path: "/.well-known/t3/environment",
+          headers: [],
+          hasBody: false,
+        }),
+      );
+      await waitUntil(() => receivedControls.some((m) => m.t === "http_res" && m.id === 1001));
+      const envRes = receivedControls.find(
+        (m): m is Extract<TunnelControlMessage, { readonly t: "http_res" }> =>
+          m.t === "http_res" && m.id === 1001,
+      );
+      expect(envRes?.status).toBe(200);
+      expect(receivedLocalHttpPaths).toContain("/.well-known/t3/environment");
+
+      // 2. Blocks non-E2EE /ws upgrade
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "ws_open",
+          id: 2001,
+          path: "/ws?orchestrationProtocol=2",
+          headers: [],
+        }),
+      );
+      await waitUntil(() => receivedControls.some((m) => m.t === "ws_reject" && m.id === 2001));
+      const nonE2eeReject = receivedControls.find(
+        (m): m is Extract<TunnelControlMessage, { readonly t: "ws_reject" }> =>
+          m.t === "ws_reject" && m.id === 2001,
+      );
+      expect(nonE2eeReject?.status).toBe(403);
+      expect(nonE2eeReject?.message).toContain("e2ee_required");
+
+      // 3. Blocks /ws?e2ee=1&ticket=... and /ws?e2ee=1&wsTicket=... and /ws?e2ee=1&token=...
+      for (const [id, badPath] of [
+        [2002, "/ws?e2ee=1&ticket=plain-ticket"],
+        [2003, "/ws?e2ee=1&wsTicket=plain-ws-ticket"],
+        [2004, "/ws?e2ee=1&token=plain-token"],
+        [2005, "/other?e2ee=1"],
+      ] as const) {
+        sendServerText(
+          hostSock,
+          JSON.stringify({
+            t: "ws_open",
+            id,
+            path: badPath,
+            headers: [],
+          }),
+        );
+        await waitUntil(() => receivedControls.some((m) => m.t === "ws_reject" && m.id === id));
+        const rej = receivedControls.find(
+          (m): m is Extract<TunnelControlMessage, { readonly t: "ws_reject" }> =>
+            m.t === "ws_reject" && m.id === id,
+        );
+        expect(rej?.status).toBe(403);
+        expect(rej?.message).toContain("e2ee_required");
+      }
+
+      // 4. Blocks /ws?e2ee=1 carrying plaintext Authorization or DPoP header
+      for (const [id, badHeader] of [
+        [2006, ["authorization", "Bearer leaked-secret"] as const],
+        [2007, ["Authorization", "DPoP leaked-dpop-token"] as const],
+        [2008, ["dpop", "eyJ.leaked.proof"] as const],
+      ] as const) {
+        sendServerText(
+          hostSock,
+          JSON.stringify({
+            t: "ws_open",
+            id,
+            path: "/ws?e2ee=1&orchestrationProtocol=2",
+            headers: [badHeader],
+          }),
+        );
+        await waitUntil(() => receivedControls.some((m) => m.t === "ws_reject" && m.id === id));
+        const rej = receivedControls.find(
+          (m): m is Extract<TunnelControlMessage, { readonly t: "ws_reject" }> =>
+            m.t === "ws_reject" && m.id === id,
+        );
+        expect(rej?.status).toBe(403);
+        expect(rej?.message).toContain("e2ee_required");
+      }
+
+      // None of the blocked upgrades ever reached the local server!
+      expect(receivedLocalWsPaths).toHaveLength(0);
+
+      // 5. Allows clean /ws?e2ee=1 upgrade (with no plaintext credential headers/params)
+      sendServerText(
+        hostSock,
+        JSON.stringify({
+          t: "ws_open",
+          id: 2009,
+          path: "/ws?e2ee=1&orchestrationProtocol=2&frameParts=1",
+          headers: [["user-agent", "t3-mobile"]],
+        }),
+      );
+      await waitUntil(() => receivedControls.some((m) => m.t === "ws_opened" && m.id === 2009));
+      expect(receivedLocalWsPaths).toEqual(["/ws?e2ee=1&orchestrationProtocol=2&frameParts=1"]);
+    } finally {
+      client.stop();
+      for (const s of relaySockets) s.destroy();
+      relayServer.closeAllConnections();
+      localServer.closeAllConnections();
+      await new Promise<void>((resolve) => relayServer.close(() => resolve()));
+      await new Promise<void>((resolve) => localServer.close(() => resolve()));
+    }
+  });
 });

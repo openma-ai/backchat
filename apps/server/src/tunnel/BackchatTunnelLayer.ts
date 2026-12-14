@@ -54,8 +54,8 @@ class BackchatTunnelRegisterError extends Schema.TaggedError<BackchatTunnelRegis
   { cause: Schema.Defect() },
 ) {}
 
-function tunnelKey(config: PersistedBackchatTunnelConfig): string {
-  return `${config.relayUrl}|${config.slug}|${config.nodeToken}|${config.environmentId}`;
+function tunnelKey(config: PersistedBackchatTunnelConfig, strictE2eeOnly: boolean): string {
+  return `${config.relayUrl}|${config.slug}|${config.nodeToken}|${config.environmentId}|${strictE2eeOnly ? "strict" : "compat"}`;
 }
 
 export const layer = Layer.effectDiscard(
@@ -75,7 +75,7 @@ export const layer = Layer.effectDiscard(
       Config.option,
       Effect.map((opt) => Option.getOrUndefined(opt)?.trim() || NodeOS.hostname()),
     );
-    const strictE2eeOnly = yield* Config.String("BACKCHAT_TUNNEL_STRICT_E2EE").pipe(
+    const envStrictE2ee = yield* Config.String("BACKCHAT_TUNNEL_STRICT_E2EE").pipe(
       Config.option,
       Effect.map((opt) => Option.getOrUndefined(opt)?.trim() === "1"),
     );
@@ -113,7 +113,8 @@ export const layer = Layer.effectDiscard(
             }
             return;
           }
-          const nextKey = tunnelKey(persisted);
+          const effectiveStrictE2ee = persisted.strictE2eeOnly === true || envStrictE2ee;
+          const nextKey = tunnelKey(persisted, effectiveStrictE2ee);
           if (activeClient && activeKey === nextKey) {
             return;
           }
@@ -127,7 +128,7 @@ export const layer = Layer.effectDiscard(
             environmentId: persisted.environmentId,
             localPort,
             localHost: loopbackHost,
-            strictE2eeOnly,
+            strictE2eeOnly: effectiveStrictE2ee,
             allowPlaintextWebhooks,
             identityPrivateKey: identity.privateKey,
             identityPublicKeyBase64Url: identity.publicKeyBase64Url,

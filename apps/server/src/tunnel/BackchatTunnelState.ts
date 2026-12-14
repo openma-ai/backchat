@@ -28,6 +28,7 @@ export interface PersistedBackchatTunnelConfig {
   readonly label?: string;
   readonly popBound?: boolean;
   readonly webhookSealed?: boolean;
+  readonly strictE2eeOnly?: boolean;
   readonly registeredAt: string;
 }
 
@@ -83,6 +84,9 @@ export function readPersistedTunnelConfig(stateDir: string): PersistedBackchatTu
         : {}),
       ...(typeof parsed.popBound === "boolean" ? { popBound: parsed.popBound } : {}),
       ...(typeof parsed.webhookSealed === "boolean" ? { webhookSealed: parsed.webhookSealed } : {}),
+      ...(typeof parsed.strictE2eeOnly === "boolean"
+        ? { strictE2eeOnly: parsed.strictE2eeOnly }
+        : {}),
       registeredAt: parsed.registeredAt,
     };
     if (parsed.relayUrl.trim() !== normalizedRelayUrl) {

@@ -333,6 +333,11 @@ import * as SessionStore from "./auth/SessionStore.ts";
 import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";
 import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
+import {
+  handshakeServerE2eeSocket,
+  SOCKET_E2EE_QUERY_PARAM,
+  type E2eeInBandAuthResult,
+} from "@t3tools/shared/e2eeSocket";
 import { isNetworkPath } from "@t3tools/shared/path";
 import * as RelayClient from "@t3tools/shared/relayClient";
 import {
@@ -349,6 +354,7 @@ import {
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
+import { getOrCreateBackchatE2eeIdentity } from "./tunnel/BackchatE2eeIdentity.ts";
 import { requestUrl } from "./requestUrl.ts";
 
 const CONFIG_DISCOVERY_TIMEOUT = Duration.seconds(5);
@@ -5010,6 +5016,211 @@ export const layer = Layer.unwrap(
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const sessions = yield* SessionStore.SessionStore;
         const analytics = yield* AnalyticsService.AnalyticsService;
+        const reportProfiles = yield* serverBrowser.profileReporter;
+        const ackWindow = parseSocketAckWindow(
+          url.value.searchParams.get(SOCKET_ACK_WINDOW_QUERY_PARAM),
+        );
+        const splitFrames = url.value.searchParams.has(SOCKET_FRAME_PARTS_QUERY_PARAM);
+        // Untraced: runs inside the /ws HTTP upgrade handler span.
+        const buildRpcWebSocketHttpEffect = Effect.fnUntraced(function* (
+          session: EnvironmentAuth.AuthenticatedSession,
+          clientAnalyticsProps: ReturnType<typeof readClientAnalyticsProps>,
+        ) {
+          return yield* Effect.gen(function* () {
+            const { protocol, httpEffect } = yield* RpcServer.makeProtocolWithHttpEffectWebsocket;
+            yield* RpcServer.make(ServerWsRpcGroup, WS_RPC_SERVER_OPTIONS).pipe(
+              Effect.provideService(RpcServer.Protocol, withOutputWindow(protocol, { ackWindow })),
+              Effect.provide(
+                Layer.merge(
+                  RpcAuthorization.layer(session.scopes, (method, payload) => {
+                    // Anonymous product signal: the feature and its enum variant,
+                    // credited to the connecting client's surface only.
+                    const usage = featureUsage(method, payload);
+                    return usage === undefined
+                      ? Effect.void
+                      : analytics
+                          .record("feature.used", {
+                            ...usage,
+                            ...(clientAnalyticsProps.surface === undefined
+                              ? {}
+                              : { surface: clientAnalyticsProps.surface }),
+                          })
+                          .pipe(Effect.ignore);
+                  }),
+                  rpcInstrumentationLayer,
+                ),
+              ),
+              Effect.forkScoped,
+            );
+            return httpEffect;
+          }).pipe(
+            Effect.provide(
+              layerWsRpc(
+                session,
+                clientAnalyticsProps,
+                serverBrowser,
+                reportProfiles,
+                readSettingsClient(url.value),
+                isDirectRouteRequest(request)
+                  ? {
+                      maxUploadBytes: PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
+                      ...(isTailscalePeerRequest(request) ? { tailscalePeer: true as const } : {}),
+                    }
+                  : undefined,
+              ).pipe(
+                Layer.provideMerge(RpcSerialization.layerJson),
+                // Handler-context reporters see only request defects, not server-wide defects.
+                Layer.provide(DefectReporter.layer),
+                Layer.provide(AcpRegistrySessions.layer),
+                Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
+                // Installs outlive the connection that started them and lock across clients.
+                Layer.provide(
+                  Layer.succeed(
+                    ProviderMaintenanceRunner.ProviderMaintenanceRunner,
+                    providerMaintenanceRunner,
+                  ),
+                ),
+                Layer.provide(Layer.succeed(NpmRelease.NpmRelease, npmRelease)),
+                Layer.provide(Layer.succeed(ServerSelfUpdate.ServerSelfUpdate, serverSelfUpdate)),
+                // Share server-lifetime PR caches so WS mutations invalidate every client's HTTP diffs.
+                Layer.provide(Layer.succeed(PullRequestService.PullRequestService, pullRequests)),
+                Layer.provide(Layer.succeed(IssueService.IssueService, issues)),
+                Layer.provide(Layer.succeed(ThreadIssueService.ThreadIssueService, threadIssues)),
+                Layer.provide(
+                  Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers),
+                ),
+                Layer.provide(OtlpEndpointCheck.layer),
+                Layer.provide(
+                  Layer.succeed(
+                    PullRequestReviewGuideService.PullRequestReviewGuideService,
+                    reviewGuides,
+                  ),
+                ),
+                Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
+                Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
+                Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
+                Layer.provide(
+                  Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing),
+                ),
+                Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
+                Layer.provide(
+                  SourceControlDiscovery.layer.pipe(
+                    Layer.provide(
+                      SourceControlProviderRegistry.layer.pipe(
+                        Layer.provide(SourceControlBuiltInDrivers.layer),
+                        Layer.provideMerge(GitVcsDriver.layer),
+                        Layer.provide(
+                          VcsDriverRegistry.layer.pipe(Layer.provide(VcsProjectConfig.layer)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        });
+
+        if (url.value.searchParams.get(SOCKET_E2EE_QUERY_PARAM) === "1") {
+          const serverConfig = yield* ServerConfig.ServerConfig;
+          const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
+          const environmentId = yield* serverEnvironment.getEnvironmentId;
+          const e2eeIdentity = getOrCreateBackchatE2eeIdentity(serverConfig.stateDir);
+          const rawSocket = yield* request.upgrade;
+          const handshakeResult = yield* handshakeServerE2eeSocket(rawSocket, {
+            environmentId,
+            identityPrivateKey32: e2eeIdentity.privateKey,
+            identityPublicKey32: e2eeIdentity.publicKey,
+            authenticateInBand: (payload) =>
+              serverAuth
+                .authenticateInBandWebSocket({
+                  request,
+                  authorization: payload.authorization,
+                  dpop: payload.dpop,
+                })
+                .pipe(
+                  Effect.map(
+                    (session): E2eeInBandAuthResult<EnvironmentAuth.AuthenticatedSession> => ({
+                      ok: true,
+                      value: session,
+                    }),
+                  ),
+                  Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) => {
+                    const dpopFailureReason = EnvironmentAuth.serverAuthDpopFailureReason(error);
+                    const credentialFailureReason =
+                      EnvironmentAuth.serverAuthCredentialFailureReason(error);
+                    return Effect.succeed<
+                      E2eeInBandAuthResult<EnvironmentAuth.AuthenticatedSession>
+                    >({
+                      ok: false,
+                      status: 401,
+                      code: EnvironmentAuth.serverAuthCredentialReason(error),
+                      message: error.message,
+                      ...(dpopFailureReason === undefined ? {} : { dpopFailureReason }),
+                      ...(credentialFailureReason === undefined ? {} : { credentialFailureReason }),
+                    });
+                  }),
+                  Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
+                    Effect.logError("In-band E2EE WebSocket authentication internal error", {
+                      cause: error,
+                    }).pipe(
+                      Effect.as<E2eeInBandAuthResult<EnvironmentAuth.AuthenticatedSession>>({
+                        ok: false,
+                        status: 500,
+                        code: "internal_error",
+                        message: "Internal authentication error.",
+                      }),
+                    ),
+                  ),
+                ),
+          }).pipe(Effect.result);
+
+          if (handshakeResult._tag === "Failure") {
+            yield* Effect.logDebug("E2EE WebSocket handshake did not complete", {
+              reason: handshakeResult.failure.reason,
+              code: handshakeResult.failure.code,
+            });
+            return HttpServerResponse.empty();
+          }
+
+          const { socket: e2eeSocket, authResult: session } = handshakeResult.success;
+          const clientAnalyticsProps = readClientAnalyticsProps(request);
+          yield* analytics.recordOwners(readClientOwners(request), "client");
+          const rpcWebSocketHttpEffect = yield* buildRpcWebSocketHttpEffect(
+            session,
+            clientAnalyticsProps,
+          );
+          const framedRpcWebSocketHttpEffect = rpcWebSocketHttpEffect.pipe(
+            Effect.provideService(
+              HttpServerRequest.HttpServerRequest,
+              Object.create(request, {
+                upgrade: {
+                  value: Effect.succeed(
+                    withSocketHeartbeat(
+                      splitFrames ? splitLargeSocketFrames(e2eeSocket) : e2eeSocket,
+                    ),
+                  ),
+                },
+              }),
+            ),
+          );
+          return yield* Effect.acquireUseRelease(
+            sessions.markConnected(session.sessionId),
+            () =>
+              Effect.raceFirst(
+                framedRpcWebSocketHttpEffect,
+                sessions.awaitInvalidation(session.sessionId, session.proofKeyThumbprint).pipe(
+                  Effect.as(HttpServerResponse.empty()),
+                  Effect.catchTags({
+                    SessionCredentialVerificationError: (error) =>
+                      failEnvironmentInternal("internal_error", error),
+                  }),
+                ),
+              ),
+            () => sessions.markDisconnected(session.sessionId),
+          );
+        }
+
         const session = yield* serverAuth.authenticateWebSocketUpgrade(request, "rpc").pipe(
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
             failEnvironmentAuthInvalid(
@@ -5030,102 +5241,10 @@ export const layer = Layer.unwrap(
         }
         const clientAnalyticsProps = readClientAnalyticsProps(request);
         yield* analytics.recordOwners(readClientOwners(request), "client");
-        const reportProfiles = yield* serverBrowser.profileReporter;
-        const ackWindow = parseSocketAckWindow(
-          url.value.searchParams.get(SOCKET_ACK_WINDOW_QUERY_PARAM),
+        const rpcWebSocketHttpEffect = yield* buildRpcWebSocketHttpEffect(
+          session,
+          clientAnalyticsProps,
         );
-        const rpcWebSocketHttpEffect = yield* Effect.gen(function* () {
-          const { protocol, httpEffect } = yield* RpcServer.makeProtocolWithHttpEffectWebsocket;
-          yield* RpcServer.make(ServerWsRpcGroup, WS_RPC_SERVER_OPTIONS).pipe(
-            Effect.provideService(RpcServer.Protocol, withOutputWindow(protocol, { ackWindow })),
-            Effect.provide(
-              Layer.merge(
-                RpcAuthorization.layer(session.scopes, (method, payload) => {
-                  // Anonymous product signal: the feature and its enum variant,
-                  // credited to the connecting client's surface only.
-                  const usage = featureUsage(method, payload);
-                  return usage === undefined
-                    ? Effect.void
-                    : analytics
-                        .record("feature.used", {
-                          ...usage,
-                          ...(clientAnalyticsProps.surface === undefined
-                            ? {}
-                            : { surface: clientAnalyticsProps.surface }),
-                        })
-                        .pipe(Effect.ignore);
-                }),
-                rpcInstrumentationLayer,
-              ),
-            ),
-            Effect.forkScoped,
-          );
-          return httpEffect;
-        }).pipe(
-          Effect.provide(
-            layerWsRpc(
-              session,
-              clientAnalyticsProps,
-              serverBrowser,
-              reportProfiles,
-              readSettingsClient(url.value),
-              isDirectRouteRequest(request)
-                ? {
-                    maxUploadBytes: PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
-                    ...(isTailscalePeerRequest(request) ? { tailscalePeer: true as const } : {}),
-                  }
-                : undefined,
-            ).pipe(
-              Layer.provideMerge(RpcSerialization.layerJson),
-              // Handler-context reporters see only request defects, not server-wide defects.
-              Layer.provide(DefectReporter.layer),
-              Layer.provide(AcpRegistrySessions.layer),
-              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),
-              // Installs outlive the connection that started them and lock across clients.
-              Layer.provide(
-                Layer.succeed(
-                  ProviderMaintenanceRunner.ProviderMaintenanceRunner,
-                  providerMaintenanceRunner,
-                ),
-              ),
-              Layer.provide(Layer.succeed(NpmRelease.NpmRelease, npmRelease)),
-              Layer.provide(Layer.succeed(ServerSelfUpdate.ServerSelfUpdate, serverSelfUpdate)),
-              // Share server-lifetime PR caches so WS mutations invalidate every client's HTTP diffs.
-              Layer.provide(Layer.succeed(PullRequestService.PullRequestService, pullRequests)),
-              Layer.provide(Layer.succeed(IssueService.IssueService, issues)),
-              Layer.provide(Layer.succeed(ThreadIssueService.ThreadIssueService, threadIssues)),
-              Layer.provide(
-                Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers),
-              ),
-              Layer.provide(OtlpEndpointCheck.layer),
-              Layer.provide(
-                Layer.succeed(
-                  PullRequestReviewGuideService.PullRequestReviewGuideService,
-                  reviewGuides,
-                ),
-              ),
-              Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
-              Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
-              Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
-              Layer.provide(Layer.succeed(PeerClientPairing.PeerClientPairing, peerClientPairing)),
-              Layer.provide(Layer.succeed(ThreadHandoff.ThreadHandoff, threadHandoff)),
-              Layer.provide(
-                SourceControlDiscovery.layer.pipe(
-                  Layer.provide(
-                    SourceControlProviderRegistry.layer.pipe(
-                      Layer.provide(SourceControlBuiltInDrivers.layer),
-                      Layer.provideMerge(GitVcsDriver.layer),
-                      Layer.provide(
-                        VcsDriverRegistry.layer.pipe(Layer.provide(VcsProjectConfig.layer)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        const splitFrames = url.value.searchParams.has(SOCKET_FRAME_PARTS_QUERY_PARAM);
         const framedRpcWebSocketHttpEffect = rpcWebSocketHttpEffect.pipe(
           Effect.provideService(
             HttpServerRequest.HttpServerRequest,

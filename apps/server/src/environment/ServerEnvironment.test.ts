@@ -1,6 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
+import { verifyE2eeIdentityBundle } from "@t3tools/shared/e2eeChannel";
 import { expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -295,6 +296,16 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
       expect(second.capabilities.serverResolvedCommandContext).toBe(true);
       expect(second.capabilities.projectProviderInstanceOverrides).toBe(true);
       expect(second.capabilities.wsAckWindow).toBe(4);
+      expect(second.capabilities.wsE2ee).toBe(true);
+      expect(second.capabilities.httpE2ee).toBe(true);
+      expect(first.e2eeIdentity).toBeDefined();
+      expect(second.e2eeIdentity).toEqual(first.e2eeIdentity);
+      const verified = verifyE2eeIdentityBundle({
+        bundle: second.e2eeIdentity!,
+        environmentId: second.environmentId,
+        expectedFingerprint: first.e2eeIdentity!.fingerprint,
+      });
+      expect(verified.fingerprint).toBe(first.e2eeIdentity!.fingerprint);
       expect(second.capabilities.agentActivityPublishing).toBe(false);
     }),
   );

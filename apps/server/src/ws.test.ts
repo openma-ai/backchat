@@ -13,6 +13,7 @@ import {
   AuthOrchestrationReadScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
+  AuthStandardClientScopes,
   type ManagedPolicySummary,
   type WorkflowRun,
   type WorkflowStep,
@@ -79,7 +80,21 @@ import {
   mergeWithDefaultKeybindings,
 } from "@t3tools/shared/keybindings";
 import { SOCKET_FRAME_PARTS_QUERY_PARAM } from "@t3tools/shared/socketFrameParts";
+import {
+  completeE2eeHandshake,
+  createE2eeClientHandshake,
+  type E2eeServerHello,
+} from "@t3tools/shared/e2eeChannel";
+import {
+  E2EE_FLAG_AUTH,
+  E2EE_FLAG_TEXT,
+  SOCKET_E2EE_QUERY_PARAM,
+  wrapClientE2eeSocket,
+} from "@t3tools/shared/e2eeSocket";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
+import * as Schedule from "effect/Schedule";
+import * as Socket from "effect/socket/Socket";
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -100,7 +115,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as VcsProcess from "./vcs/VcsProcess.ts";
 import * as ProviderInstallationGate from "./provider/ProviderInstallationGate.ts";
 import * as Ws from "./ws.ts";
-import { type Rpc, RpcGroup, RpcMessage, RpcSerialization, RpcServer } from "effect/rpc";
+import { type Rpc, RpcClient, RpcGroup, RpcMessage, RpcSerialization, RpcServer } from "effect/rpc";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as SqlClient from "effect/sql/SqlClient";
 import {
@@ -136,6 +151,8 @@ import {
 } from "../../../packages/client-runtime/src/state/threadStream.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
+import { makeDpopKey } from "./auth/dpop.testkit.ts";
+import { getOrCreateBackchatE2eeIdentity } from "./tunnel/BackchatE2eeIdentity.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
@@ -1815,6 +1832,268 @@ it.live.each([
           }),
       );
       assert.equal(socket.extensions, extensions);
+    }).pipe(Effect.scoped),
+);
+
+it.live(
+  "authenticates /ws?e2ee=1 in-band with Bearer and DPoP, runs encrypted RPC, and fails closed on invalid auth or tampered/plaintext frames",
+  () =>
+    Effect.gen(function* () {
+      const baseLayer = Layer.mergeAll(
+        Layer.fresh(SqlitePersistence.layerMemory),
+        ManagedPolicy.layerTest(),
+      ).pipe(
+        Layer.provideMerge(
+          Layer.fresh(ServerConfigModule.layerTest(process.cwd(), { prefix: "t3-ws-e2ee-test-" })),
+        ),
+        Layer.provideMerge(
+          Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.layer),
+        ),
+      );
+      const coreLayer = Layer.mergeAll(
+        Keybindings.layer,
+        AssetSigner.layer,
+        WorkspacePreviewRevisions.layer,
+        ServerSettings.layer,
+      ).pipe(Layer.provideMerge(ServerSecretStore.layer), Layer.provideMerge(baseLayer));
+      const envAndAuthLayer = EnvironmentAuth.layer.pipe(
+        Layer.provideMerge(ServerEnvironment.layer),
+        Layer.provideMerge(coreLayer),
+      );
+      const wsUnusedServices = Layer.mergeAll(
+        layerUnusedConfigRpcServices,
+        Layer.mock(ServerBrowser.ServerBrowser)({
+          profileReporter: Effect.succeed(() => Effect.void),
+        }),
+        Layer.mock(AnalyticsService.AnalyticsService)({
+          recordOwners: () => Effect.void,
+          record: () => Effect.succeed(true),
+        }),
+        Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
+          namedProjectsRoot: process.cwd(),
+        }),
+        Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(ProviderRegistry.ProviderRegistry)({}),
+        Layer.mock(UsageLimitSources.UsageLimitSources)({}),
+        Layer.mock(ExternalLauncher.ExternalLauncher)({}),
+        Layer.mock(RemoteOpenTargets.RemoteOpenTargets)({}),
+        Layer.mock(DirectEndpoints.DirectEndpoints)({}),
+        Layer.mock(VcsProcess.VcsProcess)({}),
+        ProviderInstallationGate.layer,
+      );
+      const context = yield* Layer.build(
+        HttpRouter.serve(Ws.layer, { disableListenLog: true }).pipe(
+          Layer.provideMerge(
+            NodeHttpServer.layer(NodeHttp.createServer, { host: "127.0.0.1", port: 0 }),
+          ),
+          Layer.provideMerge(envAndAuthLayer),
+          Layer.provide(wsUnusedServices),
+        ),
+      );
+      const server = Context.get(context, HttpServer.HttpServer);
+      const config = Context.get(context, ServerConfigModule.ServerConfig);
+      const auth = Context.get(context, EnvironmentAuth.EnvironmentAuth);
+      const envService = Context.get(context, ServerEnvironment.ServerEnvironment);
+      const environmentId = yield* envService.getEnvironmentId;
+      const identity = getOrCreateBackchatE2eeIdentity(config.stateDir);
+      const wsOrigin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
+      const wsUrl = `${wsOrigin}/ws?${SOCKET_E2EE_QUERY_PARAM}=1&${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}&${SOCKET_FRAME_PARTS_QUERY_PARAM}=1`;
+
+      const makeWsConstructor = (
+        headers?: Record<string, string>,
+      ): Socket.WebSocketConstructor["Service"] => {
+        const wsOptions = headers ? { headers } : {};
+        return (url, protocols) => {
+          const ws =
+            typeof protocols === "string" || Array.isArray(protocols)
+              ? new WebSocket(url, Array.isArray(protocols) ? [...protocols] : protocols, wsOptions)
+              : new WebSocket(url, wsOptions);
+          return ws as unknown as globalThis.WebSocket;
+        };
+      };
+
+      const runProbeRpc = (
+        authPayload: { readonly authorization: string; readonly dpop?: string },
+        upgradeHeaders?: Record<string, string>,
+      ) =>
+        Effect.gen(function* () {
+          const rawSocket = yield* Socket.makeWebSocket(wsUrl).pipe(
+            Effect.provideService(Socket.WebSocketConstructor, makeWsConstructor(upgradeHeaders)),
+          );
+          let verifiedFingerprint: string | undefined;
+          const e2eeSocket = yield* wrapClientE2eeSocket(rawSocket, {
+            environmentId,
+            expectedFingerprint: identity.fingerprint,
+            authPayload,
+            onVerifiedFingerprint: (fp) => {
+              verifiedFingerprint = fp;
+            },
+          });
+          assert.equal(verifiedFingerprint, identity.fingerprint);
+          const protocolLayer = Layer.effect(
+            RpcClient.Protocol,
+            RpcClient.makeProtocolSocket({
+              pingInterval: Duration.infinity,
+              pingTimeout: Duration.infinity,
+              retryTransientErrors: false,
+              retryPolicy: Schedule.recurs(0),
+            }),
+          ).pipe(
+            Layer.provide(Layer.succeed(Socket.Socket, e2eeSocket)),
+            Layer.provide(RpcSerialization.layerJson),
+          );
+          return yield* Effect.gen(function* () {
+            const client = yield* RpcClient.make(WsRpcGroup);
+            return yield* client[WS_METHODS.serverProbe]({});
+          }).pipe(Effect.provide(protocolLayer));
+        }).pipe(Effect.scoped);
+
+      // 1. Bearer in-band auth (no plaintext Authorization header or ?wsTicket= on upgrade)
+      const bearer = yield* auth.issueSession({
+        scopes: AuthStandardClientScopes,
+        label: "e2ee-ws-bearer",
+      });
+      const bearerProbe = yield* runProbeRpc({ authorization: `Bearer ${bearer.token}` });
+      assert.isString(bearerProbe.serverTime);
+
+      // 2. DPoP in-band auth bound to GET + https://<Host>/ws with X-Forwarded-Proto
+      const pairing = yield* auth.createPairingLink({
+        scopes: AuthStandardClientScopes,
+        label: "e2ee-ws-dpop",
+      });
+      const dpopKey = makeDpopKey();
+      const dpopToken = yield* auth.exchangeBootstrapCredentialForAccessToken(
+        pairing.credential,
+        undefined,
+        { label: "e2ee-ws-dpop-client", deviceType: "desktop" },
+        { proofKeyThumbprint: dpopKey.thumbprint },
+      );
+      const nowSec = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
+      const dpopProof = dpopKey.sign({
+        method: "GET",
+        url: "https://remote-node.openma.ai/ws",
+        token: dpopToken.access_token,
+        iat: nowSec,
+      });
+      const dpopProbe = yield* runProbeRpc(
+        { authorization: `DPoP ${dpopToken.access_token}`, dpop: dpopProof },
+        { host: "remote-node.openma.ai", "x-forwarded-proto": "https" },
+      );
+      assert.isString(dpopProbe.serverTime);
+
+      // 3. Replaying the same DPoP proof fails with encrypted e2ee_auth_err (replay)
+      const replayed = yield* runProbeRpc(
+        { authorization: `DPoP ${dpopToken.access_token}`, dpop: dpopProof },
+        { host: "remote-node.openma.ai", "x-forwarded-proto": "https" },
+      ).pipe(Effect.result);
+      assert.equal(replayed._tag, "Failure");
+      if (replayed._tag === "Failure" && replayed.failure._tag === "E2eeSocketError") {
+        assert.equal(replayed.failure.reason, "auth_rejected");
+        assert.equal(replayed.failure.status, 401);
+        assert.equal(replayed.failure.dpopFailureReason, "replay");
+      }
+
+      // 4. DPoP proof with wrong HTU fails with request_mismatch
+      const wrongHtuProof = dpopKey.sign({
+        method: "GET",
+        url: "https://wrong-host.example/ws",
+        token: dpopToken.access_token,
+        iat: nowSec,
+      });
+      const wrongHtu = yield* runProbeRpc(
+        { authorization: `DPoP ${dpopToken.access_token}`, dpop: wrongHtuProof },
+        { host: "remote-node.openma.ai", "x-forwarded-proto": "https" },
+      ).pipe(Effect.result);
+      assert.equal(wrongHtu._tag, "Failure");
+      if (wrongHtu._tag === "Failure" && wrongHtu.failure._tag === "E2eeSocketError") {
+        assert.equal(wrongHtu.failure.reason, "auth_rejected");
+        assert.equal(wrongHtu.failure.dpopFailureReason, "request_mismatch");
+      }
+
+      // 5. Revoked Bearer session fails with credentialFailureReason: "session_revoked"
+      yield* auth.revokeSession(bearer.sessionId);
+      const revoked = yield* runProbeRpc({ authorization: `Bearer ${bearer.token}` }).pipe(
+        Effect.result,
+      );
+      assert.equal(revoked._tag, "Failure");
+      if (revoked._tag === "Failure" && revoked.failure._tag === "E2eeSocketError") {
+        assert.equal(revoked.failure.reason, "auth_rejected");
+        assert.equal(revoked.failure.status, 401);
+        assert.equal(revoked.failure.credentialFailureReason, "session_revoked");
+      }
+
+      // 6. Plaintext & tampered frames during data phase fail closed with close code 1008
+      const freshBearer = yield* auth.issueSession({
+        scopes: AuthStandardClientScopes,
+        label: "e2ee-ws-tamper",
+      });
+      for (const attackMode of ["plaintext", "tampered"] as const) {
+        const closeCode = yield* Effect.promise(
+          () =>
+            new Promise<number>((resolve, reject) => {
+              const ws = new WebSocket(wsUrl);
+              const handshake = createE2eeClientHandshake();
+              let session: ReturnType<typeof completeE2eeHandshake> | null = null;
+              let stage: "server_hello" | "auth_reply" | "data" = "server_hello";
+
+              ws.once("error", reject);
+              ws.once("close", (code) => resolve(code));
+              ws.once("open", () => {
+                ws.send(JSON.stringify(handshake.clientHello));
+              });
+              ws.on("message", (data, isBinary) => {
+                if (stage === "server_hello") {
+                  const serverHello = JSON.parse(data.toString("utf8")) as E2eeServerHello;
+                  session = completeE2eeHandshake({
+                    handshake,
+                    serverHello,
+                    expectedFingerprint: identity.fingerprint,
+                    environmentId,
+                  });
+                  stage = "auth_reply";
+                  const encAuth = session.encrypt(
+                    new TextEncoder().encode(
+                      JSON.stringify({
+                        t: "e2ee_auth",
+                        authorization: `Bearer ${freshBearer.token}`,
+                      }),
+                    ),
+                    E2EE_FLAG_AUTH,
+                  );
+                  ws.send(encAuth, { binary: true });
+                  return;
+                }
+                if (stage === "auth_reply" && isBinary && session) {
+                  const bytes =
+                    data instanceof Uint8Array
+                      ? data
+                      : Buffer.isBuffer(data)
+                        ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+                        : new Uint8Array(data as ArrayBuffer);
+                  const authReply = JSON.parse(
+                    new TextDecoder().decode(session.decrypt(bytes).plaintext),
+                  ) as { t: string };
+                  if (authReply.t !== "e2ee_auth_ok") {
+                    reject(new Error(`Unexpected auth reply: ${authReply.t}`));
+                    return;
+                  }
+                  stage = "data";
+                  if (attackMode === "plaintext") {
+                    ws.send('{"_tag":"Ping"}');
+                  } else {
+                    const enc = session.encrypt(
+                      new TextEncoder().encode('{"_tag":"Ping"}'),
+                      E2EE_FLAG_TEXT,
+                    );
+                    enc[enc.byteLength - 1] = enc[enc.byteLength - 1]! ^ 0xff;
+                    ws.send(enc, { binary: true });
+                  }
+                }
+              });
+            }),
+        );
+        assert.equal(closeCode, 1008);
+      }
     }).pipe(Effect.scoped),
 );
 

@@ -6,6 +6,7 @@ import {
   PortSchema,
 } from "@t3tools/contracts";
 import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
+import { appendE2eeFingerprintToUrl } from "@t3tools/shared/e2eeChannel";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { formatHostForUrl, isWildcardHost } from "@t3tools/shared/hostClassification";
 import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
@@ -46,6 +47,7 @@ import {
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
+import { getOrCreateBackchatE2eeIdentity } from "../tunnel/BackchatE2eeIdentity.ts";
 import { readPersistedTunnelConfig } from "../tunnel/BackchatTunnelState.ts";
 import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
@@ -567,6 +569,7 @@ export const pairCommand = Command.make("pair", {
 
       const notes: Array<string> = [];
       let pairingBaseUrl: string;
+      let pairingE2eeFingerprint: string | undefined;
       if (flags.tailscale) {
         // Serve stays on after this command exits, so refuse before turning it on.
         const policy = yield* ManagedPolicy.ManagedPolicy.pipe(Effect.provide(ManagedPolicy.layer));
@@ -595,6 +598,9 @@ export const pairCommand = Command.make("pair", {
           target.state.devUrl === undefined
         ) {
           pairingBaseUrl = persistedTunnel.publicUrl;
+          pairingE2eeFingerprint = getOrCreateBackchatE2eeIdentity(
+            configForTunnel.stateDir,
+          ).fingerprint;
           notes.push(`Pairing through Backchat Tunnel (${persistedTunnel.publicUrl}).`);
         } else {
           pairingBaseUrl = resolveDirectPairingBaseUrl(target.state, yield* HostProcess.Platform);
@@ -622,7 +628,11 @@ export const pairCommand = Command.make("pair", {
         ttl: flags.ttl,
         label: flags.label,
       });
-      const pairingUrl = buildPairingUrl(pairingBaseUrl, issued.credential);
+      const rawPairingUrl = buildPairingUrl(pairingBaseUrl, issued.credential);
+      const pairingUrl =
+        pairingE2eeFingerprint !== undefined
+          ? appendE2eeFingerprintToUrl(rawPairingUrl, pairingE2eeFingerprint)
+          : rawPairingUrl;
 
       yield* Console.log(
         formatPairOutput({
