@@ -58,6 +58,27 @@ function getSnapshot(): ReadonlySet<string> {
   return boundKeysSnapshot;
 }
 
+export function getMobileCoordinatorThreadId(
+  environmentId: string,
+  projectId: string,
+): string | null {
+  const normalizedEnvId = environmentId.trim();
+  const normalizedProjectId = projectId.trim();
+  if (normalizedEnvId.length === 0 || normalizedProjectId.length === 0) return null;
+  return bindingsByEnvironment.get(normalizedEnvId)?.get(normalizedProjectId) ?? null;
+}
+
+export function useMobileCoordinatorThreadId(
+  environmentId: string,
+  projectId: string,
+): string | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => getMobileCoordinatorThreadId(environmentId, projectId),
+    () => null,
+  );
+}
+
 export function setMobileCoordinatorThreads(
   environmentId: string,
   entries: ReadonlyArray<CoordinatorMobileThreadBinding>,
@@ -91,9 +112,8 @@ export function setMobileCoordinatorThreads(
   } else {
     bindingsByEnvironment.set(normalizedEnvId, next);
   }
-  if (rebuildSnapshot()) {
-    emitChange();
-  }
+  rebuildSnapshot();
+  emitChange();
 }
 
 export function recordMobileCoordinatorThread(
@@ -127,9 +147,8 @@ export function recordMobileCoordinatorThread(
     }
   }
 
-  if (rebuildSnapshot()) {
-    emitChange();
-  }
+  rebuildSnapshot();
+  emitChange();
 }
 
 export function resetMobileCoordinatorThreadRegistryForTests(): void {
@@ -179,10 +198,31 @@ function syncConnectionCoordinatorThreads(connection: SavedRemoteConnection): vo
   inFlightByEnvironment.set(environmentId, pending);
 }
 
+export function syncMobileCoordinatorConnections(
+  connections: ReadonlyArray<SavedRemoteConnection>,
+  connectedEnvironmentIds?: ReadonlySet<string> | ReadonlyArray<string>,
+): void {
+  const connectedSet =
+    connectedEnvironmentIds === undefined
+      ? null
+      : connectedEnvironmentIds instanceof Set
+        ? connectedEnvironmentIds
+        : new Set(connectedEnvironmentIds);
+  for (const connection of connections) {
+    if (!connection.httpBaseUrl?.trim()) continue;
+    if (connectedSet !== null && !connectedSet.has(connection.environmentId)) {
+      syncedSignatureByEnvironment.delete(connection.environmentId);
+      continue;
+    }
+    syncConnectionCoordinatorThreads(connection);
+  }
+}
+
 export function useMobileCoordinatorThreadKeys(
   connections:
     | Readonly<Record<string, SavedRemoteConnection>>
     | ReadonlyArray<SavedRemoteConnection>,
+  connectedEnvironmentIds?: ReadonlySet<string> | ReadonlyArray<string>,
 ): ReadonlySet<string> {
   const hiddenKeys = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const connectionList = Array.isArray(connections) ? connections : Object.values(connections);
@@ -190,15 +230,22 @@ export function useMobileCoordinatorThreadKeys(
     (connection): connection is SavedRemoteConnection =>
       Boolean(connection && connection.httpBaseUrl?.trim()),
   );
+  const connectedSet =
+    connectedEnvironmentIds === undefined
+      ? null
+      : connectedEnvironmentIds instanceof Set
+        ? connectedEnvironmentIds
+        : new Set(connectedEnvironmentIds);
   const syncKey = syncableConnections
-    .map((connection) => `${connection.environmentId}:${connectionSyncSignature(connection)}`)
+    .map((connection) => {
+      const connected = connectedSet === null || connectedSet.has(connection.environmentId);
+      return `${connection.environmentId}:${connected ? "1" : "0"}:${connectionSyncSignature(connection)}`;
+    })
     .sort()
     .join("\n");
 
   const syncAll = useEffectEvent(() => {
-    for (const connection of syncableConnections) {
-      syncConnectionCoordinatorThreads(connection);
-    }
+    syncMobileCoordinatorConnections(syncableConnections, connectedSet ?? undefined);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hydrates bound coordinator thread IDs from each connected environment server

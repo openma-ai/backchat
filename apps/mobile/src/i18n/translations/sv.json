@@ -11553,39 +11553,33 @@
   "98ea6718b81be04d": ["Behörigheterna har ändrats för ", ["environment"]],
   "84e3d9146dd3e79f": "Den här anslutningen använder fortfarande de gamla behörigheterna, så vissa åtgärder kanske inte längre är tillgängliga. Parkoppla igen med en ny länk med de behörigheter du behöver.",
   "c3aeaa45820bf6e8": "Uppfattat",
-  "b67d288125fee982": "Needs you",
-  "341ef400fcde460f": "Frontier",
-  "8f3e200ed28b2ec8": "Workers",
-  "b3d74fc7dde31d7f": "No project stewards yet",
-  "43544ae813d8f2fb": "Connect a machine with a project to coordinate Milestones, Issue DAGs, and Mabox workers from your phone.",
-  "daa1e46dde29c4e6": [["project"], " Steward"],
-  "6df602e1d09d33b5": "Pure Steward · Read-only repo · Scratchpad",
-  "46deecec3b37c32b": "Refresh coordinator pulse",
-  "d6a6741c17df9e95": "Chat with Steward",
-  "323fed5c93d32aef": "Mabox: ON",
-  "bdd8b11b7821af49": "Mabox: OFF",
-  "f2358420fcb5efe5": "Unlock Parallel Throughput with Mabox MicroVMs",
-  "8e87a705b94895b2": "Running",
-  "e2409a74e480d0c1": "Blocked",
-  "c045821329559d9f": "Critical Path:",
-  "81fdde8581bb7be1": "Cross-Worktree File Conflicts",
-  "df8cfb7679b85ba2": "All clear, silent mode",
-  "ab926552cc9c27f5": "Zero tokens spent while no workers need approval or hit conflicts.",
-  "fdaf1d1de0dbf627": "Critical",
-  "9db56aeb439fea8b": "Mabox L3",
-  "bf8b187aa23ed027": ["from ", ["dep"]],
-  "5e080c946dfd4677": "No ready issues on the frontier yet. Add an issue node below.",
-  "74ef948f9bed7d79": "Quick DAG Actions",
-  "8c8bd8c67ca44412": "New issue title",
-  "d5d9edf83cf50788": "Labels (e.g. spec, rust)",
-  "8510d9afefdf57e4": "Upstream (#1)",
-  "d377241c1f11e506": "Blocked (#2)",
-  "a72a526f49d22921": "Block",
-  "548ead6c134345ff": "No active workers running for this project.",
-  "e5ed44e897929c04": "GitHub (gh)",
-  "e6202bd8c35e1f94": "GitLab (glab)",
-  "5537d4638dd7339f": "Linear",
-  "b19b09efaa5bb257": "Local DAG",
+  "f7ed8c1f40f53e55": "Kunde inte öppna Coordinator",
+  "3c6885d44b62642b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " uppgift väntar på dig"],
+        "other": [["count"], " uppgifter väntar på dig"]
+      }
+    ]
+  ],
+  "41b0854544ece37e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " uppgift körs"],
+        "other": [["count"], " uppgifter körs"]
+      }
+    ]
+  ],
+  "6fe83ac412759d8b": [["project"], " Coordinator"],
+  "d894cde1498c46ea": "Koordinatorer",
+  "5100e2f9d6c1f426": "Det gick inte att öppna Coordinator just nu. Försök igen om en stund.",
+  "9d5689a7a6c87094": "Den här datorn är offline just nu. Återanslut för att öppna dess Coordinator.",
+  "74719ecbc847268e": "Din session har gått ut eller så saknar du behörighet att öppna den här Coordinator.",
+  "630c3106629821cb": "Coordinator är inte tillgänglig på den här datorn än. Uppdatera T3 Code på värden för att använda den.",
   "31951cb0a84889e1": "Hem",
   "a24a6ab86b80bbe6": "Maximera enheten",
   "fbe5b2ed4be9d1cc": "Dölj enhetskontroller",
@@ -14008,7 +14002,6 @@
   "abea4309fea8f0d0": "Navigering",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
   "d818bb7d6e141dec": "Trådar",
-  "210b75c15f776052": "Coordinate",
   "266afba0a5935799": "PR",
   "d25bb6870d32fe56": [
     "Startad",

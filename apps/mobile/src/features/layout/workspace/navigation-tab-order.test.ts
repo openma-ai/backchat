@@ -4,8 +4,13 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   effectiveHiddenNavigationTabs,
   NAVIGATION_TAB_ORDER,
+  resolveHiddenNavigationTabs,
+  resolveNavigationTabOrder,
+  resolveSelectedNavigationTab,
   visibleNavigationTabs,
+  type NavigationTab,
 } from "./navigation-tab-order";
+import { initialWorkspaceTabsState, workspaceTabsReducer } from "./workspace-tabs-state";
 
 describe("navigation tab order", () => {
   it("keeps the other shared entry available when its remembered holder is hidden", () => {
@@ -14,11 +19,10 @@ describe("navigation tab order", () => {
       "threads",
       "pullRequests",
     );
-    expect(visibleNavigationTabs(undefined, hidden)).toEqual(["threads", "coordinate", "issues"]);
+    expect(visibleNavigationTabs(undefined, hidden)).toEqual(["threads", "issues"]);
     const activeHidden = effectiveHiddenNavigationTabs(["issues"], "issues", "issues");
     expect(visibleNavigationTabs(undefined, activeHidden)).toEqual([
       "threads",
-      "coordinate",
       "pullRequests",
       "usage",
     ]);
@@ -27,10 +31,32 @@ describe("navigation tab order", () => {
         undefined,
         effectiveHiddenNavigationTabs(["issues", "pullRequests"], "threads", "issues"),
       ),
-    ).toEqual(["threads", "coordinate", "usage"]);
+    ).toEqual(["threads", "usage"]);
     expect(
       visibleNavigationTabs(undefined, effectiveHiddenNavigationTabs([], "threads", "issues")),
-    ).toEqual(["threads", "coordinate", "issues", "usage"]);
+    ).toEqual(["threads", "issues", "usage"]);
+  });
+
+  it("drops removed coordinate preferences and falls back to threads", () => {
+    expect(
+      resolveNavigationTabOrder(["coordinate", "usage", "threads", "pullRequests", "issues"]),
+    ).toEqual(["usage", "threads", "pullRequests", "issues"]);
+    expect(resolveHiddenNavigationTabs(["coordinate", "usage"])).toEqual(["usage"]);
+    expect(
+      resolveSelectedNavigationTab(
+        ["coordinate", "threads", "pullRequests", "issues", "usage"],
+        [],
+        "coordinate" as unknown as NavigationTab,
+      ),
+    ).toBe("threads");
+    const restored = initialWorkspaceTabsState("coordinate" as unknown as NavigationTab);
+    expect(restored.selectedTab).toBe("threads");
+    expect(
+      workspaceTabsReducer(restored, {
+        type: "select",
+        tab: "coordinate" as unknown as NavigationTab,
+      }).selectedTab,
+    ).toBe("threads");
   });
 
   it("registers every navigation tab in both iOS and Android native tab bars", () => {

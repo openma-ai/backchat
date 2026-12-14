@@ -23,6 +23,7 @@ import {
   filterOutMobileCoordinatorThreads,
   useMobileCoordinatorThreadKeys,
 } from "../coordinator/coordinatorThreadRegistry";
+import { useOpenMobileCoordinatorThread } from "../coordinator/MobileCoordinatorStrip";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
 import {
   searchThreadShellsAtom,
@@ -80,8 +81,19 @@ export function HomeRouteScreen() {
   useThreadListOnScreen(
     visible && !searching && (!layout.usesSplitView || Boolean(nativePrimaryColumn)),
   );
+  const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
+  const connectedEnvironmentIds = useMemo(
+    () =>
+      workspaceEnvironments
+        .filter((environment) => environment.connectionState === "connected")
+        .map((environment) => environment.environmentId),
+    [workspaceEnvironments],
+  );
   const { savedConnectionsById } = useSavedRemoteConnections();
-  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(savedConnectionsById);
+  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(
+    savedConnectionsById,
+    connectedEnvironmentIds,
+  );
   const rawThreads = useLaunchingThreads(
     useAtomValueWhileVisible(
       searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
@@ -92,7 +104,6 @@ export function HomeRouteScreen() {
     () => filterOutMobileCoordinatorThreads(rawThreads, coordinatorThreadKeys),
     [rawThreads, coordinatorThreadKeys],
   );
-  const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
   const navigation = useNavigation();
   const selectTab = useSelectWorkspaceTab();
   const workspace = useWorkspaceTabControls();
@@ -113,6 +124,11 @@ export function HomeRouteScreen() {
       runWhenHomeCovered(() => workspace.cancelSearch("threads"));
     selectDetail({ name: "Thread", params });
   };
+  const handleOpenCoordinatorThread = useOpenMobileCoordinatorThread({
+    rawThreads,
+    savedConnectionsById,
+    openThread: selectThreadRoute,
+  });
   const handleSelectThread = (thread: EnvironmentThreadShell) =>
     selectThreadRoute({ environmentId: String(thread.environmentId), threadId: String(thread.id) });
   const handleNewThreadOnBranch = (thread: EnvironmentThreadShell) => {
@@ -244,6 +260,7 @@ export function HomeRouteScreen() {
       <HomeScreen
         bulkActions={threadListActions}
         catalogState={catalogState}
+        coordinatorThreadKeys={coordinatorThreadKeys}
         environments={environments}
         onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
         onArchiveThread={archiveThread}
@@ -260,6 +277,7 @@ export function HomeRouteScreen() {
         onRegenerateThreadTitle={regenerateThreadTitle}
         onEnvironmentChange={setSelectedEnvironmentId}
         onProjectChange={setSelectedProjectKey}
+        onOpenCoordinatorThread={handleOpenCoordinatorThread}
         onOpenSettings={() => selectTab("settings")}
         onOpenThread={selectThreadRoute}
         onSearchQueryChange={setSearchQuery}
@@ -284,6 +302,7 @@ export function HomeRouteScreen() {
         projectGroupingMode={listOptions.projectGroupingMode}
         projects={projects}
         projectSortOrder={listOptions.projectSortOrder}
+        rawThreads={rawThreads}
         searchQuery={searchQuery}
         selectedEnvironmentId={selectedEnvironmentId}
         selectedProjectKey={selectedProjectKey}

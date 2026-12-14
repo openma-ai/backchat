@@ -6,34 +6,53 @@ import {
   buildCoordinatorEndpointUrl,
   ensureMobileCoordinatorThread,
   fetchMobileCoordinatorThreads,
-  stewardAvatarBadge,
+  formatCoordinatorOpenError,
 } from "./coordinatorMobileApi";
 import {
   filterOutMobileCoordinatorThreads,
+  getMobileCoordinatorThreadId,
   getMobileCoordinatorThreadKeysForTests,
   recordMobileCoordinatorThread,
   resetMobileCoordinatorThreadRegistryForTests,
   setMobileCoordinatorThreads,
+  syncMobileCoordinatorConnections,
 } from "./coordinatorThreadRegistry";
 
 describe("coordinatorMobileApi", () => {
   afterEach(() => {
     resetMobileCoordinatorThreadRegistryForTests();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it("builds deterministic Grok-Bot-style steward avatar badges", () => {
-    const a = stewardAvatarBadge("mabox-core");
-    const b = stewardAvatarBadge("mabox-core");
-    expect(a).toEqual(b);
-    expect(a.letters).toBe("MC");
-    expect(stewardAvatarBadge("Backchat").letters).toBe("BA");
+  it("formats offline, auth, missing-route, and raw code errors into user-friendly copy", () => {
+    expect(formatCoordinatorOpenError(new Error("tunnel_offline"))).toBe(
+      "This machine is currently offline. Reconnect to open its Coordinator.",
+    );
+    expect(formatCoordinatorOpenError(new Error("Request failed (503)"))).toBe(
+      "This machine is currently offline. Reconnect to open its Coordinator.",
+    );
+    expect(formatCoordinatorOpenError(new Error("Network request failed"))).toBe(
+      "This machine is currently offline. Reconnect to open its Coordinator.",
+    );
+    expect(formatCoordinatorOpenError(new Error("Request failed (401)"))).toBe(
+      "Your session expired or lacks permission to open this Coordinator.",
+    );
+    expect(formatCoordinatorOpenError(new Error("Request failed (404)"))).toBe(
+      "Coordinator isn't available on this machine yet. Update T3 Code on the host to use it.",
+    );
+    expect(formatCoordinatorOpenError(new Error("unexpected_internal_code"))).toBe(
+      "Couldn't open Coordinator right now. Try again in a moment.",
+    );
+    expect(formatCoordinatorOpenError(new Error("Project does not exist."))).toBe(
+      "Project does not exist.",
+    );
   });
 
   it("joins coordinator endpoint URLs cleanly and sets bearer auth header", async () => {
     expect(
-      buildCoordinatorEndpointUrl("https://env.backchat.test///", "/api/coordinator/pulse"),
-    ).toBe("https://env.backchat.test/api/coordinator/pulse");
+      buildCoordinatorEndpointUrl("https://env.backchat.test///", "/api/coordinator/threads"),
+    ).toBe("https://env.backchat.test/api/coordinator/threads");
     await expect(
       buildCoordinatorAuthHeaders({ bearerToken: "secret-123", dpopAccessToken: undefined }),
     ).resolves.toEqual({
@@ -48,14 +67,14 @@ describe("coordinatorMobileApi", () => {
       { bearerToken: null, dpopAccessToken: "dpop-access-123" },
       {
         method: "post",
-        url: "https://env.backchat.test/api/coordinator/issues",
+        url: "https://env.backchat.test/api/coordinator/thread/ensure",
         signDpopProof,
       },
     );
 
     expect(signDpopProof).toHaveBeenCalledWith({
       method: "POST",
-      url: "https://env.backchat.test/api/coordinator/issues",
+      url: "https://env.backchat.test/api/coordinator/thread/ensure",
       accessToken: "dpop-access-123",
     });
     expect(headers).toEqual({
@@ -107,7 +126,7 @@ describe("coordinatorMobileApi", () => {
     );
   });
 
-  it("filters bound coordinator threads per environment and preserves array identity when unchanged", () => {
+  it("filters bound coordinator threads per environment, resolves project bindings, and preserves array identity", () => {
     const threads = [
       { environmentId: "env-a", id: "coord-1" },
       { environmentId: "env-a", id: "regular-1" },
@@ -117,6 +136,8 @@ describe("coordinatorMobileApi", () => {
     setMobileCoordinatorThreads("env-a", [{ projectId: "proj-1", threadId: "coord-1" }]);
     const hiddenKeys = getMobileCoordinatorThreadKeysForTests();
     expect([...hiddenKeys]).toEqual(["env-a:coord-1"]);
+    expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBe("coord-1");
+    expect(getMobileCoordinatorThreadId("env-b", "proj-1")).toBeNull();
 
     expect(
       filterOutMobileCoordinatorThreads(threads, hiddenKeys).map(
@@ -130,11 +151,62 @@ describe("coordinatorMobileApi", () => {
 
     // Updating and clearing single bindings drops stale keys cleanly.
     recordMobileCoordinatorThread("env-a", "proj-1", "coord-2");
+    expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBe("coord-2");
     expect([...getMobileCoordinatorThreadKeysForTests()]).toEqual(["env-a:coord-2"]);
     expect(
       filterOutMobileCoordinatorThreads(threads, getMobileCoordinatorThreadKeysForTests()),
     ).toBe(threads);
     recordMobileCoordinatorThread("env-a", "proj-1", null);
+    expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBeNull();
     expect(getMobileCoordinatorThreadKeysForTests().size).toBe(0);
+  });
+
+  it("hydrates coordinator threads automatically when an environment recovers to connected", async () => {
+    const connection = {
+      environmentId: "env-a",
+      httpBaseUrl: "https://env-a.backchat.test",
+      bearerToken: "tok-a",
+    } as unknown as SavedRemoteConnection;
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ threads: [{ projectId: "proj-1", threadId: "coord-1" }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    // Starts disconnected: skips eager HTTP request.
+    syncMobileCoordinatorConnections([connection], []);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBeNull();
+
+    // Transitions to connected: hydrates bindings.
+    syncMobileCoordinatorConnections([connection], ["env-a"]);
+    await vi.waitFor(() => {
+      expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBe("coord-1");
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Repeating while already connected & synced is a no-op.
+    syncMobileCoordinatorConnections([connection], ["env-a"]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Disconnect clears the synced marker while keeping existing bindings hidden,
+    // and reconnect re-hydrates fresh bindings after a host restart.
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ threads: [{ projectId: "proj-1", threadId: "coord-2" }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    syncMobileCoordinatorConnections([connection], []);
+    expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBe("coord-1");
+
+    syncMobileCoordinatorConnections([connection], ["env-a"]);
+    await vi.waitFor(() => {
+      expect(getMobileCoordinatorThreadId("env-a", "proj-1")).toBe("coord-2");
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

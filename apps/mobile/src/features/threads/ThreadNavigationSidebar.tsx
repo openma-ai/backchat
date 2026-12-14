@@ -62,6 +62,12 @@ import {
   filterOutMobileCoordinatorThreads,
   useMobileCoordinatorThreadKeys,
 } from "../coordinator/coordinatorThreadRegistry";
+import { computeMobileProjectCoordinatorLiveStatus } from "../coordinator/coordinatorAvatarStatus";
+import {
+  buildMobileCoordinatorProjects,
+  MobileCoordinatorStrip,
+  useOpenMobileCoordinatorThread,
+} from "../coordinator/MobileCoordinatorStrip";
 import {
   useThreadListProjectFolders,
   useThreadListV2,
@@ -185,8 +191,19 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   // The workspace keeps a hidden sidebar mounted. Search results read live rows, so the held
   // list is off screen and catches up meanwhile.
   useThreadListOnScreen(tabActive && props.visible && !searching);
+  const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
+  const connectedEnvironmentIds = useMemo(
+    () =>
+      workspaceEnvironments
+        .filter((environment) => environment.connectionState === "connected")
+        .map((environment) => environment.environmentId),
+    [workspaceEnvironments],
+  );
   const { savedConnectionsById } = useSavedRemoteConnections();
-  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(savedConnectionsById);
+  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(
+    savedConnectionsById,
+    connectedEnvironmentIds,
+  );
   const rawThreads = useAtomValueWhileVisible(
     searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
     tabActive,
@@ -196,7 +213,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     [rawThreads, coordinatorThreadKeys],
   );
   const selectedThreadKey = useSidebarRowThreadKey(props.selectedThreadKey);
-  const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
   const environmentLabelsById = useSavedEnvironmentLabels();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
   const sidebarScrollGesture = useNativeGesture();
@@ -258,14 +274,17 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       ),
     [projects, options.selectedEnvironmentId, options.projectGroupingMode, messages],
   );
-  const projectFilterOptions = pickableProjectGroups(
-    sortHomeProjectScopes({
-      scopes: projectScopes,
-      threads,
-      pendingTasks: [],
-      projectSortOrder: "updated_at",
-    }),
-  ).map((scope) => ({
+  const sortedProjectScopes = useMemo(
+    () =>
+      sortHomeProjectScopes({
+        scopes: projectScopes,
+        threads,
+        pendingTasks: [],
+        projectSortOrder: "updated_at",
+      }),
+    [projectScopes, threads],
+  );
+  const projectFilterOptions = pickableProjectGroups(sortedProjectScopes).map((scope) => ({
     key: scope.key,
     label: scope.title,
   }));
@@ -289,6 +308,30 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     [projectScopes],
   );
   const selectedProjectScope = resolveHomeProjectFilterScope(projectScopes, projects, options);
+  const coordinatorProjects = useMemo(
+    () =>
+      buildMobileCoordinatorProjects(
+        selectedProjectScope !== null ? [selectedProjectScope] : sortedProjectScopes,
+      ),
+    [selectedProjectScope, sortedProjectScopes],
+  );
+  const coordinatorLiveStatusByProjectKey = useMemo(
+    () =>
+      computeMobileProjectCoordinatorLiveStatus(
+        coordinatorProjects,
+        rawThreads,
+        coordinatorThreadKeys,
+      ),
+    [coordinatorProjects, rawThreads, coordinatorThreadKeys],
+  );
+  const handleOpenCoordinatorThread = useOpenMobileCoordinatorThread({
+    rawThreads,
+    savedConnectionsById,
+    openThread: (params) => {
+      openSwipeableRef.current?.close();
+      props.onOpenThread(params);
+    },
+  });
   // This map reaches LegendList's extraData, which re-renders every row whenever it changes
   // identity; the hook keeps it stable.
   const {
@@ -838,6 +881,19 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     </View>
   );
 
+  const coordinatorStrip =
+    !searching && !selectionMode && coordinatorProjects.length > 0 ? (
+      <MobileCoordinatorStrip
+        projects={coordinatorProjects}
+        activeThreadKey={activeNewTask ? null : selectedThreadKey}
+        liveStatusByProjectKey={coordinatorLiveStatusByProjectKey}
+        onOpenCoordinatorThread={handleOpenCoordinatorThread}
+        surface="drawer"
+        gutter={Platform.OS === "ios" ? 8 : 0}
+        contentPaddingHorizontal={12}
+      />
+    ) : null;
+
   if (Platform.OS === "ios") {
     return (
       <>
@@ -879,6 +935,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListHeaderComponent={coordinatorStrip}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>
@@ -910,7 +967,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         }}
       >
         {listItems.length === 0 ? (
-          <View className="flex-1 items-center justify-center">{listEmpty}</View>
+          <View className="flex-1">
+            {coordinatorStrip ? <View style={{ paddingTop: 6 }}>{coordinatorStrip}</View> : null}
+            <View className="flex-1 items-center justify-center">{listEmpty}</View>
+          </View>
         ) : (
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
             <GestureDetector gesture={sidebarScrollGesture}>
@@ -942,6 +1002,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListHeaderComponent={coordinatorStrip}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>

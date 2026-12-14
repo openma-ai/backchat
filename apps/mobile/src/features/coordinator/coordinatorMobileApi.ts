@@ -1,123 +1,11 @@
-import type { SavedRemoteConnection } from "../../lib/connection";
+import { msg } from "gt-react-native";
 
-export type CoordinatorBackendKind = "linear" | "github" | "gitlab" | "local";
+import { m, type MessageResolver } from "../../i18n/messages";
+import type { SavedRemoteConnection } from "../../lib/connection";
 
 export interface CoordinatorMobileThreadBinding {
   readonly projectId: string;
   readonly threadId: string;
-}
-
-export interface CoordinatorMobilePulse {
-  readonly projectId: string;
-  readonly backend: CoordinatorBackendKind;
-  readonly remoteSlug: string | null;
-  readonly scratchpadDir: string;
-  readonly config: {
-    readonly projectId: string;
-    readonly coordinatorThreadId: string | null;
-    readonly maxConcurrency: number;
-    readonly autopilot: boolean;
-    readonly maboxPreferred: boolean;
-  };
-  readonly plan: {
-    readonly total: number;
-    readonly counts: {
-      readonly ready: number;
-      readonly running: number;
-      readonly inReview: number;
-      readonly blocked: number;
-      readonly blockedByFailure: number;
-      readonly done: number;
-      readonly failed: number;
-    };
-    readonly criticalPath: ReadonlyArray<string>;
-  };
-  readonly dispatchPlan: {
-    readonly maboxAvailable: boolean;
-    readonly availableSlots: number;
-    readonly recommendMabox: boolean;
-    readonly maboxRecommendationReason: string | null;
-    readonly items: ReadonlyArray<{
-      readonly issue: {
-        readonly node: {
-          readonly key: string;
-          readonly title: string;
-          readonly labels: ReadonlyArray<string>;
-        };
-        readonly onCriticalPath: boolean;
-      };
-      readonly route: {
-        readonly status: "resolved" | "unavailable";
-        readonly target: {
-          readonly providerInstanceId: string;
-          readonly model?: string;
-        };
-        readonly reason: string;
-      };
-      readonly isolation: "mabox" | "worktree";
-      readonly branchFromDep: string | null;
-    }>;
-  };
-  readonly needsYou: ReadonlyArray<{
-    readonly threadId: string;
-    readonly title: string;
-    readonly issueKey?: string | null;
-    readonly status: string;
-    readonly pendingPrompt?: string | null;
-    readonly providerInstanceId?: string | null;
-    readonly model?: string | null;
-  }>;
-  readonly activeWorkers: ReadonlyArray<{
-    readonly threadId: string;
-    readonly title: string;
-    readonly issueKey?: string | null;
-    readonly status: string;
-    readonly dirtyFiles?: ReadonlyArray<string>;
-    readonly providerInstanceId?: string | null;
-    readonly model?: string | null;
-  }>;
-  readonly conflicts: ReadonlyArray<{
-    readonly filePath: string;
-    readonly threadIds: ReadonlyArray<string>;
-  }>;
-  readonly unreadEvents: ReadonlyArray<{
-    readonly eventId: string;
-    readonly kind: string;
-    readonly summary: string;
-    readonly createdAt: string;
-  }>;
-  readonly decision: "silent" | "wake";
-  readonly wakeReasons: ReadonlyArray<string>;
-}
-
-const STEWARD_TONES = [
-  "bg-primary/15 text-primary",
-  "bg-success/15 text-success-foreground",
-  "bg-warning/20 text-warning-foreground",
-  "bg-danger/15 text-danger-foreground",
-  "bg-subtle-strong text-foreground",
-  "bg-foreground/10 text-foreground",
-] as const;
-
-/** Deterministic Grok-Bot-style geometric avatar badge derived from a project's identity. */
-export function stewardAvatarBadge(name: string): {
-  readonly letters: string;
-  readonly surfaceClass: string;
-  readonly textClass: string;
-} {
-  const cleaned = name.trim() || "Project";
-  const words = cleaned.split(/[\s/_-]+/).filter((part) => part.length > 0);
-  const letters =
-    words.length >= 2
-      ? `${words[0]![0]!}${words[1]![0]!}`.toUpperCase()
-      : cleaned.slice(0, 2).toUpperCase();
-  let hash = 0;
-  for (let idx = 0; idx < cleaned.length; idx++) {
-    hash = (hash * 31 + cleaned.charCodeAt(idx)) >>> 0;
-  }
-  const pair = STEWARD_TONES[hash % STEWARD_TONES.length] ?? STEWARD_TONES[0];
-  const [surfaceClass = "bg-primary/15", textClass = "text-primary"] = pair.split(" ");
-  return { letters, surfaceClass, textClass };
 }
 
 export function buildCoordinatorEndpointUrl(baseUrl: string, path: string): string {
@@ -231,53 +119,32 @@ export function ensureMobileCoordinatorThread(
   });
 }
 
-export function fetchMobileCoordinatorPulse(
-  connection: SavedRemoteConnection,
-  projectId: string,
-): Promise<CoordinatorMobilePulse> {
-  return requestJson<CoordinatorMobilePulse>(
-    connection,
-    `/api/coordinator/pulse?projectId=${encodeURIComponent(projectId)}`,
-    { method: "GET" },
-  );
-}
+const OFFLINE_ERROR_PATTERN =
+  /tunnel_offline|environment_offline|\boffline\b|failed to fetch|network request failed|networkerror|econnrefused|enotfound|etimedout|timed out|timeout|aborted|\b50[234]\b|bad gateway|service unavailable|gateway timeout/i;
+const AUTH_ERROR_PATTERN = /\b401\b|\b403\b|unauthorized|forbidden/i;
+const NOT_FOUND_ERROR_PATTERN = /\b404\b|not found/i;
+const RAW_ERROR_CODE_PATTERN = /^[a-z0-9_]+$/;
+const GENERIC_HTTP_ERROR_PATTERN = /^request failed \(\d+\)$/i;
 
-export function createMobileCoordinatorIssue(
-  connection: SavedRemoteConnection,
-  input: {
-    readonly projectId: string;
-    readonly title: string;
-    readonly labels: ReadonlyArray<string>;
-    readonly isolation: "mabox" | "worktree";
-  },
-): Promise<{ readonly ok: true }> {
-  return requestJson(connection, "/api/coordinator/issues", {
-    method: "POST",
-    body: JSON.stringify({
-      projectId: input.projectId,
-      title: input.title,
-      labels: input.labels,
-      meta: { version: 1, isolation: input.isolation },
-    }),
-  });
-}
-
-export function addMobileCoordinatorBlockEdge(
-  connection: SavedRemoteConnection,
-  input: { readonly projectId: string; readonly fromKey: string; readonly toKey: string },
-): Promise<{ readonly ok: true }> {
-  return requestJson(connection, "/api/coordinator/blocks", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export function updateMobileCoordinatorConfig(
-  connection: SavedRemoteConnection,
-  input: { readonly projectId: string; readonly maboxPreferred?: boolean },
-): Promise<{ readonly ok: true }> {
-  return requestJson(connection, "/api/coordinator/config", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+export function formatCoordinatorOpenError(error: unknown, resolve: MessageResolver = m): string {
+  const raw =
+    error instanceof Error ? error.message.trim() : typeof error === "string" ? error.trim() : "";
+  if (raw.length === 0) {
+    return resolve(msg("Couldn't open Coordinator right now. Try again in a moment."));
+  }
+  if (OFFLINE_ERROR_PATTERN.test(raw)) {
+    return resolve(msg("This machine is currently offline. Reconnect to open its Coordinator."));
+  }
+  if (AUTH_ERROR_PATTERN.test(raw)) {
+    return resolve(msg("Your session expired or lacks permission to open this Coordinator."));
+  }
+  if (NOT_FOUND_ERROR_PATTERN.test(raw)) {
+    return resolve(
+      msg("Coordinator isn't available on this machine yet. Update T3 Code on the host to use it."),
+    );
+  }
+  if (RAW_ERROR_CODE_PATTERN.test(raw) || GENERIC_HTTP_ERROR_PATTERN.test(raw)) {
+    return resolve(msg("Couldn't open Coordinator right now. Try again in a moment."));
+  }
+  return raw;
 }

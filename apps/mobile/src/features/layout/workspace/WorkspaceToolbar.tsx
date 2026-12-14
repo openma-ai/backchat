@@ -58,13 +58,9 @@ export function WorkspaceToolbar(props: {
   const settingsMenu = useSettingsEnvironmentMenu();
   // The Settings list takes the selected tab's place, so search follows it.
   const selectedTab = workspace.settingsOpen ? "settings" : workspace.state.selectedTab;
-  const tab = workspace.state.tabs[selectedTab];
+  const tab = workspace.state.tabs[selectedTab] ?? workspace.state.tabs.threads;
   const searchLabel = m(
-    SEARCH_LABELS[
-      selectedTab === "coordinate" || selectedTab === "usage" || selectedTab === "workflows"
-        ? "threads"
-        : selectedTab
-    ],
+    SEARCH_LABELS[selectedTab === "usage" || selectedTab === "workflows" ? "threads" : selectedTab],
   );
   const { isTabActive: isListTabActive } = workspace;
   // A retained tab slot stays mounted while another is shown.

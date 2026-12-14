@@ -254,8 +254,18 @@ export function CommandPalette(props: {
   const activeThread = useThreadShell(activeThreadRef);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const environments = useWorkspaceEnvironments();
+  const searchEnvironmentIds = useMemo(
+    () =>
+      environments
+        .filter((environment) => environment.connectionState === "connected")
+        .map((environment) => environment.environmentId),
+    [environments],
+  );
   const { savedConnectionsById } = useSavedRemoteConnections();
-  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(savedConnectionsById);
+  const coordinatorThreadKeys = useMobileCoordinatorThreadKeys(
+    savedConnectionsById,
+    searchEnvironmentIds,
+  );
   const threads = useMemo(
     () => filterOutMobileCoordinatorThreads(rawThreads, coordinatorThreadKeys),
     [rawThreads, coordinatorThreadKeys],
@@ -274,13 +284,6 @@ export function CommandPalette(props: {
   // and to one side of a book fold.
   const layout = useNativeLayoutMetrics();
   const bounds = deriveBottomControlInsets(layout);
-  const searchEnvironmentIds = useMemo(
-    () =>
-      environments
-        .filter((environment) => environment.connectionState === "connected")
-        .map((environment) => environment.environmentId),
-    [environments],
-  );
   // The palette matches environment names when there are several; older rows must match the same.
   const environmentLabels = useMemo(
     () =>

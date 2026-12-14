@@ -19,7 +19,7 @@ export type WorkspaceSearchMode = "resting" | "active" | "expanded";
 
 /** Settings, Chats, pull requests and issues pair a list with a detail column; the others are one page. */
 export function workspaceUsesColumns(tab: WorkspaceTab, settingsOpen = false) {
-  return settingsOpen || (tab !== "coordinate" && tab !== "usage" && tab !== "workflows");
+  return settingsOpen || (tab !== "usage" && tab !== "workflows");
 }
 
 export interface WorkspaceTabState {
@@ -56,18 +56,18 @@ export function workspaceTabOf(routeName: string | undefined): WorkspaceTab {
 export function initialWorkspaceTabsState(
   selectedTab: WorkspaceTab = "threads",
 ): WorkspaceTabsState {
+  const tabs: Readonly<Record<WorkspaceSearchTab, WorkspaceTabState>> = {
+    threads: emptyTab(),
+    pullRequests: emptyTab(),
+    issues: emptyTab(),
+    workflows: emptyTab(),
+    usage: emptyTab(),
+    settings: emptyTab(),
+  };
   return {
-    selectedTab,
+    selectedTab: selectedTab in tabs ? selectedTab : "threads",
     selectionRevision: 0,
-    tabs: {
-      threads: emptyTab(),
-      coordinate: emptyTab(),
-      pullRequests: emptyTab(),
-      issues: emptyTab(),
-      workflows: emptyTab(),
-      usage: emptyTab(),
-      settings: emptyTab(),
-    },
+    tabs,
   };
 }
 
@@ -83,17 +83,20 @@ export function workspaceTabsReducer(
   state: WorkspaceTabsState,
   action: WorkspaceTabsAction,
 ): WorkspaceTabsState {
-  if (action.type === "select")
-    return action.tab === state.selectedTab
+  if (action.type === "select") {
+    const nextTab: WorkspaceTab = action.tab in state.tabs ? action.tab : "threads";
+    return nextTab === state.selectedTab
       ? state
       : {
           ...state,
-          selectedTab: action.tab,
+          selectedTab: nextTab,
           selectionRevision: state.selectionRevision + 1,
         };
+  }
   const tab = action.tab ?? state.selectedTab;
-  if (tab === "coordinate" || tab === "usage" || tab === "workflows") return state;
+  if (tab === "usage" || tab === "workflows") return state;
   const current = state.tabs[tab];
+  if (!current) return state;
   let next: WorkspaceTabState;
   switch (action.type) {
     case "search":

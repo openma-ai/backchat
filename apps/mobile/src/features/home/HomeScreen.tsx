@@ -17,7 +17,11 @@ import {
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import type { ThreadSelectionState } from "@t3tools/client-runtime/state/thread-selection";
-import { type EnvironmentId, type SidebarProjectGroupingMode } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  type ScopedProjectRef,
+  type SidebarProjectGroupingMode,
+} from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import {
   use,
@@ -132,6 +136,11 @@ import {
   useThreadListSelection,
   type BulkThreadListHandlers,
 } from "../threads/ThreadListSelectionBar";
+import { computeMobileProjectCoordinatorLiveStatus } from "../coordinator/coordinatorAvatarStatus";
+import {
+  buildMobileCoordinatorProjects,
+  MobileCoordinatorStrip,
+} from "../coordinator/MobileCoordinatorStrip";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -143,8 +152,11 @@ interface HomeScreenProps {
   readonly onHasSelectableThreadsChange?: (hasSelectableThreads: boolean) => void;
   readonly bulkActions: BulkThreadListHandlers;
   readonly onOpenThread: OpenThread;
+  readonly onOpenCoordinatorThread?: (projectRef: ScopedProjectRef) => void | Promise<void>;
   readonly projects: ReadonlyArray<EnvironmentProject>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly rawThreads?: ReadonlyArray<EnvironmentThreadShell>;
+  readonly coordinatorThreadKeys?: ReadonlySet<string>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
   readonly catalogState: WorkspaceState;
   readonly environments: ReadonlyArray<
@@ -190,6 +202,7 @@ interface HomeScreenProps {
 }
 
 const ESTIMATED_THREAD_LIST_V2_ROW_HEIGHT = 72;
+const EMPTY_COORDINATOR_THREAD_KEYS: ReadonlySet<string> = new Set();
 
 type HomeListItem = ThreadListV2ListItem | ThreadListV2ShelfSpacerItem;
 // Rows away from the viewport skip their swipe actions (see
@@ -904,10 +917,66 @@ export function HomeScreen(props: HomeScreenProps) {
     />
   );
 
+  const sortedProjectScopes = useMemo(
+    () =>
+      sortHomeProjectScopes({
+        scopes: projectScopes,
+        threads: props.threads,
+        pendingTasks: [],
+        projectSortOrder: "updated_at",
+      }),
+    [projectScopes, props.threads],
+  );
+  const coordinatorProjects = useMemo(
+    () =>
+      buildMobileCoordinatorProjects(
+        v2ScopedProjectGroup !== null ? [v2ScopedProjectGroup] : sortedProjectScopes,
+      ),
+    [sortedProjectScopes, v2ScopedProjectGroup],
+  );
+  const coordinatorLiveStatusByProjectKey = useMemo(
+    () =>
+      computeMobileProjectCoordinatorLiveStatus(
+        coordinatorProjects,
+        props.rawThreads ?? props.threads,
+        props.coordinatorThreadKeys ?? EMPTY_COORDINATOR_THREAD_KEYS,
+      ),
+    [coordinatorProjects, props.rawThreads, props.threads, props.coordinatorThreadKeys],
+  );
+  const coordinatorStrip =
+    !hasSearchQuery &&
+    !selectionMode &&
+    coordinatorProjects.length > 0 &&
+    props.onOpenCoordinatorThread !== undefined ? (
+      <MobileCoordinatorStrip
+        projects={coordinatorProjects}
+        activeThreadKey={selectedThreadKey}
+        liveStatusByProjectKey={coordinatorLiveStatusByProjectKey}
+        onOpenCoordinatorThread={props.onOpenCoordinatorThread}
+        surface={sidebarSurface ? "drawer" : "screen"}
+        gutter={sidebarSurface ? 8 : 0}
+        contentPaddingHorizontal={Platform.OS === "android" ? 16 : 20}
+      />
+    ) : null;
+
   if (!hasAnyThreads) {
     return (
       <View className={containerClassName}>
         <ScreenContent surface={sidebarSurface ? "drawer" : "screen"}>
+          {coordinatorStrip ? (
+            <View
+              style={{
+                paddingTop:
+                  Platform.OS === "ios" ? contentTopInset : ANDROID_LIST_TOP_SPACER_HEIGHT,
+                paddingLeft:
+                  (contentSideInsets?.left ?? 0) + (sidebarSurface ? 8 : 0) + androidListGutter,
+                paddingRight:
+                  (contentSideInsets?.right ?? 0) + (sidebarSurface ? 8 : 0) + androidListGutter,
+              }}
+            >
+              {coordinatorStrip}
+            </View>
+          ) : null}
           <View
             className={cn(
               "flex-1 items-center justify-center px-8",
@@ -916,7 +985,7 @@ export function HomeScreen(props: HomeScreenProps) {
             style={{
               paddingBottom:
                 Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 24),
-              paddingTop: emptyTopInset,
+              paddingTop: coordinatorStrip ? 0 : emptyTopInset,
               paddingLeft: 32 + (contentSideInsets?.left ?? 0),
               paddingRight: 32 + (contentSideInsets?.right ?? 0),
             }}
@@ -962,14 +1031,7 @@ export function HomeScreen(props: HomeScreenProps) {
         <ThreadListFilters
           gutter={sidebarSurface ? 8 : 0}
           environments={props.environments}
-          projects={pickableProjectGroups(
-            sortHomeProjectScopes({
-              scopes: projectScopes,
-              threads: props.threads,
-              pendingTasks: [],
-              projectSortOrder: "updated_at",
-            }),
-          ).map((scope) => ({
+          projects={pickableProjectGroups(sortedProjectScopes).map((scope) => ({
             key: scope.key,
             label: scope.title,
           }))}
@@ -985,6 +1047,7 @@ export function HomeScreen(props: HomeScreenProps) {
           }
         />
       ) : null}
+      {coordinatorStrip}
     </>
   );
 
@@ -1031,6 +1094,17 @@ export function HomeScreen(props: HomeScreenProps) {
     return (
       <View className={containerClassName}>
         <ScreenContent surface="screen">
+          {coordinatorStrip ? (
+            <View
+              style={{
+                paddingTop: ANDROID_LIST_TOP_SPACER_HEIGHT,
+                paddingLeft: androidListGutter,
+                paddingRight: androidListGutter,
+              }}
+            >
+              {coordinatorStrip}
+            </View>
+          ) : null}
           <View
             className="flex-1 items-center justify-center px-4"
             style={{ paddingBottom: insets.bottom }}
