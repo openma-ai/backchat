@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Cross-verifies pure TS ChaCha20-Poly1305 against Node OpenSSL AEAD.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Cross-verifies pure TS ChaCha20-Poly1305 against Node OpenSSL AEAD.
 import * as NodeCrypto from "node:crypto";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils";
 import { describe, expect, it } from "vite-plus/test";
@@ -10,12 +10,19 @@ import {
   completeE2eeHandshake,
   computeIdentityFingerprint,
   createE2eeClientHandshake,
+  createE2eeIdentityBundle,
   decodeBase64Url,
+  deriveHttpX25519KeyPair,
   E2eeVerificationError,
   encodeBase64Url,
   extractE2eeFingerprintFromUrl,
   generateEd25519Identity,
   respondToE2eeHandshake,
+  sealE2eeHttpRequest,
+  sealE2eeHttpResponse,
+  unsealE2eeHttpRequest,
+  unsealE2eeHttpResponse,
+  verifyE2eeIdentityBundle,
 } from "./e2eeChannel.ts";
 
 describe("e2eeChannel — RFC 8439 ChaCha20-Poly1305 AEAD", () => {
@@ -426,6 +433,382 @@ describe("e2eeChannel — X25519 + Ed25519 handshake, directional encryption & a
       expect.unreachable("Expected replayed counter 65 to be rejected");
     } catch (error) {
       expect((error as E2eeVerificationError).code).toBe("replay_detected");
+    }
+  });
+
+  it("supports TOFU handshake when expectedFingerprint is omitted and exposes verified peerFingerprint", () => {
+    const serverIdentity = generateEd25519Identity();
+    const clientHandshake = createE2eeClientHandshake();
+    const { serverHello, session: serverSession } = respondToE2eeHandshake({
+      clientHello: clientHandshake.clientHello,
+      identityPrivateKey32: serverIdentity.privateKey,
+      identityPublicKey32: serverIdentity.publicKey,
+      environmentId,
+    });
+
+    const clientSession = completeE2eeHandshake({
+      handshake: clientHandshake,
+      serverHello,
+      environmentId,
+    });
+    expect(clientSession.peerFingerprint).toBe(serverIdentity.fingerprint);
+
+    const encrypted = clientSession.encryptText("tofu-ok");
+    expect(serverSession.decryptText(encrypted)).toBe("tofu-ok");
+  });
+});
+
+describe("e2eeChannel — signed identity bundle & 0-RTT sealed HTTP", () => {
+  const environmentId = "env-http-e2ee-test";
+
+  it("derives deterministic HTTP X25519 keypairs and signs/verifies identity bundles", () => {
+    const serverIdentity = generateEd25519Identity();
+    const kp1 = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+    const kp2 = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+    expect(kp1.privateKey.byteLength).toBe(32);
+    expect(kp1.publicKey.byteLength).toBe(32);
+    expect(kp1.privateKey).toEqual(kp2.privateKey);
+    expect(kp1.publicKey).toEqual(kp2.publicKey);
+
+    const bundle = createE2eeIdentityBundle({
+      identityPrivateKey32: serverIdentity.privateKey,
+      identityPublicKey32: serverIdentity.publicKey,
+      environmentId,
+    });
+    expect(bundle.v).toBe(1);
+    expect(bundle.fingerprint).toBe(serverIdentity.fingerprint);
+    expect(decodeBase64Url(bundle.httpX25519Pub)).toEqual(kp1.publicKey);
+
+    const verifiedPinned = verifyE2eeIdentityBundle({
+      bundle,
+      environmentId,
+      expectedFingerprint: serverIdentity.fingerprint,
+    });
+    expect(verifiedPinned.fingerprint).toBe(serverIdentity.fingerprint);
+    expect(verifiedPinned.identityPub).toEqual(serverIdentity.publicKey);
+    expect(verifiedPinned.httpX25519Pub).toEqual(kp1.publicKey);
+
+    const verifiedTofu = verifyE2eeIdentityBundle({
+      bundle,
+      environmentId,
+    });
+    expect(verifiedTofu.fingerprint).toBe(serverIdentity.fingerprint);
+  });
+
+  it("rejects tampered identity bundles, fingerprint mismatches, wrong environmentId, and all-zero X25519 keys", () => {
+    const serverIdentity = generateEd25519Identity();
+    const attackerIdentity = generateEd25519Identity();
+    const bundle = createE2eeIdentityBundle({
+      identityPrivateKey32: serverIdentity.privateKey,
+      identityPublicKey32: serverIdentity.publicKey,
+      environmentId,
+    });
+
+    // Wrong expectedFingerprint (MITM pin mismatch)
+    try {
+      verifyE2eeIdentityBundle({
+        bundle,
+        environmentId,
+        expectedFingerprint: attackerIdentity.fingerprint,
+      });
+      expect.unreachable("Expected fingerprint_mismatch");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("fingerprint_mismatch");
+    }
+
+    // Bundle fingerprint inconsistent with identityPub
+    try {
+      verifyE2eeIdentityBundle({
+        bundle: { ...bundle, fingerprint: attackerIdentity.fingerprint },
+        environmentId,
+      });
+      expect.unreachable("Expected fingerprint_mismatch");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("fingerprint_mismatch");
+    }
+
+    // Tampered httpX25519Pub invalidates Ed25519 signature
+    const attackerHttpKey = deriveHttpX25519KeyPair(attackerIdentity.privateKey);
+    try {
+      verifyE2eeIdentityBundle({
+        bundle: { ...bundle, httpX25519Pub: encodeBase64Url(attackerHttpKey.publicKey) },
+        environmentId,
+        expectedFingerprint: serverIdentity.fingerprint,
+      });
+      expect.unreachable("Expected invalid_signature");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("invalid_signature");
+    }
+
+    // Wrong environmentId invalidates signature
+    try {
+      verifyE2eeIdentityBundle({
+        bundle,
+        environmentId: "env-other",
+        expectedFingerprint: serverIdentity.fingerprint,
+      });
+      expect.unreachable("Expected invalid_signature");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("invalid_signature");
+    }
+
+    // All-zero httpX25519Pub rejected
+    try {
+      verifyE2eeIdentityBundle({
+        bundle: { ...bundle, httpX25519Pub: encodeBase64Url(new Uint8Array(32)) },
+        environmentId,
+      });
+      expect.unreachable("Expected invalid_handshake");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("invalid_handshake");
+    }
+  });
+
+  it("round-trips 0-RTT sealed HTTP requests and responses with header AAD binding", () => {
+    const serverIdentity = generateEd25519Identity();
+    const serverHttpKeys = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+    const bundle = createE2eeIdentityBundle({
+      identityPrivateKey32: serverIdentity.privateKey,
+      identityPublicKey32: serverIdentity.publicKey,
+      environmentId,
+    });
+    const verified = verifyE2eeIdentityBundle({
+      bundle,
+      environmentId,
+      expectedFingerprint: serverIdentity.fingerprint,
+    });
+
+    const requestPayload = {
+      method: "POST",
+      path: "/oauth/token?grant_type=refresh_token",
+      headers: [
+        ["authorization", "Bearer top-secret-token"],
+        ["content-type", "application/json"],
+      ] as const,
+      bodyBase64: encodeBase64Url(utf8ToBytes(JSON.stringify({ secret: "hello 🔐" }))),
+    };
+
+    const sealedReq = sealE2eeHttpRequest({
+      serverHttpX25519Pub32: verified.httpX25519Pub,
+      environmentId,
+      request: requestPayload,
+    });
+    expect(sealedReq.envelope[0]).toBe(1);
+    expect(sealedReq.envelope[1]).toBe(1);
+    expect(sealedReq.requestNonce.byteLength).toBe(16);
+
+    const unsealedReq = unsealE2eeHttpRequest({
+      envelope: sealedReq.envelope,
+      serverHttpX25519Priv32: serverHttpKeys.privateKey,
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+      environmentId,
+    });
+    expect(unsealedReq.request).toEqual(requestPayload);
+    expect(unsealedReq.requestNonce).toEqual(sealedReq.requestNonce);
+    expect(unsealedReq.requestNonceId).toBe(encodeBase64Url(sealedReq.requestNonce));
+
+    const responsePayload = {
+      status: 200,
+      headers: [["content-type", "application/json"]] as const,
+      bodyBase64: encodeBase64Url(utf8ToBytes('{"access_token":"opaque-secret"}')),
+    };
+
+    const sealedRes = sealE2eeHttpResponse({
+      resKey: unsealedReq.resKey,
+      resNonce: unsealedReq.resNonce,
+      requestNonce: unsealedReq.requestNonce,
+      response: responsePayload,
+    });
+    expect(sealedRes[0]).toBe(1);
+    expect(sealedRes[1]).toBe(2);
+
+    const unsealedRes = unsealE2eeHttpResponse({
+      envelope: sealedRes,
+      resKey: sealedReq.resKey,
+      resNonce: sealedReq.resNonce,
+      expectedRequestNonce: sealedReq.requestNonce,
+    });
+    expect(unsealedRes).toEqual(responsePayload);
+  });
+
+  it("rejects all-zero shared secrets, truncated envelopes, wrong kind, wrong nonce, wrong environmentId, and tampered ciphertexts", () => {
+    const serverIdentity = generateEd25519Identity();
+    const serverHttpKeys = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+
+    // 1. All-zero server public key produces all-zero X25519 shared secret -> rejected!
+    try {
+      sealE2eeHttpRequest({
+        serverHttpX25519Pub32: new Uint8Array(32),
+        environmentId,
+        request: { method: "GET", path: "/api/status", headers: [] },
+      });
+      expect.unreachable("Expected all-zero shared secret rejection on seal");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("invalid_handshake");
+    }
+
+    const sealedReq = sealE2eeHttpRequest({
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+      environmentId,
+      request: { method: "GET", path: "/api/status", headers: [] },
+    });
+
+    // 2. All-zero client ephemeral pubkey in request envelope -> rejected!
+    const zeroClientPubEnv = sealedReq.envelope.slice();
+    zeroClientPubEnv.fill(0, 2, 34);
+    try {
+      unsealE2eeHttpRequest({
+        envelope: zeroClientPubEnv,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        environmentId,
+      });
+      expect.unreachable("Expected all-zero shared secret rejection on unseal");
+    } catch (error) {
+      expect(error).toBeInstanceOf(E2eeVerificationError);
+      expect((error as E2eeVerificationError).code).toBe("invalid_handshake");
+    }
+
+    // 3. Truncated request envelope
+    try {
+      unsealE2eeHttpRequest({
+        envelope: sealedReq.envelope.subarray(0, 65),
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        environmentId,
+      });
+      expect.unreachable("Expected truncated request rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("invalid_envelope");
+    }
+
+    // 4. Wrong kind on request envelope
+    const wrongReqKind = sealedReq.envelope.slice();
+    wrongReqKind[1] = 2;
+    try {
+      unsealE2eeHttpRequest({
+        envelope: wrongReqKind,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        environmentId,
+      });
+      expect.unreachable("Expected wrong kind rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("invalid_envelope");
+    }
+
+    // 5. Tampered ciphertext & tampered requestNonce in request header AAD
+    const tamperedReqCipher = sealedReq.envelope.slice();
+    tamperedReqCipher[tamperedReqCipher.byteLength - 1] =
+      tamperedReqCipher[tamperedReqCipher.byteLength - 1]! ^ 0x01;
+    try {
+      unsealE2eeHttpRequest({
+        envelope: tamperedReqCipher,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        environmentId,
+      });
+      expect.unreachable("Expected tampered ciphertext rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("decryption_failed");
+    }
+
+    const tamperedReqNonce = sealedReq.envelope.slice();
+    tamperedReqNonce[35] = tamperedReqNonce[35]! ^ 0x40;
+    try {
+      unsealE2eeHttpRequest({
+        envelope: tamperedReqNonce,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        environmentId,
+      });
+      expect.unreachable("Expected tampered requestNonce rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("decryption_failed");
+    }
+
+    // 6. Wrong environmentId on request unseal
+    try {
+      unsealE2eeHttpRequest({
+        envelope: sealedReq.envelope,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        environmentId: "env-wrong",
+      });
+      expect.unreachable("Expected wrong environmentId rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("decryption_failed");
+    }
+
+    // Unseal valid request and test response failure cases
+    const unsealedReq = unsealE2eeHttpRequest({
+      envelope: sealedReq.envelope,
+      serverHttpX25519Priv32: serverHttpKeys.privateKey,
+      environmentId,
+    });
+    const sealedRes = sealE2eeHttpResponse({
+      resKey: unsealedReq.resKey,
+      resNonce: unsealedReq.resNonce,
+      requestNonce: unsealedReq.requestNonce,
+      response: { status: 204, headers: [] },
+    });
+
+    // 7. Truncated response envelope
+    try {
+      unsealE2eeHttpResponse({
+        envelope: sealedRes.subarray(0, 33),
+        resKey: sealedReq.resKey,
+        resNonce: sealedReq.resNonce,
+        expectedRequestNonce: sealedReq.requestNonce,
+      });
+      expect.unreachable("Expected truncated response rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("invalid_envelope");
+    }
+
+    // 8. Wrong kind on response envelope
+    const wrongResKind = sealedRes.slice();
+    wrongResKind[1] = 1;
+    try {
+      unsealE2eeHttpResponse({
+        envelope: wrongResKind,
+        resKey: sealedReq.resKey,
+        resNonce: sealedReq.resNonce,
+        expectedRequestNonce: sealedReq.requestNonce,
+      });
+      expect.unreachable("Expected wrong response kind rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("invalid_envelope");
+    }
+
+    // 9. Wrong expectedRequestNonce (response swap attack)
+    const otherNonce = sealedReq.requestNonce.slice();
+    otherNonce[0] = otherNonce[0]! ^ 0xff;
+    try {
+      unsealE2eeHttpResponse({
+        envelope: sealedRes,
+        resKey: sealedReq.resKey,
+        resNonce: sealedReq.resNonce,
+        expectedRequestNonce: otherNonce,
+      });
+      expect.unreachable("Expected requestNonce mismatch rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("invalid_envelope");
+    }
+
+    // 10. Tampered response tag
+    const tamperedRes = sealedRes.slice();
+    tamperedRes[tamperedRes.byteLength - 1] = tamperedRes[tamperedRes.byteLength - 1]! ^ 0x80;
+    try {
+      unsealE2eeHttpResponse({
+        envelope: tamperedRes,
+        resKey: sealedReq.resKey,
+        resNonce: sealedReq.resNonce,
+        expectedRequestNonce: sealedReq.requestNonce,
+      });
+      expect.unreachable("Expected tampered response rejection");
+    } catch (error) {
+      expect((error as E2eeVerificationError).code).toBe("decryption_failed");
     }
   });
 });

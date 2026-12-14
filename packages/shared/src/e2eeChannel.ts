@@ -6,14 +6,28 @@ import { bytesToUtf8, concatBytes, randomBytes, utf8ToBytes } from "@noble/hashe
 const E2EE_PROTOCOL_VERSION = 1 as const;
 const E2EE_TRANSCRIPT_DOMAIN = "backchat-e2ee-v1";
 const E2EE_HKDF_INFO = "backchat-e2ee-v1-keys";
+const E2EE_HTTP_X25519_DERIVE_DOMAIN = "backchat-http-x25519-v1:";
+const E2EE_IDENTITY_BUNDLE_DOMAIN = "backchat-e2ee-identity-v1";
+const E2EE_HTTP_SALT_DOMAIN = "backchat-e2ee-http-v1";
+const E2EE_HTTP_HKDF_INFO = "backchat-e2ee-http-v1-keys";
+const E2EE_HTTP_KIND_REQUEST = 1;
+const E2EE_HTTP_KIND_RESPONSE = 2;
+const E2EE_HTTP_REQUEST_HEADER_BYTES = 50;
+const E2EE_HTTP_RESPONSE_HEADER_BYTES = 18;
 const E2EE_ENVELOPE_HEADER_BYTES = 10;
 const E2EE_AEAD_TAG_BYTES = 16;
 const E2EE_MIN_ENVELOPE_BYTES = E2EE_ENVELOPE_HEADER_BYTES + E2EE_AEAD_TAG_BYTES;
+const E2EE_MIN_HTTP_REQUEST_ENVELOPE_BYTES = E2EE_HTTP_REQUEST_HEADER_BYTES + E2EE_AEAD_TAG_BYTES;
+const E2EE_MIN_HTTP_RESPONSE_ENVELOPE_BYTES = E2EE_HTTP_RESPONSE_HEADER_BYTES + E2EE_AEAD_TAG_BYTES;
 const E2EE_REPLAY_WINDOW_SIZE = 64;
 
 const EMPTY_BYTES = new Uint8Array(0);
 const TRANSCRIPT_DOMAIN_BYTES = utf8ToBytes(E2EE_TRANSCRIPT_DOMAIN);
 const HKDF_INFO_BYTES = utf8ToBytes(E2EE_HKDF_INFO);
+const HTTP_X25519_DERIVE_DOMAIN_BYTES = utf8ToBytes(E2EE_HTTP_X25519_DERIVE_DOMAIN);
+const IDENTITY_BUNDLE_DOMAIN_BYTES = utf8ToBytes(E2EE_IDENTITY_BUNDLE_DOMAIN);
+const HTTP_SALT_DOMAIN_BYTES = utf8ToBytes(E2EE_HTTP_SALT_DOMAIN);
+const HTTP_HKDF_INFO_BYTES = utf8ToBytes(E2EE_HTTP_HKDF_INFO);
 
 const CHACHA20_CONSTANTS: readonly [number, number, number, number] = [
   0x61707865, 0x3320646e, 0x79622d32, 0x6b206574,
@@ -40,7 +54,7 @@ export type E2eeVerificationErrorCode =
   | "replay_detected"
   | "counter_overflow";
 
-// @effect-diagnostics-next-line extendsNativeError:off - Cross-runtime error class for Node, Browser, Cloudflare Workers, and React Native Hermes.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Cross-runtime error class for Node, Browser, Cloudflare Workers, and React Native Hermes.
 export class E2eeVerificationError extends Error {
   readonly code: E2eeVerificationErrorCode;
 
@@ -997,6 +1011,25 @@ function decodeFixedBytes(value: unknown, expectedLength: number, fieldName: str
   return decoded;
 }
 
+function computeX25519SharedSecret(privateKey32: Uint8Array, publicKey32: Uint8Array): Uint8Array {
+  let sharedSecret: Uint8Array;
+  try {
+    sharedSecret = x25519.getSharedSecret(privateKey32, publicKey32);
+  } catch {
+    throw new E2eeVerificationError(
+      "invalid_handshake",
+      "X25519 shared secret is all-zero or derived from an invalid public key.",
+    );
+  }
+  if (isAllZero(sharedSecret)) {
+    throw new E2eeVerificationError(
+      "invalid_handshake",
+      "X25519 shared secret is all-zero (contributory key agreement failed).",
+    );
+  }
+  return sharedSecret;
+}
+
 function deriveDirectionalKeys(
   sharedSecret: Uint8Array,
   transcript: Uint8Array,
@@ -1049,6 +1082,7 @@ function deriveEnvelopeNonce(ivBase12: Uint8Array, counter: number): Uint8Array 
 
 export class E2eeSession {
   readonly role: E2eeSessionRole;
+  readonly peerFingerprint: string | undefined;
   private readonly sendKey: Uint8Array;
   private readonly sendIvBase: Uint8Array;
   private readonly recvKey: Uint8Array;
@@ -1059,10 +1093,11 @@ export class E2eeSession {
   private recvWindowLo = 0;
   private recvWindowHi = 0;
 
-  constructor(role: E2eeSessionRole, keys: E2eeSessionKeyPair) {
+  constructor(role: E2eeSessionRole, keys: E2eeSessionKeyPair, peerFingerprint?: string) {
     assertKeyAndNonce(keys.sendKey, keys.sendIvBase);
     assertKeyAndNonce(keys.recvKey, keys.recvIvBase);
     this.role = role;
+    this.peerFingerprint = peerFingerprint;
     this.sendKey = keys.sendKey.slice();
     this.sendIvBase = keys.sendIvBase.slice();
     this.recvKey = keys.recvKey.slice();
@@ -1265,8 +1300,12 @@ export function respondToE2eeHandshake(input: {
   });
 
   const signature = ed25519.sign(transcript, input.identityPrivateKey32);
-  const sharedSecret = x25519.getSharedSecret(serverX25519Priv, clientX25519Pub);
-  serverX25519Priv.fill(0);
+  let sharedSecret: Uint8Array;
+  try {
+    sharedSecret = computeX25519SharedSecret(serverX25519Priv, clientX25519Pub);
+  } finally {
+    serverX25519Priv.fill(0);
+  }
 
   const keys = deriveDirectionalKeys(sharedSecret, transcript, "server");
   sharedSecret.fill(0);
@@ -1289,7 +1328,7 @@ export function respondToE2eeHandshake(input: {
 export function completeE2eeHandshake(input: {
   readonly handshake: E2eeClientHandshake;
   readonly serverHello: E2eeServerHello;
-  readonly expectedFingerprint: string;
+  readonly expectedFingerprint?: string | undefined;
   readonly environmentId: string;
 }): E2eeSession {
   if (
@@ -1309,11 +1348,13 @@ export function completeE2eeHandshake(input: {
   const identityPub = decodeFixedBytes(input.serverHello.identityPub, 32, "identityPub");
   const signature = decodeFixedBytes(input.serverHello.signature, 64, "signature");
 
-  // 1. Fail-closed out-of-band identity fingerprint verification
+  // 1. Fail-closed identity fingerprint verification (when pinned)
   const actualFingerprint = computeIdentityFingerprint(identityPub);
-  const expectedFingerprint = input.expectedFingerprint.trim();
-  if (!constantTimeEqual(utf8ToBytes(actualFingerprint), utf8ToBytes(expectedFingerprint))) {
-    throw new E2eeVerificationError("fingerprint_mismatch");
+  if (input.expectedFingerprint !== undefined) {
+    const expectedFingerprint = input.expectedFingerprint.trim();
+    if (!constantTimeEqual(utf8ToBytes(actualFingerprint), utf8ToBytes(expectedFingerprint))) {
+      throw new E2eeVerificationError("fingerprint_mismatch");
+    }
   }
 
   // 2. Fail-closed Ed25519 transcript signature verification
@@ -1335,9 +1376,522 @@ export function completeE2eeHandshake(input: {
     throw new E2eeVerificationError("invalid_signature");
   }
 
-  const sharedSecret = x25519.getSharedSecret(input.handshake.clientX25519Priv, serverX25519Pub);
+  const sharedSecret = computeX25519SharedSecret(input.handshake.clientX25519Priv, serverX25519Pub);
   const keys = deriveDirectionalKeys(sharedSecret, transcript, "client");
   sharedSecret.fill(0);
 
-  return new E2eeSession("client", keys);
+  return new E2eeSession("client", keys, actualFingerprint);
+}
+
+export interface E2eeIdentityBundle {
+  readonly v: 1;
+  readonly identityPub: string;
+  readonly fingerprint: string;
+  readonly httpX25519Pub: string;
+  readonly signature: string;
+}
+
+export interface VerifiedE2eeIdentityBundle {
+  readonly identityPub: Uint8Array;
+  readonly fingerprint: string;
+  readonly httpX25519Pub: Uint8Array;
+}
+
+export interface HttpX25519KeyPair {
+  readonly privateKey: Uint8Array;
+  readonly publicKey: Uint8Array;
+}
+
+export function deriveHttpX25519KeyPair(identityPrivateKey32: Uint8Array): HttpX25519KeyPair {
+  if (identityPrivateKey32.byteLength !== 32) {
+    throw new RangeError(
+      `Expected 32-byte Ed25519 identity private key, got ${identityPrivateKey32.byteLength}.`,
+    );
+  }
+  const privateKey = sha256(concatBytes(HTTP_X25519_DERIVE_DOMAIN_BYTES, identityPrivateKey32));
+  const publicKey = x25519.getPublicKey(privateKey);
+  return { privateKey, publicKey };
+}
+
+function computeIdentityBundleDigest(
+  environmentId: string,
+  httpX25519Pub32: Uint8Array,
+): Uint8Array {
+  return sha256(
+    concatBytes(IDENTITY_BUNDLE_DOMAIN_BYTES, utf8ToBytes(environmentId), httpX25519Pub32),
+  );
+}
+
+export function createE2eeIdentityBundle(input: {
+  readonly identityPrivateKey32: Uint8Array;
+  readonly identityPublicKey32: Uint8Array;
+  readonly environmentId: string;
+}): E2eeIdentityBundle {
+  if (input.identityPrivateKey32.byteLength !== 32) {
+    throw new RangeError("identityPrivateKey32 must be 32 bytes.");
+  }
+  if (input.identityPublicKey32.byteLength !== 32) {
+    throw new RangeError("identityPublicKey32 must be 32 bytes.");
+  }
+
+  const httpKeyPair = deriveHttpX25519KeyPair(input.identityPrivateKey32);
+  httpKeyPair.privateKey.fill(0);
+
+  const digest = computeIdentityBundleDigest(input.environmentId, httpKeyPair.publicKey);
+  const signature = ed25519.sign(digest, input.identityPrivateKey32);
+  const fingerprint = computeIdentityFingerprint(input.identityPublicKey32);
+
+  return {
+    v: E2EE_PROTOCOL_VERSION,
+    identityPub: encodeBase64Url(input.identityPublicKey32),
+    fingerprint,
+    httpX25519Pub: encodeBase64Url(httpKeyPair.publicKey),
+    signature: encodeBase64Url(signature),
+  };
+}
+
+export function verifyE2eeIdentityBundle(input: {
+  readonly bundle: E2eeIdentityBundle;
+  readonly environmentId: string;
+  readonly expectedFingerprint?: string | undefined;
+}): VerifiedE2eeIdentityBundle {
+  if (!input.bundle || input.bundle.v !== E2EE_PROTOCOL_VERSION) {
+    throw new E2eeVerificationError("invalid_handshake", "Invalid E2EE identity bundle version.");
+  }
+  if (typeof input.bundle.fingerprint !== "string") {
+    throw new E2eeVerificationError(
+      "invalid_handshake",
+      "Missing or non-string identity bundle fingerprint.",
+    );
+  }
+
+  const identityPub = decodeFixedBytes(input.bundle.identityPub, 32, "identityPub");
+  const httpX25519Pub = decodeFixedBytes(input.bundle.httpX25519Pub, 32, "httpX25519Pub");
+  if (isAllZero(httpX25519Pub)) {
+    throw new E2eeVerificationError(
+      "invalid_handshake",
+      "Identity bundle httpX25519Pub must not be all-zero.",
+    );
+  }
+  const signature = decodeFixedBytes(input.bundle.signature, 64, "signature");
+
+  const actualFingerprint = computeIdentityFingerprint(identityPub);
+  if (!constantTimeEqual(utf8ToBytes(actualFingerprint), utf8ToBytes(input.bundle.fingerprint))) {
+    throw new E2eeVerificationError(
+      "fingerprint_mismatch",
+      "Identity bundle fingerprint does not match identityPub.",
+    );
+  }
+
+  if (input.expectedFingerprint !== undefined) {
+    const expectedFingerprint = input.expectedFingerprint.trim();
+    if (!constantTimeEqual(utf8ToBytes(actualFingerprint), utf8ToBytes(expectedFingerprint))) {
+      throw new E2eeVerificationError("fingerprint_mismatch");
+    }
+  }
+
+  const digest = computeIdentityBundleDigest(input.environmentId, httpX25519Pub);
+  let verified = false;
+  try {
+    verified = ed25519.verify(signature, digest, identityPub);
+  } catch {
+    verified = false;
+  }
+  if (!verified) {
+    throw new E2eeVerificationError(
+      "invalid_signature",
+      "Identity bundle Ed25519 signature verification failed.",
+    );
+  }
+
+  return {
+    identityPub,
+    fingerprint: actualFingerprint,
+    httpX25519Pub,
+  };
+}
+
+export interface E2eeHttpRequestPayload {
+  readonly method: string;
+  readonly path: string;
+  readonly headers: ReadonlyArray<readonly [string, string]>;
+  readonly bodyBase64?: string | undefined;
+}
+
+export interface E2eeHttpResponsePayload {
+  readonly status: number;
+  readonly headers: ReadonlyArray<readonly [string, string]>;
+  readonly bodyBase64?: string | undefined;
+}
+
+export interface E2eeHttpResponseKeyContext {
+  readonly resKey: Uint8Array;
+  readonly resNonce: Uint8Array;
+  readonly requestNonce: Uint8Array;
+}
+
+export interface SealedE2eeHttpRequest extends E2eeHttpResponseKeyContext {
+  readonly envelope: Uint8Array;
+}
+
+export interface UnsealedE2eeHttpRequest extends E2eeHttpResponseKeyContext {
+  readonly request: E2eeHttpRequestPayload;
+  readonly requestNonceId: string;
+}
+
+function deriveHttpSealKeys(input: {
+  readonly sharedSecret: Uint8Array;
+  readonly environmentId: string;
+  readonly clientEphPub32: Uint8Array;
+  readonly serverHttpX25519Pub32: Uint8Array;
+  readonly requestNonce16: Uint8Array;
+}): {
+  readonly reqKey: Uint8Array;
+  readonly reqNonce: Uint8Array;
+  readonly resKey: Uint8Array;
+  readonly resNonce: Uint8Array;
+} {
+  if (isAllZero(input.sharedSecret)) {
+    throw new E2eeVerificationError(
+      "invalid_handshake",
+      "X25519 shared secret is all-zero (contributory key agreement failed).",
+    );
+  }
+  const salt = sha256(
+    concatBytes(
+      HTTP_SALT_DOMAIN_BYTES,
+      utf8ToBytes(input.environmentId),
+      input.clientEphPub32,
+      input.serverHttpX25519Pub32,
+      input.requestNonce16,
+    ),
+  );
+  const okm = hkdf(sha256, input.sharedSecret, salt, HTTP_HKDF_INFO_BYTES, 88);
+  const reqKey = okm.slice(0, 32);
+  const reqNonce = okm.slice(32, 44);
+  const resKey = okm.slice(44, 76);
+  const resNonce = okm.slice(76, 88);
+  okm.fill(0);
+  return { reqKey, reqNonce, resKey, resNonce };
+}
+
+function parseHeaderTuples(value: unknown): ReadonlyArray<readonly [string, string]> | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const headers: Array<readonly [string, string]> = [];
+  for (const entry of value) {
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 2 ||
+      typeof entry[0] !== "string" ||
+      typeof entry[1] !== "string"
+    ) {
+      return null;
+    }
+    headers.push([entry[0], entry[1]]);
+  }
+  return headers;
+}
+
+function parseHttpRequestPayload(plaintext: Uint8Array): E2eeHttpRequestPayload {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(bytesToUtf8(plaintext));
+  } catch {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      "Malformed JSON in sealed E2EE HTTP request.",
+    );
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new E2eeVerificationError("invalid_envelope", "E2EE HTTP request must be a JSON object.");
+  }
+  const record = parsed as Record<string, unknown>;
+  const headers = parseHeaderTuples(record["headers"]);
+  if (
+    typeof record["method"] !== "string" ||
+    record["method"].length === 0 ||
+    typeof record["path"] !== "string" ||
+    record["path"].length === 0 ||
+    headers === null ||
+    (record["bodyBase64"] !== undefined && typeof record["bodyBase64"] !== "string")
+  ) {
+    throw new E2eeVerificationError("invalid_envelope", "Malformed E2EE HTTP request payload.");
+  }
+  return {
+    method: record["method"],
+    path: record["path"],
+    headers,
+    ...(record["bodyBase64"] !== undefined ? { bodyBase64: record["bodyBase64"] } : {}),
+  };
+}
+
+function parseHttpResponsePayload(plaintext: Uint8Array): E2eeHttpResponsePayload {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(bytesToUtf8(plaintext));
+  } catch {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      "Malformed JSON in sealed E2EE HTTP response.",
+    );
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      "E2EE HTTP response must be a JSON object.",
+    );
+  }
+  const record = parsed as Record<string, unknown>;
+  const headers = parseHeaderTuples(record["headers"]);
+  if (
+    typeof record["status"] !== "number" ||
+    !Number.isInteger(record["status"]) ||
+    record["status"] < 100 ||
+    record["status"] > 599 ||
+    headers === null ||
+    (record["bodyBase64"] !== undefined && typeof record["bodyBase64"] !== "string")
+  ) {
+    throw new E2eeVerificationError("invalid_envelope", "Malformed E2EE HTTP response payload.");
+  }
+  return {
+    status: record["status"],
+    headers,
+    ...(record["bodyBase64"] !== undefined ? { bodyBase64: record["bodyBase64"] } : {}),
+  };
+}
+
+export function sealE2eeHttpRequest(input: {
+  readonly serverHttpX25519Pub32: Uint8Array;
+  readonly environmentId: string;
+  readonly request: E2eeHttpRequestPayload;
+}): SealedE2eeHttpRequest {
+  if (input.serverHttpX25519Pub32.byteLength !== 32) {
+    throw new RangeError(
+      `Expected 32-byte server X25519 public key, got ${input.serverHttpX25519Pub32.byteLength}.`,
+    );
+  }
+
+  const clientEphPriv = x25519.utils.randomPrivateKey();
+  const clientEphPub = x25519.getPublicKey(clientEphPriv);
+  const requestNonce = randomBytes(16);
+
+  let sharedSecret: Uint8Array;
+  try {
+    sharedSecret = computeX25519SharedSecret(clientEphPriv, input.serverHttpX25519Pub32);
+  } finally {
+    clientEphPriv.fill(0);
+  }
+
+  let keys: ReturnType<typeof deriveHttpSealKeys>;
+  try {
+    keys = deriveHttpSealKeys({
+      sharedSecret,
+      environmentId: input.environmentId,
+      clientEphPub32: clientEphPub,
+      serverHttpX25519Pub32: input.serverHttpX25519Pub32,
+      requestNonce16: requestNonce,
+    });
+  } finally {
+    sharedSecret.fill(0);
+  }
+
+  const header = new Uint8Array(E2EE_HTTP_REQUEST_HEADER_BYTES);
+  header[0] = E2EE_PROTOCOL_VERSION;
+  header[1] = E2EE_HTTP_KIND_REQUEST;
+  header.set(clientEphPub, 2);
+  header.set(requestNonce, 34);
+
+  const wireRequest: E2eeHttpRequestPayload = {
+    method: input.request.method,
+    path: input.request.path,
+    headers: input.request.headers,
+    ...(input.request.bodyBase64 !== undefined ? { bodyBase64: input.request.bodyBase64 } : {}),
+  };
+  const plaintext = utf8ToBytes(JSON.stringify(wireRequest));
+  const sealed = chacha20Poly1305Seal(keys.reqKey, keys.reqNonce, plaintext, header);
+  keys.reqKey.fill(0);
+  keys.reqNonce.fill(0);
+
+  const envelope = new Uint8Array(E2EE_HTTP_REQUEST_HEADER_BYTES + sealed.byteLength);
+  envelope.set(header, 0);
+  envelope.set(sealed, E2EE_HTTP_REQUEST_HEADER_BYTES);
+
+  return {
+    envelope,
+    resKey: keys.resKey,
+    resNonce: keys.resNonce,
+    requestNonce,
+  };
+}
+
+export function unsealE2eeHttpRequest(input: {
+  readonly envelope: Uint8Array;
+  readonly serverHttpX25519Priv32: Uint8Array;
+  readonly serverHttpX25519Pub32?: Uint8Array | undefined;
+  readonly environmentId: string;
+}): UnsealedE2eeHttpRequest {
+  if (input.serverHttpX25519Priv32.byteLength !== 32) {
+    throw new RangeError(
+      `Expected 32-byte server X25519 private key, got ${input.serverHttpX25519Priv32.byteLength}.`,
+    );
+  }
+  const serverHttpX25519Pub32 =
+    input.serverHttpX25519Pub32 ?? x25519.getPublicKey(input.serverHttpX25519Priv32);
+  if (serverHttpX25519Pub32.byteLength !== 32) {
+    throw new RangeError(
+      `Expected 32-byte server X25519 public key, got ${serverHttpX25519Pub32.byteLength}.`,
+    );
+  }
+
+  if (input.envelope.byteLength < E2EE_MIN_HTTP_REQUEST_ENVELOPE_BYTES) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      `HTTP request envelope too short: expected at least ${E2EE_MIN_HTTP_REQUEST_ENVELOPE_BYTES} bytes, got ${input.envelope.byteLength}.`,
+    );
+  }
+  if (input.envelope[0] !== E2EE_PROTOCOL_VERSION) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      `Unsupported E2EE HTTP envelope version: ${input.envelope[0]}.`,
+    );
+  }
+  if (input.envelope[1] !== E2EE_HTTP_KIND_REQUEST) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      `Unexpected E2EE HTTP request kind: ${input.envelope[1]}.`,
+    );
+  }
+
+  const header = input.envelope.subarray(0, E2EE_HTTP_REQUEST_HEADER_BYTES);
+  const clientEphPub = input.envelope.subarray(2, 34);
+  const requestNonce = input.envelope.slice(34, 50);
+  const ciphertextWithTag = input.envelope.subarray(E2EE_HTTP_REQUEST_HEADER_BYTES);
+
+  const sharedSecret = computeX25519SharedSecret(input.serverHttpX25519Priv32, clientEphPub);
+  let keys: ReturnType<typeof deriveHttpSealKeys>;
+  try {
+    keys = deriveHttpSealKeys({
+      sharedSecret,
+      environmentId: input.environmentId,
+      clientEphPub32: clientEphPub,
+      serverHttpX25519Pub32,
+      requestNonce16: requestNonce,
+    });
+  } finally {
+    sharedSecret.fill(0);
+  }
+
+  const plaintext = chacha20Poly1305Open(keys.reqKey, keys.reqNonce, ciphertextWithTag, header);
+  keys.reqKey.fill(0);
+  keys.reqNonce.fill(0);
+
+  if (plaintext === null) {
+    keys.resKey.fill(0);
+    keys.resNonce.fill(0);
+    throw new E2eeVerificationError(
+      "decryption_failed",
+      "HTTP request envelope Poly1305 authentication tag verification failed.",
+    );
+  }
+
+  let request: E2eeHttpRequestPayload;
+  try {
+    request = parseHttpRequestPayload(plaintext);
+  } catch (error) {
+    keys.resKey.fill(0);
+    keys.resNonce.fill(0);
+    throw error;
+  }
+
+  return {
+    request,
+    resKey: keys.resKey,
+    resNonce: keys.resNonce,
+    requestNonce,
+    requestNonceId: encodeBase64Url(requestNonce),
+  };
+}
+
+export function sealE2eeHttpResponse(input: {
+  readonly resKey: Uint8Array;
+  readonly resNonce: Uint8Array;
+  readonly requestNonce: Uint8Array;
+  readonly response: E2eeHttpResponsePayload;
+}): Uint8Array {
+  assertKeyAndNonce(input.resKey, input.resNonce);
+  if (input.requestNonce.byteLength !== 16) {
+    throw new RangeError(`Expected 16-byte requestNonce, got ${input.requestNonce.byteLength}.`);
+  }
+
+  const header = new Uint8Array(E2EE_HTTP_RESPONSE_HEADER_BYTES);
+  header[0] = E2EE_PROTOCOL_VERSION;
+  header[1] = E2EE_HTTP_KIND_RESPONSE;
+  header.set(input.requestNonce, 2);
+
+  const wireResponse: E2eeHttpResponsePayload = {
+    status: input.response.status,
+    headers: input.response.headers,
+    ...(input.response.bodyBase64 !== undefined ? { bodyBase64: input.response.bodyBase64 } : {}),
+  };
+  const plaintext = utf8ToBytes(JSON.stringify(wireResponse));
+  const sealed = chacha20Poly1305Seal(input.resKey, input.resNonce, plaintext, header);
+
+  const envelope = new Uint8Array(E2EE_HTTP_RESPONSE_HEADER_BYTES + sealed.byteLength);
+  envelope.set(header, 0);
+  envelope.set(sealed, E2EE_HTTP_RESPONSE_HEADER_BYTES);
+  return envelope;
+}
+
+export function unsealE2eeHttpResponse(input: {
+  readonly envelope: Uint8Array;
+  readonly resKey: Uint8Array;
+  readonly resNonce: Uint8Array;
+  readonly expectedRequestNonce: Uint8Array;
+}): E2eeHttpResponsePayload {
+  assertKeyAndNonce(input.resKey, input.resNonce);
+  if (input.expectedRequestNonce.byteLength !== 16) {
+    throw new RangeError(
+      `Expected 16-byte expectedRequestNonce, got ${input.expectedRequestNonce.byteLength}.`,
+    );
+  }
+  if (input.envelope.byteLength < E2EE_MIN_HTTP_RESPONSE_ENVELOPE_BYTES) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      `HTTP response envelope too short: expected at least ${E2EE_MIN_HTTP_RESPONSE_ENVELOPE_BYTES} bytes, got ${input.envelope.byteLength}.`,
+    );
+  }
+  if (input.envelope[0] !== E2EE_PROTOCOL_VERSION) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      `Unsupported E2EE HTTP response envelope version: ${input.envelope[0]}.`,
+    );
+  }
+  if (input.envelope[1] !== E2EE_HTTP_KIND_RESPONSE) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      `Unexpected E2EE HTTP response kind: ${input.envelope[1]}.`,
+    );
+  }
+
+  const header = input.envelope.subarray(0, E2EE_HTTP_RESPONSE_HEADER_BYTES);
+  const receivedNonce = input.envelope.subarray(2, E2EE_HTTP_RESPONSE_HEADER_BYTES);
+  if (!constantTimeEqual(receivedNonce, input.expectedRequestNonce)) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      "HTTP response envelope requestNonce does not match expected requestNonce.",
+    );
+  }
+
+  const ciphertextWithTag = input.envelope.subarray(E2EE_HTTP_RESPONSE_HEADER_BYTES);
+  const plaintext = chacha20Poly1305Open(input.resKey, input.resNonce, ciphertextWithTag, header);
+  if (plaintext === null) {
+    throw new E2eeVerificationError(
+      "decryption_failed",
+      "HTTP response envelope Poly1305 authentication tag verification failed.",
+    );
+  }
+
+  return parseHttpResponsePayload(plaintext);
 }

@@ -752,6 +752,10 @@
       "types": "./src/e2eeChannel.ts",
       "import": "./src/e2eeChannel.ts"
     },
+    "./e2eeSocket": {
+      "types": "./src/e2eeSocket.ts",
+      "import": "./src/e2eeSocket.ts"
+    },
     "./hostRequest": {
       "types": "./src/hostRequest.ts",
       "import": "./src/hostRequest.ts"
