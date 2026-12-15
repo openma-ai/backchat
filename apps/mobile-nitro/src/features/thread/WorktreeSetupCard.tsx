@@ -99,6 +99,7 @@ const stageLabels = {
   fetch: msg("Fetch base branch"),
   checkout: msg("Check out files"),
   submodules: msg("Init submodules"),
+  sandbox: msg("Start microVM"),
   "setup-script": msg("Run setup script"),
   agent: msg("Start agent"),
 } as const satisfies Record<WorktreeSetupStage["id"], string>;
@@ -358,7 +359,7 @@ function WorktreeSetupSummaryRow(props: WorktreeSetupCardProps) {
 }
 
 const PREPARING_STAGES: ReadonlyArray<WorktreeSetupStage> = WORKTREE_SETUP_STAGE_ORDER.filter(
-  (id) => id !== "agent",
+  (id) => id !== "agent" && id !== "sandbox",
 ).map((id) => ({
   id,
   status: "pending",

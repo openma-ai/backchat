@@ -686,8 +686,31 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
         ),
       );
     }),
-    renameBranch: Effect.fn("GitWorkflowService.renameBranch")(function (input) {
-      return ensureGit("GitWorkflowService.renameBranch", input.cwd).pipe(
+    renameBranch: Effect.fn("GitWorkflowService.renameBranch")(function* (input) {
+      if (Option.isSome(maboxRuntime)) {
+        const anchor = maboxRuntime.value.findAnchor(input.cwd);
+        if (anchor !== null) {
+          return yield* maboxRuntime.value
+            .renameBranch(anchor, {
+              oldBranch: input.oldBranch,
+              newBranch: input.newBranch,
+              ...(input.exactName === undefined ? {} : { exactName: input.exactName }),
+            })
+            .pipe(
+              Effect.mapError(
+                (cause) =>
+                  new GitCommandError({
+                    operation: "GitWorkflowService.renameBranch",
+                    command: "mabox wt exec git",
+                    cwd: input.cwd,
+                    detail: cause.message,
+                    cause,
+                  }),
+              ),
+            );
+        }
+      }
+      return yield* ensureGit("GitWorkflowService.renameBranch", input.cwd).pipe(
         Effect.andThen(git.renameBranch(input)),
       );
     }),

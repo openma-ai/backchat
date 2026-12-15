@@ -1,4 +1,6 @@
-// oxlint-disable effecttsgo/node-builtin-import -- unit test creates temp directories, mock CLI script, and loopback health server.
+// oxlint-disable effecttsgo/node-builtin-import -- unit test creates temp directories, mock CLI script, bundled tarballs, and loopback health server.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
@@ -17,6 +19,7 @@ import {
   MaboxRuntime,
   MaboxRuntimeConfig,
   buildGuestAgentInvocation,
+  detectDefaultMaboxBaseExcludes,
   detectMaboxGuestAgent,
   driverKindToMaboxGuestAgentKind,
   ensureMaboxGuestMcpBridge,
@@ -29,11 +32,14 @@ import {
   layer as maboxRuntimeLayer,
   listMaboxGuestAgentStatuses,
   resolveGuestPath,
+  resolveBundledMaboxArtifactsPath,
   resolveMaboxAnchorDir,
+  resolveMaboxGuestAgentForDriver,
   resolveMaboxVzHelperPath,
   rewriteJsonLineGuestToHost,
   rewriteJsonLineHostToGuest,
   sanitizeMaboxWorktreeName,
+  selectPrebuiltGuestArtifactUrl,
   translateGitArgsForGuest,
   translateGitOutputForHost,
   writeMaboxAnchorSync,
@@ -418,6 +424,14 @@ describe("MaboxRuntime service", () => {
         const repoRoot = makeTempDir("mabox-rt-repo-");
         const guestFsDir = makeTempDir("mabox-rt-guest-");
         const binDir = makeTempDir("mabox-rt-bin-");
+        NodeChildProcess.execFileSync("git", ["init", "-b", "main"], { cwd: guestFsDir });
+        NodeChildProcess.execFileSync("git", ["config", "user.email", "test@test.com"], {
+          cwd: guestFsDir,
+        });
+        NodeChildProcess.execFileSync("git", ["config", "user.name", "Test"], { cwd: guestFsDir });
+        NodeFS.writeFileSync(NodePath.join(guestFsDir, "README.md"), "init\n");
+        NodeChildProcess.execFileSync("git", ["add", "."], { cwd: guestFsDir });
+        NodeChildProcess.execFileSync("git", ["commit", "-m", "init"], { cwd: guestFsDir });
         NodeFS.mkdirSync(NodePath.join(repoRoot, ".mabox"), { recursive: true });
         NodeFS.writeFileSync(
           NodePath.join(repoRoot, ".mabox", "workspace.toml"),
@@ -568,6 +582,38 @@ process.exit(1);
           expect(shellSpec.executable).toBe(fakeBin);
           expect(shellSpec.args).toContain("shell");
           expect(shellSpec.args).toContain("feat-box");
+          expect(shellSpec.env.MABOX_STATE_DIR).toBe(NodePath.join(baseDir, "state"));
+
+          const pipeSpec = mabox.buildPipeSpawnSpec(forked.anchor, {
+            program: "/opt/t3-agents/antigravity/antigravity",
+            args: ["acp"],
+            cwd: "/repo",
+            env: {},
+          });
+          expect(pipeSpec.env.MABOX_STATE_DIR).toBe(NodePath.join(baseDir, "state"));
+
+          const renamed = yield* mabox.renameBranch(forked.anchor, {
+            oldBranch: "t3/feat-box",
+            newBranch: "t3/better-branch",
+          });
+          expect(renamed.branch).toBe("t3/better-branch");
+          expect(findMaboxAnchorSync(forked.worktreePath)?.branch).toBe("t3/better-branch");
+          expect(
+            NodeChildProcess.execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+              cwd: guestFsDir,
+              encoding: "utf8",
+            }).trim(),
+          ).toBe("t3/better-branch");
+
+          const renamedAgain = yield* mabox.renameBranch(
+            findMaboxAnchorSync(forked.worktreePath)!,
+            {
+              oldBranch: "t3/better-branch",
+              newBranch: "t3/final-branch",
+            },
+          );
+          expect(renamedAgain.branch).toBe("t3/final-branch");
+          expect(findMaboxAnchorSync(forked.worktreePath)?.branch).toBe("t3/final-branch");
 
           yield* mabox.removeWorktree(forked.worktreePath);
           expect(NodeFS.existsSync(forked.worktreePath)).toBe(false);
@@ -689,5 +735,557 @@ process.exit(1);
         );
         expect(NodeFS.existsSync(NodePath.join(baseDir, "state", "daemon.log"))).toBe(true);
       }).pipe(Effect.scoped),
+  );
+
+  it("selectPrebuiltGuestArtifactUrl matches host arch accurately and scans past CLI-only releases", () => {
+    const releases = [
+      {
+        draft: false,
+        assets: [
+          {
+            name: "mabox-v0.1.0-aarch64-apple-darwin.tar.gz",
+            browser_download_url: "https://example.invalid/cli.tar.gz",
+          },
+        ],
+      },
+      {
+        draft: true,
+        assets: [
+          {
+            name: "mabox-guest-artifacts-linux-aarch64.tar.gz",
+            browser_download_url: "https://example.invalid/draft-arm64.tar.gz",
+          },
+        ],
+      },
+      {
+        draft: false,
+        assets: [
+          {
+            name: "mabox-guest-artifacts-linux-aarch64.tar.gz",
+            browser_download_url: "https://example.invalid/guest-aarch64.tar.gz",
+          },
+          {
+            name: "mabox-guest-artifacts-linux-x86_64.tar.gz",
+            browser_download_url: "https://example.invalid/guest-x86_64.tar.gz",
+          },
+        ],
+      },
+    ];
+
+    expect(selectPrebuiltGuestArtifactUrl(releases, "arm64")).toBe(
+      "https://example.invalid/guest-aarch64.tar.gz",
+    );
+    expect(selectPrebuiltGuestArtifactUrl(releases, "x64")).toBe(
+      "https://example.invalid/guest-x86_64.tar.gz",
+    );
+    expect(selectPrebuiltGuestArtifactUrl(releases.slice(0, 2), "arm64")).toBeNull();
+  });
+
+  effectIt.live(
+    "ensureDaemon auto-initializes missing artifacts once before starting mabox dev",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-autoinit-base-");
+        const stateDir = makeTempDir("mabox-autoinit-state-");
+        const binDir = makeTempDir("mabox-autoinit-bin-");
+        const artifactsDir = makeTempDir("mabox-autoinit-artifacts-");
+        const port = yield* Effect.promise(allocateFreePort);
+        const endpoint = `http://127.0.0.1:${port}`;
+        const initCountPath = NodePath.join(stateDir, "init-calls.json");
+        const artifactsUrl = "https://example.invalid/mabox-guest-artifacts-linux-aarch64.tar.gz";
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const args = process.argv.slice(2);
+const artifactsDir = process.env.MABOX_ARTIFACTS_DIR;
+if (args[0] === "init") {
+  const existing = fs.existsSync(${JSON.stringify(initCountPath)})
+    ? JSON.parse(fs.readFileSync(${JSON.stringify(initCountPath)}, "utf8"))
+    : [];
+  existing.push(args);
+  fs.writeFileSync(${JSON.stringify(initCountPath)}, JSON.stringify(existing));
+  fs.mkdirSync(artifactsDir, { recursive: true });
+  fs.writeFileSync(path.join(artifactsDir, "vmlinux"), "kernel");
+  fs.writeFileSync(path.join(artifactsDir, "initramfs.img"), "initramfs");
+  fs.writeFileSync(path.join(artifactsDir, "rootfs.ext4"), "rootfs");
+  process.exit(0);
+}
+if (args[0] === "dev") {
+  const ready =
+    fs.existsSync(path.join(artifactsDir, "vmlinux")) &&
+    fs.existsSync(path.join(artifactsDir, "initramfs.img")) &&
+    fs.existsSync(path.join(artifactsDir, "rootfs.ext4"));
+  if (!ready) {
+    process.stderr.write(
+      "mabox: no isolated local sandbox runtime is ready on macos/aarch64 (Virtualization.framework ready; run \`mabox init\` to install kernel & rootfs)\\n",
+    );
+    process.exit(1);
+  }
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:8080";
+  const [host, portRaw] = addr.split(":");
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"ok":true}');
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host);
+} else {
+  process.exit(1);
+}
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+              stateDir,
+              artifactsDir,
+              artifactsUrl,
+              autoInit: true,
+            }),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          yield* mabox.ensureDaemon();
+        }).pipe(Effect.provide(testLayer));
+
+        const initCalls = JSON.parse(NodeFS.readFileSync(initCountPath, "utf8")) as ReadonlyArray<
+          ReadonlyArray<string>
+        >;
+        expect(initCalls).toHaveLength(1);
+        expect(initCalls[0]).toEqual(["init", "--dir", artifactsDir, "--url", artifactsUrl]);
+      }).pipe(Effect.scoped),
+  );
+
+  effectIt.live(
+    "ensureDaemon reports actionable missing-artifacts error when no prebuilt release URL is available",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-no-artifacts-base-");
+        const binDir = makeTempDir("mabox-no-artifacts-bin-");
+        const artifactsDir = makeTempDir("mabox-no-artifacts-dir-");
+        const port = yield* Effect.promise(allocateFreePort);
+        const endpoint = `http://127.0.0.1:${port}`;
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+process.stderr.write(
+  "mabox: no isolated local sandbox runtime is ready on macos/aarch64 (Virtualization.framework ready; run \`mabox init\` (or scripts/build-local-vm-artifacts.sh) to install kernel & rootfs under " +
+    process.env.MABOX_ARTIFACTS_DIR +
+    ")\\n",
+);
+process.exit(1);
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+              artifactsDir,
+              artifactsUrl: "",
+              autoInit: true,
+            }),
+          ),
+        );
+
+        const error = yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          return yield* mabox.ensureDaemon().pipe(Effect.flip);
+        }).pipe(Effect.provide(testLayer));
+
+        expect(error._tag).toBe("MaboxCommandError");
+        expect(error.operation).toBe("ensureDaemon");
+        expect(error.detail).toContain(artifactsDir);
+        expect(error.detail).toContain("Automatic initialization failed:");
+        expect(error.detail).toContain("Settings → Worktrees → Mabox MicroVM Sandbox");
+      }).pipe(Effect.scoped),
+  );
+
+  effectIt.live(
+    "ensureDaemon extracts sibling bundled guest-artifacts.tar.gz offline and upgrades when bundled sha256 changes",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-bundled-base-");
+        const stateDir = makeTempDir("mabox-bundled-state-");
+        const binDir = makeTempDir("mabox-bundled-bin-");
+        const artifactsDir = makeTempDir("mabox-bundled-artifacts-");
+        const srcDir = makeTempDir("mabox-bundled-src-");
+        const tarballPath = NodePath.join(binDir, "guest-artifacts.tar.gz");
+
+        const writeTarball = (versionTag: string): string => {
+          NodeFS.writeFileSync(NodePath.join(srcDir, "vmlinux"), `kernel-${versionTag}`);
+          NodeFS.writeFileSync(NodePath.join(srcDir, "initramfs.img"), `initramfs-${versionTag}`);
+          NodeFS.writeFileSync(NodePath.join(srcDir, "rootfs.ext4"), `rootfs-${versionTag}`);
+          NodeFS.writeFileSync(
+            NodePath.join(srcDir, "manifest.json"),
+            JSON.stringify({ version: versionTag }),
+          );
+          const tarResult = NodeChildProcess.spawnSync(
+            "tar",
+            [
+              "-C",
+              srcDir,
+              "-czf",
+              tarballPath,
+              "vmlinux",
+              "initramfs.img",
+              "rootfs.ext4",
+              "manifest.json",
+            ],
+            { encoding: "utf8" },
+          );
+          expect(tarResult.status).toBe(0);
+          const sha256 = NodeCrypto.createHash("sha256")
+            .update(NodeFS.readFileSync(tarballPath))
+            .digest("hex");
+          NodeFS.writeFileSync(`${tarballPath}.sha256`, `${sha256}  guest-artifacts.tar.gz\n`);
+          return sha256;
+        };
+
+        const shaV1 = writeTarball("v1");
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const args = process.argv.slice(2);
+const artifactsDir = process.env.MABOX_ARTIFACTS_DIR;
+if (args[0] === "init") {
+  // Bundled offline extraction must not shell out to 'mabox init'.
+  process.stderr.write("unexpected mabox init call\\n");
+  process.exit(99);
+}
+if (args[0] === "dev") {
+  const ready =
+    fs.existsSync(path.join(artifactsDir, "vmlinux")) &&
+    fs.existsSync(path.join(artifactsDir, "initramfs.img")) &&
+    fs.existsSync(path.join(artifactsDir, "rootfs.ext4"));
+  if (!ready) {
+    process.stderr.write("mabox: no isolated local sandbox runtime is ready\\n");
+    process.exit(1);
+  }
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:8080";
+  const [host, portRaw] = addr.split(":");
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"ok":true}');
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host);
+} else {
+  process.exit(1);
+}
+`,
+          { mode: 0o755 },
+        );
+
+        expect(resolveBundledMaboxArtifactsPath(fakeBin)).toBe(tarballPath);
+
+        const port1 = yield* Effect.promise(allocateFreePort);
+        const layerV1 = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint: `http://127.0.0.1:${port1}`,
+              baseDir,
+              stateDir,
+              artifactsDir,
+              artifactsUrl: "",
+              autoInit: true,
+            }),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          yield* mabox.ensureDaemon();
+        }).pipe(Effect.provide(layerV1), Effect.scoped);
+
+        expect(NodeFS.readFileSync(NodePath.join(artifactsDir, "vmlinux"), "utf8")).toBe(
+          "kernel-v1",
+        );
+        expect(NodeFS.readFileSync(NodePath.join(artifactsDir, "rootfs.ext4"), "utf8")).toBe(
+          "rootfs-v1",
+        );
+        expect(
+          NodeFS.readFileSync(NodePath.join(artifactsDir, ".bundled-sha256"), "utf8").trim(),
+        ).toBe(shaV1);
+
+        // Simulate a Backchat app upgrade bundling newer guest artifacts.
+        const shaV2 = writeTarball("v2");
+        expect(shaV2).not.toBe(shaV1);
+
+        const port2 = yield* Effect.promise(allocateFreePort);
+        const layerV2 = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint: `http://127.0.0.1:${port2}`,
+              baseDir,
+              stateDir,
+              artifactsDir,
+              artifactsUrl: "",
+              autoInit: true,
+            }),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          yield* mabox.ensureDaemon();
+        }).pipe(Effect.provide(layerV2), Effect.scoped);
+
+        expect(NodeFS.readFileSync(NodePath.join(artifactsDir, "vmlinux"), "utf8")).toBe(
+          "kernel-v2",
+        );
+        expect(NodeFS.readFileSync(NodePath.join(artifactsDir, "rootfs.ext4"), "utf8")).toBe(
+          "rootfs-v2",
+        );
+        expect(
+          NodeFS.readFileSync(NodePath.join(artifactsDir, ".bundled-sha256"), "utf8").trim(),
+        ).toBe(shaV2);
+      }),
+  );
+
+  it("detects safe base_exclude patterns and narrows driver-to-guest-agent resolution", () => {
+    const repo = makeTempDir("mabox-excludes-");
+    expect(detectDefaultMaboxBaseExcludes(repo)).toEqual([]);
+
+    NodeFS.writeFileSync(NodePath.join(repo, "package.json"), '{"name":"demo"}');
+    NodeFS.writeFileSync(NodePath.join(repo, "Cargo.toml"), '[package]\nname = "demo"\n');
+    NodeFS.writeFileSync(NodePath.join(repo, "uv.lock"), "");
+    const excludes = detectDefaultMaboxBaseExcludes(repo);
+    expect(excludes).toContain("**/node_modules");
+    expect(excludes).toContain("target");
+    expect(excludes).toContain(".venv");
+
+    expect(resolveMaboxGuestAgentForDriver("antigravity")).toBe("antigravity");
+    expect(resolveMaboxGuestAgentForDriver("claudeAgent")).toBe("claude");
+    expect(resolveMaboxGuestAgentForDriver("acpRegistry", "provider:acpRegistry:droid")).toBe(
+      "droid",
+    );
+    expect(resolveMaboxGuestAgentForDriver("acpRegistry", "provider:acpRegistry:kimi")).toBeNull();
+  });
+
+  effectIt.live(
+    "cold-start coordinator deduplicates warmProject, excludes node_modules on init, and coalesces sandbox boots",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-coldstart-base-");
+        const repoRoot = makeTempDir("mabox-coldstart-repo-");
+        const binDir = makeTempDir("mabox-coldstart-bin-");
+        const callsLogPath = NodePath.join(baseDir, "calls.jsonl");
+        NodeFS.writeFileSync(NodePath.join(repoRoot, "package.json"), '{"name":"demo"}');
+
+        const healthServer = NodeHttp.createServer((req, res) => {
+          if (req.url === "/healthz") {
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end('{"ok":true}');
+            return;
+          }
+          res.writeHead(404);
+          res.end();
+        });
+        yield* Effect.promise(
+          () =>
+            new Promise<void>((resolve) => {
+              healthServer.listen(0, "127.0.0.1", () => resolve());
+            }),
+        );
+        const port = (healthServer.address() as NodeNet.AddressInfo).port;
+        const endpoint = `http://127.0.0.1:${port}`;
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(callsLogPath)}, JSON.stringify(args) + "\\n");
+
+if (args[0] === "wt" && args[1] === "init") {
+  fs.mkdirSync(path.join(process.cwd(), ".mabox"), { recursive: true });
+  fs.writeFileSync(path.join(process.cwd(), ".mabox", "workspace.toml"), "version = 1\\n");
+  process.stdout.write('{"written":true}\\n');
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "refresh-base") {
+  setTimeout(() => {
+    process.stdout.write(JSON.stringify({
+      backend: "block-ext4",
+      base_disk_path: "/tmp/base.ext4",
+      checked_out_commit: "deadbeef1234",
+      synced_commits: 1,
+      rebuilt: true,
+      incremental_updated: false
+    }) + "\\n");
+    process.exit(0);
+  }, 60);
+  return;
+}
+if (args[0] === "wt" && args[1] === "fork") {
+  process.stdout.write(JSON.stringify({
+    worktree: {
+      name: args[2],
+      state: args.includes("--eager") ? "running" : "staged",
+      mount_path: "/repo",
+      sandbox_id: "sb-cold-1"
+    }
+  }) + "\\n");
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "exec") {
+  const sep = args.indexOf("--");
+  const cmd = sep >= 0 ? args.slice(sep + 1) : [];
+  if (cmd[0] === "true") {
+    setTimeout(() => process.exit(0), 40);
+    return;
+  }
+  process.stdout.write("ok\\n");
+  process.exit(0);
+}
+process.exit(0);
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+            }),
+          ),
+        );
+
+        try {
+          yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+
+            // Two concurrent warmProject calls coalesce into one wt init + one wt refresh-base.
+            const [warmA, warmB] = yield* Effect.all(
+              [
+                mabox.warmProject({ repoRoot, baseRef: "main" }),
+                mabox.warmProject({ repoRoot, baseRef: "main" }),
+              ],
+              { concurrency: "unbounded" },
+            );
+            expect(warmA.state).toBe("ready");
+            expect(warmA.checkedOutCommit).toBe("deadbeef1234");
+            expect(warmB.checkedOutCommit).toBe("deadbeef1234");
+            expect(mabox.projectWarmStatus(repoRoot).state).toBe("ready");
+
+            // prepareWorkspace emits cold-start phases, forks with --eager, and marks the sandbox warm.
+            const phases: Array<string> = [];
+            const prepared = yield* mabox.prepareWorkspace({
+              repoRoot,
+              baseRef: "main",
+              branch: "t3/cold-1",
+              worktreeName: "cold-1",
+              onPhase: (phase) =>
+                Effect.sync(() => {
+                  phases.push(phase);
+                }),
+            });
+            expect(phases).toEqual(["runtime", "base-image", "boot-vm"]);
+            expect(prepared.state).toBe("running");
+
+            // Subsequent exec sees the sandbox is already warm (no extra `wt exec -- true` boot probe).
+            const execRes = yield* mabox.exec(prepared.anchor, {
+              command: "git",
+              args: ["status"],
+            });
+            expect(execRes.exitCode).toBe(0);
+
+            // Separate staged anchor coalesces concurrent ensureSandboxRunning calls into one boot probe.
+            const stagedAnchor = writeMaboxAnchorSync({
+              version: 1,
+              anchorDir: NodePath.join(baseDir, "mabox-workspaces", "staged-box"),
+              repoRoot,
+              worktreeName: "staged-box",
+              branch: "t3/staged-box",
+              baseRef: "main",
+              mountPath: "/repo",
+              endpoint,
+              createdAt: "2026-01-01T00:00:00.000Z",
+            });
+            yield* Effect.all(
+              [
+                mabox.ensureSandboxRunning(stagedAnchor),
+                mabox.ensureSandboxRunning(stagedAnchor),
+                mabox.ensureSandboxRunning(stagedAnchor),
+              ],
+              { concurrency: "unbounded" },
+            );
+          }).pipe(Effect.provide(testLayer), Effect.scoped);
+        } finally {
+          yield* Effect.promise(
+            () =>
+              new Promise<void>((resolve) => {
+                healthServer.close(() => resolve());
+              }),
+          );
+        }
+
+        const recordedCalls = NodeFS.readFileSync(callsLogPath, "utf8")
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line) as ReadonlyArray<string>);
+        const initCalls = recordedCalls.filter((args) => args[0] === "wt" && args[1] === "init");
+        const refreshCalls = recordedCalls.filter(
+          (args) => args[0] === "wt" && args[1] === "refresh-base",
+        );
+        const forkCalls = recordedCalls.filter((args) => args[0] === "wt" && args[1] === "fork");
+        const bootProbes = recordedCalls.filter(
+          (args) => args[0] === "wt" && args[1] === "exec" && args.at(-1) === "true",
+        );
+
+        expect(initCalls).toHaveLength(1);
+        expect(initCalls[0]).toContain("--no-warmup");
+        expect(initCalls[0]).toContain("--base-exclude");
+        expect(initCalls[0]).toContain("**/node_modules");
+        expect(initCalls[0]).not.toContain("--preset");
+
+        // 1 from the two coalesced warmProject calls + 1 from prepareWorkspace.
+        expect(refreshCalls).toHaveLength(2);
+        expect(forkCalls).toHaveLength(1);
+        expect(forkCalls[0]).toContain("--eager");
+        // Only the staged anchor needed a boot probe, coalesced across 3 concurrent callers.
+        expect(bootProbes).toHaveLength(1);
+        expect(bootProbes[0]).toContain("staged-box");
+      }),
   );
 });

@@ -531,6 +531,7 @@ import {
   MaboxPreviewResult,
   MaboxPreviewStopInput,
   MaboxPreviewStopResult,
+  MaboxProjectWarmStatusResult,
   MaboxProvisionAgentInput,
   MaboxPublishInput,
   MaboxPublishResult,
@@ -543,6 +544,7 @@ import {
   MaboxStatusResult,
   MaboxStepInput,
   MaboxStepResult,
+  MaboxWarmProjectInput,
   MaboxWorkspaceInput,
 } from "./mabox.ts";
 
@@ -628,6 +630,7 @@ export const WS_METHODS = {
   maboxPreviewList: "mabox.previewList",
   maboxPreviewStop: "mabox.previewStop",
   maboxProvisionAgent: "mabox.provisionAgent",
+  maboxWarmProject: "mabox.warmProject",
 
   gitRunStackedAction: "git.runStackedAction",
   gitResolvePullRequest: "git.resolvePullRequest",
@@ -2435,6 +2438,12 @@ const WsMaboxProvisionAgentRpc = Rpc.make(WS_METHODS.maboxProvisionAgent, {
   error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
 });
 
+const WsMaboxWarmProjectRpc = Rpc.make(WS_METHODS.maboxWarmProject, {
+  payload: MaboxWarmProjectInput,
+  success: MaboxProjectWarmStatusResult,
+  error: Schema.Union([MaboxRpcError, EnvironmentAuthorizationError]),
+});
+
 const WsOrchestrationV2DispatchCommandRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, {
   payload: OrchestrationV2RpcSchemas.dispatchCommand.input,
   success: OrchestrationV2RpcSchemas.dispatchCommand.output,
@@ -3052,6 +3061,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsMaboxPreviewListRpc,
   WsMaboxPreviewStopRpc,
   WsMaboxProvisionAgentRpc,
+  WsMaboxWarmProjectRpc,
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,

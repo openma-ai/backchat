@@ -4561,6 +4561,28 @@ export const layerWsRpc = (
                   }),
             ),
           ),
+        [WS_METHODS.maboxWarmProject]: (input) =>
+          requireMabox("warmProject").pipe(
+            Effect.flatMap((mabox) =>
+              mabox.warmProject({
+                repoRoot: input.cwd,
+                ...(input.baseRef === undefined ? {} : { baseRef: input.baseRef }),
+                ...(input.startFromOrigin === undefined
+                  ? {}
+                  : { startFromOrigin: input.startFromOrigin }),
+                ...(input.force === undefined ? {} : { force: input.force }),
+              }),
+            ),
+            Effect.mapError((cause) =>
+              cause._tag === "MaboxRpcError"
+                ? cause
+                : new MaboxRpcError({
+                    operation: "warmProject",
+                    detail: cause.message,
+                    cause,
+                  }),
+            ),
+          ),
         [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),
         [WS_METHODS.reviewGetDiffPreview]: (input) => review.getDiffPreview(input),
         [WS_METHODS.reviewGetDiffFileContents]: (input) => review.getDiffFileContents(input),

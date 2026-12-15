@@ -1,5 +1,6 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-fetch -- mabox CLI orchestration spawns subprocesses with kill timers, inspects local anchor files, and checks GitHub releases for prebuilt VM artifacts.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers, effecttsgo/global-fetch -- mabox CLI orchestration spawns subprocesses with kill timers, extracts bundled VM artifacts, inspects local anchor files, and falls back to GitHub releases when unbundled.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeHttps from "node:https";
@@ -28,10 +29,17 @@ import {
 } from "./anchor.ts";
 import {
   isLocalMaboxEndpoint,
+  resolveBundledMaboxArtifactsPath,
   resolveMaboxBinaryPath,
   resolveMaboxEndpoint,
   resolveMaboxVzHelperPath,
 } from "./binary.ts";
+import {
+  createMaboxColdStartCoordinator,
+  type MaboxColdStartPhase,
+  type MaboxProjectWarmStatus,
+  type MaboxWarmProjectInput,
+} from "./coldStart.ts";
 import {
   buildDefaultMaboxGuestMounts,
   ensureMaboxGuestAgentInstalled,
@@ -97,6 +105,10 @@ export interface MaboxRuntimeOptions {
   readonly baseDir?: string | undefined;
   readonly stateDir?: string | undefined;
   readonly resourcesPath?: string | undefined;
+  readonly artifactsDir?: string | undefined;
+  readonly artifactsUrl?: string | undefined;
+  readonly bundledArtifactsPath?: string | undefined;
+  readonly autoInit?: boolean | undefined;
 }
 
 export class MaboxRuntimeConfig extends Context.Reference<MaboxRuntimeOptions>(
@@ -433,7 +445,199 @@ function safeParseJsonUnknown(raw: string): unknown {
   }
 }
 
-function shouldAutoInitMaboxOnBoot(): boolean {
+const KERNEL_FILENAME_CANDIDATES = ["vmlinux", "Image", "vmlinuz"] as const;
+const ARTIFACT_LOOKUP_TIMEOUT_MS = 10_000;
+const BUNDLED_SHA256_STAMP_FILENAME = ".bundled-sha256";
+const ALLOWED_EXTRACTED_ARTIFACT_FILENAMES = new Set<string>([
+  ...KERNEL_FILENAME_CANDIDATES,
+  "initramfs.img",
+  "rootfs.ext4",
+  "manifest.json",
+]);
+
+function parseSha256Sidecar(raw: string): string | null {
+  const firstToken = raw.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  return /^[0-9a-f]{64}$/.test(firstToken) ? firstToken : null;
+}
+
+function readSha256SidecarSync(tarballPath: string): string | null {
+  try {
+    return parseSha256Sidecar(NodeFS.readFileSync(`${tarballPath}.sha256`, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function readInstalledBundledSha256Sync(artifactsDir: string): string | null {
+  try {
+    return parseSha256Sidecar(
+      NodeFS.readFileSync(NodePath.join(artifactsDir, BUNDLED_SHA256_STAMP_FILENAME), "utf8"),
+    );
+  } catch {
+    return null;
+  }
+}
+
+function computeFileSha256(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = NodeCrypto.createHash("sha256");
+    const stream = NodeFS.createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
+function isUnsafeTarEntryPath(entryPath: string): boolean {
+  const normalized = entryPath.trim();
+  if (normalized.length === 0) return false;
+  if (normalized.startsWith("/") || normalized.startsWith("\\") || /^[A-Za-z]:/.test(normalized)) {
+    return true;
+  }
+  const segments = normalized.split(/[\\/]+/);
+  return segments.includes("..");
+}
+
+function collectExtractedArtifacts(
+  dir: string,
+  depth = 0,
+  found = new Map<string, string>(),
+): Map<string, string> {
+  if (depth > 2) return found;
+  for (const entry of NodeFS.readdirSync(dir)) {
+    const fullPath = NodePath.join(dir, entry);
+    const stat = NodeFS.lstatSync(fullPath);
+    if (stat.isSymbolicLink()) continue;
+    if (stat.isDirectory()) {
+      collectExtractedArtifacts(fullPath, depth + 1, found);
+    } else if (stat.isFile() && ALLOWED_EXTRACTED_ARTIFACT_FILENAMES.has(entry)) {
+      if (!found.has(entry)) {
+        found.set(entry, fullPath);
+      }
+    }
+  }
+  return found;
+}
+
+async function extractBundledArtifactsTarGz(tarballPath: string, destDir: string): Promise<void> {
+  const actualSha256 = await computeFileSha256(tarballPath);
+  const expectedSha256 = readSha256SidecarSync(tarballPath);
+  if (expectedSha256 !== null && actualSha256 !== expectedSha256) {
+    throw new Error(
+      `Bundled Mabox guest artifacts checksum mismatch (expected ${expectedSha256.slice(0, 12)}, got ${actualSha256.slice(0, 12)}).`,
+    );
+  }
+
+  const listOut = await runSubprocess({
+    command: "tar",
+    args: ["-tzf", tarballPath],
+    cwd: NodePath.dirname(tarballPath),
+    timeoutMs: 30_000,
+  });
+  if (listOut.timedOut || listOut.exitCode !== 0) {
+    throw new Error(
+      `Failed to inspect bundled Mabox guest artifacts archive '${tarballPath}': ${listOut.stderr.trim() || `exit ${listOut.exitCode ?? "null"}`}`,
+    );
+  }
+  for (const line of listOut.stdout.split(/\r?\n/)) {
+    if (isUnsafeTarEntryPath(line)) {
+      throw new Error(`Refusing bundled Mabox guest artifacts entry with unsafe path: '${line}'.`);
+    }
+  }
+
+  NodeFS.mkdirSync(destDir, { recursive: true });
+  const stageDir = NodePath.join(
+    destDir,
+    `.stage-${process.pid}-${NodeCrypto.randomBytes(8).toString("hex")}`,
+  );
+  NodeFS.mkdirSync(stageDir, { recursive: true });
+
+  try {
+    const extractOut = await runSubprocess({
+      command: "tar",
+      args: ["-xzf", tarballPath, "-C", stageDir],
+      cwd: stageDir,
+      timeoutMs: 5 * 60_000,
+    });
+    if (extractOut.timedOut) {
+      throw new Error("Timed out extracting bundled Mabox guest artifacts.");
+    }
+    if (extractOut.exitCode !== 0) {
+      throw new Error(
+        `Failed to extract bundled Mabox guest artifacts: ${extractOut.stderr.trim() || `exit ${extractOut.exitCode ?? "null"}`}`,
+      );
+    }
+
+    const found = collectExtractedArtifacts(stageDir);
+    const hasKernel = KERNEL_FILENAME_CANDIDATES.some((name) => found.has(name));
+    if (!hasKernel || !found.has("rootfs.ext4")) {
+      throw new Error(
+        "Bundled Mabox guest artifacts archive must contain at least vmlinux and rootfs.ext4.",
+      );
+    }
+
+    for (const [fileName, stagedPath] of found.entries()) {
+      NodeFS.renameSync(stagedPath, NodePath.join(destDir, fileName));
+    }
+
+    const stampTmp = NodePath.join(stageDir, BUNDLED_SHA256_STAMP_FILENAME);
+    NodeFS.writeFileSync(stampTmp, `${actualSha256}\n`, "utf8");
+    NodeFS.renameSync(stampTmp, NodePath.join(destDir, BUNDLED_SHA256_STAMP_FILENAME));
+  } finally {
+    NodeFS.rmSync(stageDir, { recursive: true, force: true });
+  }
+}
+
+interface GitHubReleaseAsset {
+  readonly name?: string;
+  readonly browser_download_url?: string;
+}
+
+interface GitHubReleaseSummary {
+  readonly draft?: boolean;
+  readonly assets?: ReadonlyArray<GitHubReleaseAsset>;
+}
+
+function canonicalGuestLinuxArch(hostArch: string): string {
+  if (hostArch === "arm64" || hostArch === "aarch64") return "aarch64";
+  if (hostArch === "x64" || hostArch === "x86_64" || hostArch === "amd64") return "x86_64";
+  return hostArch;
+}
+
+function guestArtifactArchNeedles(hostArch: string): ReadonlyArray<string> {
+  if (hostArch === "arm64" || hostArch === "aarch64") return ["aarch64", "arm64"];
+  if (hostArch === "x64" || hostArch === "x86_64" || hostArch === "amd64") {
+    return ["x86_64", "amd64"];
+  }
+  return [hostArch];
+}
+
+export function selectPrebuiltGuestArtifactUrl(
+  releases: ReadonlyArray<GitHubReleaseSummary>,
+  hostArch: string,
+): string | null {
+  const needles = guestArtifactArchNeedles(hostArch);
+  for (const release of releases) {
+    if (release.draft === true) continue;
+    const match = release.assets?.find(
+      (asset) =>
+        typeof asset.name === "string" &&
+        typeof asset.browser_download_url === "string" &&
+        asset.name.includes("guest-artifacts") &&
+        asset.name.endsWith(".tar.gz") &&
+        needles.some((needle) => asset.name!.includes(needle)),
+    );
+    if (match?.browser_download_url) {
+      return match.browser_download_url;
+    }
+  }
+  return null;
+}
+
+function shouldAutoInitMabox(config?: MaboxRuntimeOptions): boolean {
+  if (config?.autoInit !== undefined) {
+    return config.autoInit;
+  }
   return (
     process.env.VITEST === undefined &&
     process.env.NODE_ENV !== "test" &&
@@ -441,12 +645,42 @@ function shouldAutoInitMaboxOnBoot(): boolean {
   );
 }
 
-function hasLocalMaboxArtifacts(): boolean {
-  const artifactsDir = NodePath.join(NodeOS.homedir(), ".mabox", "artifacts");
+function resolveLocalArtifactsDir(config?: MaboxRuntimeOptions): string {
+  const configured = config?.artifactsDir?.trim() || process.env.MABOX_ARTIFACTS_DIR?.trim();
+  return configured && configured.length > 0
+    ? configured
+    : NodePath.join(NodeOS.homedir(), ".mabox", "artifacts");
+}
+
+function hasLocalMaboxArtifacts(config?: MaboxRuntimeOptions): boolean {
+  const explicitKernel = process.env.MABOX_KERNEL_IMAGE?.trim();
+  const explicitRootfs =
+    process.env.MABOX_ROOTFS_IMAGE?.trim() || process.env.MABOX_ARTIFACT_ROOTFS?.trim();
+  if (
+    explicitKernel &&
+    explicitRootfs &&
+    NodeFS.existsSync(explicitKernel) &&
+    NodeFS.existsSync(explicitRootfs)
+  ) {
+    return true;
+  }
+
+  const artifactsDir = resolveLocalArtifactsDir(config);
+  const hasKernel = KERNEL_FILENAME_CANDIDATES.some((name) =>
+    NodeFS.existsSync(NodePath.join(artifactsDir, name)),
+  );
   return (
-    NodeFS.existsSync(NodePath.join(artifactsDir, "vmlinux")) &&
+    hasKernel &&
     NodeFS.existsSync(NodePath.join(artifactsDir, "initramfs.img")) &&
     NodeFS.existsSync(NodePath.join(artifactsDir, "rootfs.ext4"))
+  );
+}
+
+function isMissingArtifactsDaemonError(detail: string): boolean {
+  return (
+    /no isolated local sandbox runtime is ready/i.test(detail) ||
+    /run [`']?mabox init[`']?/i.test(detail) ||
+    /install kernel\s*&\s*rootfs/i.test(detail)
   );
 }
 
@@ -496,9 +730,34 @@ export class MaboxRuntime extends Context.Service<
       options?: { readonly name?: string | undefined },
     ) => Effect.Effect<MaboxForkFromResult, MaboxCommandError>;
     readonly ensureDaemon: () => Effect.Effect<void, MaboxCommandError>;
+    readonly warmRuntime: () => Effect.Effect<void, MaboxCommandError>;
+    readonly warmProject: (
+      input: MaboxWarmProjectInput,
+    ) => Effect.Effect<MaboxProjectWarmStatus, MaboxCommandError>;
+    readonly projectWarmStatus: (repoRoot: string) => MaboxProjectWarmStatus;
+    readonly ensureSandboxRunning: (
+      anchor: MaboxWorkspaceAnchor,
+      options?: { readonly force?: boolean | undefined },
+    ) => Effect.Effect<void, MaboxCommandError>;
+    readonly prepareWorkspace: (
+      input: MaboxForkInput & {
+        readonly agentKind?: MaboxGuestAgentKind | null | undefined;
+        readonly onPhase?:
+          | ((phase: MaboxColdStartPhase, detail?: string) => Effect.Effect<void>)
+          | undefined;
+      },
+    ) => Effect.Effect<MaboxForkResult, MaboxCommandError>;
     readonly forkWorktree: (
       input: MaboxForkInput,
     ) => Effect.Effect<MaboxForkResult, MaboxCommandError>;
+    readonly renameBranch: (
+      anchor: MaboxWorkspaceAnchor,
+      input: {
+        readonly oldBranch: string;
+        readonly newBranch: string;
+        readonly exactName?: boolean | undefined;
+      },
+    ) => Effect.Effect<{ readonly branch: string }, MaboxCommandError>;
     readonly exec: (
       anchor: MaboxWorkspaceAnchor,
       input: MaboxExecInput,
@@ -597,6 +856,7 @@ export class MaboxRuntime extends Context.Service<
 >()("@t3tools/mabox-runtime/service/MaboxRuntime") {}
 
 export const make = Effect.gen(function* () {
+  const scope = yield* Effect.scope;
   const config = yield* MaboxRuntimeConfig;
   const endpoint = resolveMaboxEndpoint(config.endpoint);
   const defaultBaseDir = config.baseDir ?? NodePath.join(NodeOS.homedir(), ".t3-mabox");
@@ -610,6 +870,7 @@ export const make = Effect.gen(function* () {
       explicitPath: config.binaryPath,
       resourcesPath: config.resourcesPath,
     });
+  const artifactsDirOverride = config.artifactsDir?.trim() || undefined;
   const getMaboxEnvOverrides = (
     binary: string,
     targetEndpoint = endpoint,
@@ -617,11 +878,16 @@ export const make = Effect.gen(function* () {
     const vzHelper = resolveMaboxVzHelperPath(binary);
     return {
       MABOX_ENDPOINT: targetEndpoint,
+      // Keep CLI subcommands (`wt pipe`, `wt shell`, `wt preview`) pointed at the same
+      // isolated `--state-dir` that `ensureDaemon()` passes to `mabox dev`.
+      MABOX_STATE_DIR: daemonStateDir,
       ...(vzHelper ? { MABOX_VZ_HELPER_BIN: vzHelper } : {}),
+      ...(artifactsDirOverride ? { MABOX_ARTIFACTS_DIR: artifactsDirOverride } : {}),
     };
   };
 
   let daemonProcess: NodeChildProcess.ChildProcess | null = null;
+  let daemonGeneration = 0;
   let initState: MaboxInitState = "idle";
   let initDetail: string | null = null;
   let initInFlight: Promise<void> | null = null;
@@ -700,109 +966,6 @@ export const make = Effect.gen(function* () {
     }
 
     return result;
-  });
-
-  const ensureDaemon: MaboxRuntime["Service"]["ensureDaemon"] = Effect.fn(
-    "MaboxRuntime.ensureDaemon",
-  )(function* () {
-    if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
-      return;
-    }
-    if (!isLocalMaboxEndpoint(endpoint)) {
-      return yield* new MaboxCommandError({
-        operation: "ensureDaemon",
-        detail: `Remote Mabox endpoint '${endpoint}' is not reachable.`,
-      });
-    }
-
-    const binary = getBinaryPath();
-    const parsedUrl = new URL(endpoint);
-    const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || "8080"}`;
-
-    const spawnErrorRef: { error: Error | null } = { error: null };
-    if (
-      daemonProcess === null ||
-      daemonProcess.exitCode !== null ||
-      daemonProcess.signalCode !== null
-    ) {
-      const spawned = yield* Effect.try({
-        try: () => {
-          NodeFS.mkdirSync(daemonStateDir, { recursive: true });
-          const logFd = NodeFS.openSync(daemonLogPath, "w");
-          try {
-            return NodeChildProcess.spawn(
-              binary,
-              ["dev", "--addr", listenAddr, "--state-dir", daemonStateDir],
-              {
-                cwd: NodeOS.homedir(),
-                env: { ...process.env, ...getMaboxEnvOverrides(binary) },
-                stdio: ["ignore", logFd, logFd],
-              },
-            );
-          } finally {
-            NodeFS.closeSync(logFd);
-          }
-        },
-        catch: (cause) =>
-          new MaboxCommandError({
-            operation: "ensureDaemon",
-            detail: `Could not start 'mabox dev' using '${binary}'.`,
-            cause,
-          }),
-      });
-      spawned.on("error", (error) => {
-        spawnErrorRef.error = error;
-      });
-      spawned.unref();
-      daemonProcess = spawned;
-    }
-
-    const deadline = (yield* Clock.currentTimeMillis) + DAEMON_START_TIMEOUT_MS;
-    while ((yield* Clock.currentTimeMillis) < deadline) {
-      if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
-        return;
-      }
-      if (spawnErrorRef.error !== null) {
-        const spawnError = spawnErrorRef.error;
-        daemonProcess = null;
-        return yield* new MaboxCommandError({
-          operation: "ensureDaemon",
-          detail: `Could not start 'mabox dev' using '${binary}': ${spawnError.message}`,
-          cause: spawnError,
-        });
-      }
-      if (daemonProcess && daemonProcess.exitCode !== null) {
-        const exitCode = daemonProcess.exitCode;
-        const logTail = readDaemonLogTail(daemonLogPath);
-        return yield* new MaboxCommandError({
-          operation: "ensureDaemon",
-          exitCode,
-          detail: logTail
-            ? `'mabox dev' exited prematurely with code ${exitCode}: ${logTail}`
-            : `'mabox dev' exited prematurely with code ${exitCode} (log: ${daemonLogPath}).`,
-        });
-      }
-      if (daemonProcess && daemonProcess.signalCode !== null) {
-        const signalCode = daemonProcess.signalCode;
-        const logTail = readDaemonLogTail(daemonLogPath);
-        return yield* new MaboxCommandError({
-          operation: "ensureDaemon",
-          exitCode: null,
-          detail: logTail
-            ? `'mabox dev' terminated prematurely with signal ${signalCode}: ${logTail}`
-            : `'mabox dev' terminated prematurely with signal ${signalCode} (log: ${daemonLogPath}).`,
-        });
-      }
-      yield* Effect.sleep("150 millis");
-    }
-
-    const logTail = readDaemonLogTail(daemonLogPath);
-    return yield* new MaboxCommandError({
-      operation: "ensureDaemon",
-      detail: logTail
-        ? `Timed out waiting for 'mabox dev' at ${endpoint}: ${logTail}`
-        : `Timed out waiting for 'mabox dev' at ${endpoint} (log: ${daemonLogPath}).`,
-    });
   });
 
   const listGuestAgents = (): ReadonlyArray<MaboxGuestAgentInstallStatus> =>
@@ -888,47 +1051,129 @@ export const make = Effect.gen(function* () {
     } satisfies MaboxStatusResult;
   });
 
-  const resolveLatestPrebuiltArtifactsUrl = async (): Promise<string | null> => {
-    const envUrl = process.env.MABOX_ARTIFACTS_URL?.trim();
-    if (envUrl && envUrl.length > 0) return envUrl;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4_000);
-    timer.unref();
-    try {
-      const response = await fetch("https://api.github.com/repos/openma-ai/mabox/releases/latest", {
-        headers: { accept: "application/vnd.github+json" },
-        signal: controller.signal,
-      });
-      if (!response.ok) return null;
-      const release = (await response.json()) as {
-        readonly assets?: ReadonlyArray<{
-          readonly name?: string;
-          readonly browser_download_url?: string;
-        }>;
-      };
-      // oxlint-disable-next-line t3code/no-global-process-runtime -- Leaf @t3tools/mabox-runtime package has no HostProcess service dependency; selects host arch for matching GitHub release assets.
-      const archNeedle = NodeOS.arch() === "arm64" ? "arm64" : "x86_64";
-      const match = release.assets?.find(
-        (asset) =>
-          typeof asset.name === "string" &&
-          typeof asset.browser_download_url === "string" &&
-          asset.name.includes("guest-artifacts") &&
-          asset.name.endsWith(".tar.gz") &&
-          (asset.name.includes(archNeedle) || asset.name.includes("aarch64")),
-      );
-      return match?.browser_download_url ?? null;
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
+  const resolveLatestPrebuiltArtifactsUrl = async (): Promise<{
+    readonly url: string | null;
+    readonly reason: string | null;
+  }> => {
+    if (config.artifactsUrl !== undefined) {
+      const configured = config.artifactsUrl.trim();
+      return configured.length > 0
+        ? { url: configured, reason: null }
+        : { url: null, reason: "no prebuilt guest artifacts URL configured" };
     }
+    const envUrl = process.env.MABOX_ARTIFACTS_URL?.trim();
+    if (envUrl && envUrl.length > 0) return { url: envUrl, reason: null };
+
+    // oxlint-disable-next-line t3code/no-global-process-runtime -- Leaf @t3tools/mabox-runtime package has no HostProcess service dependency; selects host arch for matching GitHub release assets.
+    const hostArch = NodeOS.arch();
+    const linuxArch = canonicalGuestLinuxArch(hostArch);
+    const reasons: string[] = [];
+
+    {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ARTIFACT_LOOKUP_TIMEOUT_MS);
+      timer.unref();
+      try {
+        const response = await fetch(
+          "https://api.github.com/repos/openma-ai/mabox/releases?per_page=10",
+          {
+            headers: {
+              accept: "application/vnd.github+json",
+              "user-agent": "backchat-mabox-runtime",
+            },
+            signal: controller.signal,
+          },
+        );
+        if (response.ok) {
+          const payload = (await response.json()) as unknown;
+          const releases = Array.isArray(payload)
+            ? (payload as ReadonlyArray<GitHubReleaseSummary>)
+            : [];
+          const matched = selectPrebuiltGuestArtifactUrl(releases, hostArch);
+          if (matched) return { url: matched, reason: null };
+          reasons.push(
+            `no prebuilt mabox-guest-artifacts-linux-${linuxArch}.tar.gz asset was found in openma-ai/mabox releases`,
+          );
+        } else {
+          reasons.push(`GitHub Releases API returned HTTP ${response.status}`);
+        }
+      } catch (error) {
+        reasons.push(
+          error instanceof Error
+            ? `GitHub Releases API lookup failed (${error.message})`
+            : "GitHub Releases API lookup failed",
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Fallback when GitHub REST API is rate-limited (60 req/hr unauthenticated): release asset
+    // download URLs are not subject to REST API rate limits.
+    const directUrl = `https://github.com/openma-ai/mabox/releases/latest/download/mabox-guest-artifacts-linux-${linuxArch}.tar.gz`;
+    {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ARTIFACT_LOOKUP_TIMEOUT_MS);
+      timer.unref();
+      try {
+        const head = await fetch(directUrl, {
+          method: "HEAD",
+          redirect: "follow",
+          headers: { "user-agent": "backchat-mabox-runtime" },
+          signal: controller.signal,
+        });
+        if (head.ok) {
+          return { url: directUrl, reason: null };
+        }
+      } catch {
+        // Keep the primary failure reason from the releases lookup above.
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    return {
+      url: null,
+      reason:
+        reasons[0] ??
+        `no prebuilt mabox-guest-artifacts-linux-${linuxArch}.tar.gz asset is available`,
+    };
   };
 
-  const initialize: MaboxRuntime["Service"]["initialize"] = Effect.fn("MaboxRuntime.initialize")(
-    function* (options) {
-      if (initInFlight !== null) {
+  const getBundledArtifactsPath = (binary = getBinaryPath()): string | undefined =>
+    resolveBundledMaboxArtifactsPath(binary, {
+      explicitPath: config.bundledArtifactsPath,
+      resourcesPath: config.resourcesPath,
+    });
+
+  const needsArtifactsInstall = (): boolean => {
+    if (!hasLocalMaboxArtifacts(config)) {
+      return true;
+    }
+    const bundledPath = getBundledArtifactsPath();
+    if (!bundledPath) return false;
+    const bundledSha = readSha256SidecarSync(bundledPath);
+    const installedSha = readInstalledBundledSha256Sync(resolveLocalArtifactsDir(config));
+    // Auto-refresh artifacts installed from an older bundled app release, while leaving
+    // developer-built ~/.mabox/artifacts (which have no stamp) untouched unless forced.
+    return bundledSha !== null && installedSha !== null && bundledSha !== installedSha;
+  };
+
+  // Shares the caller's span when invoked from ensureDaemon or initialize.
+  const ensureArtifactsInitialized = Effect.fnUntraced(function* (options?: {
+    readonly url?: string | undefined;
+    readonly force?: boolean | undefined;
+    readonly requirePrebuiltUrl?: boolean | undefined;
+  }) {
+    const explicitUrl = options?.url?.trim();
+    const force = options?.force === true;
+    const requirePrebuiltUrl = options?.requirePrebuiltUrl === true;
+
+    if (initInFlight !== null) {
+      const inFlight = initInFlight;
+      if (!explicitUrl && !force && requirePrebuiltUrl) {
         yield* Effect.tryPromise({
-          try: () => initInFlight!,
+          try: () => inFlight,
           catch: (cause) =>
             new MaboxCommandError({
               operation: "init",
@@ -936,75 +1181,310 @@ export const make = Effect.gen(function* () {
               cause,
             }),
         });
-        return yield* status();
+        return;
+      }
+      // Wait for the active init process to settle before starting an explicit or forced run.
+      yield* Effect.promise(() => inFlight.catch(() => undefined));
+      if (!force && !needsArtifactsInstall()) {
+        return;
+      }
+    }
+
+    const binary = getBinaryPath();
+    const artifactsDir = resolveLocalArtifactsDir(config);
+    const bundledPath = explicitUrl ? undefined : getBundledArtifactsPath(binary);
+    initState = "running";
+    initDetail = bundledPath
+      ? "Installing bundled Linux kernel and rootfs artifacts for Mabox microVMs…"
+      : "Resolving Linux kernel and rootfs artifacts for Mabox microVMs…";
+
+    const runTask = (async () => {
+      if (bundledPath) {
+        await extractBundledArtifactsTarGz(bundledPath, artifactsDir);
+        return;
       }
 
-      const binary = getBinaryPath();
-      const explicitUrl = options?.url?.trim();
-      const force = options?.force === true;
-      initState = "running";
-      initDetail = "Preparing Linux kernel and rootfs artifacts for Mabox microVMs…";
+      const resolved = explicitUrl
+        ? { url: explicitUrl, reason: null }
+        : await resolveLatestPrebuiltArtifactsUrl();
 
-      const runTask = (async () => {
-        const resolvedUrl = explicitUrl || (await resolveLatestPrebuiltArtifactsUrl());
-        const args = ["init"];
-        if (resolvedUrl) {
-          args.push("--url", resolvedUrl);
-        }
-        if (force) {
-          args.push("--force");
-        }
-        const out = await runSubprocess({
-          command: binary,
-          args,
-          cwd: NodeOS.homedir(),
-          env: { ...process.env, ...getMaboxEnvOverrides(binary) },
-          timeoutMs: 10 * 60_000,
-        });
-        if (out.timedOut) {
-          throw new Error("Timed out waiting for 'mabox init' to finish.");
-        }
-        if (out.exitCode !== 0) {
-          const message =
-            out.stderr.trim() ||
-            out.stdout.trim() ||
-            `'mabox init' exited with code ${out.exitCode ?? "null"}.`;
-          throw new Error(message.slice(0, 800));
-        }
-      })();
+      if (!resolved.url && requirePrebuiltUrl) {
+        throw new Error(
+          `Could not locate bundled or prebuilt Mabox microVM artifacts (${resolved.reason ?? "no release asset found"}). Open Settings → Worktrees → Mabox MicroVM Sandbox to provide a guest-artifacts .tar.gz URL, or set MABOX_ARTIFACTS_URL.`,
+        );
+      }
 
-      initInFlight = runTask;
-      yield* Effect.tryPromise({
-        try: () => runTask,
-        catch: (cause) =>
-          new MaboxCommandError({
-            operation: "init",
-            detail: cause instanceof Error ? cause.message : "Mabox initialization failed.",
-            cause,
-          }),
-      }).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            initState = "succeeded";
-            initDetail = "Mabox microVM artifacts are ready.";
-          }),
-        ),
-        Effect.tapError((error) =>
-          Effect.sync(() => {
-            initState = "failed";
-            initDetail = error.detail;
-          }),
-        ),
-        Effect.ensuring(
-          Effect.sync(() => {
+      initDetail = resolved.url
+        ? "Downloading Linux kernel and rootfs artifacts for Mabox microVMs…"
+        : "Preparing Linux kernel and rootfs artifacts for Mabox microVMs…";
+
+      const args = ["init"];
+      if (artifactsDirOverride) {
+        args.push("--dir", artifactsDir);
+      }
+      if (resolved.url) {
+        args.push("--url", resolved.url);
+      }
+      if (force) {
+        args.push("--force");
+      }
+      const out = await runSubprocess({
+        command: binary,
+        args,
+        cwd: NodeOS.homedir(),
+        env: { ...process.env, ...getMaboxEnvOverrides(binary) },
+        timeoutMs: 10 * 60_000,
+      });
+      if (out.timedOut) {
+        throw new Error("Timed out waiting for 'mabox init' to finish.");
+      }
+      if (out.exitCode !== 0) {
+        const rawMessage =
+          out.stderr.trim() ||
+          out.stdout.trim() ||
+          `'mabox init' exited with code ${out.exitCode ?? "null"}.`;
+        if (!resolved.url && /build-local-vm-artifacts\.sh/i.test(rawMessage)) {
+          throw new Error(
+            `Could not locate bundled or prebuilt Mabox microVM artifacts (${resolved.reason ?? "no release asset found"}) and no local mabox source checkout is available. Open Settings → Worktrees → Mabox MicroVM Sandbox to provide a guest-artifacts .tar.gz URL, or set MABOX_ARTIFACTS_URL.`,
+          );
+        }
+        throw new Error(rawMessage.slice(0, 800));
+      }
+    })();
+
+    initInFlight = runTask;
+    yield* Effect.tryPromise({
+      try: () => runTask,
+      catch: (cause) =>
+        new MaboxCommandError({
+          operation: "init",
+          detail: cause instanceof Error ? cause.message : "Mabox initialization failed.",
+          cause,
+        }),
+    }).pipe(
+      Effect.tap(() =>
+        Effect.sync(() => {
+          initState = "succeeded";
+          initDetail = "Mabox microVM artifacts are ready.";
+        }),
+      ),
+      Effect.tapError((error) =>
+        Effect.sync(() => {
+          initState = "failed";
+          initDetail = error.detail;
+        }),
+      ),
+      Effect.ensuring(
+        Effect.sync(() => {
+          if (initInFlight === runTask) {
             initInFlight = null;
-          }),
-        ),
-      );
+          }
+        }),
+      ),
+    );
+  });
 
+  const initialize: MaboxRuntime["Service"]["initialize"] = Effect.fn("MaboxRuntime.initialize")(
+    function* (options) {
+      yield* ensureArtifactsInitialized(options);
       return yield* status();
     },
   );
+
+  // Shares the enclosing MaboxRuntime.ensureDaemon span without creating duplicate child spans on retry.
+  const startAndAwaitLocalDaemon = Effect.fnUntraced(function* (
+    binary: string,
+    listenAddr: string,
+  ) {
+    const spawnErrorRef: { error: Error | null } = { error: null };
+    if (
+      daemonProcess === null ||
+      daemonProcess.exitCode !== null ||
+      daemonProcess.signalCode !== null
+    ) {
+      const spawned = yield* Effect.try({
+        try: () => {
+          NodeFS.mkdirSync(daemonStateDir, { recursive: true });
+          const logFd = NodeFS.openSync(daemonLogPath, "w");
+          try {
+            return NodeChildProcess.spawn(
+              binary,
+              ["dev", "--addr", listenAddr, "--state-dir", daemonStateDir],
+              {
+                cwd: NodeOS.homedir(),
+                env: { ...process.env, ...getMaboxEnvOverrides(binary) },
+                stdio: ["ignore", logFd, logFd],
+              },
+            );
+          } finally {
+            NodeFS.closeSync(logFd);
+          }
+        },
+        catch: (cause) =>
+          new MaboxCommandError({
+            operation: "ensureDaemon",
+            detail: `Could not start 'mabox dev' using '${binary}'.`,
+            cause,
+          }),
+      });
+      spawned.on("error", (error) => {
+        spawnErrorRef.error = error;
+      });
+      spawned.unref();
+      daemonProcess = spawned;
+      daemonGeneration += 1;
+    }
+
+    const watchedProcess = daemonProcess;
+    const deadline = (yield* Clock.currentTimeMillis) + DAEMON_START_TIMEOUT_MS;
+    while ((yield* Clock.currentTimeMillis) < deadline) {
+      if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
+        return;
+      }
+      if (spawnErrorRef.error !== null) {
+        const spawnError = spawnErrorRef.error;
+        if (daemonProcess === watchedProcess) {
+          daemonProcess = null;
+        }
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          detail: `Could not start 'mabox dev' using '${binary}': ${spawnError.message}`,
+          cause: spawnError,
+        });
+      }
+      if (watchedProcess && watchedProcess.exitCode !== null) {
+        const exitCode = watchedProcess.exitCode;
+        if (daemonProcess === watchedProcess) {
+          daemonProcess = null;
+        }
+        const logTail = readDaemonLogTail(daemonLogPath);
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          exitCode,
+          detail: logTail
+            ? `'mabox dev' exited prematurely with code ${exitCode}: ${logTail}`
+            : `'mabox dev' exited prematurely with code ${exitCode} (log: ${daemonLogPath}).`,
+        });
+      }
+      if (watchedProcess && watchedProcess.signalCode !== null) {
+        const signalCode = watchedProcess.signalCode;
+        if (daemonProcess === watchedProcess) {
+          daemonProcess = null;
+        }
+        const logTail = readDaemonLogTail(daemonLogPath);
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          exitCode: null,
+          detail: logTail
+            ? `'mabox dev' terminated prematurely with signal ${signalCode}: ${logTail}`
+            : `'mabox dev' terminated prematurely with signal ${signalCode} (log: ${daemonLogPath}).`,
+        });
+      }
+      yield* Effect.sleep("150 millis");
+    }
+
+    const logTail = readDaemonLogTail(daemonLogPath);
+    return yield* new MaboxCommandError({
+      operation: "ensureDaemon",
+      detail: logTail
+        ? `Timed out waiting for 'mabox dev' at ${endpoint}: ${logTail}`
+        : `Timed out waiting for 'mabox dev' at ${endpoint} (log: ${daemonLogPath}).`,
+    });
+  });
+
+  const ensureDaemonCore = Effect.fn("MaboxRuntime.ensureDaemon")(function* () {
+    if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
+      return;
+    }
+    if (!isLocalMaboxEndpoint(endpoint)) {
+      return yield* new MaboxCommandError({
+        operation: "ensureDaemon",
+        detail: `Remote Mabox endpoint '${endpoint}' is not reachable.`,
+      });
+    }
+
+    let attemptedAutoInit = false;
+    let autoInitError: MaboxCommandError | null = null;
+    const autoInitEnabled = shouldAutoInitMabox(config);
+
+    if (initInFlight !== null || (autoInitEnabled && needsArtifactsInstall())) {
+      attemptedAutoInit = true;
+      yield* ensureArtifactsInitialized({ requirePrebuiltUrl: true }).pipe(
+        Effect.catchTags({
+          MaboxCommandError: (error) =>
+            Effect.sync(() => {
+              autoInitError = error;
+            }),
+        }),
+      );
+    }
+
+    if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
+      return;
+    }
+
+    const binary = getBinaryPath();
+    const parsedUrl = new URL(endpoint);
+    const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || "8080"}`;
+
+    const firstAttempt = yield* startAndAwaitLocalDaemon(binary, listenAddr).pipe(Effect.result);
+    if (firstAttempt._tag === "Success") {
+      return;
+    }
+
+    const daemonError = firstAttempt.failure;
+    if (!isMissingArtifactsDaemonError(daemonError.detail)) {
+      return yield* daemonError;
+    }
+
+    if (!attemptedAutoInit && autoInitEnabled) {
+      attemptedAutoInit = true;
+      const initResult = yield* ensureArtifactsInitialized({
+        force: hasLocalMaboxArtifacts(config),
+        requirePrebuiltUrl: true,
+      }).pipe(Effect.result);
+      if (initResult._tag === "Success") {
+        return yield* startAndAwaitLocalDaemon(binary, listenAddr);
+      }
+      autoInitError = initResult.failure;
+    }
+
+    const artifactsDir = resolveLocalArtifactsDir(config);
+    const reasonSuffix = autoInitError
+      ? ` Automatic initialization failed: ${autoInitError.detail}`
+      : " Run 'Initialize VM' in Settings → Worktrees → Mabox MicroVM Sandbox (or set MABOX_ARTIFACTS_URL).";
+    return yield* new MaboxCommandError({
+      operation: "ensureDaemon",
+      exitCode: daemonError.exitCode,
+      detail: `Mabox local microVM artifacts are missing under ${artifactsDir}.${reasonSuffix}`,
+      cause: autoInitError ?? daemonError,
+    });
+  });
+
+  const coldStart = createMaboxColdStartCoordinator<
+    MaboxForkInput,
+    MaboxForkResult,
+    MaboxCommandError
+  >({
+    scope,
+    endpoint,
+    ensureDaemon: () => ensureDaemonCore(),
+    getDaemonGeneration: () => daemonGeneration,
+    makeError: (input) =>
+      new MaboxCommandError({
+        operation: input.operation,
+        ...(input.exitCode === undefined ? {} : { exitCode: input.exitCode }),
+        detail: input.detail,
+      }),
+    runCli: (input) => runMaboxCli(input),
+    forkWorktree: (input) => forkWorktree(input),
+    getForkAnchorDir: (result) => result.anchor.anchorDir,
+    isGuestAgentInstalled: (kind) =>
+      listGuestAgents().some((item) => item.kind === kind && item.installed),
+    ensureGuestAgent: (kind, options) => ensureGuestAgent(kind, options),
+  });
+
+  const ensureDaemon: MaboxRuntime["Service"]["ensureDaemon"] = () => coldStart.warmRuntime();
 
   const listWorktrees: MaboxRuntime["Service"]["listWorktrees"] = Effect.fn(
     "MaboxRuntime.listWorktrees",
@@ -1152,6 +1632,7 @@ export const make = Effect.gen(function* () {
 
   const exec: MaboxRuntime["Service"]["exec"] = Effect.fn("MaboxRuntime.exec")(
     function* (anchor, input) {
+      yield* coldStart.ensureSandboxRunning(anchor);
       const guestCwd =
         input.cwd !== undefined
           ? resolveGuestCwd(anchor, input.cwd)
@@ -1177,16 +1658,34 @@ export const make = Effect.gen(function* () {
       }
       args.push("--", input.command, ...input.args);
 
+      // Give the outer CLI wrapper a small buffer above the guest `--timeout-ms` so
+      // in-VM timeouts report cleanly before the outer wrapper kills the CLI process.
+      const cliTimeoutMs =
+        input.timeoutMs !== undefined && input.timeoutMs > 0
+          ? Math.ceil(input.timeoutMs) + 5_000
+          : undefined;
       const out = yield* runMaboxCli({
         operation: `exec(${input.command})`,
         args,
         cwd: anchor.repoRoot,
         stdin: input.stdin,
-        timeoutMs: input.timeoutMs,
+        timeoutMs: cliTimeoutMs,
         maxOutputBytes: input.maxOutputBytes,
         allowNonZeroExit: true,
         onStdoutChunk: input.onStdoutChunk,
-      });
+      }).pipe(
+        Effect.tapError(() =>
+          Effect.sync(() => {
+            coldStart.invalidateSandbox(anchor.anchorDir);
+          }),
+        ),
+      );
+
+      if (!out.timedOut && out.exitCode !== null) {
+        coldStart.markSandboxWarm(anchor.anchorDir, yield* Clock.currentTimeMillis);
+      } else {
+        coldStart.invalidateSandbox(anchor.anchorDir);
+      }
 
       return {
         exitCode: out.exitCode ?? 1,
@@ -1198,21 +1697,73 @@ export const make = Effect.gen(function* () {
     },
   );
 
+  const renameBranch: MaboxRuntime["Service"]["renameBranch"] = Effect.fn(
+    "MaboxRuntime.renameBranch",
+  )(function* (anchor, input) {
+    const oldBranch = input.oldBranch.trim();
+    const requestedBranch = input.newBranch.trim();
+    if (!requestedBranch) {
+      return yield* new MaboxCommandError({
+        operation: "renameBranch",
+        detail: "Target branch name must not be empty.",
+      });
+    }
+    if (oldBranch === requestedBranch) {
+      if (anchor.branch !== requestedBranch) {
+        writeMaboxAnchorSync({ ...anchor, branch: requestedBranch });
+      }
+      return { branch: requestedBranch };
+    }
+
+    const exact = input.exactName === true ? "1" : "0";
+    // Fresh staged Mabox worktrees stay on `baseRef` until checked out, so rename `oldBranch`
+    // if it exists inside `/repo`, or create & switch to `target` with `checkout -B`.
+    const script = [
+      `OLD=${shellSingleQuote(oldBranch)}`,
+      `REQ=${shellSingleQuote(requestedBranch)}`,
+      `EXACT=${exact}`,
+      'TARGET="$REQ"',
+      'if [ "$EXACT" != "1" ]; then',
+      "  N=0",
+      '  while [ "$TARGET" != "$OLD" ] && git -c safe.directory="*" show-ref --verify --quiet "refs/heads/$TARGET"; do',
+      "    N=$((N + 1))",
+      '    TARGET="${REQ}-${N}"',
+      "  done",
+      "fi",
+      'if [ -n "$OLD" ] && git -c safe.directory="*" show-ref --verify --quiet "refs/heads/$OLD"; then',
+      '  git -c safe.directory="*" branch -m -- "$OLD" "$TARGET"',
+      "else",
+      '  git -c safe.directory="*" checkout -B "$TARGET" >/dev/null',
+      "fi",
+      'printf "%s\\n" "$TARGET"',
+    ].join("\n");
+
+    const out = yield* exec(anchor, {
+      command: "/bin/sh",
+      args: ["-ec", script],
+      timeoutMs: 60_000,
+    });
+    if (out.exitCode !== 0) {
+      return yield* new MaboxCommandError({
+        operation: "renameBranch",
+        exitCode: out.exitCode,
+        detail:
+          out.stderr.trim() ||
+          out.stdout.trim() ||
+          `Failed to rename Mabox branch from '${oldBranch}' to '${requestedBranch}'.`,
+      });
+    }
+    const finalBranch = out.stdout.trim().split(/\r?\n/).at(-1)?.trim() || requestedBranch;
+    writeMaboxAnchorSync({ ...anchor, branch: finalBranch });
+    return { branch: finalBranch };
+  });
+
   const forkWorktree: MaboxRuntime["Service"]["forkWorktree"] = Effect.fn(
     "MaboxRuntime.forkWorktree",
   )(function* (input) {
     const repoRoot = NodePath.resolve(input.repoRoot);
-    yield* ensureDaemon();
-
-    const workspaceConfigPath = NodePath.join(repoRoot, ".mabox", "workspace.toml");
-    if (!NodeFS.existsSync(workspaceConfigPath)) {
-      yield* runMaboxCli({
-        operation: "wt.init",
-        args: ["wt", "init", "--endpoint", endpoint, "--json"],
-        cwd: repoRoot,
-        timeoutMs: 30_000,
-      });
-    }
+    yield* coldStart.warmRuntime();
+    yield* coldStart.ensureWorkspaceConfig(repoRoot);
 
     const nowMs = yield* Clock.currentTimeMillis;
     const nowIso = DateTime.formatIso(yield* DateTime.now);
@@ -1288,8 +1839,9 @@ export const make = Effect.gen(function* () {
       createdAt: nowIso,
     });
 
-    // If the microVM is already running (eager mode), align the guest HEAD branch right away.
+    // If the microVM is already running (eager mode), mark it warm and align the guest HEAD branch right away.
     if (input.eager) {
+      coldStart.markSandboxWarm(anchor.anchorDir, yield* Clock.currentTimeMillis);
       yield* exec(anchor, {
         command: "/bin/sh",
         args: [
@@ -1839,6 +2391,7 @@ export const make = Effect.gen(function* () {
       allowNonZeroExit: true,
     });
     yield* Effect.sync(() => {
+      coldStart.invalidateSandbox(anchor.anchorDir);
       NodeFS.rmSync(anchor.anchorDir, { recursive: true, force: true });
       invalidateMaboxAnchorCache(anchor.anchorDir);
     });
@@ -1865,6 +2418,7 @@ export const make = Effect.gen(function* () {
       worktreeName: input.worktreeName,
     });
     yield* Effect.sync(() => {
+      coldStart.invalidateSandbox(anchorDir);
       if (NodeFS.existsSync(anchorDir)) {
         NodeFS.rmSync(anchorDir, { recursive: true, force: true });
         invalidateMaboxAnchorCache(anchorDir);
@@ -1939,17 +2493,14 @@ export const make = Effect.gen(function* () {
     };
   };
 
-  // Non-blocking first-launch auto-initialization: if artifacts are missing and a
-  // prebuilt release URL is available (env or openma-ai/mabox release), download in background.
-  if (shouldAutoInitMaboxOnBoot() && !hasLocalMaboxArtifacts()) {
-    yield* Effect.forkDetach(
-      Effect.promise(resolveLatestPrebuiltArtifactsUrl).pipe(
-        Effect.flatMap((prebuiltUrl) =>
-          prebuiltUrl ? initialize({ url: prebuiltUrl }).pipe(Effect.ignore) : Effect.void,
-        ),
-        Effect.ignore,
-      ),
-    );
+  // Non-blocking boot cold-start: unpack bundled guest artifacts offline and pre-start
+  // the local `mabox dev` daemon so runtime startup is already warm before the first thread.
+  if (
+    shouldAutoInitMabox(config) &&
+    isLocalMaboxEndpoint(endpoint) &&
+    (needsArtifactsInstall() || hasLocalMaboxArtifacts(config))
+  ) {
+    yield* Effect.forkScoped(coldStart.warmRuntime().pipe(Effect.ignore));
   }
 
   return MaboxRuntime.of({
@@ -1960,7 +2511,13 @@ export const make = Effect.gen(function* () {
     logSteps,
     forkFromWorktree,
     ensureDaemon,
+    warmRuntime: coldStart.warmRuntime,
+    warmProject: coldStart.warmProject,
+    projectWarmStatus: coldStart.projectWarmStatus,
+    ensureSandboxRunning: coldStart.ensureSandboxRunning,
+    prepareWorkspace: coldStart.prepareWorkspace,
     forkWorktree,
+    renameBranch,
     exec,
     readFile,
     writeFile,

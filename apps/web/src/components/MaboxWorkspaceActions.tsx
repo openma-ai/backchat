@@ -1,7 +1,9 @@
+import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentId,
   MaboxDiffResult,
   MaboxPreviewResult,
+  MaboxProjectWarmStateSchema,
   MaboxPublishMode,
   MaboxPublishResult,
   MaboxStatusResult,
@@ -29,7 +31,7 @@ import {
   SquareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { m } from "../i18n/messages";
 import { maboxEnvironment } from "../state/mabox";
@@ -173,33 +175,30 @@ export const MaboxWorkspaceActions = memo(function MaboxWorkspaceActions({
     }
     if (busyAction !== null) return;
     setBusyAction("diff");
-    try {
-      const result = await runDiff({ environmentId, input: { cwd } });
-      if (result._tag === "Success") {
-        const count = result.value.filesChanged;
-        const changedFiles = [
-          ...result.value.added,
-          ...result.value.modified,
-          ...result.value.deleted,
-        ];
-        toastManager.add(
-          stackedThreadToast({
-            type: "info",
-            title:
-              count === 0
-                ? gt`Mabox microVM is clean`
-                : gt`${{ count }} changed files in Mabox microVM`,
-            description:
-              changedFiles.slice(0, 8).join(", ") ||
-              `+${result.value.insertions} / -${result.value.deletions}`,
-          }),
-        );
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to inspect Mabox diff`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const result = await runDiff({ environmentId, input: { cwd } });
+    if (result._tag === "Success") {
+      const count = result.value.filesChanged;
+      const changedFiles = [
+        ...result.value.added,
+        ...result.value.modified,
+        ...result.value.deleted,
+      ];
+      toastManager.add(
+        stackedThreadToast({
+          type: "info",
+          title:
+            count === 0
+              ? gt`Mabox microVM is clean`
+              : gt`${{ count }} changed files in Mabox microVM`,
+          description:
+            changedFiles.slice(0, 8).join(", ") ||
+            `+${result.value.insertions} / -${result.value.deletions}`,
+        }),
+      );
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to inspect Mabox diff`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const openPublishDialog = () => {
@@ -221,50 +220,44 @@ export const MaboxWorkspaceActions = memo(function MaboxWorkspaceActions({
   const handleConfirmPublish = async () => {
     if (busyAction !== null) return;
     setBusyAction("publish");
-    try {
-      const trimmedBranch = publishBranch.trim();
-      const trimmedMessage = publishMessage.trim();
-      const result = await runPublish({
-        environmentId,
-        input: {
-          cwd,
-          mode: publishMode,
-          ...(publishMode === "branch" && trimmedBranch ? { branch: trimmedBranch } : {}),
-          ...(trimmedMessage ? { message: trimmedMessage } : {}),
-          verify: publishVerify,
-        },
-      });
-      if (result._tag === "Success") {
-        setPublishResult(result.value);
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Published Mabox changes`,
-            description: result.value.branch
-              ? gt`Exported ${{ count: result.value.filesChanged }} files to branch ${{ branch: result.value.branch }}.`
-              : gt`Exported ${{ count: result.value.filesChanged }} changed files.`,
-          }),
-        );
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to publish Mabox changes`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const trimmedBranch = publishBranch.trim();
+    const trimmedMessage = publishMessage.trim();
+    const result = await runPublish({
+      environmentId,
+      input: {
+        cwd,
+        mode: publishMode,
+        ...(publishMode === "branch" && trimmedBranch ? { branch: trimmedBranch } : {}),
+        ...(trimmedMessage ? { message: trimmedMessage } : {}),
+        verify: publishVerify,
+      },
+    });
+    if (result._tag === "Success") {
+      setPublishResult(result.value);
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Published Mabox changes`,
+          description: result.value.branch
+            ? gt`Exported ${{ count: result.value.filesChanged }} files to branch ${{ branch: result.value.branch }}.`
+            : gt`Exported ${{ count: result.value.filesChanged }} changed files.`,
+        }),
+      );
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to publish Mabox changes`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const loadSavepoints = async () => {
     setSavepointsLoading(true);
-    try {
-      const result = await runLog({ environmentId, input: { cwd, limit: 30 } });
-      if (result._tag === "Success") {
-        setSavepoints(result.value.steps);
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to load savepoints`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setSavepointsLoading(false);
+    const result = await runLog({ environmentId, input: { cwd, limit: 30 } });
+    if (result._tag === "Success") {
+      setSavepoints(result.value.steps);
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to load savepoints`, squashAtomCommandFailure(result));
     }
+    setSavepointsLoading(false);
   };
 
   const openSavepointsDialog = () => {
@@ -275,91 +268,79 @@ export const MaboxWorkspaceActions = memo(function MaboxWorkspaceActions({
   const handleCreateSavepoint = async () => {
     if (busyAction !== null) return;
     setBusyAction("step");
-    try {
-      const message = newStepMessage.trim() || gt`Manual savepoint`;
-      const result = await runStep({
-        environmentId,
-        input: { cwd, message },
-      });
-      if (result._tag === "Success") {
-        setNewStepMessage("");
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Mabox savepoint created`,
-            description: gt`Step #${{ step: result.value.stepIndex }} (${{ sha: result.value.commitSha.slice(0, 8) }})`,
-          }),
-        );
-        await loadSavepoints();
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to create savepoint`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const message = newStepMessage.trim() || gt`Manual savepoint`;
+    const result = await runStep({
+      environmentId,
+      input: { cwd, message },
+    });
+    if (result._tag === "Success") {
+      setNewStepMessage("");
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Mabox savepoint created`,
+          description: gt`Step #${{ step: result.value.stepIndex }} (${{ sha: result.value.commitSha.slice(0, 8) }})`,
+        }),
+      );
+      await loadSavepoints();
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to create savepoint`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const handleRollbackToStep = async (step?: number) => {
     if (busyAction !== null) return;
     setBusyAction("rollback");
-    try {
-      const result = await runRollback({
-        environmentId,
-        input: step === undefined ? { cwd } : { cwd, step },
-      });
-      if (result._tag === "Success") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Rolled back Mabox microVM`,
-            description: result.value.detail || result.value.worktreeName,
-          }),
-        );
-        await loadSavepoints();
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to roll back microVM`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const result = await runRollback({
+      environmentId,
+      input: step === undefined ? { cwd } : { cwd, step },
+    });
+    if (result._tag === "Success") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Rolled back Mabox microVM`,
+          description: result.value.detail || result.value.worktreeName,
+        }),
+      );
+      await loadSavepoints();
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to roll back microVM`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const handleForkIntoNewMicroVm = async () => {
     if (busyAction !== null) return;
     setBusyAction("fork");
-    try {
-      const result = await runForkFrom({
-        environmentId,
-        input: { cwd },
-      });
-      if (result._tag === "Success") {
-        setSavepointsOpen(false);
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Forked into new MicroVM`,
-            description: gt`Created copy-on-write microVM ${{ name: result.value.worktreeName }}.`,
-          }),
-        );
-        onForkedWorktree?.(result.value);
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to fork MicroVM`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const result = await runForkFrom({
+      environmentId,
+      input: { cwd },
+    });
+    if (result._tag === "Success") {
+      setSavepointsOpen(false);
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Forked into new MicroVM`,
+          description: gt`Created copy-on-write microVM ${{ name: result.value.worktreeName }}.`,
+        }),
+      );
+      onForkedWorktree?.(result.value);
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to fork MicroVM`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const loadForwards = async () => {
     setPortsLoading(true);
-    try {
-      const result = await runPreviewList({ environmentId, input: { cwd } });
-      if (result._tag === "Success") {
-        setForwards(result.value.forwards);
-      }
-    } finally {
-      setPortsLoading(false);
+    const result = await runPreviewList({ environmentId, input: { cwd } });
+    if (result._tag === "Success") {
+      setForwards(result.value.forwards);
     }
+    setPortsLoading(false);
   };
 
   const openPortsDialog = () => {
@@ -381,44 +362,38 @@ export const MaboxWorkspaceActions = memo(function MaboxWorkspaceActions({
       return;
     }
     setBusyAction("preview");
-    try {
-      const result = await runPreview({
-        environmentId,
-        input: { cwd, guestPort: port },
-      });
-      if (result._tag === "Success") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Port forwarded`,
-            description: gt`${{ url: result.value.url }} → VM:${{ port: result.value.guestPort }}`,
-          }),
-        );
-        await loadForwards();
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to forward port`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const result = await runPreview({
+      environmentId,
+      input: { cwd, guestPort: port },
+    });
+    if (result._tag === "Success") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Port forwarded`,
+          description: gt`${{ url: result.value.url }} → VM:${{ port: result.value.guestPort }}`,
+        }),
+      );
+      await loadForwards();
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to forward port`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const handleStopPortForward = async (guestPort: number) => {
     if (busyAction !== null) return;
     setBusyAction("preview-stop");
-    try {
-      const result = await runPreviewStop({
-        environmentId,
-        input: { cwd, guestPort },
-      });
-      if (result._tag === "Success") {
-        await loadForwards();
-      } else if (result._tag === "Failure") {
-        reportError(gt`Failed to stop port forward`, squashAtomCommandFailure(result));
-      }
-    } finally {
-      setBusyAction(null);
+    const result = await runPreviewStop({
+      environmentId,
+      input: { cwd, guestPort },
+    });
+    if (result._tag === "Success") {
+      await loadForwards();
+    } else if (result._tag === "Failure") {
+      reportError(gt`Failed to stop port forward`, squashAtomCommandFailure(result));
     }
+    setBusyAction(null);
   };
 
   const handleOpenInBuiltInPreview = async (url: string) => {
@@ -953,18 +928,33 @@ export const MaboxWorkspaceActions = memo(function MaboxWorkspaceActions({
 interface MaboxDraftStatusControlProps {
   readonly environmentId: EnvironmentId;
   readonly activeDriverKind?: string | null | undefined;
+  readonly repoRoot?: string | null | undefined;
+  readonly baseRef?: string | null | undefined;
 }
 
 export const MaboxDraftStatusControl = memo(function MaboxDraftStatusControl({
   environmentId,
   activeDriverKind = null,
+  repoRoot = null,
+  baseRef = null,
 }: MaboxDraftStatusControlProps) {
   const gt = useGT();
   const [status, setStatus] = useState<MaboxStatusResult | null>(null);
   const [initializing, setInitializing] = useState(false);
+  const [warmState, setWarmState] = useState<MaboxProjectWarmStateSchema>("idle");
+  const lastWarmedKeyRef = useRef<string | null>(null);
+  const canWarmProject = useAtomValue(maboxEnvironment.warmProject.permissionAtom(environmentId));
   const runStatus = useAtomCommand(maboxEnvironment.status, { reportFailure: false });
   const runInit = useAtomCommand(maboxEnvironment.init, { reportFailure: false });
+  const runWarmProject = useAtomCommand(maboxEnvironment.warmProject, { reportFailure: false });
   const runsInVm = isDriverInVmMabox(activeDriverKind);
+
+  const isInitRunning = status?.initState === "running";
+  const canTriggerProjectWarm =
+    canWarmProject &&
+    Boolean(repoRoot) &&
+    status?.available === true &&
+    status.artifactsReady !== false;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- queries Mabox readiness once when Mabox VM workspace mode is selected on a draft thread
   useEffect(() => {
@@ -979,33 +969,78 @@ export const MaboxDraftStatusControl = memo(function MaboxDraftStatusControl({
     };
   }, [environmentId, runStatus]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes Mabox readiness while background VM artifact initialization is running
+  useEffect(() => {
+    if (!isInitRunning) return;
+    let cancelled = false;
+    const timer = setInterval(() => {
+      void runStatus({ environmentId, input: {} }).then((result) => {
+        if (!cancelled && result._tag === "Success") {
+          setStatus(result.value);
+        }
+      });
+    }, 2_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [environmentId, isInitRunning, runStatus]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pre-warms the repo base.ext4 disk image in the background while the user composes a Mabox thread
+  useEffect(() => {
+    if (!canTriggerProjectWarm || !repoRoot) return;
+    const warmKey = `${environmentId}\0${repoRoot}\0${baseRef ?? ""}`;
+    if (lastWarmedKeyRef.current === warmKey) return;
+    lastWarmedKeyRef.current = warmKey;
+    let cancelled = false;
+    setWarmState("warming");
+    void runWarmProject({
+      environmentId,
+      input: {
+        cwd: repoRoot,
+        ...(baseRef ? { baseRef } : {}),
+      },
+    }).then((result) => {
+      if (cancelled) return;
+      if (result._tag === "Success") {
+        setWarmState(result.value.state);
+      } else {
+        setWarmState("failed");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [baseRef, canTriggerProjectWarm, environmentId, repoRoot, runWarmProject]);
+
   const handleInitNow = async () => {
     if (initializing) return;
     setInitializing(true);
-    try {
-      const result = await runInit({ environmentId, input: {} });
-      if (result._tag === "Success") {
-        setStatus(result.value);
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Mabox microVM artifacts ready`,
-          }),
-        );
-      } else if (result._tag === "Failure") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Mabox initialization failed`,
-            description:
-              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-              gt`Configure artifacts in Settings → Worktrees.`,
-          }),
-        );
+    const result = await runInit({ environmentId, input: {} });
+    if (result._tag === "Success") {
+      setStatus(result.value);
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Mabox microVM artifacts ready`,
+        }),
+      );
+    } else if (result._tag === "Failure") {
+      const refreshed = await runStatus({ environmentId, input: {} });
+      if (refreshed._tag === "Success") {
+        setStatus(refreshed.value);
       }
-    } finally {
-      setInitializing(false);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Mabox initialization failed`,
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(result), m) ??
+            gt`Configure artifacts in Settings → Worktrees.`,
+        }),
+      );
     }
+    setInitializing(false);
   };
 
   if (status && status.artifactsReady === false) {
@@ -1040,6 +1075,23 @@ export const MaboxDraftStatusControl = memo(function MaboxDraftStatusControl({
     );
   }
 
+  if (warmState === "warming") {
+    return (
+      <SharedTooltipTrigger
+        render={
+          <span
+            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 text-2xs text-muted-foreground"
+            data-composer-context-control
+          >
+            <Spinner className="size-3 shrink-0" />
+            <T>Warming VM…</T>
+          </span>
+        }
+        label={gt`Pre-warming this repository's Mabox base image in the background so your microVM boots quickly.`}
+      />
+    );
+  }
+
   return (
     <SharedTooltipTrigger
       render={
@@ -1058,7 +1110,9 @@ export const MaboxDraftStatusControl = memo(function MaboxDraftStatusControl({
       }
       label={
         runsInVm
-          ? gt`This thread will boot an isolated Linux microVM and run the coding agent inside it.`
+          ? warmState === "ready"
+            ? gt`Mabox base image is warm. This thread will boot an isolated Linux microVM and run the coding agent inside it.`
+            : gt`This thread will boot an isolated Linux microVM and run the coding agent inside it.`
           : gt`This provider runs on the host machine. Switch to Antigravity, Pi, Factory Droid, Claude Code, or Codex for full in-VM isolation.`
       }
     />

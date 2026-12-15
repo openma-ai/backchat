@@ -2525,6 +2525,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
 const stageMaboxBinary = Effect.fn("stageMaboxBinary")(function* (input: {
   readonly stageResourcesDir: string;
   readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -2533,14 +2534,14 @@ const stageMaboxBinary = Effect.fn("stageMaboxBinary")(function* (input: {
     Config.option,
   );
   if (Option.isNone(configuredPath)) {
-    return { bundled: false, vzHelperBundled: false };
+    return { bundled: false, vzHelperBundled: false, guestArtifactsBundled: false };
   }
   const sourcePath = configuredPath.value.trim();
   if (sourcePath.length === 0 || !(yield* fs.exists(sourcePath))) {
     yield* Effect.logWarning(
       `[desktop-artifact] Configured mabox binary not found at '${sourcePath}'; skipping bundle.`,
     );
-    return { bundled: false, vzHelperBundled: false };
+    return { bundled: false, vzHelperBundled: false, guestArtifactsBundled: false };
   }
   const binaryName = input.platform === "win" ? "mabox.exe" : "mabox";
   const destinationDirectory = path.join(input.stageResourcesDir, "mabox");
@@ -2572,7 +2573,42 @@ const stageMaboxBinary = Effect.fn("stageMaboxBinary")(function* (input: {
     }
   }
 
-  return { bundled: true, vzHelperBundled };
+  let guestArtifactsBundled = false;
+  if (input.platform === "mac" || input.platform === "linux") {
+    const linuxArch = input.arch === "arm64" ? "aarch64" : "x86_64";
+    const configuredArtifactsPath = yield* Config.String("T3CODE_MABOX_GUEST_ARTIFACTS_PATH").pipe(
+      Config.orElse(() => Config.String("MABOX_GUEST_ARTIFACTS_TARBALL")),
+      Config.option,
+    );
+    const sourceDir = path.dirname(sourcePath);
+    const artifactCandidates = [
+      ...(Option.isSome(configuredArtifactsPath) ? [configuredArtifactsPath.value.trim()] : []),
+      path.join(sourceDir, "guest-artifacts.tar.gz"),
+      path.join(sourceDir, `mabox-guest-artifacts-linux-${linuxArch}.tar.gz`),
+    ].filter((candidate) => candidate.length > 0);
+
+    for (const candidate of artifactCandidates) {
+      if (!(yield* fs.exists(candidate))) continue;
+      const stat = yield* fs.stat(candidate).pipe(Effect.option);
+      if (Option.isNone(stat) || stat.value.type !== "File") continue;
+
+      const archiveDest = path.join(destinationDirectory, "guest-artifacts.tar.gz");
+      yield* fs.copyFile(candidate, archiveDest);
+      const archiveBytes = yield* fs.readFile(archiveDest);
+      const sha256 = NodeCrypto.createHash("sha256").update(archiveBytes).digest("hex");
+      yield* fs.writeFileString(
+        path.join(destinationDirectory, "guest-artifacts.tar.gz.sha256"),
+        `${sha256}  guest-artifacts.tar.gz\n`,
+      );
+      guestArtifactsBundled = true;
+      yield* Effect.log(
+        `[desktop-artifact] Bundled mabox guest artifacts from ${candidate} (sha256: ${sha256.slice(0, 12)}).`,
+      );
+      break;
+    }
+  }
+
+  return { bundled: true, vzHelperBundled, guestArtifactsBundled };
 });
 
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
@@ -4165,6 +4201,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const maboxStaging = yield* stageMaboxBinary({
     stageResourcesDir,
     platform: options.platform,
+    arch: options.arch,
   });
   const maboxBundled = maboxStaging.bundled;
 

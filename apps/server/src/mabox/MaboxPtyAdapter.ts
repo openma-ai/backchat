@@ -20,6 +20,16 @@ export const layer = Layer.effect(
           return yield* inner.spawn(input);
         }
         const spec = mabox.buildShellSpawnSpec(anchor, { cwd: input.cwd });
+        yield* mabox.ensureSandboxRunning(anchor).pipe(
+          Effect.mapError(
+            (cause) =>
+              new PtyAdapter.PtySpawnError({
+                adapter: "mabox",
+                shell: spec.executable,
+                cause,
+              }),
+          ),
+        );
         return yield* inner.spawn({
           ...input,
           shell: spec.executable,

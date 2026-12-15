@@ -2017,12 +2017,19 @@ export const layerQueryRunner: Layer.Layer<
           ? maboxService.findAnchor(queryOptions.cwd)
           : null;
       if (maboxService !== undefined && maboxAnchor !== null) {
-        yield* maboxService
-          .ensureGuestAgent("claude")
-          .pipe(Effect.mapError((cause) => queryRunnerError(cause, "mabox.ensureGuestAgent")));
-        yield* maboxService
-          .ensureDaemon()
-          .pipe(Effect.mapError((cause) => queryRunnerError(cause, "mabox.ensureDaemon")));
+        yield* Effect.all(
+          [
+            maboxService
+              .ensureGuestAgent("claude")
+              .pipe(Effect.mapError((cause) => queryRunnerError(cause, "mabox.ensureGuestAgent"))),
+            maboxService
+              .ensureSandboxRunning(maboxAnchor)
+              .pipe(
+                Effect.mapError((cause) => queryRunnerError(cause, "mabox.ensureSandboxRunning")),
+              ),
+          ],
+          { concurrency: "unbounded" },
+        );
       }
       // The SDK can prepend a scope wrapper to native binaries; script entries run through node.
       const binaryPath = queryOptions.pathToClaudeCodeExecutable;

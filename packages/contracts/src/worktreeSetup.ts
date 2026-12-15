@@ -17,6 +17,7 @@ export const WorktreeSetupStageId = Schema.Literals([
   "fetch",
   "checkout",
   "submodules",
+  "sandbox",
   "setup-script",
   "agent",
 ]);
@@ -91,6 +92,7 @@ export const WORKTREE_SETUP_STAGE_ORDER: ReadonlyArray<WorktreeSetupStageId> = [
   "fetch",
   "checkout",
   "submodules",
+  "sandbox",
   "setup-script",
   "agent",
 ];
@@ -103,6 +105,8 @@ export function worktreeSetupStageLabel(id: WorktreeSetupStageId): string {
       return "Check out files";
     case "submodules":
       return "Init submodules";
+    case "sandbox":
+      return "Start microVM";
     case "setup-script":
       return "Run setup script";
     case "agent":

@@ -26,6 +26,7 @@ const WORKTREE_SETUP_STAGE_LABELS: Readonly<Record<string, string>> = {
   "Fetch base branch": msg("Fetch base branch"),
   "Check out files": msg("Check out files"),
   "Init submodules": msg("Init submodules"),
+  "Start microVM": msg("Start microVM"),
   "Run setup script": msg("Run setup script"),
   "Start agent": msg("Start agent"),
 };

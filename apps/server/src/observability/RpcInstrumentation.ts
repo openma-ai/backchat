@@ -300,6 +300,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.maboxPreviewList]: "mabox",
   [WS_METHODS.maboxPreviewStop]: "mabox",
   [WS_METHODS.maboxProvisionAgent]: "mabox",
+  [WS_METHODS.maboxWarmProject]: "mabox",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

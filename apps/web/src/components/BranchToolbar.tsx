@@ -1004,6 +1004,8 @@ export const BranchToolbar = memo(function BranchToolbar({
         <MaboxDraftStatusControl
           environmentId={environmentId}
           activeDriverKind={activeDriverKind}
+          repoRoot={showGitControls ? (activeProject?.workspaceRoot ?? null) : null}
+          baseRef={activeThreadBranchOverride ?? null}
         />
       ) : null}
       {trailing}

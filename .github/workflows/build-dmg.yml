@@ -144,11 +144,16 @@ jobs:
 
           cache_dir="/Volumes/Media/mabox-ci/cache/mabox/$remote_sha"
           if [[ -x "$cache_dir/mabox" && -x "$cache_dir/mabox-vz-helper" ]]; then
-            echo "Mabox binary cache HIT ($remote_sha): skipping git clone, cargo build, and swiftc."
+            echo "Mabox binary cache HIT ($remote_sha): skipping cargo build and swiftc."
             echo "MABOX_BIN_CACHE_HIT=true" >> "$GITHUB_ENV"
             echo "T3CODE_MABOX_BIN_PATH=$cache_dir/mabox" >> "$GITHUB_ENV"
             echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$cache_dir/mabox-vz-helper" >> "$GITHUB_ENV"
-            exit 0
+            if [[ -s "$cache_dir/guest-artifacts.tar.gz" ]]; then
+              echo "Mabox guest artifacts cache HIT ($remote_sha): skipping guest artifact build."
+              echo "MABOX_GUEST_ARTIFACTS_CACHE_HIT=true" >> "$GITHUB_ENV"
+              echo "T3CODE_MABOX_GUEST_ARTIFACTS_PATH=$cache_dir/guest-artifacts.tar.gz" >> "$GITHUB_ENV"
+              exit 0
+            fi
           fi
 
           rm -rf "$RUNNER_TEMP/mabox"
@@ -203,6 +208,56 @@ jobs:
           else
             echo "T3CODE_MABOX_BIN_PATH=$bin" >> "$GITHUB_ENV"
             echo "T3CODE_MABOX_VZ_HELPER_BIN_PATH=$vz_bin" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build or fetch bundled Mabox guest VM artifacts
+        if: env.MABOX_GUEST_ARTIFACTS_CACHE_HIT != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tarball_out="$RUNNER_TEMP/mabox-guest-artifacts-linux-aarch64.tar.gz"
+          hv_support="$(sysctl -n kern.hv_support 2>/dev/null || echo 0)"
+          if [[ "$hv_support" == "1" && -f "$RUNNER_TEMP/mabox/scripts/build-local-vm-artifacts.sh" ]]; then
+            echo "Building standalone Linux arm64 guest VM artifacts natively via Apple Virtualization.framework..."
+            if [[ -d /Volumes/Media/mabox-ci ]]; then
+              export MABOX_CACHE_DIR="/Volumes/Media/mabox-ci/cache/mabox-guest-build"
+            fi
+            MABOX_ARTIFACTS_DIR="$RUNNER_TEMP/mabox-guest-artifacts" \
+            MABOX_OUTPUT_TARBALL="$tarball_out" \
+            MABOX_EXTRA_ROOTFS_PKGS="nodejs" \
+            MABOX_FORCE_REBUILD=1 \
+              bash "$RUNNER_TEMP/mabox/scripts/build-local-vm-artifacts.sh"
+          else
+            echo "Host lacks Virtualization.framework; downloading prebuilt Linux arm64 guest artifacts..."
+            curl -fsSL \
+              "https://github.com/openma-ai/mabox/releases/latest/download/mabox-guest-artifacts-linux-aarch64.tar.gz" \
+              -o "$tarball_out"
+            if curl -fsSL \
+              "https://github.com/openma-ai/mabox/releases/latest/download/mabox-guest-artifacts-linux-aarch64.tar.gz.sha256" \
+              -o "${tarball_out}.sha256"; then
+              expected="$(awk 'NR == 1 {print $1}' "${tarball_out}.sha256" | tr '[:upper:]' '[:lower:]' | tr -d '\r')"
+              actual="$(shasum -a 256 "$tarball_out" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')"
+              if [[ -n "$expected" && "$expected" != "$actual" ]]; then
+                echo "error: guest artifacts SHA-256 mismatch (expected $expected, got $actual)" >&2
+                exit 1
+              fi
+            fi
+          fi
+
+          test -s "$tarball_out"
+          listing="$(tar -tzf "$tarball_out")"
+          grep -Eq '(^|/)vmlinux$' <<< "$listing"
+          grep -Eq '(^|/)initramfs\.img$' <<< "$listing"
+          grep -Eq '(^|/)rootfs\.ext4$' <<< "$listing"
+
+          if [[ -d /Volumes/Media/mabox-ci ]]; then
+            cache_dir="/Volumes/Media/mabox-ci/cache/mabox/${mabox_sha}"
+            mkdir -p "$cache_dir"
+            cp -f "$tarball_out" "$cache_dir/guest-artifacts.tar.gz"
+            shasum -a 256 "$cache_dir/guest-artifacts.tar.gz" | awk '{print $1 "  guest-artifacts.tar.gz"}' > "$cache_dir/guest-artifacts.tar.gz.sha256"
+            echo "T3CODE_MABOX_GUEST_ARTIFACTS_PATH=$cache_dir/guest-artifacts.tar.gz" >> "$GITHUB_ENV"
+          else
+            echo "T3CODE_MABOX_GUEST_ARTIFACTS_PATH=$tarball_out" >> "$GITHUB_ENV"
           fi
 
       - name: Save Cargo registry and Mabox target cache

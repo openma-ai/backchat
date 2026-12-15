@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off -- guest agent cache downloads verified Linux arm64 binaries to host disk for read-only virtiofs mounting.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch -- guest agent cache downloads verified Linux arm64 binaries to host disk for read-only virtiofs mounting.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
@@ -1146,7 +1146,7 @@ export function buildGuestAgentInvocation(input: {
 
   switch (input.kind) {
     case "antigravity": {
-      guestEnv.AGY_CLI_DISABLE_AUTO_UPDATE = "1";
+      guestEnv.AGY_CLI_DISABLE_AUTO_UPDATE = "true";
       guestEnv.AGY_ACP_FORCE_FILE_STORAGE = "1";
       return {
         kind: "antigravity",

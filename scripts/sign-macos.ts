@@ -4,6 +4,7 @@ const VZ_HELPER_SUFFIX = "/Contents/Resources/mabox/mabox-vz-helper";
 const NON_EXECUTABLE_RESOURCE_SEGMENTS = [
   "/Contents/Resources/server-compile-cache/",
   "/Contents/Resources/app.asar.unpacked/apps/server/dist/client/assets/",
+  "/Contents/Resources/mabox/guest-artifacts.tar.gz",
 ] as const;
 
 function shouldIgnoreNonExecutableData(filePath: string): boolean {

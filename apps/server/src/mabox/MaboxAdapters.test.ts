@@ -29,6 +29,7 @@ const sampleAnchor: MaboxRuntime.MaboxWorkspaceAnchor = {
 
 const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Service"]>) => {
   const execCalls: Array<MaboxRuntime.MaboxExecInput> = [];
+  const ensureSandboxCalls: Array<string> = [];
   const defaultShape: MaboxRuntime.MaboxRuntime["Service"] = {
     findAnchor: (cwd) => (cwd.startsWith(sampleAnchor.anchorDir) ? sampleAnchor : null),
     status: () =>
@@ -88,7 +89,38 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Ser
         parentWorktree: anchor.worktreeName,
       });
     },
-    ensureDaemon: () => Effect.succeed("http://127.0.0.1:4183"),
+    ensureDaemon: () => Effect.void,
+    warmRuntime: () => Effect.void,
+    warmProject: (input) =>
+      Effect.succeed({
+        repoRoot: input.repoRoot,
+        state: "ready" as const,
+        detail: "Base disk image is ready.",
+        baseRef: input.baseRef ?? null,
+        checkedOutCommit: "abc123",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      }),
+    projectWarmStatus: (repoRoot) => ({
+      repoRoot,
+      state: "ready" as const,
+      detail: "Base disk image is ready.",
+      baseRef: null,
+      checkedOutCommit: "abc123",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    }),
+    ensureSandboxRunning: (anchor) =>
+      Effect.sync(() => {
+        ensureSandboxCalls.push(anchor.anchorDir);
+      }),
+    prepareWorkspace: () =>
+      Effect.succeed({
+        anchor: sampleAnchor,
+        worktreePath: sampleAnchor.anchorDir,
+        branch: sampleAnchor.branch,
+        worktreeName: sampleAnchor.worktreeName,
+        sandboxId: "sb-1",
+        state: "running",
+      }),
     forkWorktree: () =>
       Effect.succeed({
         anchor: sampleAnchor,
@@ -98,6 +130,7 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Ser
         sandboxId: "sb-1",
         state: "staged",
       }),
+    renameBranch: (_anchor, input) => Effect.succeed({ branch: input.newBranch }),
     exec: (_anchor, options) => {
       execCalls.push(options);
       return Effect.succeed({
@@ -194,6 +227,7 @@ const makeFakeMaboxRuntime = (overrides?: Partial<MaboxRuntime.MaboxRuntime["Ser
   };
   return {
     execCalls,
+    ensureSandboxCalls,
     layer: Layer.succeed(MaboxRuntime.MaboxRuntime, MaboxRuntime.MaboxRuntime.of(defaultShape)),
   };
 };
@@ -243,6 +277,7 @@ describe("Mabox server Effect-TS service decorators", () => {
       }).pipe(Effect.provide(layer));
 
       expect(spawns).toHaveLength(2);
+      expect(fakeMabox.ensureSandboxCalls).toEqual([sampleAnchor.anchorDir]);
       expect(spawns[0]?.shell).toBe("/usr/local/bin/mabox");
       expect(spawns[0]?.args).toEqual(["wt", "shell", "wt-1", "--cwd", "/repo"]);
       expect(spawns[1]?.shell).toBe("/bin/zsh");
@@ -283,6 +318,7 @@ describe("Mabox server Effect-TS service decorators", () => {
           command: "git",
           cwd: sampleAnchor.anchorDir,
           args: ["rev-parse", "--show-toplevel"],
+          timeoutMs: 5_000,
         });
         const hostOut = yield* vcs.run({
           operation: "rev-parse",
@@ -293,8 +329,10 @@ describe("Mabox server Effect-TS service decorators", () => {
         return { vmOut, hostOut };
       }).pipe(Effect.provide(layer));
 
+      expect(fakeMabox.ensureSandboxCalls).toEqual([sampleAnchor.anchorDir]);
       expect(fakeMabox.execCalls).toHaveLength(1);
       expect(fakeMabox.execCalls[0]?.command).toBe("git");
+      expect(fakeMabox.execCalls[0]?.timeoutMs).toBe(5_000);
       expect(results.vmOut.stdout).toBe(`${sampleAnchor.anchorDir}\n`);
       expect(hostCalls).toHaveLength(1);
       expect(results.hostOut.stdout).toBe("host-output");
@@ -453,6 +491,10 @@ describe("Mabox server Effect-TS service decorators", () => {
         }).pipe(Effect.provide(layer), Effect.scoped);
 
         expect(spawned).toHaveLength(3);
+        expect(fakeMabox.ensureSandboxCalls).toEqual([
+          sampleAnchor.anchorDir,
+          sampleAnchor.anchorDir,
+        ]);
         expect(spawned[2]?.command).toBe("/usr/local/bin/mabox");
         expect(spawned[2]?.args[6]).toBe("/opt/t3-agents/codex/codex");
         expect(spawned[2]?.args[7]).toBe("app-server");

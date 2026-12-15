@@ -98,35 +98,31 @@ export function MaboxHarnessRuntimeRow({
   const handleProvision = async (force: boolean) => {
     if (busy || readOnly) return;
     setBusy(true);
-    try {
-      const result = await runProvision({
-        environmentId,
-        input: { kind: agentKind, force },
-      });
-      if (result._tag === "Success") {
-        setInstalled(result.value.installed);
-        setHostPath(result.value.hostPath);
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`MicroVM runtime installed`,
-            description: gt`${{ agent: AGENT_LABELS[agentKind] }} is ready to run inside Mabox microVMs.`,
-          }),
-        );
-      } else if (result._tag === "Failure") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Failed to install MicroVM runtime`,
-            description:
-              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-              m(msg("An error occurred.")),
-          }),
-        );
-      }
-    } finally {
-      setBusy(false);
+    const result = await runProvision({
+      environmentId,
+      input: { kind: agentKind, force },
+    });
+    if (result._tag === "Success") {
+      setInstalled(result.value.installed);
+      setHostPath(result.value.hostPath);
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`MicroVM runtime installed`,
+          description: gt`${{ agent: AGENT_LABELS[agentKind] }} is ready to run inside Mabox microVMs.`,
+        }),
+      );
+    } else if (result._tag === "Failure") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Failed to install MicroVM runtime`,
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+        }),
+      );
     }
+    setBusy(false);
   };
 
   return (
@@ -195,21 +191,20 @@ export function MaboxSandboxSection() {
 
   const refreshAll = async (targetEnvId: EnvironmentId) => {
     setLoading(true);
-    try {
-      const [statusRes, listRes] = await Promise.all([
-        runStatus({ environmentId: targetEnvId, input: {} }),
-        runList({ environmentId: targetEnvId, input: {} }),
-      ]);
-      if (statusRes._tag === "Success") {
-        setStatus(statusRes.value);
-      }
-      if (listRes._tag === "Success") {
-        setWorktrees(listRes.value.worktrees);
-      }
-    } finally {
-      setLoading(false);
+    const [statusRes, listRes] = await Promise.all([
+      runStatus({ environmentId: targetEnvId, input: {} }),
+      runList({ environmentId: targetEnvId, input: {} }),
+    ]);
+    if (statusRes._tag === "Success") {
+      setStatus(statusRes.value);
     }
+    if (listRes._tag === "Success") {
+      setWorktrees(listRes.value.worktrees);
+    }
+    setLoading(false);
   };
+
+  const isInitRunning = status?.initState === "running";
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches Mabox doctor status and active microVM list when the Sandbox settings section mounts
   useEffect(() => {
@@ -232,109 +227,118 @@ export function MaboxSandboxSection() {
     };
   }, [environmentId, runList, runStatus]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes Mabox readiness while background VM artifact initialization is running
+  useEffect(() => {
+    if (!environmentId || !isInitRunning) return;
+    let cancelled = false;
+    const timer = setInterval(() => {
+      void runStatus({ environmentId, input: {} }).then((result) => {
+        if (!cancelled && result._tag === "Success") {
+          setStatus(result.value);
+        }
+      });
+    }, 2_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [environmentId, isInitRunning, runStatus]);
+
   if (!environmentId) return null;
 
   const handleInit = async (force: boolean) => {
     if (initBusy) return;
     setInitBusy(true);
-    try {
-      const trimmedUrl = artifactsUrl.trim();
-      const result = await runInit({
-        environmentId,
-        input: {
-          ...(trimmedUrl ? { url: trimmedUrl } : {}),
-          force,
-        },
-      });
-      if (result._tag === "Success") {
-        setStatus(result.value);
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Mabox microVM artifacts ready`,
-          }),
-        );
-      } else if (result._tag === "Failure") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Mabox initialization failed`,
-            description:
-              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-              m(msg("An error occurred.")),
-          }),
-        );
+    const trimmedUrl = artifactsUrl.trim();
+    const result = await runInit({
+      environmentId,
+      input: {
+        ...(trimmedUrl ? { url: trimmedUrl } : {}),
+        force,
+      },
+    });
+    if (result._tag === "Success") {
+      setStatus(result.value);
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Mabox microVM artifacts ready`,
+        }),
+      );
+    } else if (result._tag === "Failure") {
+      const refreshed = await runStatus({ environmentId, input: {} });
+      if (refreshed._tag === "Success") {
+        setStatus(refreshed.value);
       }
-    } finally {
-      setInitBusy(false);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Mabox initialization failed`,
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+        }),
+      );
     }
+    setInitBusy(false);
   };
 
   const handleProvisionAgent = async (kind: MaboxGuestAgentKindSchema, force: boolean) => {
     if (provisioningAgent !== null) return;
     setProvisioningAgent(kind);
-    try {
-      const result = await runProvision({
-        environmentId,
-        input: { kind, force },
-      });
-      if (result._tag === "Success") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`MicroVM runtime ready`,
-            description: gt`${{ agent: AGENT_LABELS[kind] }} staged inside Mabox.`,
-          }),
-        );
-        await refreshAll(environmentId);
-      } else if (result._tag === "Failure") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Failed to stage MicroVM runtime`,
-            description:
-              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-              m(msg("An error occurred.")),
-          }),
-        );
-      }
-    } finally {
-      setProvisioningAgent(null);
+    const result = await runProvision({
+      environmentId,
+      input: { kind, force },
+    });
+    if (result._tag === "Success") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`MicroVM runtime ready`,
+          description: gt`${{ agent: AGENT_LABELS[kind] }} staged inside Mabox.`,
+        }),
+      );
+      await refreshAll(environmentId);
+    } else if (result._tag === "Failure") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Failed to stage MicroVM runtime`,
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+        }),
+      );
     }
+    setProvisioningAgent(null);
   };
 
   const handleRemoveWorktree = async (wt: MaboxWorktreeInfo) => {
     const key = `${wt.repoRoot}:${wt.name}`;
     if (removingKey !== null) return;
     setRemovingKey(key);
-    try {
-      const result = await runRemove({
-        environmentId,
-        input: { repoRoot: wt.repoRoot, worktreeName: wt.name, force: true },
-      });
-      if (result._tag === "Success") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "success",
-            title: gt`Removed Mabox microVM`,
-            description: wt.name,
-          }),
-        );
-        await refreshAll(environmentId);
-      } else if (result._tag === "Failure") {
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Failed to remove microVM`,
-            description:
-              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-              m(msg("An error occurred.")),
-          }),
-        );
-      }
-    } finally {
-      setRemovingKey(null);
+    const result = await runRemove({
+      environmentId,
+      input: { repoRoot: wt.repoRoot, worktreeName: wt.name, force: true },
+    });
+    if (result._tag === "Success") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Removed Mabox microVM`,
+          description: wt.name,
+        }),
+      );
+      await refreshAll(environmentId);
+    } else if (result._tag === "Failure") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Failed to remove microVM`,
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+        }),
+      );
     }
+    setRemovingKey(null);
   };
 
   const isMaboxDefault = settings.defaultThreadEnvMode === "mabox";

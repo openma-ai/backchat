@@ -45,6 +45,7 @@ const stageLabels = {
   fetch: msg("Fetch base branch"),
   checkout: msg("Check out files"),
   submodules: msg("Init submodules"),
+  sandbox: msg("Start microVM"),
   "setup-script": msg("Run setup script"),
   agent: msg("Start agent"),
 } as const satisfies Record<WorktreeSetupStage["id"], string>;
@@ -228,7 +229,7 @@ export function WorktreeSetupDetails(
 /** Holds the card's place until the server publishes the first setup snapshot. */
 // Same rows the first snapshot brings, so the card keeps its height when that snapshot lands.
 const PREPARING_STAGES: ReadonlyArray<WorktreeSetupStage> = WORKTREE_SETUP_STAGE_ORDER.filter(
-  (id) => id !== "agent",
+  (id) => id !== "agent" && id !== "sandbox",
 ).map((id) => ({
   id,
   status: "pending",

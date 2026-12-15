@@ -70,5 +70,9 @@ export function createMaboxEnvironmentAtoms<R, E>(
       label: "environment-data:mabox:provisionAgent",
       tag: WS_METHODS.maboxProvisionAgent,
     }),
+    warmProject: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:mabox:warmProject",
+      tag: WS_METHODS.maboxWarmProject,
+    }),
   };
 }

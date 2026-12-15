@@ -124,13 +124,18 @@ export const layer = Layer.effect(
         }
 
         // Ensure the Linux arm64 guest agent binary/package is cached in /opt/t3-agents
-        // and the Mabox daemon is running before attaching the vsock 3-pipe stream.
-        yield* mabox
-          .ensureGuestAgent(agentKind)
-          .pipe(Effect.mapError((err) => toSpawnPlatformError(command.command, err)));
-        yield* mabox
-          .ensureDaemon()
-          .pipe(Effect.mapError((err) => toSpawnPlatformError(command.command, err)));
+        // and the thread's microVM is materialized before attaching the vsock 3-pipe stream.
+        yield* Effect.all(
+          [
+            mabox
+              .ensureGuestAgent(agentKind)
+              .pipe(Effect.mapError((err) => toSpawnPlatformError(command.command, err))),
+            mabox
+              .ensureSandboxRunning(anchor)
+              .pipe(Effect.mapError((err) => toSpawnPlatformError(command.command, err))),
+          ],
+          { concurrency: "unbounded" },
+        );
 
         const invocation = MaboxRuntime.buildGuestAgentInvocation({
           anchor,

@@ -232,3 +232,24 @@ export const MaboxPreviewStopResult = Schema.Struct({
   stopped: Schema.Boolean,
 });
 export type MaboxPreviewStopResult = typeof MaboxPreviewStopResult.Type;
+
+export const MaboxProjectWarmStateSchema = Schema.Literals(["idle", "warming", "ready", "failed"]);
+export type MaboxProjectWarmStateSchema = typeof MaboxProjectWarmStateSchema.Type;
+
+export const MaboxWarmProjectInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  baseRef: Schema.optional(TrimmedNonEmptyString),
+  startFromOrigin: Schema.optional(Schema.Boolean),
+  force: Schema.optional(Schema.Boolean),
+});
+export type MaboxWarmProjectInput = typeof MaboxWarmProjectInput.Type;
+
+export const MaboxProjectWarmStatusResult = Schema.Struct({
+  repoRoot: Schema.String,
+  state: MaboxProjectWarmStateSchema,
+  detail: Schema.NullOr(Schema.String),
+  baseRef: Schema.NullOr(Schema.String),
+  checkedOutCommit: Schema.NullOr(Schema.String),
+  updatedAt: Schema.NullOr(Schema.String),
+});
+export type MaboxProjectWarmStatusResult = typeof MaboxProjectWarmStatusResult.Type;

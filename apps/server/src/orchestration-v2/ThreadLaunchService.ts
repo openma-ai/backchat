@@ -152,6 +152,7 @@ type PreparationInput = Pick<
   ThreadLaunchInput,
   "commandId" | "projectId" | "workspaceStrategy" | "initialMessage" | "linkOrigin"
 > & {
+  readonly modelSelection?: ModelSelection | undefined;
   readonly reusedWorktree?: { readonly baseRef: string };
   /** Set when an agent asked for this run, with the thread it asked from if it has one. */
   readonly askedByAgent?: { readonly threadId: ThreadId | undefined };
@@ -712,7 +713,10 @@ const make = Effect.gen(function* () {
         threadId,
         branch: input.workspaceStrategy.branch ?? null,
         baseRef: input.workspaceStrategy.baseRef,
-        stages: ["fetch", "checkout", "submodules", "setup-script", "agent"],
+        stages:
+          input.workspaceStrategy.type === "mabox"
+            ? ["sandbox", "setup-script", "agent"]
+            : ["fetch", "checkout", "submodules", "setup-script", "agent"],
         fiber: yield* Effect.fiber,
       });
     } else if (reused !== undefined) {
@@ -789,11 +793,11 @@ const make = Effect.gen(function* () {
         input.workspaceStrategy.type === "existing_worktree"
           ? input.workspaceStrategy.worktreePath
           : null;
-      // The agent waits for this LLM call; start it now so it overlaps fetch, checkout and setup.
+      // The agent waits for this LLM call; start it now so it overlaps fetch, checkout, VM boot and setup.
       const branchName =
         reused === undefined &&
         initialMessage !== undefined &&
-        (input.workspaceStrategy.type === "worktree" || worktreePath !== null) &&
+        (isIsolatedWorkspace || worktreePath !== null) &&
         branch !== null &&
         (generatedTemporaryBranch || isTemporaryWorktreeBranch(branch))
           ? yield* generateBranchNameFor(
@@ -821,10 +825,24 @@ const make = Effect.gen(function* () {
             })
             .pipe(Effect.mapError(mapError(input, "update-thread", threadId)));
         }
-        yield* setupTracker.stageStatus(threadId, "fetch", "skipped");
-        yield* setupTracker.stageStatus(threadId, "checkout", "running");
+        yield* setupTracker.stageStatus(threadId, "sandbox", "running");
+        const targetAgentKind =
+          input.modelSelection === undefined
+            ? null
+            : yield* providerRegistry.getProviders.pipe(
+                Effect.map((providers) => {
+                  const provider = providers.find(
+                    (candidate) => candidate.instanceId === input.modelSelection?.instanceId,
+                  );
+                  return MaboxRuntime.resolveMaboxGuestAgentForDriver(
+                    provider?.driver,
+                    input.modelSelection?.instanceId,
+                  );
+                }),
+                Effect.orElseSucceed(() => null),
+              );
         const forked = yield* maboxRuntime.value
-          .forkWorktree({
+          .prepareWorkspace({
             repoRoot: project.workspaceRoot,
             baseRef: input.workspaceStrategy.baseRef,
             branch: branch ?? undefined,
@@ -832,6 +850,9 @@ const make = Effect.gen(function* () {
             template: input.workspaceStrategy.template,
             vcpu: input.workspaceStrategy.vcpu,
             memoryMib: input.workspaceStrategy.memoryMib,
+            agentKind: targetAgentKind,
+            onPhase: (_phase, detail) =>
+              detail ? setupTracker.stage(threadId, "sandbox", { detail }) : Effect.void,
           })
           .pipe(Effect.mapError(mapError(input, "provision-worktree", threadId)));
         worktreePath = forked.worktreePath;
@@ -842,13 +863,8 @@ const make = Effect.gen(function* () {
           ...snapshot,
           worktreePath,
           branch,
-          stages: snapshot.stages.map((stage) =>
-            stage.id === "submodules" && stage.status === "pending"
-              ? { ...stage, status: "skipped", detail: "mabox" }
-              : stage,
-          ),
         }));
-        yield* setupTracker.stageStatus(threadId, "checkout", "done");
+        yield* setupTracker.stageStatus(threadId, "sandbox", "done");
       } else if (input.workspaceStrategy.type === "worktree") {
         const taskPlan = yield* taskFolders
           .plan({ projectId: project.id, repositories: input.workspaceStrategy.repositories })
@@ -1806,7 +1822,7 @@ const make = Effect.gen(function* () {
       const resumesEmptyWorktree =
         runId === null &&
         Option.isSome(launchReceipt) &&
-        workspaceStrategy.type === "worktree" &&
+        (workspaceStrategy.type === "worktree" || workspaceStrategy.type === "mabox") &&
         committedThread.worktreePath === null;
       const shouldSchedule = runId !== null || Option.isNone(launchReceipt) || resumesEmptyWorktree;
       if (shouldSchedule && (yield* reservePreparation(input.commandId))) {
@@ -2003,6 +2019,7 @@ const make = Effect.gen(function* () {
       {
         commandId: input.commandId,
         projectId: thread.projectId,
+        modelSelection: run.modelSelection,
         workspaceStrategy: reuse?.strategy ?? workspacePreparation,
         ...(thread.linkOrigin === undefined ? {} : { linkOrigin: thread.linkOrigin }),
         ...askedByAgent(thread, message),

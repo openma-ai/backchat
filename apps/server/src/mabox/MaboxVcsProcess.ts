@@ -44,6 +44,18 @@ export const layer = Layer.effect(
           ...MaboxRuntime.translateGitArgsForGuest(anchor, input.args),
         ];
 
+        // Cold-start / wake the microVM outside the caller's VCS command timeout so short
+        // host probes (e.g. 5s `probeWorkTree`) never race a staged or idle-evicted VM boot.
+        yield* mabox.ensureSandboxRunning(anchor).pipe(
+          Effect.mapError(
+            (cause) =>
+              new VcsProcessSpawnError({
+                ...baseError,
+                cause,
+              }),
+          ),
+        );
+
         const result = yield* mabox
           .exec(anchor, {
             command: "git",
