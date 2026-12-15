@@ -129,7 +129,7 @@ export const warmReadAloud = environmentReadAloud.warm;
  */
 function prepareReadAloudMath(markdown: string): Promise<SpeakMath> | undefined {
   const preferences = appAtomRegistry.get(mobilePreferencesAtom);
-  if (!AsyncResult.isSuccess(preferences) || !preferences.value.mathRenderingEnabled)
+  if (!AsyncResult.isSuccess(preferences) || preferences.value.mathRenderingEnabled === false)
     return undefined;
   const environmentId = preferences.value.readAloud?.environmentId;
   const prepared = environmentId ? connection(environmentId) : null;

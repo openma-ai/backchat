@@ -648,14 +648,45 @@ export const ClientSettingsSchema = Schema.Struct({
   snapShotFlash: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   snapShotAnimations: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   wordWrap: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
-  // KaTeX out of the render path entirely.
-  mathRenderingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // TeX typesetting in rendered Markdown. On by default.
+  mathRenderingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Marks settings written after mathRenderingEnabled switched to default-on so legacy
+  // files that persisted the old implicit false upgrade once while explicit opt-outs stick.
+  mathRenderingDefaultMigrated: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
 export type ClientSettingsPatch = Partial<ClientSettings>;
 
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = Schema.decodeSync(ClientSettingsSchema)({});
+
+const PersistedClientSettingsInput = Schema.Struct({
+  ...ClientSettingsSchema.fields,
+  mathRenderingDefaultMigrated: Schema.optionalKey(Schema.Boolean),
+});
+
+/**
+ * Codec for persisted client settings. Legacy documents written when `mathRenderingEnabled`
+ * defaulted to `false` omit `mathRenderingDefaultMigrated` and upgrade once; later opt-outs
+ * persist `mathRenderingDefaultMigrated: true` and stay off.
+ */
+export const PersistedClientSettingsSchema = PersistedClientSettingsInput.pipe(
+  Schema.decodeTo(
+    Schema.toType(ClientSettingsSchema),
+    SchemaTransformation.transform({
+      decode: ({ mathRenderingDefaultMigrated, ...rest }) => ({
+        ...rest,
+        mathRenderingEnabled:
+          mathRenderingDefaultMigrated === undefined && !rest.mathRenderingEnabled
+            ? true
+            : rest.mathRenderingEnabled,
+        mathRenderingDefaultMigrated: true,
+      }),
+      encode: (settings) => settings,
+    }),
+  ),
+);
 
 const UsageModelTokenPrice = Schema.Number.check(
   Schema.isFinite(),

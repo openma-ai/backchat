@@ -12,6 +12,7 @@ import {
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
+  PersistedClientSettingsSchema,
   requiredScopesForProjectMutation,
   resolveIdleCompaction,
   resolveProjectProviderInstanceEnabled,
@@ -22,6 +23,7 @@ import {
 } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
+const decodePersistedClientSettings = Schema.decodeUnknownSync(PersistedClientSettingsSchema);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
@@ -341,3 +343,22 @@ it.each(["chatgpt", "openai"])(
     expect(settings.speechCorrectionWord).toBe("correct");
   },
 );
+
+describe("mathRenderingEnabled default migration", () => {
+  it("enables math by default and upgrades legacy persisted false while keeping explicit opt-outs", () => {
+    expect(decodeClientSettings({}).mathRenderingEnabled).toBe(true);
+    expect(decodePersistedClientSettings({ mathRenderingEnabled: false })).toMatchObject({
+      mathRenderingEnabled: true,
+      mathRenderingDefaultMigrated: true,
+    });
+    expect(
+      decodePersistedClientSettings({
+        mathRenderingEnabled: false,
+        mathRenderingDefaultMigrated: true,
+      }),
+    ).toMatchObject({
+      mathRenderingEnabled: false,
+      mathRenderingDefaultMigrated: true,
+    });
+  });
+});
