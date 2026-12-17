@@ -42,6 +42,7 @@ import {
   selectPrebuiltGuestArtifactUrl,
   translateGitArgsForGuest,
   translateGitOutputForHost,
+  workspaceConfigDefinesBaseExclude,
   writeMaboxAnchorSync,
   type MaboxWorkspaceAnchor,
 } from "./index.ts";
@@ -474,6 +475,15 @@ if (args[0] === "doctor") {
 if (args[0] === "wt" && args[1] === "fork") {
   console.log(JSON.stringify({
     worktree: { name: args[2], state: "staged", mount_path: "/repo", sandbox_id: "sb-test-1" }
+  }));
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "refresh-base") {
+  console.log(JSON.stringify({
+    backend: "block-ext4",
+    checked_out_commit: "abc1234",
+    rebuilt: false,
+    incremental_updated: false
   }));
   process.exit(0);
 }
@@ -1287,5 +1297,503 @@ process.exit(0);
         expect(bootProbes).toHaveLength(1);
         expect(bootProbes[0]).toContain("staged-box");
       }),
+  );
+
+  it("workspaceConfigDefinesBaseExclude parses TOML sections, comments, and explicit empty arrays", () => {
+    // Legacy config without base_exclude
+    expect(
+      workspaceConfigDefinesBaseExclude(
+        ["version = 1", "", "[runtime]", "idle_evict_secs = 120", "vcpu = 2", ""].join("\n"),
+      ),
+    ).toBe(false);
+
+    // Commented out base_exclude inside [runtime]
+    expect(
+      workspaceConfigDefinesBaseExclude(
+        ["[runtime]", '# base_exclude = ["node_modules"]', "idle_evict_secs = 120"].join("\n"),
+      ),
+    ).toBe(false);
+
+    // Explicit empty opt-out MUST be preserved
+    expect(workspaceConfigDefinesBaseExclude(["[runtime]", "base_exclude = []"].join("\n"))).toBe(
+      true,
+    );
+
+    // Explicit non-empty base_exclude under [runtime] (with inline comments)
+    expect(
+      workspaceConfigDefinesBaseExclude(
+        ["[runtime] # runtime settings", 'base_exclude = ["**/node_modules"] # keep small'].join(
+          "\n",
+        ),
+      ),
+    ).toBe(true);
+
+    // base_exclude under another section must not count
+    expect(
+      workspaceConfigDefinesBaseExclude(
+        ["[other]", 'base_exclude = ["**/node_modules"]'].join("\n"),
+      ),
+    ).toBe(false);
+
+    // Section switches away from [runtime] before base_exclude
+    expect(
+      workspaceConfigDefinesBaseExclude(
+        ["[runtime]", "vcpu = 2", "[other]", 'base_exclude = ["**/node_modules"]'].join("\n"),
+      ),
+    ).toBe(false);
+
+    // Top-level dotted key runtime.base_exclude
+    expect(workspaceConfigDefinesBaseExclude('runtime.base_exclude = ["**/node_modules"]\n')).toBe(
+      true,
+    );
+    expect(workspaceConfigDefinesBaseExclude("runtime.base_exclude = []\n")).toBe(true);
+
+    // Dotted key inside another section is other.runtime.base_exclude, not top-level
+    expect(
+      workspaceConfigDefinesBaseExclude(
+        ["[other]", 'runtime.base_exclude = ["**/node_modules"]'].join("\n"),
+      ),
+    ).toBe(false);
+  });
+
+  effectIt.live(
+    "backfills legacy .mabox/workspace.toml base_exclude once while respecting explicit base_exclude = []",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-backfill-base-");
+        const legacyRepo = makeTempDir("mabox-backfill-legacy-");
+        const optOutRepo = makeTempDir("mabox-backfill-optout-");
+        const binDir = makeTempDir("mabox-backfill-bin-");
+        const callsLogPath = NodePath.join(baseDir, "calls.jsonl");
+
+        NodeFS.writeFileSync(NodePath.join(legacyRepo, "package.json"), '{"name":"legacy"}');
+        NodeFS.mkdirSync(NodePath.join(legacyRepo, ".mabox"), { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(legacyRepo, ".mabox", "workspace.toml"),
+          ["version = 1", "[runtime]", "idle_evict_secs = 300", ""].join("\n"),
+        );
+
+        NodeFS.writeFileSync(NodePath.join(optOutRepo, "package.json"), '{"name":"optout"}');
+        NodeFS.mkdirSync(NodePath.join(optOutRepo, ".mabox"), { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(optOutRepo, ".mabox", "workspace.toml"),
+          ["version = 1", "[runtime]", "base_exclude = []", ""].join("\n"),
+        );
+
+        const healthServer = yield* Effect.acquireRelease(
+          Effect.promise(
+            () =>
+              new Promise<NodeHttp.Server>((resolve) => {
+                const srv = NodeHttp.createServer((req, res) => {
+                  if (req.url === "/healthz") {
+                    res.writeHead(200, { "content-type": "application/json" });
+                    res.end('{"ok":true}');
+                    return;
+                  }
+                  res.writeHead(404);
+                  res.end();
+                });
+                srv.listen(0, "127.0.0.1", () => resolve(srv));
+              }),
+          ),
+          (srv) =>
+            Effect.promise(
+              () =>
+                new Promise<void>((resolve) => {
+                  srv.close(() => resolve());
+                }),
+            ),
+        );
+        const port = (healthServer.address() as NodeNet.AddressInfo).port;
+        const endpoint = `http://127.0.0.1:${port}`;
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(callsLogPath)}, JSON.stringify({ cwd: process.cwd(), args }) + "\\n");
+
+if (args[0] === "wt" && args[1] === "init") {
+  // Deliberately leave workspace.toml without base_exclude to verify the once-per-coordinator guard.
+  process.stdout.write('{"written":true}\\n');
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "refresh-base") {
+  process.stdout.write(JSON.stringify({
+    backend: "block-ext4",
+    checked_out_commit: "1111aaaa",
+    rebuilt: false,
+    incremental_updated: false
+  }) + "\\n");
+  process.exit(0);
+}
+process.exit(0);
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+            }),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          // Warm legacyRepo twice: wt init should backfill base_exclude exactly once.
+          yield* mabox.warmProject({ repoRoot: legacyRepo, baseRef: "main" });
+          yield* mabox.warmProject({ repoRoot: legacyRepo, baseRef: "main", force: true });
+          // Warm optOutRepo: explicit base_exclude = [] must never trigger wt init.
+          yield* mabox.warmProject({ repoRoot: optOutRepo, baseRef: "main" });
+        }).pipe(Effect.provide(testLayer));
+
+        const recordedCalls = NodeFS.readFileSync(callsLogPath, "utf8")
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line) as { readonly cwd: string; readonly args: string[] });
+        const initCalls = recordedCalls.filter(
+          (entry) => entry.args[0] === "wt" && entry.args[1] === "init",
+        );
+
+        expect(initCalls).toHaveLength(1);
+        expect(NodeFS.realpathSync(initCalls[0]!.cwd)).toBe(NodeFS.realpathSync(legacyRepo));
+        expect(initCalls[0]!.args).toContain("--no-warmup");
+        expect(initCalls[0]!.args).toContain("--base-exclude");
+        expect(initCalls[0]!.args).toContain("**/node_modules");
+        expect(
+          initCalls.filter(
+            (entry) => NodeFS.realpathSync(entry.cwd) === NodeFS.realpathSync(optOutRepo),
+          ),
+        ).toHaveLength(0);
+      }).pipe(Effect.scoped),
+  );
+
+  effectIt.live(
+    "serializes cold base-disk warm across concurrent sibling staged worktrees before any boot probe",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-siblings-base-");
+        const repoRoot = makeTempDir("mabox-siblings-repo-");
+        const binDir = makeTempDir("mabox-siblings-bin-");
+        const eventsLogPath = NodePath.join(baseDir, "events.jsonl");
+
+        NodeFS.writeFileSync(NodePath.join(repoRoot, "package.json"), '{"name":"siblings"}');
+        NodeFS.mkdirSync(NodePath.join(repoRoot, ".mabox"), { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(repoRoot, ".mabox", "workspace.toml"),
+          ["version = 1", "[runtime]", "idle_evict_secs = 120", ""].join("\n"),
+        );
+
+        const healthServer = yield* Effect.acquireRelease(
+          Effect.promise(
+            () =>
+              new Promise<NodeHttp.Server>((resolve) => {
+                const srv = NodeHttp.createServer((req, res) => {
+                  if (req.url === "/healthz") {
+                    res.writeHead(200, { "content-type": "application/json" });
+                    res.end('{"ok":true}');
+                    return;
+                  }
+                  res.writeHead(404);
+                  res.end();
+                });
+                srv.listen(0, "127.0.0.1", () => resolve(srv));
+              }),
+          ),
+          (srv) =>
+            Effect.promise(
+              () =>
+                new Promise<void>((resolve) => {
+                  srv.close(() => resolve());
+                }),
+            ),
+        );
+        const port = (healthServer.address() as NodeNet.AddressInfo).port;
+        const endpoint = `http://127.0.0.1:${port}`;
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+const log = (event) => fs.appendFileSync(${JSON.stringify(eventsLogPath)}, JSON.stringify(event) + "\\n");
+
+if (args[0] === "wt" && args[1] === "init") {
+  log({ type: "init", args });
+  fs.writeFileSync(
+    path.join(process.cwd(), ".mabox", "workspace.toml"),
+    'version = 1\\n[runtime]\\nbase_exclude = ["**/node_modules"]\\n',
+  );
+  process.stdout.write('{"written":true}\\n');
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "refresh-base") {
+  log({ type: "refresh-start", args });
+  setTimeout(() => {
+    log({ type: "refresh-end", args });
+    process.stdout.write(JSON.stringify({
+      backend: "block-ext4",
+      checked_out_commit: "cafe1234",
+      rebuilt: true,
+      incremental_updated: false
+    }) + "\\n");
+    process.exit(0);
+  }, 80);
+  return;
+}
+if (args[0] === "wt" && args[1] === "exec") {
+  const wtName = args[2];
+  log({ type: "exec-start", worktreeName: wtName, args });
+  setTimeout(() => {
+    log({ type: "exec-end", worktreeName: wtName });
+    process.exit(0);
+  }, 20);
+  return;
+}
+process.exit(0);
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+            }),
+          ),
+        );
+
+        const anchors = (["wt-alpha", "wt-beta", "wt-gamma"] as const).map((name, idx) =>
+          writeMaboxAnchorSync({
+            version: 1,
+            anchorDir: NodePath.join(baseDir, "mabox-workspaces", name),
+            repoRoot,
+            worktreeName: name,
+            branch: `t3/${name}`,
+            baseRef: idx === 0 ? "main" : idx === 1 ? "deleted-historical-branch" : "feat/other",
+            mountPath: "/repo",
+            endpoint,
+            createdAt: "2026-01-01T00:00:00.000Z",
+          }),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+          yield* Effect.forEach(anchors, (anchor) => mabox.ensureSandboxRunning(anchor), {
+            concurrency: "unbounded",
+          });
+        }).pipe(Effect.provide(testLayer));
+
+        const events = NodeFS.readFileSync(eventsLogPath, "utf8")
+          .trim()
+          .split("\n")
+          .map(
+            (line) =>
+              JSON.parse(line) as {
+                readonly type: string;
+                readonly worktreeName?: string;
+                readonly args?: ReadonlyArray<string>;
+              },
+          );
+
+        const initEvents = events.filter((e) => e.type === "init");
+        const refreshStarts = events.filter((e) => e.type === "refresh-start");
+        const refreshEnds = events.filter((e) => e.type === "refresh-end");
+        const execStarts = events.filter((e) => e.type === "exec-start");
+
+        expect(initEvents).toHaveLength(1);
+        expect(initEvents[0]!.args).toContain("--base-exclude");
+        expect(initEvents[0]!.args).toContain("**/node_modules");
+
+        expect(refreshStarts).toHaveLength(1);
+        expect(refreshEnds).toHaveLength(1);
+        expect(refreshStarts[0]!.args).not.toContain("--base");
+
+        expect(execStarts).toHaveLength(3);
+        expect(execStarts.map((e) => e.worktreeName).toSorted()).toEqual([
+          "wt-alpha",
+          "wt-beta",
+          "wt-gamma",
+        ]);
+
+        // refresh-base must finish strictly before any sibling wt exec -- true boot probe begins.
+        const refreshEndIndex = events.findIndex((e) => e.type === "refresh-end");
+        const firstExecStartIndex = events.findIndex((e) => e.type === "exec-start");
+        expect(refreshEndIndex).toBeGreaterThan(-1);
+        expect(firstExecStartIndex).toBeGreaterThan(refreshEndIndex);
+      }).pipe(Effect.scoped),
+  );
+
+  effectIt.live(
+    "prepareWorkspace falls back to ensureSandboxRunning when wt fork --eager returns staged without sandbox_id",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-degraded-fork-base-");
+        const repoRoot = makeTempDir("mabox-degraded-fork-repo-");
+        const binDir = makeTempDir("mabox-degraded-fork-bin-");
+        const callsLogPath = NodePath.join(baseDir, "calls.jsonl");
+        NodeFS.mkdirSync(NodePath.join(repoRoot, ".mabox"), { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(repoRoot, ".mabox", "workspace.toml"),
+          ["version = 1", "[runtime]", "base_exclude = []", ""].join("\n"),
+        );
+
+        const healthServer = yield* Effect.acquireRelease(
+          Effect.promise(
+            () =>
+              new Promise<NodeHttp.Server>((resolve) => {
+                const srv = NodeHttp.createServer((req, res) => {
+                  if (req.url === "/healthz") {
+                    res.writeHead(200, { "content-type": "application/json" });
+                    res.end('{"ok":true}');
+                    return;
+                  }
+                  res.writeHead(404);
+                  res.end();
+                });
+                srv.listen(0, "127.0.0.1", () => resolve(srv));
+              }),
+          ),
+          (srv) =>
+            Effect.promise(
+              () =>
+                new Promise<void>((resolve) => {
+                  srv.close(() => resolve());
+                }),
+            ),
+        );
+        const port = (healthServer.address() as NodeNet.AddressInfo).port;
+        const endpoint = `http://127.0.0.1:${port}`;
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(callsLogPath)}, JSON.stringify(args) + "\\n");
+
+if (args[0] === "wt" && args[1] === "refresh-base") {
+  process.stdout.write(JSON.stringify({
+    backend: "block-ext4",
+    checked_out_commit: "beef9999",
+    rebuilt: false,
+    incremental_updated: false
+  }) + "\\n");
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "fork") {
+  // Simulate degraded --eager fork that left the worktree staged with no sandbox_id.
+  process.stdout.write(JSON.stringify({
+    worktree: {
+      name: args[2],
+      state: "staged",
+      mount_path: "/repo",
+      sandbox_id: null
+    }
+  }) + "\\n");
+  process.exit(0);
+}
+if (args[0] === "wt" && args[1] === "exec") {
+  process.stdout.write("ok\\n");
+  process.exit(0);
+}
+process.exit(0);
+`,
+          { mode: 0o755 },
+        );
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              endpoint,
+              baseDir,
+            }),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const mabox = yield* MaboxRuntime;
+
+          // 1. Direct forkWorktree({ eager: true }) returning staged/null must NOT mark warm,
+          //    so a subsequent exec triggers a boot probe (`wt exec -- true`).
+          const directForked = yield* mabox.forkWorktree({
+            repoRoot,
+            baseRef: "main",
+            branch: "t3/degraded-direct",
+            worktreeName: "degraded-direct",
+            eager: true,
+          });
+          expect(directForked.state).toBe("staged");
+          expect(directForked.sandboxId).toBeNull();
+
+          const directExec = yield* mabox.exec(directForked.anchor, {
+            command: "echo",
+            args: ["hi"],
+          });
+          expect(directExec.exitCode).toBe(0);
+
+          // 2. prepareWorkspace receiving staged/null from wt fork --eager must materialize
+          //    the sandbox via ensureSandboxRunning (`wt exec -- true`) before returning.
+          const prepared = yield* mabox.prepareWorkspace({
+            repoRoot,
+            baseRef: "main",
+            branch: "t3/degraded-prepared",
+            worktreeName: "degraded-prepared",
+          });
+          expect(prepared.state).toBe("staged");
+          expect(prepared.sandboxId).toBeNull();
+        }).pipe(Effect.provide(testLayer));
+
+        const recordedCalls = NodeFS.readFileSync(callsLogPath, "utf8")
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line) as ReadonlyArray<string>);
+
+        // Neither degraded fork should have attempted the eager branch-align checkout inside forkWorktree.
+        const branchAlignCalls = recordedCalls.filter(
+          (args) =>
+            args[0] === "wt" &&
+            args[1] === "exec" &&
+            args.some((arg) => arg.includes("checkout -B")),
+        );
+        expect(branchAlignCalls).toHaveLength(0);
+
+        const bootProbes = recordedCalls.filter(
+          (args) => args[0] === "wt" && args[1] === "exec" && args.at(-1) === "true",
+        );
+        expect(bootProbes).toHaveLength(2);
+        expect(bootProbes[0]).toContain("degraded-direct");
+        expect(bootProbes[1]).toContain("degraded-prepared");
+
+        // For directForked, the boot probe must precede the user exec (`echo hi`).
+        const directBootIdx = recordedCalls.findIndex(
+          (args) =>
+            args[0] === "wt" &&
+            args[1] === "exec" &&
+            args[2] === "degraded-direct" &&
+            args.at(-1) === "true",
+        );
+        const directEchoIdx = recordedCalls.findIndex(
+          (args) =>
+            args[0] === "wt" &&
+            args[1] === "exec" &&
+            args[2] === "degraded-direct" &&
+            args.at(-1) === "hi",
+        );
+        expect(directBootIdx).toBeGreaterThan(-1);
+        expect(directEchoIdx).toBeGreaterThan(directBootIdx);
+      }).pipe(Effect.scoped),
   );
 });

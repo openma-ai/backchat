@@ -1478,7 +1478,8 @@ export const make = Effect.gen(function* () {
       }),
     runCli: (input) => runMaboxCli(input),
     forkWorktree: (input) => forkWorktree(input),
-    getForkAnchorDir: (result) => result.anchor.anchorDir,
+    getForkAnchor: (result) => result.anchor,
+    isForkRunning: (result) => result.sandboxId !== null && result.state === "running",
     isGuestAgentInstalled: (kind) =>
       listGuestAgents().some((item) => item.kind === kind && item.installed),
     ensureGuestAgent: (kind, options) => ensureGuestAgent(kind, options),
@@ -1839,8 +1840,7 @@ export const make = Effect.gen(function* () {
       createdAt: nowIso,
     });
 
-    // If the microVM is already running (eager mode), mark it warm and align the guest HEAD branch right away.
-    if (input.eager) {
+    if (input.eager && sandboxId !== null && state === "running") {
       coldStart.markSandboxWarm(anchor.anchorDir, yield* Clock.currentTimeMillis);
       yield* exec(anchor, {
         command: "/bin/sh",

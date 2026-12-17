@@ -91,6 +91,75 @@ export function detectDefaultMaboxBaseExcludes(repoRoot: string): ReadonlyArray<
   return [...excludes];
 }
 
+function stripTomlLineComment(line: string): string {
+  let inDoubleQuote = false;
+  let inSingleQuote = false;
+  let escaped = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (inDoubleQuote) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inDoubleQuote = false;
+      }
+      continue;
+    }
+    if (inSingleQuote) {
+      if (ch === "'") {
+        inSingleQuote = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inDoubleQuote = true;
+    } else if (ch === "'") {
+      inSingleQuote = true;
+    } else if (ch === "#") {
+      return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
+export function workspaceConfigDefinesBaseExclude(contents: string): boolean {
+  let currentSection: string | null = null;
+  for (const rawLine of contents.split(/\r?\n/)) {
+    const line = stripTomlLineComment(rawLine).trim();
+    if (line.length === 0) continue;
+
+    if (
+      line.startsWith("[[") &&
+      line.endsWith("]]") &&
+      !line.includes(",") &&
+      !line.includes("=")
+    ) {
+      currentSection = line;
+      continue;
+    }
+    const sectionMatch = /^\[\s*([A-Za-z0-9_.-]+(?:\s*\.\s*[A-Za-z0-9_.-]+)*)\s*\]$/.exec(line);
+    if (sectionMatch) {
+      currentSection = sectionMatch[1]!.replace(/\s+/g, "");
+      continue;
+    }
+    const quotedSectionMatch = /^\[\s*"([^"]+)"\s*\]$/.exec(line);
+    if (quotedSectionMatch) {
+      currentSection = quotedSectionMatch[1]!;
+      continue;
+    }
+
+    if (currentSection === "runtime" && /^base_exclude\s*=/.test(line)) {
+      return true;
+    }
+    if (currentSection === null && /^runtime\s*\.\s*base_exclude\s*=/.test(line)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Mabox's default `idle_evict_secs` is 120s; re-verify sandbox liveness after 60s of inactivity.
 const SANDBOX_WARM_TTL_MS = 60_000;
 const SANDBOX_BOOT_TIMEOUT_MS = 180_000;
@@ -141,7 +210,8 @@ export interface MaboxColdStartDeps<
   readonly forkWorktree: (
     input: TForkInput & { readonly eager?: boolean | undefined },
   ) => Effect.Effect<TForkResult, TError>;
-  readonly getForkAnchorDir: (result: TForkResult) => string;
+  readonly getForkAnchor: (result: TForkResult) => MaboxWorkspaceAnchor;
+  readonly isForkRunning: (result: TForkResult) => boolean;
   readonly isGuestAgentInstalled: (kind: MaboxGuestAgentKind) => boolean;
   readonly ensureGuestAgent: (
     kind: MaboxGuestAgentKind,
@@ -173,6 +243,8 @@ export function createMaboxColdStartCoordinator<
   let runtimeWarmInFlight: Deferred.Deferred<void, TError> | null = null;
   const projectStatuses = new Map<string, MaboxProjectWarmStatus>();
   const projectWarmsInFlight = new Map<string, InFlightProjectWarm<TError>>();
+  const warmedRepoGenerations = new Map<string, number>();
+  const backfilledConfigRoots = new Set<string>();
   const sandboxWarmRecords = new Map<string, SandboxWarmRecord>();
   const sandboxBootsInFlight = new Map<string, Deferred.Deferred<void, TError>>();
 
@@ -205,11 +277,27 @@ export function createMaboxColdStartCoordinator<
   const ensureWorkspaceConfig = Effect.fn("MaboxColdStart.ensureWorkspaceConfig")(function* (
     repoRoot: string,
   ) {
-    const workspaceConfigPath = NodePath.join(repoRoot, ".mabox", "workspace.toml");
+    const key = canonicalRepoRoot(repoRoot);
+    const workspaceConfigPath = NodePath.join(key, ".mabox", "workspace.toml");
+    const baseExcludes = detectDefaultMaboxBaseExcludes(key);
+
     if (NodeFS.existsSync(workspaceConfigPath)) {
-      return;
+      const contents = yield* Effect.try({
+        try: () => NodeFS.readFileSync(workspaceConfigPath, "utf8"),
+        catch: () => null,
+      }).pipe(Effect.option);
+      if (
+        contents._tag === "None" ||
+        workspaceConfigDefinesBaseExclude(contents.value) ||
+        baseExcludes.length === 0 ||
+        backfilledConfigRoots.has(key)
+      ) {
+        return;
+      }
+    } else {
+      backfilledConfigRoots.delete(key);
     }
-    const baseExcludes = detectDefaultMaboxBaseExcludes(repoRoot);
+
     const args: string[] = ["wt", "init", "--endpoint", deps.endpoint, "--no-warmup"];
     for (const exclude of baseExcludes) {
       args.push("--base-exclude", exclude);
@@ -218,9 +306,12 @@ export function createMaboxColdStartCoordinator<
     yield* deps.runCli({
       operation: "wt.init",
       args,
-      cwd: repoRoot,
+      cwd: key,
       timeoutMs: 30_000,
     });
+    if (baseExcludes.length > 0) {
+      backfilledConfigRoots.add(key);
+    }
   });
 
   const projectWarmStatus = (repoRoot: string): MaboxProjectWarmStatus => {
@@ -322,6 +413,7 @@ export function createMaboxColdStartCoordinator<
         updatedAt: finishedAt,
       };
       projectStatuses.set(repoRoot, readyStatus);
+      warmedRepoGenerations.set(repoRoot, deps.getDaemonGeneration());
       return readyStatus;
     }).pipe(
       Effect.tapError((error) =>
@@ -392,6 +484,16 @@ export function createMaboxColdStartCoordinator<
     const runBoot = Effect.gen(function* () {
       if (isManagedLocal) {
         yield* warmRuntime();
+        const repoKey = canonicalRepoRoot(anchor.repoRoot);
+        if (
+          options?.force === true ||
+          projectWarmsInFlight.has(repoKey) ||
+          warmedRepoGenerations.get(repoKey) !== deps.getDaemonGeneration()
+        ) {
+          // Omit baseRef so concurrent sibling worktrees coalesce into one base-image warm
+          // and deleted historical baseRefs cannot break cold boot.
+          yield* warmProject({ repoRoot: anchor.repoRoot });
+        }
       }
       const out = yield* deps.runCli({
         operation: "wt.boot",
@@ -490,7 +592,12 @@ export function createMaboxColdStartCoordinator<
       ...input,
       eager: true,
     });
-    markSandboxWarm(deps.getForkAnchorDir(forked), yield* Clock.currentTimeMillis);
+    const anchor = deps.getForkAnchor(forked);
+    if (deps.isForkRunning(forked)) {
+      markSandboxWarm(anchor.anchorDir, yield* Clock.currentTimeMillis);
+    } else {
+      yield* ensureSandboxRunning(anchor, { force: true });
+    }
     return forked;
   });
 
