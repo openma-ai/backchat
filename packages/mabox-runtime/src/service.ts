@@ -28,6 +28,7 @@ import {
   type MaboxWorkspaceAnchor,
 } from "./anchor.ts";
 import {
+  hasExplicitMaboxEndpoint,
   isLocalMaboxEndpoint,
   resolveBundledMaboxArtifactsPath,
   resolveMaboxBinaryPath,
@@ -54,6 +55,8 @@ const DEFAULT_EXEC_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
 const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
 const DAEMON_START_TIMEOUT_MS = 20_000;
+const DAEMON_STOP_TIMEOUT_MS = 3_000;
+const DAEMON_RUNTIME_FILENAME = "daemon-runtime.json";
 
 export class MaboxCommandError extends Schema.TaggedError<MaboxCommandError>()(
   "MaboxCommandError",
@@ -398,6 +401,144 @@ function checkEndpointHealth(endpoint: string): Promise<boolean> {
     });
     req.on("error", () => resolve(false));
   });
+}
+
+function isTcpEndpointOccupied(endpoint: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let url: URL;
+    try {
+      url = new URL(endpoint);
+    } catch {
+      resolve(false);
+      return;
+    }
+    const port = Number(url.port || (url.protocol === "https:" ? "443" : "80"));
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+    const socket = NodeNet.connect({ host, port });
+    let settled = false;
+    const finish = (occupied: boolean) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(occupied);
+    };
+    socket.setTimeout(300);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+  });
+}
+
+interface ManagedDaemonRecord {
+  readonly pid: number;
+  readonly endpoint: string;
+  readonly binaryPath: string;
+  readonly binaryMtimeMs: number | null;
+  readonly binarySize: number | null;
+}
+
+function fingerprintBinarySync(binaryPath: string): {
+  readonly binaryPath: string;
+  readonly binaryMtimeMs: number | null;
+  readonly binarySize: number | null;
+} {
+  const resolved = NodePath.isAbsolute(binaryPath) ? NodePath.resolve(binaryPath) : binaryPath;
+  try {
+    const stat = NodeFS.statSync(resolved);
+    if (stat.isFile()) {
+      return {
+        binaryPath: resolved,
+        binaryMtimeMs: stat.mtimeMs,
+        binarySize: stat.size,
+      };
+    }
+  } catch {
+    // Bare PATH executable names cannot be stat'd directly; fall back to path equality.
+  }
+  return {
+    binaryPath: resolved,
+    binaryMtimeMs: null,
+    binarySize: null,
+  };
+}
+
+function managedDaemonMatchesBinary(
+  record: ManagedDaemonRecord,
+  fp: ReturnType<typeof fingerprintBinarySync>,
+): boolean {
+  return (
+    record.binaryPath === fp.binaryPath &&
+    record.binaryMtimeMs === fp.binaryMtimeMs &&
+    record.binarySize === fp.binarySize
+  );
+}
+
+function readManagedDaemonRecordSync(filePath: string): ManagedDaemonRecord | null {
+  try {
+    const parsed = safeParseJson(NodeFS.readFileSync(filePath, "utf8"));
+    if (
+      parsed === null ||
+      typeof parsed.pid !== "number" ||
+      !Number.isInteger(parsed.pid) ||
+      parsed.pid <= 0 ||
+      typeof parsed.endpoint !== "string" ||
+      parsed.endpoint.trim().length === 0 ||
+      typeof parsed.binaryPath !== "string" ||
+      parsed.binaryPath.trim().length === 0
+    ) {
+      return null;
+    }
+    return {
+      pid: parsed.pid,
+      endpoint: parsed.endpoint,
+      binaryPath: parsed.binaryPath,
+      binaryMtimeMs: typeof parsed.binaryMtimeMs === "number" ? parsed.binaryMtimeMs : null,
+      binarySize: typeof parsed.binarySize === "number" ? parsed.binarySize : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeManagedDaemonRecordSync(filePath: string, record: ManagedDaemonRecord): void {
+  try {
+    NodeFS.mkdirSync(NodePath.dirname(filePath), { recursive: true });
+    const tmp = `${filePath}.${process.pid}.tmp`;
+    NodeFS.writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+    NodeFS.renameSync(tmp, filePath);
+  } catch {
+    // Best-effort metadata persistence; daemon liveness does not depend on it.
+  }
+}
+
+function removeManagedDaemonRecordIfPidSync(filePath: string, pid: number): void {
+  const existing = readManagedDaemonRecordSync(filePath);
+  if (existing !== null && existing.pid !== pid) {
+    return;
+  }
+  try {
+    NodeFS.rmSync(filePath, { force: true });
+  } catch {}
+}
+
+function isProcessAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException)?.code === "EPERM";
+  }
+}
+
+function sendSigterm(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, "SIGTERM");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function readDaemonLogTail(logPath: string, maxChars = 1200): string {
@@ -858,22 +999,39 @@ export class MaboxRuntime extends Context.Service<
 export const make = Effect.gen(function* () {
   const scope = yield* Effect.scope;
   const config = yield* MaboxRuntimeConfig;
-  const endpoint = resolveMaboxEndpoint(config.endpoint);
+  const hasExplicitEndpoint = hasExplicitMaboxEndpoint(config.endpoint);
+  let activeEndpoint = resolveMaboxEndpoint(config.endpoint);
   const defaultBaseDir = config.baseDir ?? NodePath.join(NodeOS.homedir(), ".t3-mabox");
   const daemonStateDir = config.stateDir
     ? NodePath.join(config.stateDir, "mabox-state")
     : NodePath.join(defaultBaseDir, "state");
   const daemonLogPath = NodePath.join(daemonStateDir, "daemon.log");
+  const daemonRuntimePath = NodePath.join(daemonStateDir, DAEMON_RUNTIME_FILENAME);
   const guestAgentsDir = resolveMaboxGuestAgentsDir(defaultBaseDir);
   const getBinaryPath = () =>
     resolveMaboxBinaryPath({
       explicitPath: config.binaryPath,
       resourcesPath: config.resourcesPath,
     });
+  const resolveTargetEndpoint = (anchor: MaboxWorkspaceAnchor): string => {
+    if (!anchor.endpoint) {
+      return activeEndpoint;
+    }
+    // Anchors from older releases (e.g. default :8080) or prior ephemeral ports belong
+    // to this managed local stateDir, so always route them to our active managed daemon.
+    if (
+      !hasExplicitEndpoint &&
+      isLocalMaboxEndpoint(activeEndpoint) &&
+      isLocalMaboxEndpoint(anchor.endpoint)
+    ) {
+      return activeEndpoint;
+    }
+    return anchor.endpoint;
+  };
   const artifactsDirOverride = config.artifactsDir?.trim() || undefined;
   const getMaboxEnvOverrides = (
     binary: string,
-    targetEndpoint = endpoint,
+    targetEndpoint = activeEndpoint,
   ): Record<string, string> => {
     const vzHelper = resolveMaboxVzHelperPath(binary);
     return {
@@ -905,7 +1063,11 @@ export const make = Effect.gen(function* () {
       }
       activePreviews.clear();
       if (daemonProcess && daemonProcess.exitCode === null && daemonProcess.signalCode === null) {
+        const pid = daemonProcess.pid;
         daemonProcess.kill("SIGTERM");
+        if (typeof pid === "number") {
+          removeManagedDaemonRecordIfPidSync(daemonRuntimePath, pid);
+        }
         daemonProcess = null;
       }
     }),
@@ -973,7 +1135,7 @@ export const make = Effect.gen(function* () {
 
   const status: MaboxRuntime["Service"]["status"] = Effect.fn("MaboxRuntime.status")(function* () {
     const binaryPath = getBinaryPath();
-    const daemonHealthy = yield* Effect.promise(() => checkEndpointHealth(endpoint));
+    const daemonHealthy = yield* Effect.promise(() => checkEndpointHealth(activeEndpoint));
     const guestAgents = listGuestAgents();
     const doctor = yield* runMaboxCli({
       operation: "doctor",
@@ -987,7 +1149,7 @@ export const make = Effect.gen(function* () {
       return {
         available: false,
         binaryPath,
-        endpoint,
+        endpoint: activeEndpoint,
         daemonHealthy,
         runtimeBackend: null,
         detail: `Mabox binary '${binaryPath}' is not available.`,
@@ -1037,7 +1199,7 @@ export const make = Effect.gen(function* () {
     return {
       available: ok,
       binaryPath,
-      endpoint,
+      endpoint: activeEndpoint,
       daemonHealthy,
       runtimeBackend,
       detail: ok ? backendDetail : doctor.value.stderr.trim().slice(0, 400) || backendDetail,
@@ -1291,10 +1453,24 @@ export const make = Effect.gen(function* () {
     },
   );
 
+  const stopRecordedDaemon = Effect.fnUntraced(function* (pid: number) {
+    if (!sendSigterm(pid)) {
+      return;
+    }
+    const deadline = (yield* Clock.currentTimeMillis) + DAEMON_STOP_TIMEOUT_MS;
+    while ((yield* Clock.currentTimeMillis) < deadline) {
+      if (!isProcessAlive(pid)) {
+        return;
+      }
+      yield* Effect.sleep("100 millis");
+    }
+  });
+
   // Shares the enclosing MaboxRuntime.ensureDaemon span without creating duplicate child spans on retry.
   const startAndAwaitLocalDaemon = Effect.fnUntraced(function* (
     binary: string,
     listenAddr: string,
+    targetEndpoint: string,
   ) {
     const spawnErrorRef: { error: Error | null } = { error: null };
     if (
@@ -1312,7 +1488,7 @@ export const make = Effect.gen(function* () {
               ["dev", "--addr", listenAddr, "--state-dir", daemonStateDir],
               {
                 cwd: NodeOS.homedir(),
-                env: { ...process.env, ...getMaboxEnvOverrides(binary) },
+                env: { ...process.env, ...getMaboxEnvOverrides(binary, targetEndpoint) },
                 stdio: ["ignore", logFd, logFd],
               },
             );
@@ -1338,7 +1514,15 @@ export const make = Effect.gen(function* () {
     const watchedProcess = daemonProcess;
     const deadline = (yield* Clock.currentTimeMillis) + DAEMON_START_TIMEOUT_MS;
     while ((yield* Clock.currentTimeMillis) < deadline) {
-      if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
+      if (yield* Effect.promise(() => checkEndpointHealth(targetEndpoint))) {
+        if (watchedProcess && typeof watchedProcess.pid === "number") {
+          const fp = fingerprintBinarySync(binary);
+          writeManagedDaemonRecordSync(daemonRuntimePath, {
+            pid: watchedProcess.pid,
+            endpoint: targetEndpoint,
+            ...fp,
+          });
+        }
         return;
       }
       if (spawnErrorRef.error !== null) {
@@ -1387,20 +1571,54 @@ export const make = Effect.gen(function* () {
     return yield* new MaboxCommandError({
       operation: "ensureDaemon",
       detail: logTail
-        ? `Timed out waiting for 'mabox dev' at ${endpoint}: ${logTail}`
-        : `Timed out waiting for 'mabox dev' at ${endpoint} (log: ${daemonLogPath}).`,
+        ? `Timed out waiting for 'mabox dev' at ${targetEndpoint}: ${logTail}`
+        : `Timed out waiting for 'mabox dev' at ${targetEndpoint} (log: ${daemonLogPath}).`,
     });
   });
 
   const ensureDaemonCore = Effect.fn("MaboxRuntime.ensureDaemon")(function* () {
-    if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
-      return;
-    }
-    if (!isLocalMaboxEndpoint(endpoint)) {
-      return yield* new MaboxCommandError({
-        operation: "ensureDaemon",
-        detail: `Remote Mabox endpoint '${endpoint}' is not reachable.`,
-      });
+    const binary = getBinaryPath();
+    const binaryFp = fingerprintBinarySync(binary);
+
+    if (hasExplicitEndpoint) {
+      if (yield* Effect.promise(() => checkEndpointHealth(activeEndpoint))) {
+        return;
+      }
+      if (!isLocalMaboxEndpoint(activeEndpoint)) {
+        return yield* new MaboxCommandError({
+          operation: "ensureDaemon",
+          detail: `Remote Mabox endpoint '${activeEndpoint}' is not reachable.`,
+        });
+      }
+    } else {
+      // Fast path: our own child daemon process is alive and healthy.
+      if (
+        daemonProcess !== null &&
+        daemonProcess.exitCode === null &&
+        daemonProcess.signalCode === null &&
+        (yield* Effect.promise(() => checkEndpointHealth(activeEndpoint)))
+      ) {
+        return;
+      }
+
+      // Check whether a previously managed Backchat daemon for this stateDir is still alive.
+      // Reuse it only if it was launched from the exact same bundled binary; otherwise stop
+      // that recorded PID so upgrades never stay stuck on a stale daemon process.
+      const recorded = readManagedDaemonRecordSync(daemonRuntimePath);
+      if (recorded !== null) {
+        if (isProcessAlive(recorded.pid)) {
+          if (
+            managedDaemonMatchesBinary(recorded, binaryFp) &&
+            isLocalMaboxEndpoint(recorded.endpoint) &&
+            (yield* Effect.promise(() => checkEndpointHealth(recorded.endpoint)))
+          ) {
+            activeEndpoint = recorded.endpoint;
+            return;
+          }
+          yield* stopRecordedDaemon(recorded.pid);
+        }
+        removeManagedDaemonRecordIfPidSync(daemonRuntimePath, recorded.pid);
+      }
     }
 
     let attemptedAutoInit = false;
@@ -1419,15 +1637,31 @@ export const make = Effect.gen(function* () {
       );
     }
 
-    if (yield* Effect.promise(() => checkEndpointHealth(endpoint))) {
-      return;
+    if (hasExplicitEndpoint) {
+      if (yield* Effect.promise(() => checkEndpointHealth(activeEndpoint))) {
+        return;
+      }
+    } else if (yield* Effect.promise(() => isTcpEndpointOccupied(activeEndpoint))) {
+      // Never reuse an unrelated process (e.g. a system `mabox dev`) bound to our default port;
+      // pick a free loopback port so Backchat always runs its own bundled daemon process.
+      const freePort = yield* Effect.tryPromise({
+        try: allocateFreeLoopbackPort,
+        catch: (cause) =>
+          new MaboxCommandError({
+            operation: "ensureDaemon",
+            detail: "Could not allocate a free loopback port for the managed Mabox daemon.",
+            cause,
+          }),
+      });
+      activeEndpoint = `http://127.0.0.1:${freePort}`;
     }
 
-    const binary = getBinaryPath();
-    const parsedUrl = new URL(endpoint);
-    const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || "8080"}`;
+    const parsedUrl = new URL(activeEndpoint);
+    const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || "18080"}`;
 
-    const firstAttempt = yield* startAndAwaitLocalDaemon(binary, listenAddr).pipe(Effect.result);
+    const firstAttempt = yield* startAndAwaitLocalDaemon(binary, listenAddr, activeEndpoint).pipe(
+      Effect.result,
+    );
     if (firstAttempt._tag === "Success") {
       return;
     }
@@ -1444,7 +1678,7 @@ export const make = Effect.gen(function* () {
         requirePrebuiltUrl: true,
       }).pipe(Effect.result);
       if (initResult._tag === "Success") {
-        return yield* startAndAwaitLocalDaemon(binary, listenAddr);
+        return yield* startAndAwaitLocalDaemon(binary, listenAddr, activeEndpoint);
       }
       autoInitError = initResult.failure;
     }
@@ -1467,7 +1701,8 @@ export const make = Effect.gen(function* () {
     MaboxCommandError
   >({
     scope,
-    endpoint,
+    getEndpoint: () => activeEndpoint,
+    resolveTargetEndpoint,
     ensureDaemon: () => ensureDaemonCore(),
     getDaemonGeneration: () => daemonGeneration,
     makeError: (input) =>
@@ -1492,7 +1727,7 @@ export const make = Effect.gen(function* () {
   )(function* () {
     const out = yield* runMaboxCli({
       operation: "wt.ls",
-      args: ["wt", "ls", "--all-projects", "--endpoint", endpoint, "--json"],
+      args: ["wt", "ls", "--all-projects", "--endpoint", activeEndpoint, "--json"],
       cwd: NodeOS.homedir(),
       timeoutMs: 15_000,
       allowNonZeroExit: true,
@@ -1533,7 +1768,7 @@ export const make = Effect.gen(function* () {
         "log",
         anchor.worktreeName,
         "--endpoint",
-        anchor.endpoint ?? endpoint,
+        resolveTargetEndpoint(anchor),
         "--json",
       ];
       if (limit !== undefined && limit > 0) {
@@ -1588,7 +1823,7 @@ export const make = Effect.gen(function* () {
       "--from",
       anchor.worktreeName,
       "--endpoint",
-      anchor.endpoint ?? endpoint,
+      resolveTargetEndpoint(anchor),
       "--allow-private-ips",
       "--json",
     ];
@@ -1615,7 +1850,7 @@ export const make = Effect.gen(function* () {
       worktreeName,
       branch,
       baseRef: anchor.branch,
-      endpoint: anchor.endpoint ?? endpoint,
+      endpoint: resolveTargetEndpoint(anchor),
       mountPath: anchor.mountPath || DEFAULT_MABOX_GUEST_MOUNT_PATH,
       anchorDir,
       mounts: [...mounts],
@@ -1643,7 +1878,7 @@ export const make = Effect.gen(function* () {
         "exec",
         anchor.worktreeName,
         "--endpoint",
-        anchor.endpoint ?? endpoint,
+        resolveTargetEndpoint(anchor),
         "--cwd",
         guestCwd,
       ];
@@ -1782,7 +2017,7 @@ export const make = Effect.gen(function* () {
       "fork",
       worktreeName,
       "--endpoint",
-      endpoint,
+      activeEndpoint,
       "--base",
       input.baseRef,
       "--allow-private-ips",
@@ -1834,7 +2069,7 @@ export const make = Effect.gen(function* () {
       branch,
       baseRef: input.baseRef,
       mountPath,
-      endpoint,
+      endpoint: activeEndpoint,
       ...(input.template ? { template: input.template } : {}),
       ...(guestMounts.length > 0 ? { mounts: [...guestMounts] } : {}),
       createdAt: nowIso,
@@ -2113,7 +2348,7 @@ export const make = Effect.gen(function* () {
         "diff",
         anchor.worktreeName,
         "--endpoint",
-        anchor.endpoint ?? endpoint,
+        resolveTargetEndpoint(anchor),
         "--json",
       ],
       cwd: anchor.repoRoot,
@@ -2145,7 +2380,7 @@ export const make = Effect.gen(function* () {
           "step",
           anchor.worktreeName,
           "--endpoint",
-          anchor.endpoint ?? endpoint,
+          resolveTargetEndpoint(anchor),
           "-m",
           message,
           "--json",
@@ -2170,7 +2405,7 @@ export const make = Effect.gen(function* () {
         "rollback",
         anchor.worktreeName,
         "--endpoint",
-        anchor.endpoint ?? endpoint,
+        resolveTargetEndpoint(anchor),
         "--json",
       ];
       if (targetStep !== undefined) {
@@ -2197,7 +2432,7 @@ export const make = Effect.gen(function* () {
         "publish",
         anchor.worktreeName,
         "--endpoint",
-        anchor.endpoint ?? endpoint,
+        resolveTargetEndpoint(anchor),
         "--mode",
         mode,
         "--json",
@@ -2335,13 +2570,13 @@ export const make = Effect.gen(function* () {
             anchor.worktreeName,
             `${hostPort}:${input.guestPort}`,
             "--endpoint",
-            anchor.endpoint ?? endpoint,
+            resolveTargetEndpoint(anchor),
           ],
           {
             cwd: anchor.repoRoot,
             env: {
               ...process.env,
-              ...getMaboxEnvOverrides(binary, anchor.endpoint ?? endpoint),
+              ...getMaboxEnvOverrides(binary, resolveTargetEndpoint(anchor)),
             },
             stdio: "ignore",
           },
@@ -2377,7 +2612,7 @@ export const make = Effect.gen(function* () {
       "rm",
       anchor.worktreeName,
       "--endpoint",
-      anchor.endpoint ?? endpoint,
+      resolveTargetEndpoint(anchor),
       "--json",
     ];
     if (options?.force !== false) {
@@ -2401,7 +2636,7 @@ export const make = Effect.gen(function* () {
     "MaboxRuntime.removeWorktreeByName",
   )(function* (input) {
     yield* stopPreviews(input.worktreeName);
-    const args = ["wt", "rm", input.worktreeName, "--endpoint", endpoint, "--json"];
+    const args = ["wt", "rm", input.worktreeName, "--endpoint", activeEndpoint, "--json"];
     if (input.force !== false) {
       args.push("--force");
     }
@@ -2439,12 +2674,12 @@ export const make = Effect.gen(function* () {
         "shell",
         anchor.worktreeName,
         "--endpoint",
-        anchor.endpoint ?? endpoint,
+        resolveTargetEndpoint(anchor),
         "--cwd",
         guestCwd,
       ],
       cwd: anchor.repoRoot,
-      env: getMaboxEnvOverrides(binary, anchor.endpoint ?? endpoint),
+      env: getMaboxEnvOverrides(binary, resolveTargetEndpoint(anchor)),
     };
   };
 
@@ -2474,7 +2709,7 @@ export const make = Effect.gen(function* () {
       "pipe",
       anchor.worktreeName,
       "--endpoint",
-      anchor.endpoint ?? endpoint,
+      resolveTargetEndpoint(anchor),
       "--cwd",
       invocation.cwd,
     ];
@@ -2489,7 +2724,7 @@ export const make = Effect.gen(function* () {
       executable: binary,
       args,
       cwd: anchor.repoRoot,
-      env: getMaboxEnvOverrides(binary, anchor.endpoint ?? endpoint),
+      env: getMaboxEnvOverrides(binary, resolveTargetEndpoint(anchor)),
     };
   };
 
@@ -2497,7 +2732,7 @@ export const make = Effect.gen(function* () {
   // the local `mabox dev` daemon so runtime startup is already warm before the first thread.
   if (
     shouldAutoInitMabox(config) &&
-    isLocalMaboxEndpoint(endpoint) &&
+    isLocalMaboxEndpoint(activeEndpoint) &&
     (needsArtifactsInstall() || hasLocalMaboxArtifacts(config))
   ) {
     yield* Effect.forkScoped(coldStart.warmRuntime().pipe(Effect.ignore));

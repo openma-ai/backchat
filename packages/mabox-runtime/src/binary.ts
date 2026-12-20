@@ -3,11 +3,16 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-export const DEFAULT_MABOX_ENDPOINT = "http://127.0.0.1:8080";
+export const DEFAULT_MABOX_ENDPOINT = "http://127.0.0.1:18080";
 const BUNDLED_MABOX_GUEST_ARTIFACTS_FILENAME = "guest-artifacts.tar.gz";
 
 export function maboxExecutableName(platform: NodeJS.Platform): string {
   return platform === "win32" ? "mabox.exe" : "mabox";
+}
+
+export function hasExplicitMaboxEndpoint(override?: string | undefined): boolean {
+  const candidate = override?.trim() || process.env.MABOX_ENDPOINT?.trim();
+  return Boolean(candidate && candidate.length > 0);
 }
 
 export function resolveMaboxEndpoint(override?: string | undefined): string {
@@ -41,7 +46,6 @@ export function resolveMaboxBinaryPath(options?: {
   const explicitCandidates = [
     options?.explicitPath?.trim(),
     process.env.T3CODE_MABOX_BIN?.trim(),
-    process.env.MABOX_BIN?.trim(),
   ].filter((value): value is string => Boolean(value && value.length > 0));
 
   for (const candidate of explicitCandidates) {
@@ -71,20 +75,29 @@ export function resolveMaboxBinaryPath(options?: {
     }
   }
 
+  // Only honor generic MABOX_BIN after packaged candidates so a user's system shell
+  // override does not hijack the app's bundled mabox binary.
+  const genericEnvBin = process.env.MABOX_BIN?.trim();
+  if (genericEnvBin && genericEnvBin.length > 0 && NodeFS.existsSync(genericEnvBin)) {
+    return genericEnvBin;
+  }
+
   return exeName;
 }
 
 export function resolveMaboxVzHelperPath(maboxBinaryPath: string): string | undefined {
-  const explicit = process.env.MABOX_VZ_HELPER_BIN?.trim();
-  if (explicit && explicit.length > 0 && NodeFS.existsSync(explicit)) {
-    return explicit;
-  }
+  // Always prefer the sibling helper paired with the resolved mabox binary so the
+  // bundled daemon never pairs with a version-mismatched system helper.
   const binaryDir = NodePath.dirname(maboxBinaryPath);
   if (binaryDir && binaryDir !== ".") {
     const sibling = NodePath.join(binaryDir, "mabox-vz-helper");
     if (NodeFS.existsSync(sibling)) {
       return sibling;
     }
+  }
+  const explicit = process.env.MABOX_VZ_HELPER_BIN?.trim();
+  if (explicit && explicit.length > 0 && NodeFS.existsSync(explicit)) {
+    return explicit;
   }
   return undefined;
 }

@@ -34,6 +34,7 @@ import {
   resolveGuestPath,
   resolveBundledMaboxArtifactsPath,
   resolveMaboxAnchorDir,
+  resolveMaboxBinaryPath,
   resolveMaboxGuestAgentForDriver,
   resolveMaboxVzHelperPath,
   rewriteJsonLineGuestToHost,
@@ -416,6 +417,56 @@ describe("mabox anchor and path translation", () => {
   });
 });
 
+function readEnvValue(key: string): string | undefined {
+  return process.env[key];
+}
+
+function setEnvValue(key: string, value: string | undefined): void {
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+}
+
+function isPidAlive(pid: number | null): boolean {
+  if (!pid || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function stopPidQuietly(pid: number | null): void {
+  if (!pid || pid <= 0) return;
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch {}
+}
+
+function waitForReadyLine(child: NodeChildProcess.ChildProcess) {
+  return Effect.callback<void>((resume) => {
+    let buffer = "";
+    const onData = (chunk: Buffer) => {
+      buffer += chunk.toString("utf8");
+      if (buffer.includes("READY\n")) {
+        cleanup();
+        resume(Effect.void);
+      }
+    };
+    const onExit = () => {
+      cleanup();
+      resume(Effect.void);
+    };
+    const cleanup = () => {
+      child.stdout?.off("data", onData);
+      child.off("exit", onExit);
+    };
+    child.stdout?.on("data", onData);
+    child.once("exit", onExit);
+    return Effect.sync(cleanup);
+  });
+}
+
 describe("MaboxRuntime service", () => {
   effectIt.effect(
     "runs status, fork, exec, read/write, diff, step, rollback, publish, and remove against mabox CLI",
@@ -664,7 +715,9 @@ if (args[0] === "dev") {
     res.end();
   });
   process.on("SIGTERM", () => server.close(() => process.exit(0)));
-  server.listen(Number(portRaw), host);
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
 } else {
   process.exit(1);
 }
@@ -849,7 +902,9 @@ if (args[0] === "dev") {
     res.end();
   });
   process.on("SIGTERM", () => server.close(() => process.exit(0)));
-  server.listen(Number(portRaw), host);
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
 } else {
   process.exit(1);
 }
@@ -1012,7 +1067,9 @@ if (args[0] === "dev") {
     res.end();
   });
   process.on("SIGTERM", () => server.close(() => process.exit(0)));
-  server.listen(Number(portRaw), host);
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
 } else {
   process.exit(1);
 }
@@ -1795,5 +1852,198 @@ process.exit(0);
         expect(directBootIdx).toBeGreaterThan(-1);
         expect(directEchoIdx).toBeGreaterThan(directBootIdx);
       }).pipe(Effect.scoped),
+  );
+
+  it("prefers bundled mabox and sibling vz helper over generic MABOX_BIN / MABOX_VZ_HELPER_BIN", () => {
+    const resourcesDir = makeTempDir("mabox-resources-");
+    const bundledDir = NodePath.join(resourcesDir, "mabox");
+    NodeFS.mkdirSync(bundledDir, { recursive: true });
+    const bundledBin = NodePath.join(bundledDir, "mabox");
+    const bundledHelper = NodePath.join(bundledDir, "mabox-vz-helper");
+    NodeFS.writeFileSync(bundledBin, "#!/bin/sh\n", { mode: 0o755 });
+    NodeFS.writeFileSync(bundledHelper, "#!/bin/sh\n", { mode: 0o755 });
+
+    const systemDir = makeTempDir("mabox-system-");
+    const systemBin = NodePath.join(systemDir, "mabox");
+    const systemHelper = NodePath.join(systemDir, "mabox-vz-helper");
+    NodeFS.writeFileSync(systemBin, "#!/bin/sh\n", { mode: 0o755 });
+    NodeFS.writeFileSync(systemHelper, "#!/bin/sh\n", { mode: 0o755 });
+
+    const prevMaboxBin = process.env.MABOX_BIN;
+    const prevT3MaboxBin = process.env.T3CODE_MABOX_BIN;
+    const prevVzHelper = process.env.MABOX_VZ_HELPER_BIN;
+    try {
+      delete process.env.T3CODE_MABOX_BIN;
+      process.env.MABOX_BIN = systemBin;
+      process.env.MABOX_VZ_HELPER_BIN = systemHelper;
+
+      expect(resolveMaboxBinaryPath({ resourcesPath: resourcesDir, platform: "darwin" })).toBe(
+        bundledBin,
+      );
+      expect(resolveMaboxVzHelperPath(bundledBin)).toBe(bundledHelper);
+    } finally {
+      if (prevMaboxBin === undefined) delete process.env.MABOX_BIN;
+      else process.env.MABOX_BIN = prevMaboxBin;
+      if (prevT3MaboxBin === undefined) delete process.env.T3CODE_MABOX_BIN;
+      else process.env.T3CODE_MABOX_BIN = prevT3MaboxBin;
+      if (prevVzHelper === undefined) delete process.env.MABOX_VZ_HELPER_BIN;
+      else process.env.MABOX_VZ_HELPER_BIN = prevVzHelper;
+    }
+  });
+
+  effectIt.live(
+    "isolates managed daemon process from external servers, restarts on binary upgrade, and routes legacy local anchors",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-isolated-base-");
+        const stateDir = makeTempDir("mabox-isolated-state-");
+        const binDirV1 = makeTempDir("mabox-isolated-bin-v1-");
+        const binDirV2 = makeTempDir("mabox-isolated-bin-v2-");
+        const repoRoot = makeTempDir("mabox-isolated-repo-");
+        const callsLogPath = NodePath.join(stateDir, "cli-calls.jsonl");
+        const pidV1Path = NodePath.join(stateDir, "pid-v1.txt");
+        const pidV2Path = NodePath.join(stateDir, "pid-v2.txt");
+
+        const writeFakeMabox = (binPath: string, pidOutPath: string, versionTag: string) => {
+          NodeFS.writeFileSync(
+            binPath,
+            `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const args = process.argv.slice(2);
+if (args[0] === "dev") {
+  fs.writeFileSync(${JSON.stringify(pidOutPath)}, String(process.pid));
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:18080";
+  const [host, portRaw] = addr.split(":");
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, version: ${JSON.stringify(versionTag)} }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
+} else {
+  fs.appendFileSync(${JSON.stringify(callsLogPath)}, JSON.stringify(args) + "\\n");
+  if (args[0] === "wt" && args[1] === "refresh-base") {
+    process.stdout.write(JSON.stringify({ checked_out_commit: "abc123", rebuilt: false }));
+  } else if (args[0] === "wt" && args[1] === "init") {
+    process.stdout.write(JSON.stringify({ ok: true }));
+  } else {
+    process.stdout.write("ok\\n");
+  }
+  process.exit(0);
+}
+`,
+            { mode: 0o755 },
+          );
+        };
+
+        const fakeBinV1 = NodePath.join(binDirV1, "mabox");
+        const fakeBinV2 = NodePath.join(binDirV2, "mabox");
+        writeFakeMabox(fakeBinV1, pidV1Path, "v1");
+        writeFakeMabox(fakeBinV2, pidV2Path, "v2");
+
+        const prevEndpointEnv = readEnvValue("MABOX_ENDPOINT");
+        setEnvValue("MABOX_ENDPOINT", undefined);
+        let staleV1Pid: number | null = null;
+        try {
+          // 1. Start managed daemon v1 without explicit endpoint and keep it running outside
+          //    Scope by spawning directly via runtime-recorded metadata (simulating a stale
+          //    daemon left behind by an older Backchat release).
+          const v1Port = yield* Effect.promise(allocateFreePort);
+          const v1Endpoint = `http://127.0.0.1:${v1Port}`;
+          const v1Daemon = NodeChildProcess.spawn(
+            fakeBinV1,
+            [
+              "dev",
+              "--addr",
+              `127.0.0.1:${v1Port}`,
+              "--state-dir",
+              NodePath.join(stateDir, "mabox-state"),
+            ],
+            { stdio: ["ignore", "pipe", "ignore"] },
+          );
+          staleV1Pid = v1Daemon.pid ?? null;
+          yield* waitForReadyLine(v1Daemon);
+          const v1Stat = NodeFS.statSync(fakeBinV1);
+          const daemonStateDir = NodePath.join(stateDir, "mabox-state");
+          NodeFS.mkdirSync(daemonStateDir, { recursive: true });
+          NodeFS.writeFileSync(
+            NodePath.join(daemonStateDir, "daemon-runtime.json"),
+            JSON.stringify({
+              pid: staleV1Pid,
+              endpoint: v1Endpoint,
+              binaryPath: NodePath.resolve(fakeBinV1),
+              binaryMtimeMs: v1Stat.mtimeMs,
+              binarySize: v1Stat.size,
+            }),
+          );
+
+          // 2. Boot runtime v2 (no explicit endpoint): must terminate stale v1 daemon PID,
+          //    spawn v2, and route a legacy :8080 local anchor to the live v2 endpoint.
+          const layerV2 = maboxRuntimeLayer.pipe(
+            Layer.provide(
+              Layer.succeed(MaboxRuntimeConfig, {
+                binaryPath: fakeBinV2,
+                baseDir,
+                stateDir,
+              }),
+            ),
+          );
+
+          const { liveEndpoint } = yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+            yield* mabox.ensureDaemon();
+            const st = yield* mabox.status();
+
+            const legacyAnchor = writeMaboxAnchorSync({
+              version: 1,
+              anchorDir: NodePath.join(baseDir, "legacy-wt"),
+              repoRoot,
+              worktreeName: "legacy-wt",
+              branch: "t3/legacy-wt",
+              baseRef: "main",
+              mountPath: "/repo",
+              endpoint: "http://127.0.0.1:8080",
+              createdAt: "2026-12-14T00:00:00.000Z",
+            });
+            const res = yield* mabox.exec(legacyAnchor, {
+              command: "echo",
+              args: ["hello"],
+            });
+            expect(res.exitCode).toBe(0);
+            return { liveEndpoint: st.endpoint };
+          }).pipe(Effect.provide(layerV2), Effect.scoped);
+
+          // Stale v1 PID must have been stopped and replaced by v2.
+          expect(NodeFS.existsSync(pidV2Path)).toBe(true);
+          const v2Pid = Number(NodeFS.readFileSync(pidV2Path, "utf8").trim());
+          expect(v2Pid).not.toBe(staleV1Pid);
+          expect(isPidAlive(staleV1Pid)).toBe(false);
+
+          // Legacy :8080 anchor must have been routed to the live v2 managed endpoint (not :8080).
+          const recordedCalls = NodeFS.readFileSync(callsLogPath, "utf8")
+            .trim()
+            .split("\n")
+            .map((line) => JSON.parse(line) as ReadonlyArray<string>);
+          const execCall = recordedCalls.find(
+            (args) => args[0] === "wt" && args[1] === "exec" && args.at(-1) === "hello",
+          );
+          expect(execCall).toBeDefined();
+          const epIdx = execCall!.indexOf("--endpoint");
+          expect(execCall![epIdx + 1]).toBe(liveEndpoint);
+          expect(liveEndpoint).not.toBe("http://127.0.0.1:8080");
+        } finally {
+          stopPidQuietly(staleV1Pid);
+          setEnvValue("MABOX_ENDPOINT", prevEndpointEnv);
+        }
+      }),
   );
 });

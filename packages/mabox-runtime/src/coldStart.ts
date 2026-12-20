@@ -163,6 +163,8 @@ export function workspaceConfigDefinesBaseExclude(contents: string): boolean {
 // Mabox's default `idle_evict_secs` is 120s; re-verify sandbox liveness after 60s of inactivity.
 const SANDBOX_WARM_TTL_MS = 60_000;
 const SANDBOX_BOOT_TIMEOUT_MS = 180_000;
+// First-time golden snapshot baking (e.g. 2vCPU/2048MiB) can exceed 30s on cold hosts.
+const SANDBOX_BOOT_GUEST_TIMEOUT_MS = 120_000;
 const BASE_REFRESH_TIMEOUT_MS = 10 * 60_000;
 
 interface RefreshBaseCliPayload {
@@ -189,7 +191,8 @@ export interface MaboxColdStartDeps<
   TError extends { readonly detail: string },
 > {
   readonly scope: Scope.Scope;
-  readonly endpoint: string;
+  readonly getEndpoint: () => string;
+  readonly resolveTargetEndpoint: (anchor: MaboxWorkspaceAnchor) => string;
   readonly ensureDaemon: () => Effect.Effect<void, TError>;
   readonly getDaemonGeneration: () => number;
   readonly makeError: (input: {
@@ -298,7 +301,7 @@ export function createMaboxColdStartCoordinator<
       backfilledConfigRoots.delete(key);
     }
 
-    const args: string[] = ["wt", "init", "--endpoint", deps.endpoint, "--no-warmup"];
+    const args: string[] = ["wt", "init", "--endpoint", deps.getEndpoint(), "--no-warmup"];
     for (const exclude of baseExcludes) {
       args.push("--base-exclude", exclude);
     }
@@ -373,7 +376,7 @@ export function createMaboxColdStartCoordinator<
       yield* warmRuntime();
       yield* ensureWorkspaceConfig(repoRoot);
 
-      const refreshArgs: string[] = ["wt", "refresh-base", "--endpoint", deps.endpoint];
+      const refreshArgs: string[] = ["wt", "refresh-base", "--endpoint", deps.getEndpoint()];
       if (requestedBaseRef !== null) {
         refreshArgs.push("--base", requestedBaseRef);
       }
@@ -457,8 +460,6 @@ export function createMaboxColdStartCoordinator<
     anchor: MaboxWorkspaceAnchor,
     options?: { readonly force?: boolean | undefined },
   ) {
-    const targetEndpoint = anchor.endpoint ?? deps.endpoint;
-    const isManagedLocal = targetEndpoint === deps.endpoint;
     const key = sandboxKey(anchor.anchorDir);
     const nowMs = yield* Clock.currentTimeMillis;
 
@@ -482,6 +483,8 @@ export function createMaboxColdStartCoordinator<
     sandboxBootsInFlight.set(key, deferred);
 
     const runBoot = Effect.gen(function* () {
+      const initialTargetEndpoint = deps.resolveTargetEndpoint(anchor);
+      const isManagedLocal = initialTargetEndpoint === deps.getEndpoint();
       if (isManagedLocal) {
         yield* warmRuntime();
         const repoKey = canonicalRepoRoot(anchor.repoRoot);
@@ -495,6 +498,8 @@ export function createMaboxColdStartCoordinator<
           yield* warmProject({ repoRoot: anchor.repoRoot });
         }
       }
+      // Re-resolve after warmRuntime() in case a busy default port fell back to an ephemeral port.
+      const targetEndpoint = deps.resolveTargetEndpoint(anchor);
       const out = yield* deps.runCli({
         operation: "wt.boot",
         args: [
@@ -506,7 +511,7 @@ export function createMaboxColdStartCoordinator<
           "--cwd",
           anchor.mountPath || "/repo",
           "--timeout-ms",
-          "30000",
+          String(SANDBOX_BOOT_GUEST_TIMEOUT_MS),
           "--",
           "true",
         ],
