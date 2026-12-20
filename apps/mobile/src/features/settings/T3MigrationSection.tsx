@@ -8,14 +8,13 @@ import {
   type T3MigrationStatusResponse,
 } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
-import { T, useGT, Var } from "gt-react-native";
+import { T, useGT, useMessages, Var } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
-import { m } from "../../i18n/messages";
 import { authEnvironment } from "../../state/auth";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -58,6 +57,7 @@ function T3MigrationSectionContent({
   readonly environmentLabel: string;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const canWrite = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const statusResult = useAtomValue(
     authEnvironment.t3MigrationStatusAtom({ environmentId, input: null }),

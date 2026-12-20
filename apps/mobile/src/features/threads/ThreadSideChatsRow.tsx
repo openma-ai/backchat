@@ -4,20 +4,17 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react-native";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import * as Dialog from "../../components/ui/Dialog";
 import { Menu } from "../../components/ui/Menu";
 import { cn } from "../../lib/cn";
-import { useSideChats } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
@@ -30,17 +27,18 @@ import { useOpenLinkedThread } from "./useOpenLinkedThread";
  * answered from the phone; a long press promotes or deletes one.
  */
 export function ThreadSideChatsRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
+  readonly sideChats: ReadonlyArray<EnvironmentThreadShell>;
+  readonly onClose?: () => void;
 }) {
-  const sideChats = useSideChats({ environmentId: props.environmentId, threadId: props.threadId });
+  const { sideChats } = props;
   const openLinkedThread = useOpenLinkedThread();
   const { confirmDeleteThread } = useThreadListActions();
   const gt = useGT();
   const m = useMessages();
-  const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
+  const environmentId = sideChats[0]?.environmentId ?? null;
+  const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const supportsSideChatPromote = useAtomValue(
-    serverEnvironment.configValueAtom(props.environmentId),
+    serverEnvironment.configValueAtom(environmentId),
     (config) => config?.environment.capabilities.sideChatPromote === true,
   );
   const canPromote = canOperate && supportsSideChatPromote;
@@ -48,14 +46,15 @@ export function ThreadSideChatsRow(props: {
     reportFailure: false,
   });
 
-  const promoteSideChat = async (sideChatId: ThreadId) => {
+  const promoteSideChat = async (sideChat: EnvironmentThreadShell) => {
     if (!canPromote) return;
     const result = await promoteSideChatCommand({
-      environmentId: props.environmentId,
-      input: { threadId: sideChatId },
+      environmentId: sideChat.environmentId,
+      input: { threadId: sideChat.id },
     });
     if (result._tag === "Success") {
-      openLinkedThread({ environmentId: props.environmentId, threadId: sideChatId });
+      props.onClose?.();
+      openLinkedThread({ environmentId: sideChat.environmentId, threadId: sideChat.id });
     } else if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       Dialog.alert(
@@ -71,10 +70,20 @@ export function ThreadSideChatsRow(props: {
   return (
     <View
       className={cn(
-        "flex-row items-center gap-2 py-2 pl-4",
-        Platform.OS === "android" ? "bg-thread-canvas" : "bg-screen",
+        "flex-row items-center gap-2 bg-thread-canvas",
+        props.onClose ? "pl-1" : "py-2 pl-4",
       )}
     >
+      {props.onClose ? (
+        <Pressable
+          accessibilityLabel={gt`Close`}
+          accessibilityRole="button"
+          className="size-10 items-center justify-center active:opacity-70"
+          onPress={props.onClose}
+        >
+          <SymbolView name="xmark" size={12} tintColorClassName="accent-foreground-muted" />
+        </Pressable>
+      ) : null}
       <SymbolView
         name="bubble.left.and.bubble.right"
         size={12}
@@ -86,12 +95,7 @@ export function ThreadSideChatsRow(props: {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
         <View className="flex-row gap-1 pr-4">
           {sideChats.map((sideChat) => {
-            const needs =
-              sideChat.hasPendingApprovals || sideChat.pendingSubagentRequest === "approval"
-                ? "approval"
-                : sideChat.hasPendingUserInput || sideChat.pendingSubagentRequest
-                  ? "input"
-                  : null;
+            const needs = resolveThreadRequest(sideChat);
             return (
               <Menu
                 key={sideChat.id}
@@ -115,7 +119,7 @@ export function ThreadSideChatsRow(props: {
                   },
                 ]}
                 onPressAction={({ nativeEvent }) => {
-                  if (nativeEvent.event === "promote") void promoteSideChat(sideChat.id);
+                  if (nativeEvent.event === "promote") void promoteSideChat(sideChat);
                   if (nativeEvent.event === "delete") confirmDeleteThread(sideChat);
                 }}
               >
@@ -135,13 +139,17 @@ export function ThreadSideChatsRow(props: {
                   ]}
                   onAccessibilityAction={(event) => {
                     if (event.nativeEvent.actionName === "promote") {
-                      void promoteSideChat(sideChat.id);
+                      void promoteSideChat(sideChat);
                     }
                     if (event.nativeEvent.actionName === "delete") confirmDeleteThread(sideChat);
                   }}
-                  onPress={() =>
-                    openLinkedThread({ environmentId: props.environmentId, threadId: sideChat.id })
-                  }
+                  onPress={() => {
+                    props.onClose?.();
+                    openLinkedThread({
+                      environmentId: sideChat.environmentId,
+                      threadId: sideChat.id,
+                    });
+                  }}
                 >
                   {needs === null ? null : (
                     <View

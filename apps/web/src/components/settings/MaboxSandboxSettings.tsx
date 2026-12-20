@@ -6,7 +6,7 @@ import type {
 } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { msg, T, useGT, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   BoxIcon,
   CheckCircle2Icon,
@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { m } from "../../i18n/messages";
 import { maboxEnvironment } from "../../state/mabox";
 import { usePrimaryEnvironment } from "../../state/environments";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -69,6 +68,7 @@ export function MaboxHarnessRuntimeRow({
   readonly readOnly?: boolean;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const agentKind = driverKindToMaboxAgentKind(driverKind);
   const [installed, setInstalled] = useState<boolean | null>(null);
   const [hostPath, setHostPath] = useState<string | null>(null);
@@ -163,6 +163,7 @@ export function MaboxHarnessRuntimeRow({
 
 export function MaboxSandboxSection() {
   const gt = useGT();
+  const m = useMessages();
   const { scope } = useSettingsScope();
   const primaryEnvironment = usePrimaryEnvironment();
   const settings = useScopedSettings();

@@ -1,17 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
-import { useMemo } from "react";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
 
@@ -19,7 +16,7 @@ import { useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
-import { environmentThreadShells, threadEnvironment } from "../../state/threads.ts";
+import { threadEnvironment } from "../../state/threads.ts";
 import { ContextMenu } from "../../ui/ContextMenu.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -33,38 +30,36 @@ import { useThreadInspectorPreviewOpener } from "./threadInspectorContext.ts";
  * so its approvals and questions can be answered; a long press promotes or deletes one.
  */
 export function ThreadSideChatsRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
+  readonly sideChats: ReadonlyArray<EnvironmentThreadShell>;
+  readonly onClose: (() => void) | null;
 }) {
   const theme = useTheme();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const openInspectorPreview = useThreadInspectorPreviewOpener();
-  const ref = useMemo(
-    () => ({ environmentId: props.environmentId, threadId: props.threadId }),
-    [props.environmentId, props.threadId],
-  );
-  const sideChats = useAtomValue(environmentThreadShells.sideChatsAtom(ref));
-  const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
+  const { sideChats } = props;
+  const environmentId = sideChats[0]?.environmentId ?? null;
+  const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const supportsSideChatPromote = useAtomValue(
-    serverEnvironment.configValueAtom(props.environmentId),
+    serverEnvironment.configValueAtom(environmentId),
     (config) => config?.environment.capabilities.sideChatPromote === true,
   );
   const canPromote = canOperate && supportsSideChatPromote;
 
-  const promoteSideChat = async (sideChatId: ThreadId, title: string) => {
+  const promoteSideChat = async (sideChat: EnvironmentThreadShell) => {
     if (!canPromote) return;
     const result = await runAtomCommand(
       appAtomRegistry,
       threadEnvironment.promoteSideChat,
-      { environmentId: props.environmentId, input: { threadId: sideChatId } },
+      { environmentId: sideChat.environmentId, input: { threadId: sideChat.id } },
       { reportFailure: false },
     );
     if (result._tag === "Success") {
+      props.onClose?.();
       navigation.push("Thread", {
-        environmentId: props.environmentId,
-        threadId: sideChatId,
-        title,
+        environmentId: sideChat.environmentId,
+        threadId: sideChat.id,
+        title: sideChat.title,
         subtitle: "",
       });
     } else if (!isAtomCommandInterrupted(result)) {
@@ -77,7 +72,6 @@ export function ThreadSideChatsRow(props: {
       );
     }
   };
-
   if (sideChats.length === 0) return null;
 
   return (
@@ -109,12 +103,7 @@ export function ThreadSideChatsRow(props: {
           }}
         >
           {sideChats.map((sideChat) => {
-            const needs =
-              sideChat.hasPendingApprovals || sideChat.pendingSubagentRequest === "approval"
-                ? "approval"
-                : sideChat.hasPendingUserInput || sideChat.pendingSubagentRequest
-                  ? "input"
-                  : null;
+            const needs = resolveThreadRequest(sideChat);
             return (
               <ContextMenu
                 key={sideChat.id}
@@ -136,23 +125,24 @@ export function ThreadSideChatsRow(props: {
                   },
                 ]}
                 onSelect={(id) => {
-                  if (id === "promote") void promoteSideChat(sideChat.id, sideChat.title);
+                  if (id === "promote") void promoteSideChat(sideChat);
                   if (id === "delete") void confirmDeleteThread(sideChat);
                 }}
               >
                 <Pressable
                   onPress={() => {
+                    props.onClose?.();
                     if (openInspectorPreview !== null) {
                       openInspectorPreview({
                         type: "thread",
-                        environmentId: props.environmentId,
+                        environmentId: sideChat.environmentId,
                         threadId: sideChat.id,
                         title: sideChat.title,
                       });
                       return;
                     }
                     navigation.push("Thread", {
-                      environmentId: props.environmentId,
+                      environmentId: sideChat.environmentId,
                       threadId: sideChat.id,
                       title: sideChat.title,
                       subtitle: "",
@@ -193,6 +183,14 @@ export function ThreadSideChatsRow(props: {
           })}
         </ScrollViewContent>
       </ScrollView>
+      {props.onClose ? (
+        <Pressable
+          onPress={props.onClose}
+          layout={{ width: 32, height: 32, justifyContent: "center", alignItems: "center" }}
+        >
+          <Icon name="xmark" size={11} color={theme.secondary} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

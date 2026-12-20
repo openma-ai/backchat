@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Tests SQLite WAL snapshot, auth preservation, and atomic swap on temp directories.
+// oxlint-disable effecttsgo/node-builtin-import -- Tests SQLite WAL snapshot, auth preservation, and atomic swap on temp directories.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

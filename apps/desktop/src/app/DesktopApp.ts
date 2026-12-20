@@ -259,7 +259,7 @@ const startLocalBackend = Effect.gen(function* () {
     });
     yield* (yield* ElectronDialog.ElectronDialog).showErrorBox(
       m(msg("This T3 home is unavailable")),
-      DesktopHomeOwner.homeOwnedMessage(owner),
+      DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir),
     );
     yield* (yield* ElectronApp.ElectronApp).quit;
     return false;
@@ -494,7 +494,7 @@ const startup = Effect.gen(function* () {
   }
 
   yield* appIdentity.configure;
-  yield* lifecycle.register;
+  yield* lifecycle.register(updates.isInstallActive);
   const languageReady = yield* Deferred.make<void>();
   const lifecycleContext =
     yield* Effect.context<DesktopLifecycle.DesktopLifecycleRuntimeServices>();

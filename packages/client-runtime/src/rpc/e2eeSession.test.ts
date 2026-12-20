@@ -18,6 +18,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
@@ -603,7 +604,7 @@ describe("E2EE WebSocket auto-upgrade", () => {
                         ClientCapabilities.CloudSession,
                         ClientCapabilities.CloudSession.of({
                           identity: Effect.succeedNone,
-                          clerkToken: Effect.die("unused"),
+                          clerkToken: Effect.succeed("unused-clerk-token"),
                         }),
                       ),
                       Layer.succeed(
@@ -614,22 +615,44 @@ describe("E2EE WebSocket auto-upgrade", () => {
                         ClientCapabilities.ClientPresentation,
                         ClientCapabilities.ClientPresentation.of({ metadata: {} }),
                       ),
-                      Layer.succeed(
-                        TokenStore.RemoteDpopAccessTokenStore,
-                        TokenStore.RemoteDpopAccessTokenStore.of({
-                          get: () => Effect.succeedNone,
-                          put: () => Effect.void,
-                          remove: () => Effect.void,
-                        }),
-                      ),
-                      Layer.succeed(
-                        ConnectionCredentialStore.ConnectionCredentialStore,
-                        ConnectionCredentialStore.ConnectionCredentialStore.of({
-                          get: () => Effect.succeedNone,
-                          put: () => Effect.void,
-                          remove: () => Effect.void,
-                        }),
-                      ),
+                      Layer.sync(TokenStore.RemoteDpopAccessTokenStore, () => {
+                        const tokens = new Map<
+                          EnvironmentId,
+                          Parameters<TokenStore.RemoteDpopAccessTokenStore["Service"]["put"]>[0]
+                        >();
+                        return TokenStore.RemoteDpopAccessTokenStore.of({
+                          get: (environmentId) =>
+                            Effect.sync(() => Option.fromNullishOr(tokens.get(environmentId))),
+                          put: (token) =>
+                            Effect.sync(() => {
+                              tokens.set(token.environmentId, token);
+                            }),
+                          remove: (environmentId) =>
+                            Effect.sync(() => {
+                              tokens.delete(environmentId);
+                            }),
+                        });
+                      }),
+                      Layer.sync(ConnectionCredentialStore.ConnectionCredentialStore, () => {
+                        const credentials = new Map<
+                          string,
+                          Parameters<
+                            ConnectionCredentialStore.ConnectionCredentialStore["Service"]["put"]
+                          >[1]
+                        >();
+                        return ConnectionCredentialStore.ConnectionCredentialStore.of({
+                          get: (key) =>
+                            Effect.sync(() => Option.fromNullishOr(credentials.get(key))),
+                          put: (key, credential) =>
+                            Effect.sync(() => {
+                              credentials.set(key, credential);
+                            }),
+                          remove: (key) =>
+                            Effect.sync(() => {
+                              credentials.delete(key);
+                            }),
+                        });
+                      }),
                     ),
                   ),
                 ),

@@ -1,7 +1,7 @@
 import { e2eeFetch } from "@t3tools/client-runtime/rpc";
-import { msg } from "gt-react-native";
+import { mSource, msg } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import type { SavedRemoteConnection } from "../../lib/connection";
 
 export interface CoordinatorMobileThreadBinding {
@@ -127,7 +127,10 @@ const NOT_FOUND_ERROR_PATTERN = /\b404\b|not found/i;
 const RAW_ERROR_CODE_PATTERN = /^[a-z0-9_]+$/;
 const GENERIC_HTTP_ERROR_PATTERN = /^request failed \(\d+\)$/i;
 
-export function formatCoordinatorOpenError(error: unknown, resolve: MessageResolver = m): string {
+export function formatCoordinatorOpenError(
+  error: unknown,
+  resolve: MessageResolver = mSource,
+): string {
   const raw =
     error instanceof Error ? error.message.trim() : typeof error === "string" ? error.trim() : "";
   if (raw.length === 0) {

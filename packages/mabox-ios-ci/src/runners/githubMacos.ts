@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- standalone zero-dependency GitHub Actions runner driver.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone zero-dependency GitHub Actions runner driver.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

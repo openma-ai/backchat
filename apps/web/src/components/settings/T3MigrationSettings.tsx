@@ -8,10 +8,9 @@ import {
   type T3MigrationStatusResponse,
 } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
-import { T, useGT, Var } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 
-import { m as resolveMessage } from "~/i18n/messages";
 import { ensureLocalApi } from "~/localApi";
 import { authEnvironment } from "~/state/auth";
 import { usePrimaryEnvironmentId } from "~/state/environments";
@@ -51,6 +50,7 @@ export function T3MigrationSettingsSection() {
 
 function T3MigrationEnvironmentCard({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const canWrite = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const statusResult = useAtomValue(
     authEnvironment.t3MigrationStatusAtom({ environmentId, input: null }),

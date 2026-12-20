@@ -238,7 +238,7 @@ function buildMultipartMixedResponse(parts: readonly MultipartPart[]): Response 
       `--${boundary}${CRLF}` +
         `content-disposition: form-data; name="${part.name}"${CRLF}` +
         `content-type: ${part.contentType}${CRLF}` +
-        `${CRLF}` +
+        CRLF +
         `${part.body}${CRLF}`,
     );
   }

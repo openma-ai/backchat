@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- unit tests for standalone mabox-ios-ci engine.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- unit tests for standalone mabox-ios-ci engine.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

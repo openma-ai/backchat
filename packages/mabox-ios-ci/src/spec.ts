@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off nodeBuiltinImport:off -- standalone CLI/library loads ios-ci.json and generates build numbers without Effect runtime.
+// oxlint-disable effecttsgo/global-date, effecttsgo/node-builtin-import -- standalone CLI/library loads ios-ci.json and generates build numbers without Effect runtime.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

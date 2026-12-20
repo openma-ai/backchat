@@ -73,12 +73,14 @@ const make = Effect.gen(function* () {
 
   return CloudManagedEndpointRuntime.of({
     applyConfig: Effect.fn("CloudManagedEndpointRuntime.applyConfig")(function* (config) {
-      return config === null
-        ? ({ status: "disabled" } satisfies CloudManagedEndpointRuntimeStatus)
-        : ({
-            status: "unsupported",
-            providerKind: config.providerKind,
-          } satisfies CloudManagedEndpointRuntimeStatus);
+      return yield* Effect.succeed(
+        config === null
+          ? ({ status: "disabled" } satisfies CloudManagedEndpointRuntimeStatus)
+          : ({
+              status: "unsupported",
+              providerKind: config.providerKind,
+            } satisfies CloudManagedEndpointRuntimeStatus),
+      );
     }),
     inspectConnector: Effect.succeed(null),
     readinessChanged: Stream.empty,
@@ -88,7 +90,7 @@ const make = Effect.gen(function* () {
     }),
     restartConnector: Effect.fn("CloudManagedEndpointRuntime.restartConnector")(
       function* (_pid, _stillDead) {
-        return false;
+        return yield* Effect.succeed(false);
       },
     ),
     tunnelConnected: Stream.empty,

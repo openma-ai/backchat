@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics globalConsole:off globalDate:off globalFetch:off nodeBuiltinImport:off -- standalone CLI script for publishing Ed25519-signed Desktop JS/TS OTA updates.
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date, effecttsgo/global-fetch, effecttsgo/node-builtin-import, effecttsgo/global-timers -- standalone CLI script for publishing Ed25519-signed Desktop JS/TS OTA updates.
 /** Publish an Ed25519-signed Desktop JS/TS OTA release to api.backchat.openma.ai (run with --help for flags). */
 
 import * as NodeChildProcess from "node:child_process";

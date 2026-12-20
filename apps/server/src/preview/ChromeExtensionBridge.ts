@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Uses node:crypto/fs/path for pairing tokens and timers for HTTP long-poll deadlines.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Uses node:crypto/fs/path for pairing tokens and timers for HTTP long-poll deadlines.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

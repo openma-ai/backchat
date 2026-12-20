@@ -4,13 +4,12 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import type { AuthPairingCredentialResult } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult } from "effect/reactivity";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { CheckIcon, CopyIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useNowSecond } from "~/hooks/useNowSecond";
-import { m as resolveMessage } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { authEnvironment } from "~/state/auth";
 import type { EnvironmentPresentation } from "~/state/environments";
@@ -66,6 +65,7 @@ export function SharePairingLinkDialog({
   readonly environment: EnvironmentPresentation;
 }) {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const nowMs = useNowSecond();
   const sessionResult = useAtomValue(
     environmentSession.sessionStateAtom(environment.environmentId),

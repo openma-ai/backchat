@@ -1,8 +1,8 @@
 import { type OrchestrationV2UserInputQuestion, TrimmedNonEmptyString } from "@t3tools/contracts";
 import {
   acpUnfinishedStopMessage,
-  type AcpAdapterV2Flavor,
-  type AcpAdapterV2SubagentUpdate,
+  type AcpAdapterFlavor,
+  type AcpAdapterSubagentUpdate,
   type AcpSubagentSessionEvent,
 } from "@t3tools/provider-acp/server/adapter";
 import type { AcpToolCallState } from "@t3tools/provider-acp/server/runtimeModel";
@@ -109,9 +109,9 @@ interface ParsedDshQuestionBinding {
  * Preserves per-option descriptions, headers, detail text, and `question_i__other` free-text
  * bindings; falls back to the standard ACP form parser for any non-matching schema.
  */
-export const extractDshElicitationForm: NonNullable<
-  AcpAdapterV2Flavor["extractElicitationForm"]
-> = (request) => {
+export const extractDshElicitationForm: NonNullable<AcpAdapterFlavor["extractElicitationForm"]> = (
+  request,
+) => {
   if (request.mode !== "form" || !isSchemaEnvelope(request.requestedSchema)) return undefined;
   const metaRecord = isRecord(request._meta) ? request._meta : undefined;
   const decodedMeta = decodeDshUserQuestionsMeta(metaRecord?.["dsh.userQuestions"]);
@@ -297,7 +297,7 @@ export function isDshProvisionalSubagentTool(tool: AcpToolCallState): boolean {
 
 export function extractDshSubagentUpdate(
   tool: AcpToolCallState,
-): AcpAdapterV2SubagentUpdate | undefined {
+): AcpAdapterSubagentUpdate | undefined {
   if (tool.data.name !== "Subagent" && tool.data.name !== "Agent" && tool.data.name !== "Task") {
     return undefined;
   }

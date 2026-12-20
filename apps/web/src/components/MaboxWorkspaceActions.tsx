@@ -12,7 +12,7 @@ import type {
 } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { msg, T, useGT, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   BookmarkPlusIcon,
   BoxIcon,
@@ -33,7 +33,6 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 
-import { m } from "../i18n/messages";
 import { maboxEnvironment } from "../state/mabox";
 import { previewEnvironment } from "../state/preview";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -120,6 +119,7 @@ export const MaboxWorkspaceActions = memo(function MaboxWorkspaceActions({
   onForkedWorktree,
 }: MaboxWorkspaceActionsProps) {
   const gt = useGT();
+  const m = useMessages();
   const composerFloatingLayerProps = useComposerMenuProps();
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
@@ -939,6 +939,7 @@ export const MaboxDraftStatusControl = memo(function MaboxDraftStatusControl({
   baseRef = null,
 }: MaboxDraftStatusControlProps) {
   const gt = useGT();
+  const m = useMessages();
   const [status, setStatus] = useState<MaboxStatusResult | null>(null);
   const [initializing, setInitializing] = useState(false);
   const [warmState, setWarmState] = useState<MaboxProjectWarmStateSchema>("idle");

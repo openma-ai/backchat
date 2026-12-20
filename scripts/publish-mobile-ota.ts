@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics globalConsole:off globalDate:off globalFetch:off nodeBuiltinImport:off -- standalone CLI script for publishing Expo OTA updates.
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date, effecttsgo/global-fetch, effecttsgo/node-builtin-import -- standalone CLI script for publishing Expo OTA updates.
 /** Publish a self-hosted Expo Updates Protocol v1 OTA release to Backchat Relay (run with --help for flags). */
 
 import * as NodeChildProcess from "node:child_process";

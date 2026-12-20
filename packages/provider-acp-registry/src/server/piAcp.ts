@@ -1,4 +1,4 @@
-import type { AcpAdapterV2Flavor } from "@t3tools/provider-acp/server/adapter";
+import type { AcpAdapterFlavor } from "@t3tools/provider-acp/server/adapter";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as EffectAcpErrors from "effect-acp/errors";
@@ -8,7 +8,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   Predicate.isObject(value) && !Array.isArray(value);
 
 /** Native mid-turn steering for `@openma/pi-acp` over `_session/steering`. */
-export const piAcpSteering: NonNullable<AcpAdapterV2Flavor["steering"]> = {
+export const piAcpSteering: NonNullable<AcpAdapterFlavor["steering"]> = {
   send: Effect.fn("piAcp.steering.send")(function* (runtime, sessionId, text, images) {
     const prompt: Array<EffectAcpSchema.ContentBlock> = [
       ...(text.length > 0 ? [{ type: "text" as const, text }] : []),
@@ -43,7 +43,7 @@ export const piAcpSteering: NonNullable<AcpAdapterV2Flavor["steering"]> = {
  * Inclusive assistant-message fork support advertised by `@openma/pi-acp`
  * (`agentCapabilities._meta.jetbrains.air.fork = { version: 1, inclusive: true }`).
  */
-export const piAcpForkFromTurn: NonNullable<AcpAdapterV2Flavor["forkFromTurn"]> = {
+export const piAcpForkFromTurn: NonNullable<AcpAdapterFlavor["forkFromTurn"]> = {
   supported: (initializeResult) => {
     const meta = isRecord(initializeResult.agentCapabilities?._meta)
       ? initializeResult.agentCapabilities._meta

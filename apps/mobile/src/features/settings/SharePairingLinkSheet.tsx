@@ -6,7 +6,7 @@ import * as DateTime from "effect/DateTime";
 import { AsyncResult } from "effect/reactivity";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +17,6 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { Sheet } from "../../components/ui/Sheet";
 import { environmentCatalog } from "../../connection/catalog";
-import { m } from "../../i18n/messages";
 import { cn } from "../../lib/cn";
 import { authEnvironment } from "../../state/auth";
 import { environmentSession } from "../../state/session";
@@ -76,6 +75,7 @@ export function SharePairingLinkSheet(props: {
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const insets = useSafeAreaInsets();
   const catalogEntry = useAtomValue(environmentCatalog.catalogValueAtom).entries.get(
     props.environmentId,
@@ -157,7 +157,7 @@ export function SharePairingLinkSheet(props: {
       setMinted(result.value);
       setNowMs(Date.now());
     },
-    [createCredential, gt, props.environmentId, revokeLink, routes.length, session],
+    [createCredential, gt, m, props.environmentId, revokeLink, routes.length, session],
   );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Mints a one-time pairing credential on the remote server once when this sheet mounts.

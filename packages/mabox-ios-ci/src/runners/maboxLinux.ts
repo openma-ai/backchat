@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off nodeBuiltinImport:off -- standalone zero-dependency Mabox Linux MicroVM xtool runner driver.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone zero-dependency Mabox Linux MicroVM xtool runner driver.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

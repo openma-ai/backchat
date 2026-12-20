@@ -1,4 +1,3 @@
-/* oxlint-disable effecttsgo/global-date, effecttsgo/global-fetch -- Cloudflare Workers runtime does not use Effect. */
 import { renderAdminHtml } from "./adminHtml.ts";
 import { handleAdminDesktopOtaRequest, handlePublicDesktopOtaRequest } from "./desktopOta.ts";
 import { handleDesktopUpdateRequest } from "./desktopUpdates.ts";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Tests Ed25519 identity persistence and 0600 permissions on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- Tests Ed25519 identity persistence and 0600 permissions on disk.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

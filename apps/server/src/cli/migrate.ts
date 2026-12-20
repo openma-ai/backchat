@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - CLI reads default ~/.backchat state dir and runs T3 Code migration.
+// oxlint-disable effecttsgo/node-builtin-import -- CLI reads default ~/.backchat state dir and runs T3 Code migration.
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 

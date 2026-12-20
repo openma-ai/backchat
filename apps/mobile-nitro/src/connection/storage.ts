@@ -11,6 +11,7 @@ import {
 import {
   ConnectionCatalogDocument,
   EMPTY_CONNECTION_CATALOG_DOCUMENT,
+  lastConnectedRoutesFromCatalog,
   Persistence,
   putRemoteDpopTokenInCatalog,
   registerConnectionInCatalog,
@@ -20,8 +21,10 @@ import {
   replaceCatalogValue,
   setConnectionEnabledInCatalog,
   setConnectionPinnedInCatalog,
+  setLastConnectedRouteInCatalog,
   setRoutesInCatalog,
 } from "@t3tools/client-runtime/platform";
+import { EnvironmentId } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -32,13 +35,22 @@ import * as Semaphore from "effect/Semaphore";
 import { msg } from "gt-i18n";
 
 import { m as mNow } from "../i18n/messages.ts";
-import { t3Platform } from "../platform/native.ts";
+import { randomUUID, t3Platform } from "../platform/native.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
 
 const CONNECTION_CATALOG_KEY = "t3code.connection-catalog.v1";
 const E2EE_PINS_KEY = "t3code.e2ee-pins.v1";
 
-const CatalogJson = Schema.fromJsonString(ConnectionCatalogDocument);
+// Re-pairing and relay sign-out both erase removal records. Bind queued chats to one
+// registration instead, keeping its id through route changes but not removal.
+const NitroCatalog = Schema.Struct({
+  ...ConnectionCatalogDocument.fields,
+  outboxPairings: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ environmentId: EnvironmentId, id: Schema.String })),
+  ),
+});
+type NitroCatalog = typeof NitroCatalog.Type;
+const CatalogJson = Schema.fromJsonString(NitroCatalog);
 const decodeCatalog = Schema.decodeEffect(CatalogJson);
 const encodeCatalog = Schema.encodeEffect(CatalogJson);
 
@@ -57,7 +69,7 @@ const catalogError = (action: keyof typeof CATALOG_ERROR_MESSAGES) => (cause: un
 
 /** The whole catalog is one Keychain item, cached in memory and written under a lock. */
 const makeCatalog = Effect.gen(function* () {
-  const cached = yield* Ref.make(Option.none<ConnectionCatalogDocument>());
+  const cached = yield* Ref.make(Option.none<NitroCatalog>());
   const lock = yield* Semaphore.make(1);
 
   const load = Effect.gen(function* () {
@@ -72,7 +84,7 @@ const makeCatalog = Effect.gen(function* () {
       },
       catch: catalogError("load"),
     });
-    const document =
+    const document: NitroCatalog =
       raw === undefined || raw.trim() === ""
         ? EMPTY_CONNECTION_CATALOG_DOCUMENT
         : yield* decodeCatalog(raw).pipe(Effect.mapError(catalogError("decode")));
@@ -81,7 +93,7 @@ const makeCatalog = Effect.gen(function* () {
     return document;
   });
 
-  const update = (transform: (document: ConnectionCatalogDocument) => ConnectionCatalogDocument) =>
+  const update = (transform: (document: NitroCatalog) => NitroCatalog) =>
     Semaphore.withPermit(
       lock,
       Effect.gen(function* () {
@@ -110,6 +122,11 @@ type TargetOperation =
 
 const targetError = (operation: TargetOperation) => (error: ConnectionTransientError) =>
   new Persistence.ConnectionPersistenceError({ operation, message: error.message });
+
+export class OutboxPairings extends Context.Service<
+  OutboxPairings,
+  Effect.Effect<ReadonlyMap<EnvironmentId, string | null>, ConnectionTransientError>
+>()("@t3tools/mobile-nitro/connection/storage/OutboxPairings") {}
 
 export const layer = Layer.effectContext(
   Effect.gen(function* () {
@@ -160,12 +177,28 @@ export const layer = Layer.effectContext(
         Effect.map((document) => document.pinnedEnvironmentIds),
         Effect.mapError(targetError("list-pinned-targets")),
       ),
+      listLastConnectedRoutes: catalog.read.pipe(
+        Effect.map(lastConnectedRoutesFromCatalog),
+        Effect.mapError(targetError("list-targets")),
+      ),
     });
     const registrationStore = Persistence.ConnectionRegistrationStore.of({
       register: Effect.fn("Persistence.ConnectionRegistrationStore.register")(
         (registration, routes) =>
           catalog
-            .update((document) => registerConnectionInCatalog(document, registration, routes))
+            .update((document) => {
+              const { environmentId } = registration.target;
+              const next = registerConnectionInCatalog(document, registration, routes);
+              if (document.targets.some((target) => target.environmentId === environmentId))
+                return next;
+              return {
+                ...next,
+                outboxPairings: [
+                  ...(document.outboxPairings ?? []),
+                  { environmentId, id: randomUUID() },
+                ],
+              };
+            })
             .pipe(Effect.mapError(targetError("register-connection"))),
       ),
       setRoutes: Effect.fn("Persistence.ConnectionRegistrationStore.setRoutes")(
@@ -177,7 +210,12 @@ export const layer = Layer.effectContext(
       remove: Effect.fn("Persistence.ConnectionRegistrationStore.remove")(
         (environmentId, options) =>
           catalog
-            .update((document) => removeConnectionFromCatalog(document, environmentId, options))
+            .update((document) => ({
+              ...removeConnectionFromCatalog(document, environmentId, options),
+              outboxPairings: (document.outboxPairings ?? []).filter(
+                (pair) => pair.environmentId !== environmentId,
+              ),
+            }))
             .pipe(Effect.mapError(targetError("remove-connection"))),
       ),
       setEnabled: Effect.fn("Persistence.ConnectionRegistrationStore.setEnabled")(
@@ -194,6 +232,13 @@ export const layer = Layer.effectContext(
           catalog
             .update((document) => setConnectionPinnedInCatalog(document, environmentId, pinned))
             .pipe(Effect.mapError(targetError("set-connection-pinned"))),
+      ),
+      setLastConnectedRoute: Effect.fn(
+        "Persistence.ConnectionRegistrationStore.setLastConnectedRoute",
+      )((environmentId, routeId) =>
+        catalog
+          .update((document) => setLastConnectedRouteInCatalog(document, environmentId, routeId))
+          .pipe(Effect.mapError(targetError("set-connection-routes"))),
       ),
     });
     const profileStore = ProfileStore.make({
@@ -268,7 +313,17 @@ export const layer = Layer.effectContext(
         })),
     });
 
+    const pairings = catalog.read.pipe(
+      Effect.map(({ targets, outboxPairings }) => {
+        // A pre-upgrade pairing and its chats both have no id.
+        const ids = new Map<EnvironmentId, string | null>();
+        for (const target of targets) ids.set(target.environmentId, null);
+        for (const pair of outboxPairings ?? []) ids.set(pair.environmentId, pair.id);
+        return ids;
+      }),
+    );
     return Context.make(Persistence.ConnectionTargetStore, targetStore).pipe(
+      Context.add(OutboxPairings, pairings),
       Context.add(Persistence.ConnectionRegistrationStore, registrationStore),
       Context.add(PullRequestRoutingPermissions, routingPermissions),
       Context.add(E2eePinStore, e2eePinStore),

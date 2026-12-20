@@ -1,4 +1,3 @@
-/* oxlint-disable effecttsgo/global-date -- Cloudflare Durable Object runtime does not use Effect. */
 import { handleOtaAdminRequest, handleOtaManifestRequest, initOtaSchema } from "./ota.ts";
 import {
   NODE_POP_MAX_SKEW_MS,

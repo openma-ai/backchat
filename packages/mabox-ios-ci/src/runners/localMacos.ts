@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off nodeBuiltinImport:off -- standalone zero-dependency macOS xcodebuild runner driver.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone zero-dependency macOS xcodebuild runner driver.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Uses node:crypto for unguessable document identifiers.
+// oxlint-disable effecttsgo/node-builtin-import -- Uses node:crypto for unguessable document identifiers.
 import * as NodeCrypto from "node:crypto";
 
 import * as DateTime from "effect/DateTime";

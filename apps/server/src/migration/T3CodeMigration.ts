@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Uses node:fs, node:os, node:path, node:sqlite, and worker_threads for WAL-safe T3 Code database snapshots and atomic staging.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date-in-effect, effecttsgo/global-json-in-effect -- Uses sync node:fs/os/path/sqlite/worker_threads, timestamps, and JSON manifests for WAL-safe T3 Code database snapshots and atomic staging.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

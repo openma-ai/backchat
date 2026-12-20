@@ -27,11 +27,9 @@ export const layer = HttpApiBuilder.group(EnvironmentHttpApi, "migration", (hand
       Effect.gen(function* () {
         yield* requireEnvironmentScope(AuthAccessWriteScope);
         if (importInFlight) {
-          return yield* Effect.fail(
-            new EnvironmentHttpConflictError({
-              message: "A T3 Code migration is already in progress.",
-            }),
-          );
+          return yield* new EnvironmentHttpConflictError({
+            message: "A T3 Code migration is already in progress.",
+          });
         }
         importInFlight = true;
         try {
@@ -52,6 +50,7 @@ export const layer = HttpApiBuilder.group(EnvironmentHttpApi, "migration", (hand
           if (willRestart) {
             // Delay exit slightly so the HTTP 200 response flushes cleanly to desktop and mobile clients.
             // DesktopBackendManager automatically restarts the backend, which applies the staged DB before opening SQLite.
+            // oxlint-disable-next-line effecttsgo/global-timers-in-effect -- unref'd process exit delay lets HTTP 200 flush before desktop restarts the backend.
             setTimeout(() => {
               process.exit(0);
             }, 350).unref();

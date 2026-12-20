@@ -1,4 +1,3 @@
-/* oxlint-disable effecttsgo/global-date -- Cloudflare Worker test double does not use Effect. */
 import { describe, expect, it } from "vite-plus/test";
 
 import { handleAdminDesktopOtaRequest, handlePublicDesktopOtaRequest } from "./desktopOta.ts";

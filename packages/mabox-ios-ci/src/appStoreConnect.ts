@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off globalFetch:off nodeBuiltinImport:off -- pure Node App Store Connect REST API v1 client (zero Fastlane/Ruby).
+// oxlint-disable effecttsgo/global-date, effecttsgo/node-builtin-import -- pure Node App Store Connect REST API v1 client (zero Fastlane/Ruby).
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 

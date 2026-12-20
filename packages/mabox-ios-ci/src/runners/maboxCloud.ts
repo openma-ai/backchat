@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off globalFetch:off nodeBuiltinImport:off -- standalone zero-dependency Mabox Cloud hybrid (--auto-apple) runner driver.
+// oxlint-disable effecttsgo/global-fetch, effecttsgo/node-builtin-import -- standalone zero-dependency Mabox Cloud hybrid (--auto-apple) runner driver.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

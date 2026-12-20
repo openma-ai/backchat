@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- standalone zero-dependency CI process/archive helpers.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone zero-dependency CI process/archive helpers.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

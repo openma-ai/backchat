@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- standalone zero-dependency CLI entrypoint.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone zero-dependency CLI entrypoint.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";

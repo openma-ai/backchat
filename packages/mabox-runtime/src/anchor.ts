@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- sync anchor checks run in hot filesystem/VCS routing paths.
+// oxlint-disable effecttsgo/node-builtin-import -- sync anchor checks run in hot filesystem/VCS routing paths.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

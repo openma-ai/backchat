@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Creates isolated temporary state directories for bridge tests.
+// oxlint-disable effecttsgo/node-builtin-import -- Creates isolated temporary state directories for bridge tests.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

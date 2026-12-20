@@ -1,4 +1,3 @@
-/* oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- Cloudflare Durable Object runtime does not use Effect. */
 import { handleP2pInternalRequest, P2pSignalingStore } from "./p2p.ts";
 import {
   buildWorkerResponseHeaders,

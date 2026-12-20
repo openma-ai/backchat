@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date, effecttsgo/global-fetch, effecttsgo/global-timers, effecttsgo/node-builtin-import -- standalone zero-dependency CLI script for uploading release assets to Cloudflare R2.
 /**
  * Zero-dependency Cloudflare R2 S3-compatible uploader (SigV4 + parallel multipart for large binaries).
  * Uploads release assets first and YAML update manifests last so auto-update feeds are atomic.

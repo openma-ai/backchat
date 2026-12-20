@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- spawns `mabox wt pipe` for Claude Code SDK in-VM execution with bidirectional NDJSON path translation.
+// oxlint-disable effecttsgo/node-builtin-import -- spawns `mabox wt pipe` for Claude Code SDK in-VM execution with bidirectional NDJSON path translation.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeStream from "node:stream";
 
