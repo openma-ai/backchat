@@ -7,6 +7,7 @@ import {
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 
 const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
 
 export const E2EE_HTTP_ENVELOPE_PATH = "/api/tunnel/e2ee/http";
 
@@ -225,6 +226,35 @@ async function extractRequestBodyBytes(
   return undefined;
 }
 
+function isUtf8TextContentType(contentType: string | null): boolean {
+  if (!contentType) {
+    return false;
+  }
+  const [rawMime = "", ...params] = contentType.split(";");
+  const mime = rawMime.trim().toLowerCase();
+  const isJsonOrText =
+    mime === "application/json" ||
+    mime.endsWith("+json") ||
+    mime.startsWith("text/") ||
+    mime === "application/javascript" ||
+    mime === "application/xml" ||
+    mime.endsWith("+xml");
+  if (!isJsonOrText) {
+    return false;
+  }
+  for (const param of params) {
+    const [rawKey, rawValue] = param.split("=", 2);
+    if (rawKey?.trim().toLowerCase() === "charset") {
+      const charset = rawValue
+        ?.trim()
+        .replace(/^["']|["']$/g, "")
+        .toLowerCase();
+      return charset === "utf-8" || charset === "utf8";
+    }
+  }
+  return true;
+}
+
 export function wrapFetchWithE2eeHttp(
   fetchFn: typeof globalThis.fetch,
   resolvePeer: E2eeHttpPeerResolver = resolveVerifiedE2eeHttpPeer,
@@ -306,10 +336,14 @@ export function wrapFetchWithE2eeHttp(
         }
       }
 
-      const responseBody =
-        NULL_BODY_STATUSES.has(unsealed.status) || unsealed.bodyBase64 === undefined
-          ? null
-          : toArrayBuffer(decodeBase64Any(unsealed.bodyBase64));
+      let responseBody: BodyInit | null = null;
+      if (!NULL_BODY_STATUSES.has(unsealed.status) && unsealed.bodyBase64 !== undefined) {
+        const decodedBytes = decodeBase64Any(unsealed.bodyBase64);
+        // React Native's whatwg-fetch decodes ArrayBuffer bodies as Latin-1 in .text()/.json().
+        responseBody = isUtf8TextContentType(restoredHeaders.get("content-type"))
+          ? textDecoder.decode(decodedBytes)
+          : toArrayBuffer(decodedBytes);
+      }
 
       return new Response(responseBody, {
         status: unsealed.status,

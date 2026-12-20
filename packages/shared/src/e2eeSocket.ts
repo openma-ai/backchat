@@ -482,7 +482,10 @@ export const wrapClientE2eeSocket = Effect.fn("e2eeSocket.wrapClient")(function*
     const { nextFrame, drainPending } = makeBufferedReader(rawReader);
     const writeSemaphore = yield* Semaphore.make(1);
 
-    const handshake = createE2eeClientHandshake();
+    const handshake = yield* Effect.try({
+      try: () => createE2eeClientHandshake(),
+      catch: toE2eeSocketError,
+    });
     let session: E2eeSession;
     try {
       const clientHelloText = yield* encodeClientHelloJson(handshake.clientHello).pipe(

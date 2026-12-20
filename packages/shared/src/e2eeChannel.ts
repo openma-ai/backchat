@@ -1242,10 +1242,20 @@ export class E2eeSession {
   }
 }
 
+function secureRandomBytes(length: number): Uint8Array {
+  // Read globalThis.crypto dynamically so runtimes that install a CSPRNG polyfill
+  // after @noble/hashes loads (e.g. Hermes / Metro) still succeed.
+  const webCrypto = globalThis.crypto;
+  if (webCrypto && typeof webCrypto.getRandomValues === "function") {
+    return webCrypto.getRandomValues(new Uint8Array(length));
+  }
+  return randomBytes(length);
+}
+
 export function createE2eeClientHandshake(): E2eeClientHandshake {
-  const clientX25519Priv = x25519.utils.randomPrivateKey();
+  const clientX25519Priv = secureRandomBytes(32);
   const clientX25519Pub = x25519.getPublicKey(clientX25519Priv);
-  const clientNonce = randomBytes(16);
+  const clientNonce = secureRandomBytes(16);
   const clientHello: E2eeClientHello = {
     v: E2EE_PROTOCOL_VERSION,
     t: "e2ee_hello",
@@ -1287,9 +1297,9 @@ export function respondToE2eeHandshake(input: {
   );
   const clientNonce = decodeFixedBytes(input.clientHello.clientNonce, 16, "clientNonce");
 
-  const serverX25519Priv = x25519.utils.randomPrivateKey();
+  const serverX25519Priv = secureRandomBytes(32);
   const serverX25519Pub = x25519.getPublicKey(serverX25519Priv);
-  const serverNonce = randomBytes(16);
+  const serverNonce = secureRandomBytes(16);
 
   const transcript = computeHandshakeTranscript({
     clientX25519Pub,
@@ -1673,9 +1683,9 @@ export function sealE2eeHttpRequest(input: {
     );
   }
 
-  const clientEphPriv = x25519.utils.randomPrivateKey();
+  const clientEphPriv = secureRandomBytes(32);
   const clientEphPub = x25519.getPublicKey(clientEphPriv);
-  const requestNonce = randomBytes(16);
+  const requestNonce = secureRandomBytes(16);
 
   let sharedSecret: Uint8Array;
   try {
