@@ -178,7 +178,7 @@ it.effect("inspects, stages, preserves Backchat auth, and atomically applies T3 
         NodePath.join(t3Userdata, "keybindings.json"),
         JSON.stringify([
           { key: "mod+k", command: "commandPalette.toggle" },
-          { key: "mod+enter", command: "composer.sendAndNextThread" },
+          { key: "mod+enter", command: "composer.unknownFutureCommand" },
         ]),
       );
       NodeFS.writeFileSync(NodePath.join(t3Userdata, "themes", "nord.json"), '{"name":"Nord"}');
