@@ -1,12 +1,16 @@
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 import { T, useGT, Var } from "gt-react-native";
-import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { useState, useSyncExternalStore } from "react";
+import { Platform, Share, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+import { buildQrSvgPath } from "../connection/sharePairingLink";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../settings/components/SettingsSwitchRow";
@@ -14,18 +18,47 @@ import {
   getMobileLocalRuntimeController,
   useMobileLocalRuntimeSnapshot,
 } from "./MobileLocalRuntimeHost";
+import {
+  DEFAULT_MOBILE_TUNNEL_RELAY_URL,
+  formatPairCodeDisplay,
+  MobileTunnelHost,
+  type MobileTunnelHostSnapshot,
+} from "./mobileTunnelHost";
 import type { MobileSandboxSummary } from "./mobileWasmProtocol";
+
+const QR_SIZE = 196;
+
+const sharedTunnelHost = new MobileTunnelHost({
+  controller: getMobileLocalRuntimeController(),
+  label: Platform.OS === "ios" ? "Backchat iOS (Mabox)" : "Backchat Android (Mabox)",
+  platformOs: Platform.OS === "ios" ? "darwin" : "linux",
+});
+
+function subscribeTunnelHost(onStoreChange: () => void): () => void {
+  return sharedTunnelHost.subscribe(onStoreChange);
+}
+
+function getTunnelHostSnapshot(): MobileTunnelHostSnapshot {
+  return sharedTunnelHost.getSnapshot();
+}
+
+function useMobileTunnelHostSnapshot(): MobileTunnelHostSnapshot {
+  return useSyncExternalStore(subscribeTunnelHost, getTunnelHostSnapshot, getTunnelHostSnapshot);
+}
 
 export function SettingsMaboxLocalRouteScreen() {
   const gt = useGT();
   const insets = useSafeAreaInsets();
   const snapshot = useMobileLocalRuntimeSnapshot();
+  const tunnelSnapshot = useMobileTunnelHostSnapshot();
   const controller = getMobileLocalRuntimeController();
   const keepAliveStatus = controller.getKeepAliveStatus();
 
   const [activeSandboxId, setActiveSandboxId] = useState("sb-main");
   const [sandboxes, setSandboxes] = useState<ReadonlyArray<MobileSandboxSummary>>([]);
   const [controlUrl, setControlUrl] = useState("");
+  const [relayUrl, setRelayUrl] = useState(DEFAULT_MOBILE_TUNNEL_RELAY_URL);
+  const [inviteCode, setInviteCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [statusLog, setStatusLog] = useState<string>(
     () =>
@@ -125,6 +158,43 @@ export function SettingsMaboxLocalRouteScreen() {
       }
     });
 
+  const handleToggleTunnelShare = (enable: boolean) => {
+    if (!enable) {
+      sharedTunnelHost.stop();
+      setStatusLog(gt`Stopped sharing this device over Backchat Tunnel.`);
+      return;
+    }
+    if (!snapshot.enabled) {
+      controller.setEnabled(true);
+    }
+    setStatusLog(gt`Registering this device on Backchat Tunnel and minting a one-time pair code…`);
+    void sharedTunnelHost.start({
+      relayUrl,
+      ...(inviteCode.trim() ? { joinCode: inviteCode.trim() } : {}),
+    });
+  };
+
+  const handleCopyPairUrl = () => {
+    if (!tunnelSnapshot.pairUrl) return;
+    void Clipboard.setStringAsync(tunnelSnapshot.pairUrl);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setStatusLog(gt`Copied pairing link to clipboard.`);
+  };
+
+  const handleCopyPairCode = () => {
+    if (!tunnelSnapshot.pairCode) return;
+    void Clipboard.setStringAsync(tunnelSnapshot.pairCode);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setStatusLog(gt`Copied one-time pair code to clipboard.`);
+  };
+
+  const handleSharePairLink = () => {
+    if (!tunnelSnapshot.pairUrl) return;
+    void Share.share({ message: tunnelSnapshot.pairUrl, url: tunnelSnapshot.pairUrl });
+  };
+
+  const qrSvg = tunnelSnapshot.pairUrl ? buildQrSvgPath(tunnelSnapshot.pairUrl) : null;
+
   const caps = snapshot.capabilities;
   const activeJobRunning =
     snapshot.fsm.phase === "local_unkernel" || snapshot.fsm.phase === "local_bg_alive";
@@ -189,6 +259,114 @@ export function SettingsMaboxLocalRouteScreen() {
               />
             ) : null}
           </View>
+        </SettingsSection>
+
+        <SettingsSection title={gt`Share this device (QR & pair code)`}>
+          <SettingsSwitchRow
+            icon="square.and.arrow.up"
+            label={gt`Share this phone/iPad via Backchat Tunnel`}
+            subtitle={gt`Lets others scan your QR code or enter your one-time pair code`}
+            value={tunnelSnapshot.enabled}
+            onValueChange={handleToggleTunnelShare}
+          />
+          <View className="gap-2 px-4 py-3">
+            <Text className="text-xs font-medium text-foreground-muted">
+              <T>Relay URL &amp; optional invite code</T>
+            </Text>
+            <TextInput
+              value={relayUrl}
+              onChangeText={setRelayUrl}
+              placeholder={gt`https://api.backchat.openma.ai`}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              className="rounded-xl border border-border bg-input px-3 py-2 text-sm text-foreground"
+            />
+            <TextInput
+              value={inviteCode}
+              onChangeText={setInviteCode}
+              placeholder={gt`Optional relay invite code (Mode C)`}
+              autoCapitalize="none"
+              autoCorrect={false}
+              className="rounded-xl border border-border bg-input px-3 py-2 text-sm text-foreground"
+            />
+            <TelemetryLine label={gt`Tunnel status`} value={tunnelSnapshot.status} />
+            {tunnelSnapshot.publicUrl ? (
+              <TelemetryLine label={gt`Public URL`} value={tunnelSnapshot.publicUrl} />
+            ) : null}
+            <TelemetryLine
+              label={gt`Paired sessions / WS`}
+              value={`${tunnelSnapshot.activeSessions} / ${tunnelSnapshot.connectedWsClients}`}
+            />
+            {tunnelSnapshot.lastError ? (
+              <Text className="font-mono text-xs text-danger-foreground" selectable>
+                {tunnelSnapshot.lastError}
+              </Text>
+            ) : null}
+          </View>
+          {qrSvg && tunnelSnapshot.pairCode ? (
+            <View className="items-center gap-3 px-4 pb-4">
+              <View className="rounded-2xl bg-white p-3">
+                <Svg
+                  width={QR_SIZE}
+                  height={QR_SIZE}
+                  viewBox={`0 0 ${qrSvg.viewBoxSize} ${qrSvg.viewBoxSize}`}
+                >
+                  <Path d={qrSvg.pathData} fill="#090b10" />
+                </Svg>
+              </View>
+              <Text
+                className="font-mono text-lg font-t3-bold tracking-widest text-foreground"
+                selectable
+              >
+                {formatPairCodeDisplay(tunnelSnapshot.pairCode)}
+              </Text>
+              <Text className="text-center text-xs text-foreground-muted" selectable>
+                {tunnelSnapshot.pairUrl}
+              </Text>
+            </View>
+          ) : null}
+          {tunnelSnapshot.enabled ? (
+            <>
+              <SettingsActionRow
+                icon="doc.on.doc"
+                label={gt`Copy pair code`}
+                disabled={!tunnelSnapshot.pairCode}
+                onPress={handleCopyPairCode}
+              />
+              <SettingsActionRow
+                icon="doc.on.doc"
+                label={gt`Copy pairing link`}
+                disabled={!tunnelSnapshot.pairUrl}
+                onPress={handleCopyPairUrl}
+              />
+              <SettingsActionRow
+                icon="square.and.arrow.up"
+                label={gt`Share pairing link`}
+                disabled={!tunnelSnapshot.pairUrl}
+                onPress={handleSharePairLink}
+              />
+              <SettingsActionRow
+                icon="arrow.clockwise"
+                label={gt`Generate new pair code`}
+                onPress={() => {
+                  const nextCode = sharedTunnelHost.mintNewPairCode();
+                  setStatusLog(
+                    gt`Minted new one-time pair code: ${{ code: formatPairCodeDisplay(nextCode) }}`,
+                  );
+                }}
+              />
+              <SettingsActionRow
+                icon="trash"
+                label={gt`Revoke all paired sessions`}
+                tone="danger"
+                onPress={() => {
+                  sharedTunnelHost.revokeAllSessions();
+                  setStatusLog(gt`Revoked all active paired sessions and pair codes.`);
+                }}
+              />
+            </>
+          ) : null}
         </SettingsSection>
 
         <SettingsSection title={gt`Offline Dormant & CoW Fork tests`}>
