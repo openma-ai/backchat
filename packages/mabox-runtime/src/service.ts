@@ -11,6 +11,7 @@ import * as NodePath from "node:path";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -56,6 +57,8 @@ const DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
 const PROJECT_READ_FILE_MAX_BYTES = 1024 * 1024;
 const DAEMON_START_TIMEOUT_MS = 20_000;
 const DAEMON_STOP_TIMEOUT_MS = 3_000;
+const DAEMON_FORCE_KILL_TIMEOUT_MS = 1_000;
+const DAEMON_RECYCLE_COOLDOWN_MS = 15_000;
 const DAEMON_RUNTIME_FILENAME = "daemon-runtime.json";
 
 export class MaboxCommandError extends Schema.TaggedError<MaboxCommandError>()(
@@ -435,6 +438,87 @@ interface ManagedDaemonRecord {
   readonly binaryPath: string;
   readonly binaryMtimeMs: number | null;
   readonly binarySize: number | null;
+  readonly securitySessionId: string | null;
+}
+
+export function resolveCurrentMacosSecuritySessionId(
+  env: NodeJS.ProcessEnv = process.env,
+  // oxlint-disable-next-line t3code/no-global-process-runtime -- Leaf @t3tools/mabox-runtime package has no HostProcess service dependency; detects macOS GUI login session boundary.
+  platform: NodeJS.Platform = NodeOS.platform(),
+): string | null {
+  if (platform !== "darwin") {
+    return null;
+  }
+  const sessionId = env.SECURITYSESSIONID?.trim();
+  return sessionId && sessionId.length > 0 ? sessionId : null;
+}
+
+export function managedDaemonMatchesSession(
+  record: { readonly securitySessionId: string | null },
+  currentSessionId: string | null,
+  // oxlint-disable-next-line t3code/no-global-process-runtime -- Leaf @t3tools/mabox-runtime package has no HostProcess service dependency; checks macOS GUI login session boundary.
+  platform: NodeJS.Platform = NodeOS.platform(),
+): boolean {
+  if (platform !== "darwin") {
+    return true;
+  }
+  return record.securitySessionId === currentSessionId;
+}
+
+export function isRecoverableAppleVzDaemonError(output: string): boolean {
+  return (
+    /apple-vz control error:.*mabox-vz-helper exited early/i.test(output) &&
+    /Internal Virtualization error/i.test(output)
+  );
+}
+
+function readEndpointArg(args: ReadonlyArray<string>): string | null {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (arg === "--") {
+      return null;
+    }
+    if (arg === "--endpoint" && i + 1 < args.length) {
+      return args[i + 1]!;
+    }
+    if (arg.startsWith("--endpoint=")) {
+      return arg.slice("--endpoint=".length);
+    }
+  }
+  return null;
+}
+
+function rewriteEndpointArg(
+  args: ReadonlyArray<string>,
+  oldEndpoint: string,
+  newEndpoint: string,
+): ReadonlyArray<string> {
+  if (oldEndpoint === newEndpoint) {
+    return args;
+  }
+  const rewritten: string[] = [];
+  let afterSeparator = false;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (arg === "--") {
+      afterSeparator = true;
+      rewritten.push(arg);
+      continue;
+    }
+    if (!afterSeparator) {
+      if (arg === "--endpoint" && args[i + 1] === oldEndpoint) {
+        rewritten.push(arg, newEndpoint);
+        i += 1;
+        continue;
+      }
+      if (arg === `--endpoint=${oldEndpoint}`) {
+        rewritten.push(`--endpoint=${newEndpoint}`);
+        continue;
+      }
+    }
+    rewritten.push(arg);
+  }
+  return rewritten;
 }
 
 function fingerprintBinarySync(binaryPath: string): {
@@ -488,12 +572,15 @@ function readManagedDaemonRecordSync(filePath: string): ManagedDaemonRecord | nu
     ) {
       return null;
     }
+    const rawSessionId =
+      typeof parsed.securitySessionId === "string" ? parsed.securitySessionId.trim() : "";
     return {
       pid: parsed.pid,
       endpoint: parsed.endpoint,
       binaryPath: parsed.binaryPath,
       binaryMtimeMs: typeof parsed.binaryMtimeMs === "number" ? parsed.binaryMtimeMs : null,
       binarySize: typeof parsed.binarySize === "number" ? parsed.binarySize : null,
+      securitySessionId: rawSessionId.length > 0 ? rawSessionId : null,
     };
   } catch {
     return null;
@@ -535,6 +622,16 @@ function sendSigterm(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, "SIGTERM");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function sendSigkill(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, "SIGKILL");
     return true;
   } catch {
     return false;
@@ -1045,7 +1142,10 @@ export const make = Effect.gen(function* () {
   };
 
   let daemonProcess: NodeChildProcess.ChildProcess | null = null;
+  let adoptedDaemonPid: number | null = null;
   let daemonGeneration = 0;
+  let lastDaemonRecycleAtMs = 0;
+  let daemonRecycleInFlight: Deferred.Deferred<boolean, MaboxCommandError> | null = null;
   let initState: MaboxInitState = "idle";
   let initDetail: string | null = null;
   let initInFlight: Promise<void> | null = null;
@@ -1069,149 +1169,17 @@ export const make = Effect.gen(function* () {
           removeManagedDaemonRecordIfPidSync(daemonRuntimePath, pid);
         }
         daemonProcess = null;
+        adoptedDaemonPid = null;
+      } else if (adoptedDaemonPid !== null && !hasExplicitEndpoint) {
+        sendSigterm(adoptedDaemonPid);
+        removeManagedDaemonRecordIfPidSync(daemonRuntimePath, adoptedDaemonPid);
+        adoptedDaemonPid = null;
       }
     }),
   );
 
-  const runMaboxCli = Effect.fn("MaboxRuntime.runCli")(function* (input: {
-    readonly operation: string;
-    readonly args: ReadonlyArray<string>;
-    readonly cwd: string;
-    readonly stdin?: string | undefined;
-    readonly timeoutMs?: number | undefined;
-    readonly maxOutputBytes?: number | undefined;
-    readonly allowNonZeroExit?: boolean | undefined;
-    readonly onStdoutChunk?: ((chunk: Uint8Array) => void) | undefined;
-    readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
-  }) {
-    const binary = getBinaryPath();
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      ...getMaboxEnvOverrides(binary),
-      ...input.extraEnv,
-    };
-    const result = yield* Effect.tryPromise({
-      try: () =>
-        runSubprocess({
-          command: binary,
-          args: input.args,
-          cwd: input.cwd,
-          env,
-          stdin: input.stdin,
-          timeoutMs: input.timeoutMs,
-          maxOutputBytes: input.maxOutputBytes,
-          onStdoutChunk: input.onStdoutChunk,
-        }),
-      catch: (cause) =>
-        new MaboxCommandError({
-          operation: input.operation,
-          detail: `Failed to execute mabox binary '${binary}'.`,
-          cause,
-        }),
-    });
-
-    if (result.timedOut) {
-      return yield* new MaboxCommandError({
-        operation: input.operation,
-        exitCode: result.exitCode,
-        detail: `Timed out after ${input.timeoutMs ?? DEFAULT_EXEC_TIMEOUT_MS}ms.`,
-      });
-    }
-
-    if (!input.allowNonZeroExit && result.exitCode !== 0) {
-      const stderrLine = result.stderr.trim().slice(0, 800);
-      return yield* new MaboxCommandError({
-        operation: input.operation,
-        exitCode: result.exitCode,
-        detail: stderrLine || `Exited with code ${result.exitCode ?? "null"}.`,
-      });
-    }
-
-    return result;
-  });
-
   const listGuestAgents = (): ReadonlyArray<MaboxGuestAgentInstallStatus> =>
     listMaboxGuestAgentStatuses(guestAgentsDir);
-
-  const status: MaboxRuntime["Service"]["status"] = Effect.fn("MaboxRuntime.status")(function* () {
-    const binaryPath = getBinaryPath();
-    const daemonHealthy = yield* Effect.promise(() => checkEndpointHealth(activeEndpoint));
-    const guestAgents = listGuestAgents();
-    const doctor = yield* runMaboxCli({
-      operation: "doctor",
-      args: ["doctor", "--json"],
-      cwd: NodeOS.homedir(),
-      timeoutMs: 8_000,
-      allowNonZeroExit: true,
-    }).pipe(Effect.option);
-
-    if (doctor._tag === "None") {
-      return {
-        available: false,
-        binaryPath,
-        endpoint: activeEndpoint,
-        daemonHealthy,
-        runtimeBackend: null,
-        detail: `Mabox binary '${binaryPath}' is not available.`,
-        artifactsReady: false,
-        helperReady: false,
-        kernelPath: null,
-        rootfsPath: null,
-        initState,
-        initDetail,
-        guestAgents,
-      } satisfies MaboxStatusResult;
-    }
-
-    const parsed = safeParseJson(doctor.value.stdout);
-    const appleVz =
-      parsed?.apple_vz && typeof parsed.apple_vz === "object"
-        ? (parsed.apple_vz as Record<string, unknown>)
-        : null;
-    const linuxNs =
-      parsed?.linux_ns && typeof parsed.linux_ns === "object"
-        ? (parsed.linux_ns as Record<string, unknown>)
-        : null;
-    const runtimeBackend =
-      typeof parsed?.recommended_local_backend === "string"
-        ? parsed.recommended_local_backend
-        : typeof parsed?.selected_backend === "string"
-          ? parsed.selected_backend
-          : typeof parsed?.runtime === "string"
-            ? parsed.runtime
-            : null;
-    const artifactsReady =
-      typeof appleVz?.artifacts_ready === "boolean"
-        ? appleVz.artifacts_ready
-        : typeof linuxNs?.rootfs_ready === "boolean"
-          ? linuxNs.rootfs_ready
-          : doctor.value.exitCode === 0;
-    const helperReady = typeof appleVz?.helper_ready === "boolean" ? appleVz.helper_ready : true;
-    const kernelPath = typeof appleVz?.kernel_path === "string" ? appleVz.kernel_path : null;
-    const rootfsPath = typeof appleVz?.rootfs_path === "string" ? appleVz.rootfs_path : null;
-    const backendDetail =
-      typeof appleVz?.detail === "string"
-        ? appleVz.detail
-        : typeof linuxNs?.detail === "string"
-          ? linuxNs.detail
-          : null;
-    const ok = doctor.value.exitCode === 0 && runtimeBackend !== null;
-    return {
-      available: ok,
-      binaryPath,
-      endpoint: activeEndpoint,
-      daemonHealthy,
-      runtimeBackend,
-      detail: ok ? backendDetail : doctor.value.stderr.trim().slice(0, 400) || backendDetail,
-      artifactsReady,
-      helperReady,
-      kernelPath,
-      rootfsPath,
-      initState,
-      initDetail,
-      guestAgents,
-    } satisfies MaboxStatusResult;
-  });
 
   const resolveLatestPrebuiltArtifactsUrl = async (): Promise<{
     readonly url: string | null;
@@ -1446,19 +1414,23 @@ export const make = Effect.gen(function* () {
     );
   });
 
-  const initialize: MaboxRuntime["Service"]["initialize"] = Effect.fn("MaboxRuntime.initialize")(
-    function* (options) {
-      yield* ensureArtifactsInitialized(options);
-      return yield* status();
-    },
-  );
-
+  // Shares the enclosing ensureDaemon or recycleManagedLocalDaemon span.
   const stopRecordedDaemon = Effect.fnUntraced(function* (pid: number) {
     if (!sendSigterm(pid)) {
       return;
     }
-    const deadline = (yield* Clock.currentTimeMillis) + DAEMON_STOP_TIMEOUT_MS;
-    while ((yield* Clock.currentTimeMillis) < deadline) {
+    const termDeadline = (yield* Clock.currentTimeMillis) + DAEMON_STOP_TIMEOUT_MS;
+    while ((yield* Clock.currentTimeMillis) < termDeadline) {
+      if (!isProcessAlive(pid)) {
+        return;
+      }
+      yield* Effect.sleep("100 millis");
+    }
+    if (!isProcessAlive(pid) || !sendSigkill(pid)) {
+      return;
+    }
+    const killDeadline = (yield* Clock.currentTimeMillis) + DAEMON_FORCE_KILL_TIMEOUT_MS;
+    while ((yield* Clock.currentTimeMillis) < killDeadline) {
       if (!isProcessAlive(pid)) {
         return;
       }
@@ -1508,6 +1480,7 @@ export const make = Effect.gen(function* () {
       });
       spawned.unref();
       daemonProcess = spawned;
+      adoptedDaemonPid = null;
       daemonGeneration += 1;
     }
 
@@ -1521,6 +1494,7 @@ export const make = Effect.gen(function* () {
             pid: watchedProcess.pid,
             endpoint: targetEndpoint,
             ...fp,
+            securitySessionId: resolveCurrentMacosSecuritySessionId(),
           });
         }
         return;
@@ -1579,6 +1553,7 @@ export const make = Effect.gen(function* () {
   const ensureDaemonCore = Effect.fn("MaboxRuntime.ensureDaemon")(function* () {
     const binary = getBinaryPath();
     const binaryFp = fingerprintBinarySync(binary);
+    const currentSessionId = resolveCurrentMacosSecuritySessionId();
 
     if (hasExplicitEndpoint) {
       if (yield* Effect.promise(() => checkEndpointHealth(activeEndpoint))) {
@@ -1602,23 +1577,27 @@ export const make = Effect.gen(function* () {
       }
 
       // Check whether a previously managed Backchat daemon for this stateDir is still alive.
-      // Reuse it only if it was launched from the exact same bundled binary; otherwise stop
-      // that recorded PID so upgrades never stay stuck on a stale daemon process.
+      // Reuse it only if it was launched from the exact same bundled binary and macOS GUI
+      // login session; otherwise stop that recorded PID so upgrades and session restarts never
+      // stay stuck on a stale daemon process.
       const recorded = readManagedDaemonRecordSync(daemonRuntimePath);
       if (recorded !== null) {
         if (isProcessAlive(recorded.pid)) {
           if (
             managedDaemonMatchesBinary(recorded, binaryFp) &&
+            managedDaemonMatchesSession(recorded, currentSessionId) &&
             isLocalMaboxEndpoint(recorded.endpoint) &&
             (yield* Effect.promise(() => checkEndpointHealth(recorded.endpoint)))
           ) {
             activeEndpoint = recorded.endpoint;
+            adoptedDaemonPid = recorded.pid;
             return;
           }
           yield* stopRecordedDaemon(recorded.pid);
         }
         removeManagedDaemonRecordIfPidSync(daemonRuntimePath, recorded.pid);
       }
+      adoptedDaemonPid = null;
     }
 
     let attemptedAutoInit = false;
@@ -1694,6 +1673,298 @@ export const make = Effect.gen(function* () {
       cause: autoInitError ?? daemonError,
     });
   });
+
+  const recycleManagedLocalDaemon = Effect.fn("MaboxRuntime.recycleManagedLocalDaemon")(function* (
+    failedGeneration: number,
+  ): Effect.fn.Return<boolean, MaboxCommandError> {
+    if (hasExplicitEndpoint || !isLocalMaboxEndpoint(activeEndpoint)) {
+      return false;
+    }
+
+    if (daemonRecycleInFlight !== null) {
+      return yield* Deferred.await(daemonRecycleInFlight);
+    }
+
+    const deferred = Deferred.makeUnsafe<boolean, MaboxCommandError>();
+    daemonRecycleInFlight = deferred;
+
+    const runRecycle = Effect.gen(function* () {
+      if (daemonGeneration !== failedGeneration) {
+        yield* ensureDaemonCore();
+        return true;
+      }
+
+      const nowMs = yield* Clock.currentTimeMillis;
+      if (lastDaemonRecycleAtMs > 0 && nowMs - lastDaemonRecycleAtMs < DAEMON_RECYCLE_COOLDOWN_MS) {
+        return false;
+      }
+      lastDaemonRecycleAtMs = nowMs;
+
+      const recorded = readManagedDaemonRecordSync(daemonRuntimePath);
+      const pidsToStop = new Set<number>();
+      for (const candidate of [daemonProcess?.pid, adoptedDaemonPid, recorded?.pid]) {
+        if (typeof candidate === "number" && Number.isInteger(candidate) && candidate > 0) {
+          pidsToStop.add(candidate);
+        }
+      }
+
+      daemonProcess = null;
+      adoptedDaemonPid = null;
+
+      for (const pid of pidsToStop) {
+        yield* stopRecordedDaemon(pid);
+        removeManagedDaemonRecordIfPidSync(daemonRuntimePath, pid);
+      }
+
+      activeEndpoint = resolveMaboxEndpoint(config.endpoint);
+      daemonGeneration += 1;
+      yield* ensureDaemonCore();
+      return true;
+    }).pipe(
+      Effect.onExit((exit) =>
+        Effect.sync(() => {
+          if (daemonRecycleInFlight === deferred) {
+            daemonRecycleInFlight = null;
+          }
+        }).pipe(Effect.andThen(Deferred.done(deferred, exit))),
+      ),
+    );
+
+    yield* Effect.forkIn(runRecycle, scope);
+    return yield* Deferred.await(deferred);
+  });
+
+  const runMaboxCli = Effect.fn("MaboxRuntime.runCli")(function* (input: {
+    readonly operation: string;
+    readonly args: ReadonlyArray<string>;
+    readonly cwd: string;
+    readonly stdin?: string | undefined;
+    readonly timeoutMs?: number | undefined;
+    readonly maxOutputBytes?: number | undefined;
+    readonly allowNonZeroExit?: boolean | undefined;
+    readonly allowDaemonRecycle?: boolean | undefined;
+    readonly onStdoutChunk?: ((chunk: Uint8Array) => void) | undefined;
+    readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
+  }): Effect.fn.Return<RawSpawnOutput, MaboxCommandError> {
+    const binary = getBinaryPath();
+    const generationBefore = daemonGeneration;
+    const endpointBefore = activeEndpoint;
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...getMaboxEnvOverrides(binary, endpointBefore),
+      ...input.extraEnv,
+    };
+    const result = yield* Effect.tryPromise({
+      try: () =>
+        runSubprocess({
+          command: binary,
+          args: input.args,
+          cwd: input.cwd,
+          env,
+          stdin: input.stdin,
+          timeoutMs: input.timeoutMs,
+          maxOutputBytes: input.maxOutputBytes,
+          onStdoutChunk: input.onStdoutChunk,
+        }),
+      catch: (cause) =>
+        new MaboxCommandError({
+          operation: input.operation,
+          detail: `Failed to execute mabox binary '${binary}'.`,
+          cause,
+        }),
+    });
+
+    if (result.timedOut) {
+      return yield* new MaboxCommandError({
+        operation: input.operation,
+        exitCode: result.exitCode,
+        detail: `Timed out after ${input.timeoutMs ?? DEFAULT_EXEC_TIMEOUT_MS}ms.`,
+      });
+    }
+
+    const canRetryInPlace =
+      input.allowDaemonRecycle ??
+      (input.operation === "wt.refresh-base" ||
+        input.operation === "wt.boot" ||
+        input.operation.startsWith("exec("));
+    const targetedEndpoint = readEndpointArg(input.args) ?? endpointBefore;
+    if (
+      result.exitCode !== 0 &&
+      canRetryInPlace &&
+      !hasExplicitEndpoint &&
+      isLocalMaboxEndpoint(endpointBefore) &&
+      isLocalMaboxEndpoint(targetedEndpoint) &&
+      isRecoverableAppleVzDaemonError(`${result.stderr}\n${result.stdout}`)
+    ) {
+      const recycled = yield* recycleManagedLocalDaemon(generationBefore).pipe(
+        Effect.orElseSucceed(() => false),
+      );
+      if (recycled) {
+        return yield* runMaboxCli({
+          ...input,
+          allowDaemonRecycle: false,
+          args: rewriteEndpointArg(input.args, endpointBefore, activeEndpoint),
+        });
+      }
+    }
+
+    if (!input.allowNonZeroExit && result.exitCode !== 0) {
+      const stderrLine = result.stderr.trim().slice(0, 800);
+      return yield* new MaboxCommandError({
+        operation: input.operation,
+        exitCode: result.exitCode,
+        detail: stderrLine || `Exited with code ${result.exitCode ?? "null"}.`,
+      });
+    }
+
+    return result;
+  });
+
+  // Shares the enclosing forkWorktree or forkFromWorktree span.
+  const runForkWithDaemonRecycle = Effect.fnUntraced(function* (input: {
+    readonly worktreeName: string;
+    readonly args: ReadonlyArray<string>;
+    readonly cwd: string;
+    readonly targetEndpoint: string;
+  }) {
+    const generationBefore = daemonGeneration;
+    const endpointBefore = input.targetEndpoint;
+    return yield* runMaboxCli({
+      operation: "wt.fork",
+      args: input.args,
+      cwd: input.cwd,
+      timeoutMs: 120_000,
+      allowDaemonRecycle: false,
+    }).pipe(
+      Effect.catchTags({
+        MaboxCommandError: Effect.fnUntraced(function* (error) {
+          if (
+            hasExplicitEndpoint ||
+            !isLocalMaboxEndpoint(endpointBefore) ||
+            !isRecoverableAppleVzDaemonError(error.detail)
+          ) {
+            return yield* error;
+          }
+          const recycled = yield* recycleManagedLocalDaemon(generationBefore).pipe(
+            Effect.orElseSucceed(() => false),
+          );
+          if (!recycled) {
+            return yield* error;
+          }
+          yield* runMaboxCli({
+            operation: "wt.rm",
+            args: [
+              "wt",
+              "rm",
+              input.worktreeName,
+              "--endpoint",
+              activeEndpoint,
+              "--force",
+              "--json",
+            ],
+            cwd: input.cwd,
+            timeoutMs: 30_000,
+            allowNonZeroExit: true,
+            allowDaemonRecycle: false,
+          }).pipe(Effect.ignore);
+          return yield* runMaboxCli({
+            operation: "wt.fork",
+            args: rewriteEndpointArg(input.args, endpointBefore, activeEndpoint),
+            cwd: input.cwd,
+            timeoutMs: 120_000,
+            allowDaemonRecycle: false,
+          });
+        }),
+      }),
+    );
+  });
+
+  const status: MaboxRuntime["Service"]["status"] = Effect.fn("MaboxRuntime.status")(function* () {
+    const binaryPath = getBinaryPath();
+    const daemonHealthy = yield* Effect.promise(() => checkEndpointHealth(activeEndpoint));
+    const guestAgents = listGuestAgents();
+    const doctor = yield* runMaboxCli({
+      operation: "doctor",
+      args: ["doctor", "--json"],
+      cwd: NodeOS.homedir(),
+      timeoutMs: 8_000,
+      allowNonZeroExit: true,
+    }).pipe(Effect.option);
+
+    if (doctor._tag === "None") {
+      return {
+        available: false,
+        binaryPath,
+        endpoint: activeEndpoint,
+        daemonHealthy,
+        runtimeBackend: null,
+        detail: `Mabox binary '${binaryPath}' is not available.`,
+        artifactsReady: false,
+        helperReady: false,
+        kernelPath: null,
+        rootfsPath: null,
+        initState,
+        initDetail,
+        guestAgents,
+      } satisfies MaboxStatusResult;
+    }
+
+    const parsed = safeParseJson(doctor.value.stdout);
+    const appleVz =
+      parsed?.apple_vz && typeof parsed.apple_vz === "object"
+        ? (parsed.apple_vz as Record<string, unknown>)
+        : null;
+    const linuxNs =
+      parsed?.linux_ns && typeof parsed.linux_ns === "object"
+        ? (parsed.linux_ns as Record<string, unknown>)
+        : null;
+    const runtimeBackend =
+      typeof parsed?.recommended_local_backend === "string"
+        ? parsed.recommended_local_backend
+        : typeof parsed?.selected_backend === "string"
+          ? parsed.selected_backend
+          : typeof parsed?.runtime === "string"
+            ? parsed.runtime
+            : null;
+    const artifactsReady =
+      typeof appleVz?.artifacts_ready === "boolean"
+        ? appleVz.artifacts_ready
+        : typeof linuxNs?.rootfs_ready === "boolean"
+          ? linuxNs.rootfs_ready
+          : doctor.value.exitCode === 0;
+    const helperReady = typeof appleVz?.helper_ready === "boolean" ? appleVz.helper_ready : true;
+    const kernelPath = typeof appleVz?.kernel_path === "string" ? appleVz.kernel_path : null;
+    const rootfsPath = typeof appleVz?.rootfs_path === "string" ? appleVz.rootfs_path : null;
+    const backendDetail =
+      typeof appleVz?.detail === "string"
+        ? appleVz.detail
+        : typeof linuxNs?.detail === "string"
+          ? linuxNs.detail
+          : null;
+    const ok = doctor.value.exitCode === 0 && runtimeBackend !== null;
+    return {
+      available: ok,
+      binaryPath,
+      endpoint: activeEndpoint,
+      daemonHealthy,
+      runtimeBackend,
+      detail: ok ? backendDetail : doctor.value.stderr.trim().slice(0, 400) || backendDetail,
+      artifactsReady,
+      helperReady,
+      kernelPath,
+      rootfsPath,
+      initState,
+      initDetail,
+      guestAgents,
+    } satisfies MaboxStatusResult;
+  });
+
+  const initialize: MaboxRuntime["Service"]["initialize"] = Effect.fn("MaboxRuntime.initialize")(
+    function* (options) {
+      yield* ensureArtifactsInitialized(options);
+      return yield* status();
+    },
+  );
 
   const coldStart = createMaboxColdStartCoordinator<
     MaboxForkInput,
@@ -1816,6 +2087,7 @@ export const make = Effect.gen(function* () {
       baseDir: defaultBaseDir,
       stateDir: config.stateDir,
     });
+    const targetEndpoint = resolveTargetEndpoint(anchor);
     const args = [
       "wt",
       "fork",
@@ -1823,7 +2095,7 @@ export const make = Effect.gen(function* () {
       "--from",
       anchor.worktreeName,
       "--endpoint",
-      resolveTargetEndpoint(anchor),
+      targetEndpoint,
       "--allow-private-ips",
       "--json",
     ];
@@ -1831,11 +2103,11 @@ export const make = Effect.gen(function* () {
       const mode = mount.readOnly ? "ro" : "rw";
       args.push("--mount", `${mount.hostPath}:${mount.guestPath}:${mode}`);
     }
-    yield* runMaboxCli({
-      operation: "wt.fork",
+    yield* runForkWithDaemonRecycle({
+      worktreeName,
       args,
       cwd: anchor.repoRoot,
-      timeoutMs: 120_000,
+      targetEndpoint,
     });
     const branch = `mabox/${worktreeName}`;
     const anchorDir = resolveMaboxAnchorDir({
@@ -2012,12 +2284,13 @@ export const make = Effect.gen(function* () {
       baseDir: effectiveBaseDir,
       stateDir: config.stateDir,
     });
+    const targetEndpoint = activeEndpoint;
     const forkArgs: string[] = [
       "wt",
       "fork",
       worktreeName,
       "--endpoint",
-      activeEndpoint,
+      targetEndpoint,
       "--base",
       input.baseRef,
       "--allow-private-ips",
@@ -2037,11 +2310,11 @@ export const make = Effect.gen(function* () {
     if (input.template) forkArgs.push("--template", input.template);
     if (input.eager) forkArgs.push("--eager");
 
-    const forkOut = yield* runMaboxCli({
-      operation: "wt.fork",
+    const forkOut = yield* runForkWithDaemonRecycle({
+      worktreeName,
       args: forkArgs,
       cwd: repoRoot,
-      timeoutMs: 120_000,
+      targetEndpoint,
     });
 
     const parsed = safeParseJson(forkOut.stdout);

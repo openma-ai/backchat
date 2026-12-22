@@ -29,8 +29,11 @@ import {
   invalidateMaboxAnchorCache,
   isInVmMaboxDriverKind,
   isMaboxWorkspaceSync,
+  isRecoverableAppleVzDaemonError,
   layer as maboxRuntimeLayer,
   listMaboxGuestAgentStatuses,
+  managedDaemonMatchesSession,
+  resolveCurrentMacosSecuritySessionId,
   resolveGuestPath,
   resolveBundledMaboxArtifactsPath,
   resolveMaboxAnchorDir,
@@ -464,6 +467,22 @@ function waitForReadyLine(child: NodeChildProcess.ChildProcess) {
     child.stdout?.on("data", onData);
     child.once("exit", onExit);
     return Effect.sync(cleanup);
+  });
+}
+
+function waitForChildExit(child: NodeChildProcess.ChildProcess) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Effect.void;
+  }
+  return Effect.callback<void>((resume) => {
+    const onExit = () => {
+      child.off("exit", onExit);
+      resume(Effect.void);
+    };
+    child.once("exit", onExit);
+    return Effect.sync(() => {
+      child.off("exit", onExit);
+    });
   });
 }
 
@@ -2042,6 +2061,590 @@ if (args[0] === "dev") {
           expect(liveEndpoint).not.toBe("http://127.0.0.1:8080");
         } finally {
           stopPidQuietly(staleV1Pid);
+          setEnvValue("MABOX_ENDPOINT", prevEndpointEnv);
+        }
+      }),
+  );
+
+  it("resolves macOS GUI login session ids, matches daemon records, and detects Apple VZ helper failures", () => {
+    expect(resolveCurrentMacosSecuritySessionId({ SECURITYSESSIONID: " 18746 " }, "darwin")).toBe(
+      "18746",
+    );
+    expect(resolveCurrentMacosSecuritySessionId({ SECURITYSESSIONID: "   " }, "darwin")).toBeNull();
+    expect(resolveCurrentMacosSecuritySessionId({}, "darwin")).toBeNull();
+    expect(
+      resolveCurrentMacosSecuritySessionId({ SECURITYSESSIONID: "18746" }, "linux"),
+    ).toBeNull();
+
+    expect(managedDaemonMatchesSession({ securitySessionId: "186b6" }, "18746", "darwin")).toBe(
+      false,
+    );
+    expect(managedDaemonMatchesSession({ securitySessionId: null }, "18746", "darwin")).toBe(false);
+    expect(managedDaemonMatchesSession({ securitySessionId: "18746" }, null, "darwin")).toBe(false);
+    expect(managedDaemonMatchesSession({ securitySessionId: "18746" }, "18746", "darwin")).toBe(
+      true,
+    );
+    expect(managedDaemonMatchesSession({ securitySessionId: null }, null, "darwin")).toBe(true);
+    expect(managedDaemonMatchesSession({ securitySessionId: "186b6" }, "18746", "linux")).toBe(
+      true,
+    );
+    expect(managedDaemonMatchesSession({ securitySessionId: null }, "18746", "linux")).toBe(true);
+
+    expect(
+      isRecoverableAppleVzDaemonError(
+        "mabox: runtime operation failed: apple-vz control error: mabox-vz-helper exited early with status exit status: 1: mabox-vz-helper: VM startup failed: Internal Virtualization error. The virtual machine failed to start.",
+      ),
+    ).toBe(true);
+    expect(isRecoverableAppleVzDaemonError("guest command exited with status 1")).toBe(false);
+    expect(
+      isRecoverableAppleVzDaemonError(
+        "mabox: no isolated local sandbox runtime is ready; run mabox init",
+      ),
+    ).toBe(false);
+    expect(isRecoverableAppleVzDaemonError("Timed out after 60000ms.")).toBe(false);
+    expect(
+      isRecoverableAppleVzDaemonError(
+        "apple-vz control error: mabox-vz-helper exited early with status 1: invalid config",
+      ),
+    ).toBe(false);
+  });
+
+  effectIt.live(
+    "replaces stale or legacy macOS session daemons and reuses matching session daemons",
+    () =>
+      Effect.gen(function* () {
+        // oxlint-disable-next-line t3code/no-global-process-runtime -- macOS SECURITYSESSIONID binding only applies on darwin.
+        if (NodeOS.platform() !== "darwin") {
+          return;
+        }
+
+        const baseDir = makeTempDir("mabox-session-base-");
+        const stateDir = makeTempDir("mabox-session-state-");
+        const binDir = makeTempDir("mabox-session-bin-");
+        const daemonStateDir = NodePath.join(stateDir, "mabox-state");
+        const runtimeRecordPath = NodePath.join(daemonStateDir, "daemon-runtime.json");
+        const spawnLogPath = NodePath.join(stateDir, "daemon-spawns.jsonl");
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const args = process.argv.slice(2);
+if (args[0] === "dev") {
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:18080";
+  const [host, portRaw] = addr.split(":");
+  fs.appendFileSync(
+    ${JSON.stringify(spawnLogPath)},
+    JSON.stringify({ pid: process.pid, endpoint: "http://" + addr }) + "\\n",
+  );
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end('{"ok":true}');
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
+} else {
+  process.exit(0);
+}
+`,
+          { mode: 0o755 },
+        );
+
+        const binStat = NodeFS.statSync(fakeBin);
+        const readSpawns = () =>
+          NodeFS.existsSync(spawnLogPath)
+            ? NodeFS.readFileSync(spawnLogPath, "utf8")
+                .trim()
+                .split("\n")
+                .filter(Boolean)
+                .map(
+                  (line) => JSON.parse(line) as { readonly pid: number; readonly endpoint: string },
+                )
+            : [];
+
+        const prevEndpointEnv = readEnvValue("MABOX_ENDPOINT");
+        const prevSessionEnv = readEnvValue("SECURITYSESSIONID");
+        setEnvValue("MABOX_ENDPOINT", undefined);
+        setEnvValue("SECURITYSESSIONID", "18746");
+        const orphanPids: number[] = [];
+
+        const spawnExternalDaemon = (recordSessionId: string | null | undefined) =>
+          Effect.gen(function* () {
+            const port = yield* Effect.promise(allocateFreePort);
+            const endpoint = `http://127.0.0.1:${port}`;
+            const child = NodeChildProcess.spawn(
+              fakeBin,
+              ["dev", "--addr", `127.0.0.1:${port}`, "--state-dir", daemonStateDir],
+              { stdio: ["ignore", "pipe", "ignore"] },
+            );
+            const pid = child.pid!;
+            orphanPids.push(pid);
+            yield* waitForReadyLine(child);
+            NodeFS.mkdirSync(daemonStateDir, { recursive: true });
+            const record: Record<string, unknown> = {
+              pid,
+              endpoint,
+              binaryPath: NodePath.resolve(fakeBin),
+              binaryMtimeMs: binStat.mtimeMs,
+              binarySize: binStat.size,
+            };
+            if (recordSessionId !== undefined) {
+              record.securitySessionId = recordSessionId;
+            }
+            NodeFS.writeFileSync(runtimeRecordPath, JSON.stringify(record));
+            return { pid, endpoint, child };
+          });
+
+        const makeLayer = () =>
+          maboxRuntimeLayer.pipe(
+            Layer.provide(
+              Layer.succeed(MaboxRuntimeConfig, {
+                binaryPath: fakeBin,
+                baseDir,
+                stateDir,
+              }),
+            ),
+          );
+
+        try {
+          // 1. Stale GUI login session id ("186b6" !== "18746") must stop and replace the daemon.
+          const staleDaemon = yield* spawnExternalDaemon("186b6");
+          const replacedFromStale = yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+            yield* mabox.ensureDaemon();
+            return JSON.parse(NodeFS.readFileSync(runtimeRecordPath, "utf8")) as {
+              readonly pid: number;
+              readonly endpoint: string;
+              readonly securitySessionId: string | null;
+            };
+          }).pipe(Effect.provide(makeLayer()), Effect.scoped);
+
+          expect(replacedFromStale.pid).not.toBe(staleDaemon.pid);
+          expect(replacedFromStale.securitySessionId).toBe("18746");
+          expect(isPidAlive(staleDaemon.pid)).toBe(false);
+
+          // 2. Legacy daemon-runtime.json without securitySessionId must also be replaced.
+          const legacyDaemon = yield* spawnExternalDaemon(undefined);
+          const replacedFromLegacy = yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+            yield* mabox.ensureDaemon();
+            return JSON.parse(NodeFS.readFileSync(runtimeRecordPath, "utf8")) as {
+              readonly pid: number;
+              readonly endpoint: string;
+              readonly securitySessionId: string | null;
+            };
+          }).pipe(Effect.provide(makeLayer()), Effect.scoped);
+
+          expect(replacedFromLegacy.pid).not.toBe(legacyDaemon.pid);
+          expect(replacedFromLegacy.securitySessionId).toBe("18746");
+          expect(isPidAlive(legacyDaemon.pid)).toBe(false);
+
+          // 3. Matching SECURITYSESSIONID ("18746") adopts the existing daemon without respawning,
+          //    and closing the adopting scope cleans up the adopted PID via Effect.addFinalizer.
+          const matchingDaemon = yield* spawnExternalDaemon("18746");
+          const spawnsBeforeAdopt = readSpawns().length;
+          const adoptedEndpoint = yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+            yield* mabox.ensureDaemon();
+            return (yield* mabox.status()).endpoint;
+          }).pipe(Effect.provide(makeLayer()), Effect.scoped);
+
+          expect(adoptedEndpoint).toBe(matchingDaemon.endpoint);
+          expect(readSpawns().length).toBe(spawnsBeforeAdopt);
+          expect(NodeFS.existsSync(runtimeRecordPath)).toBe(false);
+          yield* waitForChildExit(matchingDaemon.child);
+          expect(isPidAlive(matchingDaemon.pid)).toBe(false);
+        } finally {
+          for (const pid of orphanPids) {
+            stopPidQuietly(pid);
+          }
+          setEnvValue("MABOX_ENDPOINT", prevEndpointEnv);
+          setEnvValue("SECURITYSESSIONID", prevSessionEnv);
+        }
+      }),
+  );
+
+  effectIt.live(
+    "coalesces concurrent Apple VZ startup failures into one daemon recycle and enforces recycle cooldown",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-vz-heal-base-");
+        const stateDir = makeTempDir("mabox-vz-heal-state-");
+        const binDir = makeTempDir("mabox-vz-heal-bin-");
+        const repoA = makeTempDir("mabox-vz-heal-repo-a-");
+        const repoB = makeTempDir("mabox-vz-heal-repo-b-");
+        for (const repo of [repoA, repoB]) {
+          NodeFS.mkdirSync(NodePath.join(repo, ".mabox"), { recursive: true });
+          NodeFS.writeFileSync(
+            NodePath.join(repo, ".mabox", "workspace.toml"),
+            "version = 1\n[runtime]\nbase_exclude = []\n",
+          );
+        }
+
+        const genCounterPath = NodePath.join(stateDir, "gen-counter.txt");
+        const spawnsLogPath = NodePath.join(stateDir, "spawns.jsonl");
+        const failGen2FlagPath = NodePath.join(stateDir, "fail-gen2.flag");
+        const vzErrorLine =
+          "mabox: runtime operation failed: apple-vz control error: mabox-vz-helper exited early with status exit status: 1: mabox-vz-helper: VM startup failed: Internal Virtualization error. The virtual machine failed to start.\n";
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const args = process.argv.slice(2);
+const genCounterPath = ${JSON.stringify(genCounterPath)};
+const spawnsLogPath = ${JSON.stringify(spawnsLogPath)};
+const failGen2FlagPath = ${JSON.stringify(failGen2FlagPath)};
+const vzErrorLine = ${JSON.stringify(vzErrorLine)};
+
+if (args[0] === "dev") {
+  const prev = fs.existsSync(genCounterPath)
+    ? Number(fs.readFileSync(genCounterPath, "utf8").trim()) || 0
+    : 0;
+  const gen = prev + 1;
+  fs.writeFileSync(genCounterPath, String(gen));
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:18080";
+  const [host, portRaw] = addr.split(":");
+  fs.appendFileSync(
+    spawnsLogPath,
+    JSON.stringify({ gen, pid: process.pid, endpoint: "http://" + addr }) + "\\n",
+  );
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, gen }));
+      return;
+    }
+    if (req.url === "/gen") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ gen, pid: process.pid }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
+  return;
+}
+
+const epIdx = args.indexOf("--endpoint");
+const endpoint = epIdx >= 0 ? args[epIdx + 1] : process.env.MABOX_ENDPOINT;
+const req = http.get(endpoint + "/gen", (res) => {
+  let body = "";
+  res.on("data", (chunk) => { body += chunk; });
+  res.on("end", () => {
+    const info = JSON.parse(body);
+    if (info.gen === 1 || (info.gen >= 2 && fs.existsSync(failGen2FlagPath))) {
+      setTimeout(() => {
+        process.stderr.write(vzErrorLine);
+        process.exit(1);
+      }, 25);
+      return;
+    }
+    if (args[0] === "wt" && args[1] === "refresh-base") {
+      process.stdout.write(JSON.stringify({
+        backend: "block-ext4",
+        checked_out_commit: "healed-commit",
+        rebuilt: false,
+        incremental_updated: false,
+      }) + "\\n");
+      process.exit(0);
+    }
+    process.stdout.write("ok\\n");
+    process.exit(0);
+  });
+});
+req.on("error", (err) => {
+  process.stderr.write(String(err) + "\\n");
+  process.exit(1);
+});
+`,
+          { mode: 0o755 },
+        );
+
+        const prevEndpointEnv = readEnvValue("MABOX_ENDPOINT");
+        setEnvValue("MABOX_ENDPOINT", undefined);
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              baseDir,
+              stateDir,
+            }),
+          ),
+        );
+
+        const readSpawns = () =>
+          NodeFS.readFileSync(spawnsLogPath, "utf8")
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map(
+              (line) =>
+                JSON.parse(line) as {
+                  readonly gen: number;
+                  readonly pid: number;
+                  readonly endpoint: string;
+                },
+            );
+
+        try {
+          yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+            yield* mabox.ensureDaemon();
+
+            // Two concurrent callers fail on generation 1 and must coalesce into one daemon recycle.
+            const [warmA, warmB] = yield* Effect.all(
+              [
+                mabox.warmProject({ repoRoot: repoA, baseRef: "main" }),
+                mabox.warmProject({ repoRoot: repoB, baseRef: "main" }),
+              ],
+              { concurrency: "unbounded" },
+            );
+            expect(warmA.state).toBe("ready");
+            expect(warmA.checkedOutCommit).toBe("healed-commit");
+            expect(warmB.state).toBe("ready");
+            expect(warmB.checkedOutCommit).toBe("healed-commit");
+
+            const spawnsAfterHeal = readSpawns();
+            expect(spawnsAfterHeal).toHaveLength(2);
+            expect(isPidAlive(spawnsAfterHeal[0]!.pid)).toBe(false);
+            expect(isPidAlive(spawnsAfterHeal[1]!.pid)).toBe(true);
+
+            // If generation 2 also fails immediately within the 15s cooldown, fail fast without thrashing.
+            NodeFS.writeFileSync(failGen2FlagPath, "1");
+            const cooldownErr = yield* mabox
+              .warmProject({ repoRoot: repoA, baseRef: "main", force: true })
+              .pipe(Effect.flip);
+            expect(cooldownErr._tag).toBe("MaboxCommandError");
+            expect(cooldownErr.detail).toContain("Internal Virtualization error");
+
+            const spawnsAfterCooldown = readSpawns();
+            expect(spawnsAfterCooldown).toHaveLength(2);
+            expect(isPidAlive(spawnsAfterCooldown[1]!.pid)).toBe(true);
+          }).pipe(Effect.provide(testLayer), Effect.scoped);
+        } finally {
+          setEnvValue("MABOX_ENDPOINT", prevEndpointEnv);
+        }
+      }),
+  );
+
+  effectIt.live(
+    "recycles daemon, cleans up staged worktree via wt rm --force, and retries wt fork --eager once on Apple VZ failure",
+    () =>
+      Effect.gen(function* () {
+        const baseDir = makeTempDir("mabox-vz-fork-base-");
+        const stateDir = makeTempDir("mabox-vz-fork-state-");
+        const binDir = makeTempDir("mabox-vz-fork-bin-");
+        const repoRoot = makeTempDir("mabox-vz-fork-repo-");
+        NodeFS.mkdirSync(NodePath.join(repoRoot, ".mabox"), { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(repoRoot, ".mabox", "workspace.toml"),
+          "version = 1\n[runtime]\nbase_exclude = []\n",
+        );
+
+        const genCounterPath = NodePath.join(stateDir, "gen-counter.txt");
+        const spawnsLogPath = NodePath.join(stateDir, "spawns.jsonl");
+        const callsLogPath = NodePath.join(stateDir, "cli-calls.jsonl");
+        const stagedStatePath = NodePath.join(stateDir, "staged-worktrees.json");
+        const vzErrorLine =
+          "mabox: runtime operation failed: apple-vz control error: mabox-vz-helper exited early with status exit status: 1: mabox-vz-helper: VM startup failed: Internal Virtualization error. The virtual machine failed to start.\n";
+
+        const fakeBin = NodePath.join(binDir, "mabox");
+        NodeFS.writeFileSync(
+          fakeBin,
+          `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const args = process.argv.slice(2);
+const genCounterPath = ${JSON.stringify(genCounterPath)};
+const spawnsLogPath = ${JSON.stringify(spawnsLogPath)};
+const callsLogPath = ${JSON.stringify(callsLogPath)};
+const stagedStatePath = ${JSON.stringify(stagedStatePath)};
+const vzErrorLine = ${JSON.stringify(vzErrorLine)};
+
+if (args[0] === "dev") {
+  const prev = fs.existsSync(genCounterPath)
+    ? Number(fs.readFileSync(genCounterPath, "utf8").trim()) || 0
+    : 0;
+  const gen = prev + 1;
+  fs.writeFileSync(genCounterPath, String(gen));
+  const addrIdx = args.indexOf("--addr");
+  const addr = addrIdx >= 0 ? args[addrIdx + 1] : "127.0.0.1:18080";
+  const [host, portRaw] = addr.split(":");
+  fs.appendFileSync(
+    spawnsLogPath,
+    JSON.stringify({ gen, pid: process.pid, endpoint: "http://" + addr }) + "\\n",
+  );
+  const server = http.createServer((req, res) => {
+    if (req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, gen }));
+      return;
+    }
+    if (req.url === "/gen") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ gen, pid: process.pid }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  server.listen(Number(portRaw), host, () => {
+    process.stdout.write("READY\\n");
+  });
+  return;
+}
+
+const readStaged = () =>
+  fs.existsSync(stagedStatePath) ? JSON.parse(fs.readFileSync(stagedStatePath, "utf8")) : [];
+const writeStaged = (list) => fs.writeFileSync(stagedStatePath, JSON.stringify(list));
+
+const epIdx = args.indexOf("--endpoint");
+const endpoint = epIdx >= 0 ? args[epIdx + 1] : process.env.MABOX_ENDPOINT;
+fs.appendFileSync(callsLogPath, JSON.stringify({ args, endpoint }) + "\\n");
+
+if (args[0] === "wt" && args[1] === "rm") {
+  const name = args[2];
+  writeStaged(readStaged().filter((item) => item !== name));
+  process.stdout.write(JSON.stringify({ removed: [name] }) + "\\n");
+  process.exit(0);
+}
+
+if (args[0] === "wt" && args[1] === "exec") {
+  process.stdout.write("ok\\n");
+  process.exit(0);
+}
+
+const req = http.get(endpoint + "/gen", (res) => {
+  let body = "";
+  res.on("data", (chunk) => { body += chunk; });
+  res.on("end", () => {
+    const info = JSON.parse(body);
+    if (args[0] === "wt" && args[1] === "fork") {
+      const name = args[2];
+      const staged = readStaged();
+      if (staged.includes(name)) {
+        process.stderr.write("AlreadyExists: worktree '" + name + "' already exists\\n");
+        process.exit(1);
+      }
+      staged.push(name);
+      writeStaged(staged);
+      if (info.gen === 1 && args.includes("--eager")) {
+        process.stderr.write(vzErrorLine);
+        process.exit(1);
+      }
+      process.stdout.write(JSON.stringify({
+        worktree: {
+          name,
+          state: "running",
+          mount_path: "/repo",
+          sandbox_id: "sb-recovered-1",
+        },
+      }) + "\\n");
+      process.exit(0);
+    }
+    process.exit(0);
+  });
+});
+req.on("error", (err) => {
+  process.stderr.write(String(err) + "\\n");
+  process.exit(1);
+});
+`,
+          { mode: 0o755 },
+        );
+
+        const prevEndpointEnv = readEnvValue("MABOX_ENDPOINT");
+        setEnvValue("MABOX_ENDPOINT", undefined);
+
+        const testLayer = maboxRuntimeLayer.pipe(
+          Layer.provide(
+            Layer.succeed(MaboxRuntimeConfig, {
+              binaryPath: fakeBin,
+              baseDir,
+              stateDir,
+            }),
+          ),
+        );
+
+        try {
+          const forked = yield* Effect.gen(function* () {
+            const mabox = yield* MaboxRuntime;
+            return yield* mabox.forkWorktree({
+              repoRoot,
+              baseRef: "main",
+              branch: "t3/eager-recover",
+              worktreeName: "eager-recover",
+              eager: true,
+            });
+          }).pipe(Effect.provide(testLayer), Effect.scoped);
+
+          expect(forked.worktreeName).toBe("eager-recover");
+          expect(forked.sandboxId).toBe("sb-recovered-1");
+          expect(forked.state).toBe("running");
+
+          const spawns = NodeFS.readFileSync(spawnsLogPath, "utf8")
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map(
+              (line) =>
+                JSON.parse(line) as {
+                  readonly gen: number;
+                  readonly pid: number;
+                  readonly endpoint: string;
+                },
+            );
+          expect(spawns).toHaveLength(2);
+          expect(isPidAlive(spawns[0]!.pid)).toBe(false);
+          expect(forked.anchor.endpoint).toBe(spawns[1]!.endpoint);
+
+          const calls = NodeFS.readFileSync(callsLogPath, "utf8")
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map(
+              (line) =>
+                JSON.parse(line) as {
+                  readonly args: ReadonlyArray<string>;
+                  readonly endpoint: string;
+                },
+            );
+          const firstForkIdx = calls.findIndex((c) => c.args[0] === "wt" && c.args[1] === "fork");
+          const rmIdx = calls.findIndex(
+            (c) =>
+              c.args[0] === "wt" &&
+              c.args[1] === "rm" &&
+              c.args[2] === "eager-recover" &&
+              c.args.includes("--force"),
+          );
+          const secondForkIdx = calls.findIndex(
+            (c, idx) => idx > firstForkIdx && c.args[0] === "wt" && c.args[1] === "fork",
+          );
+          expect(firstForkIdx).toBeGreaterThan(-1);
+          expect(rmIdx).toBeGreaterThan(firstForkIdx);
+          expect(secondForkIdx).toBeGreaterThan(rmIdx);
+          expect(calls[secondForkIdx]!.endpoint).toBe(spawns[1]!.endpoint);
+        } finally {
           setEnvValue("MABOX_ENDPOINT", prevEndpointEnv);
         }
       }),
