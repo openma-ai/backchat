@@ -3154,6 +3154,7 @@
   "247271111f0b1553": ["Bei ", ["server"], " anmelden"],
   "24894c6827082fb9": "Branch löschen",
   "2498ac8216913250": "Your agents run on your computer. Start Backchat there first.",
+  "102c8d3fc7207b0f": "Open Mabox Sandboxes",
   "249c643b02ef3ea5": [
     {
       "t": "Select",
@@ -4303,6 +4304,7 @@
   "306998211e8d0b54": "Instrumentierte Anwendungs-I/O",
   "306dc7a7b3d1ea18": [["host"], " war ", ["seconds"], " s lang eingefroren"],
   "30744965b7824336": "Aus",
+  "0d7859eeaa21d675": "Mounted",
   "3077560fdab78024": "Geplante Aufgaben verwalten",
   "3086508951da85a5": "Dateien auschecken",
   "3086b6040d9dca6a": "Was kann die App?",
@@ -8621,6 +8623,63 @@
   "5b111d965d62ac52": "Die Personen mit Zugriff konnten nicht gelesen werden.",
   "5b1c5de444b1e917": "Datei konnte nicht heruntergeladen werden",
   "5b2287f7b10cfa2f": "Offline",
+  "1f9a3e05c84bace9": [
+    "KeepAlive: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "dc303f479065922e": [
+    "fence ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "7aec8f43c7c86e41": "OPFS dirty",
+  "10f761b6bf75c2c5": "Clean",
+  "4a981a4576f664bb": "Go offline",
+  "e68230ba897d0337": "Go online",
+  "df40093ef0234f33": "Unlock foreground",
+  "ba10687f2b0e1f6b": "Simulate lock",
+  "2e08675d8cd8288f": "Trigger OS expiry",
+  "5a6d2ea82b0c0e70": "Local Unkernel: On",
+  "0fe1f7ed62cd9690": "Local Unkernel: Off",
+  "d5127a04ac84b5fd": "Trigger 70% watermark",
+  "08656e07dc6780f9": "O(1) CoW Fork",
+  "c12acef355dcf6d7": "OS Keep-Alive active (iOS BGContinuedProcessingTask / Android ForegroundService)",
+  "421d1dce800c6a02": "Browser Sandbox Tree",
+  "28285c0253ab0a1b": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " B tar"
+  ],
+  "2643a58fc9e58971": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " edited"
+  ],
+  "3fed1397fa61cb9c": "base",
+  "64e56256fd1b60cb": "Zero-FUSE Tree (EROFS + OPFS)",
+  "2769ade1e5eccf30": "New",
+  "a6d4795c82fc04bf": "Host MicroVMs",
+  "425471551f035a4e": "No active host microVMs.",
+  "4bdf4ffa842cdc1c": "Save to OPFS (Dormant)",
+  "1cf746254e8d0b11": "Local-First Command Execution",
+  "32807f2257f45a8f": "Require native cloud compute",
+  "4e87e902dffe3485": "Run",
+  "aab50fbbff13629b": "Run 8s job",
+  "f21b269b7646f5a6": "ILVM-Verified FSM & Tar Audit Log",
   "5b244ccb8a5d771e": [
     [
       "count",
@@ -8841,6 +8900,18 @@
   "5e1345a5470b935d": "Du kannst in dieser Umgebung keine Geheimnisse prüfen",
   "5e169fb3b957638c": "Projektbereich",
   "5e187b57c02408b8": "Mir zugewiesene Issues",
+  "a29cb0bea39e97f0": "Pure file reads, writes, grep, and CoW forks run in 0-VM Rust Wasm Dormant. Commands stay local-first in Unkernel and escalate online only on OS keep-alive expiry or watermark breach.",
+  "8b9150d920650815": "[OFFLINE_CLOUD_ESCALATION_FORBIDDEN] Device is offline. Cloud escalation refused; uncommitted OPFS edits remain intact.",
+  "d5d66ed3ba6aa2dc": "OS background keep-alive expired while offline. Handle released and OPFS edits preserved locally without contacting cloud.",
+  "e2db2f8b752cc6bb": "[OFFLINE_REQUIRES_LOCAL_UNKERNEL] Device is offline and local Unkernel is disabled. Dormant OPFS file operations remain available.",
+  "7825aaed71be6cf3": [
+    "Running locally in Unkernel: ",
+    ["cmd"],
+    "\nClick \"Simulate Lock\" while running to test native OS keep-alive and automatic cloud failover on expiry."
+  ],
+  "07c5a70b86f5e0a2": ["Running locally in Unkernel: ", ["cmd"]],
+  "23dc7013740f63b6": "Mabox Sandboxes",
+  "b447d6cc43e835b5": "On",
   "5e234c337a1af33b": "„Einmal“ ist hier nicht verfügbar",
   "5e2462b7cffbb1ec": "Gateway-URL",
   "5e26a7ec14a66804": ["Thread „", ["title"], "“ löschen?"],
@@ -14546,6 +14617,43 @@
   "9a471246c0b75e69": "Subagenten",
   "9a4b206f464e2a69": "Auf der Seite suchen",
   "9a7160012020a576": "Arbeitsspeicher",
+  "3542be66202f21f6": "Optional mabox-control URL (blank = local preview)",
+  "340ad229dfb9ebb8": "0-VM Rust Wasm grep…",
+  "b7f7ed5dd8301c0d": "Require native cloud compute",
+  "5ae3ccfecfd1e6e0": "Mabox Sandboxes",
+  "08e88bdc413fb367": "Mabox Extension · Brain + OPFS Hand",
+  "5766da0e02beee1b": "Local Static · OPFS",
+  "88a76f23ffebcd25": "Connect extension",
+  "9273932643f41298": [
+    "Rust Wasm ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " KiB ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ms"
+  ],
+  "4893bf8df196455f": [
+    "JSPI: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0abdcb74b091e8fa": [
+    "OPFS: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "bde8eb9641d2914d": "Connecting Mabox runtime…",
+  "ce96fc01807cae19": "Online",
   "9a835a956650e76e": "Benennung von Worktree-Branches",
   "9a92a9b8966dab05": "Hell",
   "9a96cfddf03ad9f6": "Bild aus Tool-Ausgabe",
@@ -23567,6 +23675,7 @@
   "f820aa6f07a35735": "Geheimnisanbieter",
   "f821e2d5a7b9f13b": "Die Sprachverbindung wurde getrennt. Bitte nimm erneut auf.",
   "f82482fc83d198ed": "Install in MicroVM",
+  "03e864dab793f7f9": "Open workbench",
   "f82a455291991916": "Datei kann nicht geöffnet werden",
   "f844c41fac2d339c": "Aktuell",
   "f854bef94bef8739": "fehlgeschlagen",

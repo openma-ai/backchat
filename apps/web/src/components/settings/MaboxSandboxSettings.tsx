@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { useNavigate } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   BoxIcon,
@@ -164,6 +165,7 @@ export function MaboxHarnessRuntimeRow({
 export function MaboxSandboxSection() {
   const gt = useGT();
   const m = useMessages();
+  const navigate = useNavigate();
   const { scope } = useSettingsScope();
   const primaryEnvironment = usePrimaryEnvironment();
   const settings = useScopedSettings();
@@ -350,16 +352,27 @@ export function MaboxSandboxSection() {
       title={gt`Mabox MicroVM Sandbox`}
       icon={<BoxIcon className="size-4" />}
       headerAction={
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          disabled={loading}
-          onClick={() => void refreshAll(environmentId)}
-        >
-          <RefreshCwIcon className={loading ? "size-3.5 animate-spin" : "size-3.5"} />
-          <T>Refresh</T>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => void navigate({ to: "/sandboxes" })}
+          >
+            <BoxIcon className="size-3.5" />
+            <T>Open workbench</T>
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={loading}
+            onClick={() => void refreshAll(environmentId)}
+          >
+            <RefreshCwIcon className={loading ? "size-3.5 animate-spin" : "size-3.5"} />
+            <T>Refresh</T>
+          </Button>
+        </div>
       }
     >
       <SettingsRow

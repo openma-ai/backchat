@@ -202,6 +202,13 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`submodules`,
     msg({ context: "settings search keyword" })`start from remote`,
   ],
+  SettingsMaboxLocal: [
+    msg({ context: "settings search keyword" })`mabox`,
+    msg({ context: "settings search keyword" })`sandbox`,
+    msg({ context: "settings search keyword" })`wasm`,
+    msg({ context: "settings search keyword" })`opfs`,
+    msg({ context: "settings search keyword" })`offline`,
+  ],
   SettingsLabs: [
     msg({ context: "settings search keyword" })`beta`,
     msg({ context: "settings search keyword" })`boring sidebar`,

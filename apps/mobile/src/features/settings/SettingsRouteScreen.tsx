@@ -286,6 +286,7 @@ function useSettingsIndexSections(): SettingsListSection[] {
           gt`Source control & issues`,
         ),
         serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`),
+        page("SettingsMaboxLocal", "cube", gt`Mabox Local Sandbox`),
       ],
     },
     {
