@@ -277,7 +277,7 @@ jobs:
           save-pnpm-store: ${{ runner.environment != 'self-hosted' }}
 
       - name: Build Backchat macOS package
-        timeout-minutes: 30
+        timeout-minutes: 50
         shell: bash
         env:
           SIGNING_INPUT: ${{ github.event.inputs.signing || 'auto' }}
