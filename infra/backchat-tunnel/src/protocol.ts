@@ -35,12 +35,21 @@ export function parseTunnelLane(value: string | null | undefined): TunnelLane {
   return "interactive";
 }
 
-export function selectPreferredLaneForHttp(method: string, pathname: string): TunnelLane {
+const E2EE_HTTP_PATHS = new Set(["/api/e2ee/http", "/api/tunnel/e2ee/http"]);
+
+export function selectPreferredLaneForHttp(
+  method: string,
+  pathname: string,
+  laneHint?: string | null,
+): TunnelLane {
+  const lowerPath = pathname.toLowerCase();
+  if (laneHint?.trim().toLowerCase() === "bulk" && E2EE_HTTP_PATHS.has(lowerPath)) {
+    return "bulk";
+  }
   const upperMethod = method.trim().toUpperCase();
   if (upperMethod !== "GET" && upperMethod !== "HEAD") {
     return "interactive";
   }
-  const lowerPath = pathname.toLowerCase();
   for (const prefix of BULK_HTTP_PATH_PREFIXES) {
     if (lowerPath.startsWith(prefix)) {
       return "bulk";
@@ -960,4 +969,42 @@ export function deriveLocationHint(
   }
 
   return undefined;
+}
+
+const EDGE_CORS_PREFLIGHT_PATHS = new Set([
+  "/.well-known/t3/environment",
+  "/api/e2ee/http",
+  "/api/tunnel/e2ee/http",
+]);
+
+const EDGE_CORS_ALLOWED_METHODS = "GET, HEAD, POST, OPTIONS";
+const EDGE_CORS_ALLOWED_HEADERS =
+  "authorization, b3, traceparent, content-type, content-encoding, dpop, if-none-match, if-modified-since, x-backchat-lane, x-t3-orchestration-protocol";
+const EDGE_CORS_EXPOSED_HEADERS = "etag";
+
+/**
+ * Answers browser CORS preflights for public tunnel discovery and E2EE envelope routes at the edge
+ * so momentary host reconnects do not turn preflight requests into 503 tunnel_offline errors.
+ */
+export function maybeHandleEdgeCorsPreflight(request: Request, pathname: string): Response | null {
+  if (request.method.toUpperCase() !== "OPTIONS") {
+    return null;
+  }
+  if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
+    return null;
+  }
+  if (!EDGE_CORS_PREFLIGHT_PATHS.has(pathname)) {
+    return null;
+  }
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": EDGE_CORS_ALLOWED_METHODS,
+      "access-control-allow-headers": EDGE_CORS_ALLOWED_HEADERS,
+      "access-control-expose-headers": EDGE_CORS_EXPOSED_HEADERS,
+      "access-control-max-age": "600",
+      "x-backchat-edge-preflight": "1",
+    },
+  });
 }

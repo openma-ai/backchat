@@ -10,6 +10,7 @@ export const browserApiCorsAllowedHeaders = [
   "dpop",
   "if-none-match",
   "if-modified-since",
+  "x-backchat-lane",
   ORCHESTRATION_PROTOCOL_HEADER,
 ] as const;
 export const browserApiCorsExposedHeaders = ["etag"] as const;

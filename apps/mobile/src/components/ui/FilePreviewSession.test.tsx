@@ -2,6 +2,10 @@ import { act, useEffect, useState, type ComponentType, type ReactNode } from "re
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import {
+  clearVerifiedE2eeHttpPeers,
+  registerVerifiedE2eeHttpPeer,
+} from "@t3tools/client-runtime/rpc";
+import {
   AuthFilesystemReadScope,
   EnvironmentId,
   SOURCE_CONTROL_MEDIA_ASSET,
@@ -291,4 +295,38 @@ it("loads a workspace PDF when retried after reconnecting through a new address"
   )!;
   await act(async () => retry.click());
   expect(preview.container.textContent).toBe("Project manual");
+});
+
+it("downloads remote E2EE peer images to a local file before handing them to the viewer and disposes on close", async () => {
+  const dispose = vi.fn();
+  const remoteUrl = "https://bc-strict.openma.ai/api/assets/att-1?ticket=t";
+  const localFile = "file:///cache/t3-attachment-downloads/photo.png";
+  registerVerifiedE2eeHttpPeer({
+    httpBaseUrl: "https://bc-strict.openma.ai",
+    environmentId,
+    verified: {
+      fingerprint: "fp-strict",
+      httpX25519Pub: new Uint8Array(32).fill(9),
+    },
+  });
+  try {
+    const selected = image("https://github.com/photo.png");
+    harness.refreshAssetUrl.mockResolvedValue(remoteUrl);
+    harness.download.mockResolvedValue({
+      uri: localFile,
+      share: async () => {},
+      dispose,
+    });
+    await using preview = await openGallery(selected, [selected], false);
+    expect(harness.download).toHaveBeenCalledWith(expect.objectContaining({ url: remoteUrl }));
+    expect(harness.previews.at(-1)).toMatchObject({
+      kind: "image",
+      selectedIndex: 0,
+      images: [{ uri: localFile }],
+    });
+    await preview[Symbol.asyncDispose]();
+    expect(dispose).toHaveBeenCalledOnce();
+  } finally {
+    clearVerifiedE2eeHttpPeers();
+  }
 });

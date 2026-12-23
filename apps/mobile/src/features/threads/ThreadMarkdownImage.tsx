@@ -6,7 +6,15 @@ import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { Image } from "expo-image";
 import { T, useGT } from "gt-react-native";
-import { createContext, useContext, useId, useState, type ReactElement } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useState,
+  type ReactElement,
+} from "react";
 import { fetch as expoFetch } from "expo/fetch";
 import { parse, SvgAst, type JsxAST } from "react-native-svg";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
@@ -23,6 +31,7 @@ import { useImageAssetUrlState } from "../../state/assets";
 import { WorkspaceMutationIdContext } from "./workspaceMutationIdContext";
 import { ZoomableImagePressable } from "./ZoomableImagePressable";
 import { assetImageCacheKey } from "../../lib/assetImageSource";
+import { useE2eeMediaUri } from "../../lib/e2eeMediaUri";
 import { filePreviewSourceIdentifier } from "../../lib/filePreviewGallery";
 import {
   decodeDataUriComponent,
@@ -263,21 +272,34 @@ function ThreadMarkdownImageRequest(props: {
   readonly onError: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const e2ee = useE2eeMediaUri(props.uri);
+  const onErrorEvent = useEffectEvent(props.onError);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forwards E2EE download failure to parent error state without issuing a plaintext image request
+  useEffect(() => {
+    if (e2ee.protected && e2ee.failed) {
+      onErrorEvent();
+    }
+  }, [e2ee.protected, e2ee.failed]);
+
+  const effectiveUri = e2ee.protected ? e2ee.uri : props.uri;
 
   return (
     <>
-      <Image
-        source={{ uri: props.uri, cacheKey: props.cacheKey }}
-        contentFit="contain"
-        cachePolicy="memory-disk"
-        accessible={false}
-        onLoad={(event) => {
-          setLoaded(true);
-          props.onLoad(event.source);
-        }}
-        onError={props.onError}
-        style={{ width: "100%", height: "100%", opacity: loaded ? 1 : 0 }}
-      />
+      {effectiveUri ? (
+        <Image
+          source={{ uri: effectiveUri, cacheKey: props.cacheKey }}
+          contentFit="contain"
+          cachePolicy="memory-disk"
+          accessible={false}
+          onLoad={(event) => {
+            setLoaded(true);
+            props.onLoad(event.source);
+          }}
+          onError={props.onError}
+          style={{ width: "100%", height: "100%", opacity: loaded ? 1 : 0 }}
+        />
+      ) : null}
       {loaded ? null : <ThreadMarkdownImageLoading />}
     </>
   );

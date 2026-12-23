@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ComponentProps, type SyntheticEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentProps,
+  type SyntheticEvent,
+} from "react";
+import { useE2eeMediaSrc } from "../../assets/e2eeMediaUrl";
 import { isHeicImageFile } from "../../lib/imageCompression";
 
 type AttachmentImageProps = ComponentProps<"img"> & {
@@ -18,21 +26,35 @@ export function AttachmentImage({
   onDecodeError,
   ...props
 }: AttachmentImageProps) {
+  const e2ee = useE2eeMediaSrc(props.src);
+  const notifyE2eeError = useEffectEvent(() => {
+    props.onError?.({} as SyntheticEvent<HTMLImageElement>);
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- surfaces E2EE media fetch failure through the img onError callback without issuing a plaintext request
+  useEffect(() => {
+    if (e2ee.protected && e2ee.failed) {
+      notifyE2eeError();
+    }
+  }, [e2ee.protected, e2ee.failed]);
+
+  const effectiveSrc = e2ee.protected ? (e2ee.resolvedSrc ?? undefined) : props.src;
   const fallback =
     isHeicImageFile({ name, type: mimeType ?? "" }) ||
     /\.tiff?$/i.test(name) ||
     /^image\/tiff$/i.test(mimeType ?? "");
   return fallback ? (
     <DecodedImage
-      key={JSON.stringify([props.src, allowLargeFile])}
+      key={JSON.stringify([effectiveSrc, allowLargeFile])}
       {...props}
+      src={effectiveSrc}
       name={name}
       mimeType={mimeType}
       allowLargeFile={allowLargeFile}
       {...(onDecodeError ? { onDecodeError } : {})}
     />
   ) : (
-    <img {...props} />
+    <img {...props} src={effectiveSrc} />
   );
 }
 

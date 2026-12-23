@@ -7,6 +7,7 @@ import {
   extractBearerToken,
   isValidLocationHint,
   isValidSlug,
+  maybeHandleEdgeCorsPreflight,
   parseTunnelSlugFromHost,
   sha256Hex,
   timingSafeEqualStrings,
@@ -1183,6 +1184,11 @@ async function handleDataPlaneRequest(
   const resolved = await resolveSlugCached(slug, env, ctx);
   if (!resolved.active) {
     return jsonResponse({ error: "not_found" }, 404);
+  }
+
+  const edgePreflight = maybeHandleEdgeCorsPreflight(request, url.pathname);
+  if (edgePreflight) {
+    return edgePreflight;
   }
 
   const publicHost = (request.headers.get("host") ?? url.host).trim().toLowerCase();

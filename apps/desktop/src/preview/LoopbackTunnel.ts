@@ -142,11 +142,13 @@ const isTunnelEndpoint = (tunnelUrl: string, port: number) => {
 /** Opens a connection to the destination; `ws` pauses its socket, so a slow page slows the tunnel. */
 /** Set by the environment's /api/preview/tunnel when it reached the port and nothing listens. */
 const PORT_REFUSED_HEADER = "x-t3-tunnel-port-refused";
+/** Set by the environment's /api/preview/tunnel when the tunnel is switched off or disallowed. */
+const TUNNEL_DISABLED_HEADER = "x-t3-tunnel-disabled";
 
 const dialDestination = Effect.fn("LoopbackTunnel.dialDestination")(function* (
   tunnelUrl: string,
   port: number,
-  onPortRefused?: () => void,
+  onRejected?: (info: { readonly portRefused: boolean; readonly tunnelDisabled: boolean }) => void,
 ) {
   if (isTunnelEndpoint(tunnelUrl, port)) {
     const endpoint = yield* NodeSocket.makeNet({
@@ -161,9 +163,13 @@ const dialDestination = Effect.fn("LoopbackTunnel.dialDestination")(function* (
     Effect.sync(() => {
       // Closing before the handshake finishes emits an error after Socket's listeners are gone.
       const tunnel = new NodeWS.WebSocket(url).on("error", () => undefined);
-      if (onPortRefused) {
+      if (onRejected) {
         tunnel.on("unexpected-response", (_request, response) => {
-          if (response.headers[PORT_REFUSED_HEADER] !== undefined) onPortRefused();
+          const portRefused = response.headers[PORT_REFUSED_HEADER] !== undefined;
+          const tunnelDisabled =
+            !portRefused &&
+            (response.headers[TUNNEL_DISABLED_HEADER] !== undefined || response.statusCode === 403);
+          onRejected({ portRefused, tunnelDisabled });
           // Handled here, so `ws` leaves aborting the handshake to us.
           tunnel.terminate();
         });
@@ -288,6 +294,15 @@ export class LoopbackTunnelUnavailableError extends Schema.TaggedError<LoopbackT
   }
 }
 
+export class LoopbackTunnelDisabledError extends Schema.TaggedError<LoopbackTunnelDisabledError>()(
+  "LoopbackTunnelDisabledError",
+  { environmentId: Schema.String },
+) {
+  override get message(): string {
+    return `Preview tunnel is disabled or blocked on environment "${this.environmentId}".`;
+  }
+}
+
 export class LoopbackTunnelSameMachineError extends Schema.TaggedError<LoopbackTunnelSameMachineError>()(
   "LoopbackTunnelSameMachineError",
   { environmentId: Schema.String, port: Schema.Number },
@@ -316,7 +331,10 @@ export class LoopbackTunnel extends Context.Service<
       readonly remotePort: number;
     }) => Effect.Effect<
       DesktopPortForward,
-      LoopbackTunnelForwardError | LoopbackTunnelSameMachineError | LoopbackTunnelUnavailableError
+      | LoopbackTunnelForwardError
+      | LoopbackTunnelSameMachineError
+      | LoopbackTunnelUnavailableError
+      | LoopbackTunnelDisabledError
     >;
     readonly stopForward: (input: {
       readonly environmentId: EnvironmentId;
@@ -326,7 +344,7 @@ export class LoopbackTunnel extends Context.Service<
     /** Whether the environment's loopback is this machine's, so forwarding would only loop. */
     readonly sharesLoopback: (
       environmentId: EnvironmentId,
-    ) => Effect.Effect<boolean, LoopbackTunnelUnavailableError>;
+    ) => Effect.Effect<boolean, LoopbackTunnelUnavailableError | LoopbackTunnelDisabledError>;
     readonly subscribeForwards: (
       listener: (forwards: ReadonlyArray<DesktopPortForward>) => Effect.Effect<void>,
     ) => Effect.Effect<void, never, Scope.Scope>;
@@ -521,15 +539,18 @@ const make = Effect.gen(function* () {
         )
         .pipe(Effect.forkScoped);
       let portRefused = false;
+      let tunnelDisabled = false;
       const destination = yield* dialDestination(
         tunnelUrl,
         (probe.address as NetAddress.InetAddress).port,
-        () => {
-          portRefused = true;
+        (rejection) => {
+          portRefused = rejection.portRefused;
+          tunnelDisabled = rejection.tunnelDisabled;
         },
       ).pipe(Effect.option);
       if (Option.isNone(destination)) {
         if (portRefused) return false;
+        if (tunnelDisabled) return yield* new LoopbackTunnelDisabledError({ environmentId });
         return yield* unavailable;
       }
       yield* destination.value.writer.write(nonce);
@@ -545,7 +566,8 @@ const make = Effect.gen(function* () {
     (effect, environmentId) =>
       effect.pipe(
         Effect.mapError((error) =>
-          error._tag === "LoopbackTunnelUnavailableError"
+          error._tag === "LoopbackTunnelUnavailableError" ||
+          error._tag === "LoopbackTunnelDisabledError"
             ? error
             : new LoopbackTunnelUnavailableError({ environmentId }),
         ),

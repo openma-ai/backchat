@@ -88,12 +88,23 @@ class PortForwardLocalityError extends Schema.TaggedError<PortForwardLocalityErr
   }
 }
 
-// A probe can fail while the environment is briefly unreachable (a reconnect race); retry it.
+// A probe can fail while the environment is briefly unreachable (a reconnect race); retry a few
+// times with backoff, then stop until the next transport session reconnects.
 const LOCALITY_RETRY_SCHEDULE = Schedule.exponential("1 second").pipe(
   Schedule.modifyDelay(({ duration }) =>
     Effect.succeed(Duration.min(duration, Duration.seconds(30))),
   ),
 );
+const LOCALITY_MAX_RETRIES = 3;
+
+// Cache resolved locality per transport session so idle-TTL eviction never re-probes the same
+// live connection every 10 minutes.
+const localityByConnection = new WeakMap<object, ForwardLocality>();
+
+function isPermanentLocalityError(error: PortForwardLocalityError): boolean {
+  const raw = error.cause instanceof Error ? error.cause.message : String(error.cause);
+  return raw.includes("LoopbackTunnelDisabledError");
+}
 
 const localityResultAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => {
@@ -104,13 +115,27 @@ const localityResultAtom = Atom.family((environmentId: EnvironmentId) =>
     );
     const bridge = previewBridge();
     if (Option.isNone(connection) || bridge === undefined) return Effect.never;
+    const session = connection.value;
+    const cached = localityByConnection.get(session);
+    if (cached !== undefined) return Effect.succeed(cached);
     return Effect.tryPromise({
       try: () => bridge.sharesLoopback(environmentId),
       catch: (cause) => new PortForwardLocalityError({ environmentId, cause }),
     }).pipe(
-      // oxlint-disable-next-line t3code/no-unbounded-retry -- locality probe rides out reconnect races; the atom is rebuilt per connection and disposed when idle
-      Effect.retry(LOCALITY_RETRY_SCHEDULE),
-      Effect.map((shares): ForwardLocality => (shares ? "local" : "remote")),
+      Effect.retry({
+        schedule: LOCALITY_RETRY_SCHEDULE,
+        times: LOCALITY_MAX_RETRIES,
+        while: (error) => !isPermanentLocalityError(error),
+      }),
+      Effect.map((shares): ForwardLocality => {
+        const locality: ForwardLocality = shares ? "local" : "remote";
+        localityByConnection.set(session, locality);
+        return locality;
+      }),
+      Effect.catchIf(isPermanentLocalityError, () => {
+        localityByConnection.set(session, "unknown");
+        return Effect.succeed<ForwardLocality>("unknown");
+      }),
     );
   }).pipe(
     Atom.setIdleTTL(10 * 60_000),

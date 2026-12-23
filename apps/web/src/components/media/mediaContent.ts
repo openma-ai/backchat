@@ -1,6 +1,7 @@
 import { type M, getMessages, msg } from "gt-react";
 
 import { translatableError } from "@t3tools/client-runtime/errors";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { base64Bytes } from "~/lib/base64";
 
 export type AttachPreviewFile = (readFile: () => Promise<File>) => Promise<void>;
@@ -56,7 +57,7 @@ function readDataUrlBlob(src: string, m: M): Blob {
 }
 
 async function fetchMediaBlob(src: string): Promise<Blob> {
-  const response = await fetch(src).catch(() => null);
+  const response = await e2eeFetch(src).catch(() => null);
   if (response?.ok) return response.blob();
   // An <img> can show media that fetch() may not read (CORS, CSP, cookies); desktop reads it natively.
   const desktop = typeof window === "undefined" ? undefined : window.desktopBridge;

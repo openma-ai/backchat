@@ -1,4 +1,5 @@
 import { filePreviewResponseSize } from "@t3tools/client-runtime/file-preview";
+import { e2eeFetch } from "@t3tools/client-runtime/rpc";
 import { PreviewError } from "./previewFailure";
 
 export async function readBoundedDocument(
@@ -9,7 +10,7 @@ export async function readBoundedDocument(
 ) {
   if (options.sizeBytes !== undefined && options.sizeBytes > limit)
     throw new PreviewError({ code: "document-too-large", sizeBytes: options.sizeBytes });
-  const response = await fetch(src, { signal, cache: options.cache ?? "default" }).catch(() => {
+  const response = await e2eeFetch(src, { signal, cache: options.cache ?? "default" }).catch(() => {
     signal.throwIfAborted();
     throw new PreviewError({ code: "document-unavailable" });
   });

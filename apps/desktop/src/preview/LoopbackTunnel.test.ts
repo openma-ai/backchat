@@ -613,3 +613,34 @@ it.effect.each([{ case: "the environment reports nothing on the probe port", ref
       }
     }),
 );
+
+it.effect(
+  "surfaces LoopbackTunnelDisabledError on 403 or x-t3-tunnel-disabled without treating it as transient",
+  () =>
+    Effect.gen(function* () {
+      const endpoint = yield* Effect.acquireRelease(
+        Effect.promise(
+          () =>
+            new Promise<NodeWS.WebSocketServer>((resolve) => {
+              const server: NodeWS.WebSocketServer = new NodeWS.WebSocketServer(
+                {
+                  port: 0,
+                  host: "127.0.0.1",
+                  verifyClient: (_info, done) =>
+                    done(false, 403, "Forbidden", { "x-t3-tunnel-disabled": "1" }),
+                },
+                () => resolve(server),
+              );
+            }),
+        ),
+        closeServer,
+      );
+      const tunnel = yield* makeTunnel(
+        `ws://127.0.0.1:${addressPort(endpoint)}/api/preview/tunnel`,
+      );
+      const error = yield* tunnel
+        .sharesLoopback(EnvironmentId.make("strict-e2ee-env"))
+        .pipe(Effect.flip);
+      expect(error._tag).toBe("LoopbackTunnelDisabledError");
+    }),
+);

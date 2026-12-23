@@ -189,6 +189,7 @@ import { useResolveClassNames } from "uniwind";
 import { useReduceMotionEnabled } from "../../lib/appState";
 import { useFilePreviewGallery, FilePreviewGallery } from "../../components/ui/FilePreviewGallery";
 import { assetImageSource } from "../../lib/assetImageSource";
+import { useE2eeMediaUri } from "../../lib/e2eeMediaUri";
 import {
   filePreviewSourceIdentifier,
   remoteAttachmentImageSource,
@@ -667,6 +668,33 @@ function MessageImage(props: {
 }) {
   const imageStyle = useResolveClassNames(props.className);
   const [loadedSize, setSize] = useState<{ width: number; height: number } | null>(null);
+  const rawSourceUri =
+    typeof props.source === "string"
+      ? props.source
+      : props.source &&
+          typeof props.source === "object" &&
+          !Array.isArray(props.source) &&
+          "uri" in props.source &&
+          typeof props.source.uri === "string"
+        ? props.source.uri
+        : null;
+  const e2ee = useE2eeMediaUri(rawSourceUri, { name: props.accessibilityLabel });
+  const onErrorEvent = useEffectEvent(() => props.onError?.());
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forwards E2EE thumbnail fetch failure to parent error handler
+  useEffect(() => {
+    if (e2ee.protected && e2ee.failed) {
+      onErrorEvent();
+    }
+  }, [e2ee.protected, e2ee.failed]);
+
+  const resolvedSource = e2ee.protected
+    ? e2ee.uri
+      ? typeof props.source === "object" && props.source !== null && !Array.isArray(props.source)
+        ? { ...props.source, uri: e2ee.uri }
+        : { uri: e2ee.uri }
+      : undefined
+    : props.source;
   // Until it loads, assume a handed-off image is a photo larger than the bubble's caps.
   const size =
     loadedSize ??
@@ -699,7 +727,7 @@ function MessageImage(props: {
       ]}
     >
       <ExpoImage
-        source={props.source}
+        source={resolvedSource}
         cachePolicy="memory-disk"
         style={{ width: "100%", height: "100%" }}
         contentFit={contentFit}

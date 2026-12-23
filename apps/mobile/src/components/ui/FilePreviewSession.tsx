@@ -11,9 +11,11 @@ import { useContext, useEffect, useEffectEvent, useState, type ComponentType } f
 import { loadLocalAttachmentPreview } from "../../lib/localAttachmentPreview";
 import {
   downloadAndShareAttachment,
+  downloadAttachmentForPreview,
   nativeViewerErrorMessage,
   shareLocalAttachment,
 } from "../../lib/attachmentDownload";
+import { isE2eeHttpUrl } from "../../lib/e2eeHttpUrl";
 import { usePreviewPresentation } from "../../lib/previewPresentation";
 import { translatableError } from "@t3tools/client-runtime/errors";
 import { refreshAssetUrl } from "../../state/assets";
@@ -71,7 +73,23 @@ async function resolvePreviewUri(
   signal: AbortSignal,
 ): Promise<ResolvedPreviewUri | null> {
   const m = await getMessages();
-  if ("uri" in item) return { uri: item.uri };
+  if ("uri" in item) {
+    if (!isE2eeHttpUrl(item.uri)) return { uri: item.uri };
+    const downloaded = await downloadAttachmentForPreview({
+      url: item.uri,
+      attachment: {
+        name: filePreviewName(item),
+        mimeType: item.mimeType ?? "application/octet-stream",
+      },
+      signal,
+    }).catch((error: unknown) => {
+      throw new PreviewResolutionError({
+        cause: error,
+        fallbackMessage: remotePreviewFailureMessage(error, m),
+      });
+    });
+    return downloaded ? { uri: downloaded.uri, dispose: downloaded.dispose } : null;
+  }
   if ("attachment" in item) {
     return loadLocalAttachmentPreview(item.attachment, signal).catch((error: unknown) => {
       throw new PreviewResolutionError({
@@ -97,6 +115,24 @@ async function resolvePreviewUri(
         fallbackMessage: remotePreviewFailureMessage(error, m),
       });
     });
+  if (isE2eeHttpUrl(url)) {
+    const downloaded = await downloadAttachmentForPreview({
+      url,
+      attachment: {
+        name: filePreviewName(item),
+        mimeType: item.mimeType ?? "application/octet-stream",
+      },
+      signal,
+    }).catch((error: unknown) => {
+      throw new PreviewResolutionError({
+        cause: error,
+        fallbackMessage: remotePreviewFailureMessage(error, m),
+      });
+    });
+    return downloaded
+      ? { uri: downloaded.uri + (item.srcFragment ?? ""), dispose: downloaded.dispose }
+      : null;
+  }
   return { uri: url + (item.srcFragment ?? "") };
 }
 
@@ -131,7 +167,7 @@ function ResolvedFilePreview(
   const selectedIndex = items.findIndex((item) => filePreviewKey(item) === selectedKey);
   // Undefined while resolving, null once it cannot be.
   const [uris, setUris] = useState<readonly (string | null | undefined)[]>(() =>
-    items.map((item) => ("uri" in item ? item.uri : undefined)),
+    items.map((item) => ("uri" in item && !isE2eeHttpUrl(item.uri) ? item.uri : undefined)),
   );
   const onResolutionError = useEffectEvent((error: PreviewResolutionError) => {
     if (props.onOpenError) props.onOpenError(error.cause);
@@ -146,7 +182,7 @@ function ResolvedFilePreview(
     const settle = (index: number, uri: string | null) =>
       setUris((current) => current.map((value, at) => (at === index ? uri : value)));
     items.forEach((item, index) => {
-      if ("uri" in item) return;
+      if ("uri" in item && !isE2eeHttpUrl(item.uri)) return;
       void resolvePreviewUri(item, controller.signal).then(
         (resolved) => {
           if (controller.signal.aborted) return resolved?.dispose?.();

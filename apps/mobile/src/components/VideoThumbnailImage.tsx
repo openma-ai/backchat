@@ -7,6 +7,8 @@ import type { VideoThumbnail } from "expo-video";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 
+import { downloadAttachmentForPreview } from "../lib/attachmentDownload";
+import { isE2eeHttpUrl } from "../lib/e2eeHttpUrl";
 import type { DraftComposerFileAttachment } from "../lib/composerImages";
 import { loadLocalAttachmentPreview } from "../lib/localAttachmentPreview";
 import { cachedVideoThumbnail, loadVideoThumbnail } from "../lib/videoThumbnails";
@@ -22,10 +24,22 @@ const videoThumbnailAtom = Atom.family((target: VideoThumbnailTarget) =>
     Effect.promise((signal) =>
       loadVideoThumbnail(
         target.cacheKey,
-        async (sourceSignal) =>
-          typeof target.source === "string"
-            ? { uri: target.source, dispose: () => undefined }
-            : loadLocalAttachmentPreview(target.source, sourceSignal),
+        async (sourceSignal) => {
+          if (typeof target.source !== "string") {
+            return loadLocalAttachmentPreview(target.source, sourceSignal);
+          }
+          if (!isE2eeHttpUrl(target.source)) {
+            return { uri: target.source, dispose: () => undefined };
+          }
+          const downloaded = await downloadAttachmentForPreview({
+            url: target.source,
+            attachment: { name: "video.mp4", mimeType: "video/mp4" },
+            signal: sourceSignal,
+          });
+          return downloaded
+            ? { uri: downloaded.uri, dispose: downloaded.dispose }
+            : { uri: target.source, dispose: () => undefined };
+        },
         signal,
       ),
     ),

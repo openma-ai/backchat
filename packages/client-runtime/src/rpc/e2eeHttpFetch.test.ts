@@ -12,6 +12,8 @@ import {
   clearVerifiedE2eeHttpPeers,
   decodeBase64Any,
   E2EE_HTTP_ENVELOPE_PATH,
+  E2EE_HTTP_LANE_HEADER,
+  LEGACY_E2EE_HTTP_ENVELOPE_PATH,
   registerVerifiedE2eeHttpPeer,
   wrapFetchWithE2eeHttp,
 } from "./e2eeHttpFetch.ts";
@@ -23,7 +25,7 @@ describe("wrapFetchWithE2eeHttp", () => {
     clearVerifiedE2eeHttpPeers();
   });
 
-  it("seals remote HTTP requests into POST /api/tunnel/e2ee/http and hides path, Authorization, and body from the outer wire", async () => {
+  it("seals remote HTTP requests into POST /api/e2ee/http (binary v2) and hides path, Authorization, and body from the outer wire", async () => {
     const serverIdentity = generateEd25519Identity();
     const serverHttpKeys = deriveHttpX25519KeyPair(serverIdentity.privateKey);
     registerVerifiedE2eeHttpPeer({
@@ -57,14 +59,15 @@ describe("wrapFetchWithE2eeHttp", () => {
         environmentId: ENVIRONMENT_ID,
       });
 
+      expect(unsealed.envelopeVersion).toBe(2);
       expect(unsealed.request.method).toBe("POST");
       expect(unsealed.request.path).toBe("/api/secret/action?foo=bar");
       const innerHeaders = new Headers(unsealed.request.headers as Array<[string, string]>);
       expect(innerHeaders.get("authorization")).toBe("Bearer super-secret-token");
       expect(innerHeaders.get("x-custom")).toBe("visible-inside-only");
-      const decodedReqBody = new TextDecoder().decode(
-        decodeBase64Any(unsealed.request.bodyBase64!),
-      );
+      const rawReqBytes =
+        unsealed.request.bodyBytes ?? decodeBase64Any(unsealed.request.bodyBase64!);
+      const decodedReqBody = new TextDecoder().decode(rawReqBytes);
       expect(JSON.parse(decodedReqBody)).toEqual({ prompt: "classified" });
 
       const responseJson = JSON.stringify({ ok: true, answer: 42 });
@@ -171,7 +174,7 @@ describe("wrapFetchWithE2eeHttp", () => {
       });
     };
 
-    const e2eeFetch = wrapFetchWithE2eeHttp(mockFetch, () => peer);
+    const e2eeFetch = wrapFetchWithE2eeHttp(mockFetch, () => peer, { retryDelaysMs: [0, 0] });
 
     mode = "401";
     const r401 = await e2eeFetch("https://remote.backchat.test/api/protected");
@@ -272,5 +275,134 @@ describe("wrapFetchWithE2eeHttp", () => {
     await expect(e2eeFetch("https://remote.backchat.test/api/test")).rejects.toThrow(
       E2eeVerificationError,
     );
+  });
+
+  it("retries idempotent GET requests on transient 503 with fresh nonces, routes assets to bulk lane, and does not retry POST", async () => {
+    const serverIdentity = generateEd25519Identity();
+    const serverHttpKeys = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+    const peer = {
+      environmentId: ENVIRONMENT_ID,
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+    };
+
+    const seenNonces: Array<string> = [];
+    const seenLanes: Array<string | null> = [];
+    let getAttempts = 0;
+    let postAttempts = 0;
+
+    const mockFetch: typeof fetch = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      const envelope = new Uint8Array(await new Response(init?.body).arrayBuffer());
+      const unsealed = unsealE2eeHttpRequest({
+        envelope,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        serverHttpX25519Pub32: serverHttpKeys.publicKey,
+        environmentId: ENVIRONMENT_ID,
+      });
+      seenNonces.push(unsealed.requestNonceId);
+      seenLanes.push(headers.get(E2EE_HTTP_LANE_HEADER));
+
+      if (unsealed.request.method === "POST") {
+        postAttempts += 1;
+        return new Response(JSON.stringify({ error: "tunnel_offline" }), { status: 503 });
+      }
+
+      getAttempts += 1;
+      if (getAttempts === 1) {
+        return new Response(JSON.stringify({ error: "tunnel_disconnected" }), { status: 503 });
+      }
+      const sealedRes = sealE2eeHttpResponse({
+        resKey: unsealed.resKey,
+        resNonce: unsealed.resNonce,
+        requestNonce: unsealed.requestNonce,
+        version: 2,
+        response: {
+          status: 200,
+          headers: [["content-type", "image/png"]],
+          bodyBytes: new Uint8Array([137, 80, 78, 71]),
+        },
+      });
+      return new Response(sealedRes.slice().buffer, {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      });
+    };
+
+    const e2eeFetch = wrapFetchWithE2eeHttp(mockFetch, () => peer, { retryDelaysMs: [0, 0] });
+
+    // GET /api/assets/... retries once on 503 with a brand-new nonce and sets bulk lane header.
+    const assetRes = await e2eeFetch("https://remote.backchat.test/api/assets/att-1?ticket=t");
+    expect(assetRes.status).toBe(200);
+    expect(new Uint8Array(await assetRes.arrayBuffer())).toEqual(new Uint8Array([137, 80, 78, 71]));
+    expect(getAttempts).toBe(2);
+    expect(seenNonces[0]).not.toBe(seenNonces[1]);
+    expect(seenLanes).toEqual(["bulk", "bulk"]);
+
+    // Non-idempotent POST must NOT auto-retry on 503.
+    const postRes = await e2eeFetch("https://remote.backchat.test/api/mutate", {
+      method: "POST",
+      body: "{}",
+    });
+    expect(postRes.status).toBe(503);
+    expect(postAttempts).toBe(1);
+    expect(seenLanes.at(-1)).toBeNull();
+  });
+
+  it("transparently downgrades to legacy /api/tunnel/e2ee/http and v1 envelope for older servers", async () => {
+    const serverIdentity = generateEd25519Identity();
+    const serverHttpKeys = deriveHttpX25519KeyPair(serverIdentity.privateKey);
+    const peer = {
+      environmentId: ENVIRONMENT_ID,
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+    };
+
+    const seenUrls: Array<string> = [];
+    const seenVersions: Array<number> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      seenUrls.push(url);
+      if (url.endsWith(E2EE_HTTP_ENVELOPE_PATH)) {
+        return new Response("Not Found", { status: 404 });
+      }
+      const envelope = new Uint8Array(await new Response(init?.body).arrayBuffer());
+      seenVersions.push(envelope[0]!);
+      const unsealed = unsealE2eeHttpRequest({
+        envelope,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        serverHttpX25519Pub32: serverHttpKeys.publicKey,
+        environmentId: ENVIRONMENT_ID,
+      });
+      const sealedRes = sealE2eeHttpResponse({
+        resKey: unsealed.resKey,
+        resNonce: unsealed.resNonce,
+        requestNonce: unsealed.requestNonce,
+        version: 1,
+        response: {
+          status: 200,
+          headers: [["content-type", "application/json"]],
+          bodyBase64: encodeBase64Url(new TextEncoder().encode('{"legacy":true}')),
+        },
+      });
+      return new Response(sealedRes.slice().buffer, {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      });
+    };
+
+    const e2eeFetch = wrapFetchWithE2eeHttp(mockFetch, () => peer, { retryDelaysMs: [0] });
+    const first = await e2eeFetch("https://legacy.backchat.test/api/status");
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({ legacy: true });
+
+    // Second request uses cached legacy path + v1 directly without hitting /api/e2ee/http again.
+    const second = await e2eeFetch("https://legacy.backchat.test/api/status");
+    expect(second.status).toBe(200);
+    expect(seenUrls).toEqual([
+      `https://legacy.backchat.test${E2EE_HTTP_ENVELOPE_PATH}`,
+      `https://legacy.backchat.test${LEGACY_E2EE_HTTP_ENVELOPE_PATH}`,
+      `https://legacy.backchat.test${LEGACY_E2EE_HTTP_ENVELOPE_PATH}`,
+    ]);
+    expect(seenVersions).toEqual([1, 1]);
   });
 });

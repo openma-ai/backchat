@@ -2,6 +2,7 @@ import {
   encodeBase64Url,
   sealE2eeHttpRequest,
   unsealE2eeHttpResponse,
+  type E2eeHttpEnvelopeVersion,
   type VerifiedE2eeIdentityBundle,
 } from "@t3tools/shared/e2eeChannel";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
@@ -9,11 +10,16 @@ import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
-export const E2EE_HTTP_ENVELOPE_PATH = "/api/tunnel/e2ee/http";
+export const E2EE_HTTP_ENVELOPE_PATH = "/api/e2ee/http";
+export const LEGACY_E2EE_HTTP_ENVELOPE_PATH = "/api/tunnel/e2ee/http";
+export const E2EE_HTTP_LANE_HEADER = "x-backchat-lane";
 
 const WELL_KNOWN_ENVIRONMENT_PATH = "/.well-known/t3/environment";
-const E2EE_TUNNEL_PREFIX = "/api/tunnel/e2ee";
+const E2EE_BYPASS_PREFIXES = ["/api/e2ee", "/api/tunnel/e2ee"] as const;
+const BULK_INNER_PATH_PREFIXES = ["/api/assets/", "/assets/"] as const;
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+const RETRYABLE_OUTER_STATUSES = new Set([502, 503]);
+const DEFAULT_IDEMPOTENT_RETRY_DELAYS_MS: ReadonlyArray<number> = [300, 900];
 
 const BASE64_DECODE_TABLE = (() => {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -35,7 +41,13 @@ export type E2eeHttpPeerResolver = (
   url: URL,
 ) => E2eeHttpPeer | null | undefined | Promise<E2eeHttpPeer | null | undefined>;
 
+interface OriginCompatState {
+  legacyPath: boolean;
+  legacyVersion: boolean;
+}
+
 const verifiedPeersByOrigin = new Map<string, E2eeHttpPeer>();
+const compatByOrigin = new Map<string, OriginCompatState>();
 
 export function registerVerifiedE2eeHttpPeer(input: {
   readonly httpBaseUrl: string;
@@ -65,6 +77,7 @@ export function unregisterVerifiedE2eeHttpPeerByOrigin(httpBaseUrl: string): voi
   try {
     const parsed = new URL(httpBaseUrl);
     verifiedPeersByOrigin.delete(parsed.origin);
+    compatByOrigin.delete(parsed.origin);
   } catch {
     // Ignore invalid URLs.
   }
@@ -74,6 +87,7 @@ export function unregisterVerifiedE2eeHttpPeerByEnvironment(environmentId: strin
   for (const [origin, peer] of verifiedPeersByOrigin.entries()) {
     if (peer.environmentId === environmentId) {
       verifiedPeersByOrigin.delete(origin);
+      compatByOrigin.delete(origin);
     }
   }
 }
@@ -87,6 +101,7 @@ export function resolveVerifiedE2eeHttpPeer(url: URL): E2eeHttpPeer | null {
 
 export function clearVerifiedE2eeHttpPeers(): void {
   verifiedPeersByOrigin.clear();
+  compatByOrigin.clear();
 }
 
 function decodeBase64Char(str: string, index: number): number {
@@ -152,7 +167,53 @@ function shouldBypassE2eeHttpPath(pathname: string): boolean {
   if (pathname === WELL_KNOWN_ENVIRONMENT_PATH) {
     return true;
   }
-  return pathname === E2EE_TUNNEL_PREFIX || pathname.startsWith(`${E2EE_TUNNEL_PREFIX}/`);
+  return E2EE_BYPASS_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+function isIdempotentHttpMethod(method: string): boolean {
+  return method === "GET" || method === "HEAD";
+}
+
+function selectOuterLaneHeader(method: string, pathname: string): "bulk" | undefined {
+  if (!isIdempotentHttpMethod(method)) {
+    return undefined;
+  }
+  const lower = pathname.toLowerCase();
+  return BULK_INNER_PATH_PREFIXES.some((prefix) => lower.startsWith(prefix)) ? "bulk" : undefined;
+}
+
+function isAbortError(error: unknown, signal: AbortSignal | undefined): boolean {
+  if (signal?.aborted) {
+    return true;
+  }
+  return error instanceof Error && error.name === "AbortError";
+}
+
+function sleepWithAbort(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  if (ms <= 0) {
+    if (signal?.aborted) {
+      return Promise.reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    }
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+    // oxlint-disable-next-line effecttsgo/global-timers -- Plain fetch wrapper has no Effect runtime; abort-aware timer backs idempotent retry backoff.
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function parseRequestUrl(input: RequestInfo | URL): URL | null {
@@ -255,10 +316,17 @@ function isUtf8TextContentType(contentType: string | null): boolean {
   return true;
 }
 
+export interface WrapFetchWithE2eeHttpOptions {
+  readonly retryDelaysMs?: ReadonlyArray<number> | undefined;
+}
+
 export function wrapFetchWithE2eeHttp(
   fetchFn: typeof globalThis.fetch,
   resolvePeer: E2eeHttpPeerResolver = resolveVerifiedE2eeHttpPeer,
+  options?: WrapFetchWithE2eeHttpOptions,
 ): typeof globalThis.fetch {
+  const retryDelaysMs = options?.retryDelaysMs ?? DEFAULT_IDEMPOTENT_RETRY_DELAYS_MS;
+
   const wrapped = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = parseRequestUrl(input);
     if (
@@ -290,68 +358,151 @@ export function wrapFetchWithE2eeHttp(
       headerEntries.push([key, value]);
     });
 
-    const sealed = sealE2eeHttpRequest({
-      serverHttpX25519Pub32: peer.serverHttpX25519Pub32,
-      environmentId: peer.environmentId,
-      request: {
-        method,
-        path: `${url.pathname}${url.search}`,
-        headers: headerEntries,
-        ...(bodyBytes !== undefined && bodyBytes.byteLength > 0
-          ? { bodyBase64: encodeBase64Url(bodyBytes) }
-          : {}),
-      },
-    });
+    const signal = init?.signal ?? (isRequestInput ? input.signal : undefined);
+    const innerPath = `${url.pathname}${url.search}`;
+    const outerLane = selectOuterLaneHeader(method, url.pathname);
+    const maxTransientRetries = isIdempotentHttpMethod(method) ? retryDelaysMs.length : 0;
 
-    try {
-      const signal = init?.signal ?? (isRequestInput ? input.signal : undefined);
-      const outerResponse = await fetchFn(`${url.origin}${E2EE_HTTP_ENVELOPE_PATH}`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/octet-stream",
-        },
-        body: toArrayBuffer(sealed.envelope),
-        credentials: "omit",
-        ...(signal !== undefined ? { signal } : {}),
+    let transientAttempt = 0;
+    let compatDowngrades = 0;
+
+    while (true) {
+      const compat = compatByOrigin.get(url.origin);
+      const envelopePath = compat?.legacyPath
+        ? LEGACY_E2EE_HTTP_ENVELOPE_PATH
+        : E2EE_HTTP_ENVELOPE_PATH;
+      const envelopeVersion: E2eeHttpEnvelopeVersion = compat?.legacyVersion ? 1 : 2;
+
+      const sealed = sealE2eeHttpRequest({
+        serverHttpX25519Pub32: peer.serverHttpX25519Pub32,
+        environmentId: peer.environmentId,
+        version: envelopeVersion,
+        request:
+          envelopeVersion === 2
+            ? {
+                method,
+                path: innerPath,
+                headers: headerEntries,
+                ...(bodyBytes !== undefined && bodyBytes.byteLength > 0 ? { bodyBytes } : {}),
+              }
+            : {
+                method,
+                path: innerPath,
+                headers: headerEntries,
+                ...(bodyBytes !== undefined && bodyBytes.byteLength > 0
+                  ? { bodyBase64: encodeBase64Url(bodyBytes) }
+                  : {}),
+              },
       });
 
-      if (!outerResponse.ok) {
-        return outerResponse;
-      }
+      const outerHeaders: Record<string, string> = {
+        "content-type": "application/octet-stream",
+        ...(outerLane !== undefined ? { [E2EE_HTTP_LANE_HEADER]: outerLane } : {}),
+      };
 
-      const encryptedResponseBytes = new Uint8Array(await outerResponse.arrayBuffer());
-      const unsealed = unsealE2eeHttpResponse({
-        envelope: encryptedResponseBytes,
-        resKey: sealed.resKey,
-        resNonce: sealed.resNonce,
-        expectedRequestNonce: sealed.requestNonce,
-      });
-
-      const restoredHeaders = new Headers();
-      for (const [key, value] of unsealed.headers) {
+      try {
+        let outerResponse: Response;
         try {
-          restoredHeaders.append(key, value);
-        } catch {
-          // Skip invalid or forbidden response headers cleanly.
+          outerResponse = await fetchFn(`${url.origin}${envelopePath}`, {
+            method: "POST",
+            headers: outerHeaders,
+            body: toArrayBuffer(sealed.envelope),
+            credentials: "omit",
+            ...(signal !== undefined ? { signal } : {}),
+          });
+        } catch (error) {
+          if (transientAttempt < maxTransientRetries && !isAbortError(error, signal)) {
+            const delayMs = retryDelaysMs[transientAttempt] ?? 0;
+            transientAttempt += 1;
+            await sleepWithAbort(delayMs, signal);
+            continue;
+          }
+          throw error;
         }
-      }
 
-      let responseBody: BodyInit | null = null;
-      if (!NULL_BODY_STATUSES.has(unsealed.status) && unsealed.bodyBase64 !== undefined) {
-        const decodedBytes = decodeBase64Any(unsealed.bodyBase64);
-        // React Native's whatwg-fetch decodes ArrayBuffer bodies as Latin-1 in .text()/.json().
-        responseBody = isUtf8TextContentType(restoredHeaders.get("content-type"))
-          ? textDecoder.decode(decodedBytes)
-          : toArrayBuffer(decodedBytes);
-      }
+        // Transparent downgrade when speaking to an older server that only exposes the legacy path or v1 envelope.
+        if (
+          compatDowngrades < 2 &&
+          !compat?.legacyPath &&
+          (outerResponse.status === 404 || outerResponse.status === 403)
+        ) {
+          void outerResponse.body?.cancel().catch(() => undefined);
+          compatByOrigin.set(url.origin, { legacyPath: true, legacyVersion: true });
+          compatDowngrades += 1;
+          continue;
+        }
+        if (compatDowngrades < 2 && envelopeVersion === 2 && outerResponse.status === 400) {
+          const text = await outerResponse
+            .clone()
+            .text()
+            .catch(() => "");
+          if (text.includes("invalid_envelope")) {
+            void outerResponse.body?.cancel().catch(() => undefined);
+            compatByOrigin.set(url.origin, {
+              legacyPath: compat?.legacyPath ?? false,
+              legacyVersion: true,
+            });
+            compatDowngrades += 1;
+            continue;
+          }
+        }
 
-      return new Response(responseBody, {
-        status: unsealed.status,
-        headers: restoredHeaders,
-      });
-    } finally {
-      sealed.resKey.fill(0);
-      sealed.resNonce.fill(0);
+        if (
+          transientAttempt < maxTransientRetries &&
+          RETRYABLE_OUTER_STATUSES.has(outerResponse.status)
+        ) {
+          void outerResponse.body?.cancel().catch(() => undefined);
+          const delayMs = retryDelaysMs[transientAttempt] ?? 0;
+          transientAttempt += 1;
+          await sleepWithAbort(delayMs, signal);
+          continue;
+        }
+
+        if (!outerResponse.ok) {
+          return outerResponse;
+        }
+
+        const encryptedResponseBytes = new Uint8Array(await outerResponse.arrayBuffer());
+        const unsealed = unsealE2eeHttpResponse({
+          envelope: encryptedResponseBytes,
+          resKey: sealed.resKey,
+          resNonce: sealed.resNonce,
+          expectedRequestNonce: sealed.requestNonce,
+        });
+
+        const restoredHeaders = new Headers();
+        for (const [key, value] of unsealed.headers) {
+          try {
+            restoredHeaders.append(key, value);
+          } catch {
+            // Skip invalid or forbidden response headers cleanly.
+          }
+        }
+
+        let responseBody: BodyInit | null = null;
+        if (!NULL_BODY_STATUSES.has(unsealed.status)) {
+          const decodedBytes =
+            unsealed.bodyBytes !== undefined
+              ? unsealed.bodyBytes
+              : unsealed.bodyBase64 !== undefined
+                ? decodeBase64Any(unsealed.bodyBase64)
+                : null;
+          if (decodedBytes !== null) {
+            // React Native's whatwg-fetch decodes ArrayBuffer bodies as Latin-1 in .text()/.json().
+            responseBody = isUtf8TextContentType(restoredHeaders.get("content-type"))
+              ? textDecoder.decode(decodedBytes)
+              : toArrayBuffer(decodedBytes);
+          }
+        }
+
+        return new Response(responseBody, {
+          status: unsealed.status,
+          headers: restoredHeaders,
+        });
+      } finally {
+        sealed.resKey.fill(0);
+        sealed.resNonce.fill(0);
+      }
     }
   };
 

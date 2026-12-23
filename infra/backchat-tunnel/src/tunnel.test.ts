@@ -2485,6 +2485,7 @@ describe("webhook holding & credential hardening", () => {
 
     // 7. Disconnect host and send an offline webhook to the SAME original slug -> sealed in SQLite!
     upgradedConnect.webSocket.close(1000, "going offline");
+    vi.advanceTimersByTime(20_000);
     const offlineHook = await worker.fetch(
       new Request(`https://bc-${legacy.slug}.openma.ai/api/hooks/task-legacy/tok-1`, {
         method: "POST",
@@ -2510,5 +2511,105 @@ describe("webhook holding & credential hardening", () => {
     expect(rows[0]?.body_b64).toBe("");
     expect(rows[0]?.sealed_envelope).not.toBeNull();
     expect(rows[0]?.sealed_envelope).not.toContain("upgraded-in-place-payload");
+  });
+
+  it("answers OPTIONS CORS preflight for well-known environment and E2EE HTTP at the edge while host is offline", async () => {
+    const regMock = createMockDoState();
+    const registry = new TunnelRegistryDO(regMock.ctx);
+    const nodeMock = createMockDoState();
+    const nodeDo = new TunnelNodeDO(nodeMock.ctx);
+    nodeMock.setDO(nodeDo);
+
+    await registry.fetch(
+      new Request("https://registry.internal/internal/policy", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ openBeta: true }),
+      }),
+    );
+
+    const env = {
+      TUNNEL_DOMAIN: "openma.ai",
+      TUNNEL_SUBDOMAIN_PREFIX: "bc-",
+      TUNNEL_REGISTRY: {
+        idFromName: () => "global",
+        get: () => ({
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            registry.fetch(input instanceof Request ? input : new Request(input, init)),
+        }),
+      },
+      TUNNEL_NODE: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            nodeDo.fetch(input instanceof Request ? input : new Request(input, init)),
+        }),
+      },
+    } as unknown as TunnelWorkerEnv;
+
+    const regRes = await worker.fetch(
+      new Request("https://api.backchat.openma.ai/api/v1/devices/register", {
+        method: "POST",
+        headers: {
+          host: "api.backchat.openma.ai",
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.21",
+        },
+        body: JSON.stringify({ environmentId: "env-preflight-edge", label: "Preflight Node" }),
+      }),
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const reg = (await regRes.json()) as { slug: string };
+
+    // Host is offline; OPTIONS preflights for discovery and E2EE envelope should still return 204.
+    for (const pathname of [
+      "/.well-known/t3/environment",
+      "/api/e2ee/http",
+      "/api/tunnel/e2ee/http",
+    ]) {
+      const preflight = await worker.fetch(
+        new Request(`https://bc-${reg.slug}.openma.ai${pathname}`, {
+          method: "OPTIONS",
+          headers: {
+            host: `bc-${reg.slug}.openma.ai`,
+            origin: "https://app.t3.codes",
+            "access-control-request-method":
+              pathname === "/.well-known/t3/environment" ? "GET" : "POST",
+            "access-control-request-headers":
+              "authorization, x-backchat-lane, x-t3-orchestration-protocol",
+          },
+        }),
+        env,
+      );
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
+      expect(preflight.headers.get("access-control-allow-headers")).toContain("x-backchat-lane");
+      expect(preflight.headers.get("access-control-allow-headers")).toContain(
+        "x-t3-orchestration-protocol",
+      );
+      expect(preflight.headers.get("x-backchat-edge-preflight")).toBe("1");
+    }
+
+    // E2EE bulk lane hint routes POST /api/e2ee/http (and legacy path) onto bulk lane, while
+    // non-E2EE POSTs stay on interactive.
+    expect(selectPreferredLaneForHttp("POST", "/api/e2ee/http", "bulk")).toBe("bulk");
+    expect(selectPreferredLaneForHttp("POST", "/api/tunnel/e2ee/http", "bulk")).toBe("bulk");
+    expect(selectPreferredLaneForHttp("POST", "/api/e2ee/http", null)).toBe("interactive");
+    expect(selectPreferredLaneForHttp("POST", "/api/threads", "bulk")).toBe("interactive");
+
+    // Non-allowlisted paths like /mcp must not receive synthetic edge CORS preflights.
+    const mcpPreflight = await worker.fetch(
+      new Request(`https://bc-${reg.slug}.openma.ai/mcp`, {
+        method: "OPTIONS",
+        headers: {
+          host: `bc-${reg.slug}.openma.ai`,
+          origin: "https://app.t3.codes",
+        },
+      }),
+      env,
+    );
+    expect(mcpPreflight.status).toBe(503);
+    expect(mcpPreflight.headers.get("x-backchat-edge-preflight")).toBeNull();
   });
 });

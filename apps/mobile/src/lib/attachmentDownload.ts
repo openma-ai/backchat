@@ -1,10 +1,49 @@
+import { resolveVerifiedE2eeHttpPeer, wrapFetchWithE2eeHttp } from "@t3tools/client-runtime/rpc";
 import type { ChatFileAttachment } from "@t3tools/contracts";
-import type { Directory } from "expo-file-system";
+import type { Directory, File as ExpoFile } from "expo-file-system";
 import type { SharingOptions } from "expo-sharing";
 import { type M, getMessages, msg } from "gt-react-native";
 
+import { isE2eeHttpUrl } from "./e2eeHttpUrl";
 import { beginForegroundHandoff } from "./foreground-handoff";
 import { uuidv4 } from "./uuid";
+
+let cachedE2eeExpoFetch: typeof globalThis.fetch | null = null;
+
+async function getE2eeExpoFetch(): Promise<typeof globalThis.fetch> {
+  if (cachedE2eeExpoFetch !== null) return cachedE2eeExpoFetch;
+  const { fetch: expoFetch } = await import("expo/fetch");
+  cachedE2eeExpoFetch = wrapFetchWithE2eeHttp(
+    ((input, init) =>
+      expoFetch(
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url,
+        init as Parameters<typeof expoFetch>[1],
+      )) as typeof globalThis.fetch,
+    resolveVerifiedE2eeHttpPeer,
+  );
+  return cachedE2eeExpoFetch;
+}
+
+async function downloadRemoteUrlToFile(
+  url: string,
+  file: ExpoFile,
+  FileCtor: typeof import("expo-file-system").File,
+  signal: AbortSignal,
+): Promise<void> {
+  if (!isE2eeHttpUrl(url)) {
+    await FileCtor.downloadFileAsync(url, file, { signal });
+    return;
+  }
+  const e2eeExpoFetch = await getE2eeExpoFetch();
+  const response = await e2eeExpoFetch(url, { signal });
+  if (!response.ok) {
+    throw new Error(`E2EE attachment download failed (${response.status})`);
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (signal.aborted) return;
+  file.create({ overwrite: true });
+  file.write(bytes);
+}
 
 const ATTACHMENT_DOWNLOAD_DIRECTORY = "t3-attachment-downloads";
 const DOWNLOAD_RETENTION_MS = 24 * 60 * 60_000;
@@ -205,7 +244,7 @@ export async function openAttachmentInViewer(input: {
     if (/^(file|content):/.test(input.uri)) {
       await new File(input.uri).copy(cached.file);
     } else {
-      await File.downloadFileAsync(input.uri, cached.file, { signal: input.signal });
+      await downloadRemoteUrlToFile(input.uri, cached.file, File, input.signal);
     }
     if (input.signal.aborted) return;
     const endHandoff = beginForegroundHandoff();
@@ -258,7 +297,7 @@ export async function downloadAttachmentForPreview(input: {
         await cached.file.write(Uint8Array.from(bytes));
       }
     } else {
-      await File.downloadFileAsync(input.url, cached.file, { signal: input.signal });
+      await downloadRemoteUrlToFile(input.url, cached.file, File, input.signal);
     }
     if (input.signal.aborted) {
       cached.preview.dispose();

@@ -4,6 +4,7 @@ import { sha256 } from "@noble/hashes/sha2";
 import { bytesToUtf8, concatBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils";
 
 const E2EE_PROTOCOL_VERSION = 1 as const;
+const E2EE_HTTP_BINARY_VERSION = 2 as const;
 const E2EE_TRANSCRIPT_DOMAIN = "backchat-e2ee-v1";
 const E2EE_HKDF_INFO = "backchat-e2ee-v1-keys";
 const E2EE_HTTP_X25519_DERIVE_DOMAIN = "backchat-http-x25519-v1:";
@@ -1521,17 +1522,21 @@ export function verifyE2eeIdentityBundle(input: {
   };
 }
 
+export type E2eeHttpEnvelopeVersion = 1 | 2;
+
 export interface E2eeHttpRequestPayload {
   readonly method: string;
   readonly path: string;
   readonly headers: ReadonlyArray<readonly [string, string]>;
   readonly bodyBase64?: string | undefined;
+  readonly bodyBytes?: Uint8Array | undefined;
 }
 
 export interface E2eeHttpResponsePayload {
   readonly status: number;
   readonly headers: ReadonlyArray<readonly [string, string]>;
   readonly bodyBase64?: string | undefined;
+  readonly bodyBytes?: Uint8Array | undefined;
 }
 
 export interface E2eeHttpResponseKeyContext {
@@ -1542,11 +1547,13 @@ export interface E2eeHttpResponseKeyContext {
 
 export interface SealedE2eeHttpRequest extends E2eeHttpResponseKeyContext {
   readonly envelope: Uint8Array;
+  readonly envelopeVersion: E2eeHttpEnvelopeVersion;
 }
 
 export interface UnsealedE2eeHttpRequest extends E2eeHttpResponseKeyContext {
   readonly request: E2eeHttpRequestPayload;
   readonly requestNonceId: string;
+  readonly envelopeVersion: E2eeHttpEnvelopeVersion;
 }
 
 function deriveHttpSealKeys(input: {
@@ -1604,10 +1611,55 @@ function parseHeaderTuples(value: unknown): ReadonlyArray<readonly [string, stri
   return headers;
 }
 
-function parseHttpRequestPayload(plaintext: Uint8Array): E2eeHttpRequestPayload {
+function decodeFlexibleBase64(input: string): Uint8Array {
+  const normalized = input
+    .replace(/\s+/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return decodeBase64Url(normalized);
+}
+
+function encodeBinaryHttpFrame(meta: object, bodyBytes: Uint8Array): Uint8Array {
+  const metaBytes = utf8ToBytes(JSON.stringify(meta));
+  const out = new Uint8Array(4 + metaBytes.byteLength + bodyBytes.byteLength);
+  writeU32LE(out, 0, metaBytes.byteLength);
+  out.set(metaBytes, 4);
+  if (bodyBytes.byteLength > 0) {
+    out.set(bodyBytes, 4 + metaBytes.byteLength);
+  }
+  return out;
+}
+
+function decodeBinaryHttpFrame(plaintext: Uint8Array): {
+  readonly metaBytes: Uint8Array;
+  readonly bodyBytes: Uint8Array;
+} {
+  if (plaintext.byteLength < 4) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      "Binary E2EE HTTP frame missing metadata length.",
+    );
+  }
+  const metaLen = readU32LE(plaintext, 0);
+  if (4 + metaLen > plaintext.byteLength) {
+    throw new E2eeVerificationError(
+      "invalid_envelope",
+      "Binary E2EE HTTP frame metadata length out of bounds.",
+    );
+  }
+  const metaBytes = plaintext.subarray(4, 4 + metaLen);
+  const bodyBytes = plaintext.subarray(4 + metaLen);
+  return { metaBytes, bodyBytes };
+}
+
+function parseHttpRequestMeta(
+  metaBytes: Uint8Array,
+  binaryBody?: Uint8Array,
+): E2eeHttpRequestPayload {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(bytesToUtf8(plaintext));
+    parsed = JSON.parse(bytesToUtf8(metaBytes));
   } catch {
     throw new E2eeVerificationError(
       "invalid_envelope",
@@ -1625,7 +1677,9 @@ function parseHttpRequestPayload(plaintext: Uint8Array): E2eeHttpRequestPayload 
     typeof record["path"] !== "string" ||
     record["path"].length === 0 ||
     headers === null ||
-    (record["bodyBase64"] !== undefined && typeof record["bodyBase64"] !== "string")
+    (binaryBody === undefined &&
+      record["bodyBase64"] !== undefined &&
+      typeof record["bodyBase64"] !== "string")
   ) {
     throw new E2eeVerificationError("invalid_envelope", "Malformed E2EE HTTP request payload.");
   }
@@ -1633,14 +1687,23 @@ function parseHttpRequestPayload(plaintext: Uint8Array): E2eeHttpRequestPayload 
     method: record["method"],
     path: record["path"],
     headers,
-    ...(record["bodyBase64"] !== undefined ? { bodyBase64: record["bodyBase64"] } : {}),
+    ...(binaryBody !== undefined
+      ? binaryBody.byteLength > 0
+        ? { bodyBytes: binaryBody.slice() }
+        : {}
+      : record["bodyBase64"] !== undefined
+        ? { bodyBase64: record["bodyBase64"] as string }
+        : {}),
   };
 }
 
-function parseHttpResponsePayload(plaintext: Uint8Array): E2eeHttpResponsePayload {
+function parseHttpResponseMeta(
+  metaBytes: Uint8Array,
+  binaryBody?: Uint8Array,
+): E2eeHttpResponsePayload {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(bytesToUtf8(plaintext));
+    parsed = JSON.parse(bytesToUtf8(metaBytes));
   } catch {
     throw new E2eeVerificationError(
       "invalid_envelope",
@@ -1661,14 +1724,22 @@ function parseHttpResponsePayload(plaintext: Uint8Array): E2eeHttpResponsePayloa
     record["status"] < 100 ||
     record["status"] > 599 ||
     headers === null ||
-    (record["bodyBase64"] !== undefined && typeof record["bodyBase64"] !== "string")
+    (binaryBody === undefined &&
+      record["bodyBase64"] !== undefined &&
+      typeof record["bodyBase64"] !== "string")
   ) {
     throw new E2eeVerificationError("invalid_envelope", "Malformed E2EE HTTP response payload.");
   }
   return {
     status: record["status"],
     headers,
-    ...(record["bodyBase64"] !== undefined ? { bodyBase64: record["bodyBase64"] } : {}),
+    ...(binaryBody !== undefined
+      ? binaryBody.byteLength > 0
+        ? { bodyBytes: binaryBody.slice() }
+        : {}
+      : record["bodyBase64"] !== undefined
+        ? { bodyBase64: record["bodyBase64"] as string }
+        : {}),
   };
 }
 
@@ -1676,12 +1747,17 @@ export function sealE2eeHttpRequest(input: {
   readonly serverHttpX25519Pub32: Uint8Array;
   readonly environmentId: string;
   readonly request: E2eeHttpRequestPayload;
+  readonly version?: E2eeHttpEnvelopeVersion | undefined;
 }): SealedE2eeHttpRequest {
   if (input.serverHttpX25519Pub32.byteLength !== 32) {
     throw new RangeError(
       `Expected 32-byte server X25519 public key, got ${input.serverHttpX25519Pub32.byteLength}.`,
     );
   }
+
+  const envelopeVersion: E2eeHttpEnvelopeVersion =
+    input.version ??
+    (input.request.bodyBytes !== undefined ? E2EE_HTTP_BINARY_VERSION : E2EE_PROTOCOL_VERSION);
 
   const clientEphPriv = secureRandomBytes(32);
   const clientEphPub = x25519.getPublicKey(clientEphPriv);
@@ -1708,18 +1784,41 @@ export function sealE2eeHttpRequest(input: {
   }
 
   const header = new Uint8Array(E2EE_HTTP_REQUEST_HEADER_BYTES);
-  header[0] = E2EE_PROTOCOL_VERSION;
+  header[0] = envelopeVersion;
   header[1] = E2EE_HTTP_KIND_REQUEST;
   header.set(clientEphPub, 2);
   header.set(requestNonce, 34);
 
-  const wireRequest: E2eeHttpRequestPayload = {
-    method: input.request.method,
-    path: input.request.path,
-    headers: input.request.headers,
-    ...(input.request.bodyBase64 !== undefined ? { bodyBase64: input.request.bodyBase64 } : {}),
-  };
-  const plaintext = utf8ToBytes(JSON.stringify(wireRequest));
+  let plaintext: Uint8Array;
+  if (envelopeVersion === E2EE_HTTP_BINARY_VERSION) {
+    const rawBody =
+      input.request.bodyBytes ??
+      (input.request.bodyBase64 !== undefined && input.request.bodyBase64.length > 0
+        ? decodeFlexibleBase64(input.request.bodyBase64)
+        : EMPTY_BYTES);
+    plaintext = encodeBinaryHttpFrame(
+      {
+        method: input.request.method,
+        path: input.request.path,
+        headers: input.request.headers,
+      },
+      rawBody,
+    );
+  } else {
+    const bodyBase64 =
+      input.request.bodyBase64 ??
+      (input.request.bodyBytes !== undefined && input.request.bodyBytes.byteLength > 0
+        ? encodeBase64Url(input.request.bodyBytes)
+        : undefined);
+    const wireRequest = {
+      method: input.request.method,
+      path: input.request.path,
+      headers: input.request.headers,
+      ...(bodyBase64 !== undefined ? { bodyBase64 } : {}),
+    };
+    plaintext = utf8ToBytes(JSON.stringify(wireRequest));
+  }
+
   const sealed = chacha20Poly1305Seal(keys.reqKey, keys.reqNonce, plaintext, header);
   keys.reqKey.fill(0);
   keys.reqNonce.fill(0);
@@ -1730,6 +1829,7 @@ export function sealE2eeHttpRequest(input: {
 
   return {
     envelope,
+    envelopeVersion,
     resKey: keys.resKey,
     resNonce: keys.resNonce,
     requestNonce,
@@ -1761,12 +1861,14 @@ export function unsealE2eeHttpRequest(input: {
       `HTTP request envelope too short: expected at least ${E2EE_MIN_HTTP_REQUEST_ENVELOPE_BYTES} bytes, got ${input.envelope.byteLength}.`,
     );
   }
-  if (input.envelope[0] !== E2EE_PROTOCOL_VERSION) {
+  const versionByte = input.envelope[0];
+  if (versionByte !== E2EE_PROTOCOL_VERSION && versionByte !== E2EE_HTTP_BINARY_VERSION) {
     throw new E2eeVerificationError(
       "invalid_envelope",
-      `Unsupported E2EE HTTP envelope version: ${input.envelope[0]}.`,
+      `Unsupported E2EE HTTP envelope version: ${versionByte}.`,
     );
   }
+  const envelopeVersion: E2eeHttpEnvelopeVersion = versionByte;
   if (input.envelope[1] !== E2EE_HTTP_KIND_REQUEST) {
     throw new E2eeVerificationError(
       "invalid_envelope",
@@ -1808,7 +1910,12 @@ export function unsealE2eeHttpRequest(input: {
 
   let request: E2eeHttpRequestPayload;
   try {
-    request = parseHttpRequestPayload(plaintext);
+    if (envelopeVersion === E2EE_HTTP_BINARY_VERSION) {
+      const { metaBytes, bodyBytes } = decodeBinaryHttpFrame(plaintext);
+      request = parseHttpRequestMeta(metaBytes, bodyBytes);
+    } else {
+      request = parseHttpRequestMeta(plaintext);
+    }
   } catch (error) {
     keys.resKey.fill(0);
     keys.resNonce.fill(0);
@@ -1817,6 +1924,7 @@ export function unsealE2eeHttpRequest(input: {
 
   return {
     request,
+    envelopeVersion,
     resKey: keys.resKey,
     resNonce: keys.resNonce,
     requestNonce,
@@ -1829,23 +1937,50 @@ export function sealE2eeHttpResponse(input: {
   readonly resNonce: Uint8Array;
   readonly requestNonce: Uint8Array;
   readonly response: E2eeHttpResponsePayload;
+  readonly version?: E2eeHttpEnvelopeVersion | undefined;
 }): Uint8Array {
   assertKeyAndNonce(input.resKey, input.resNonce);
   if (input.requestNonce.byteLength !== 16) {
     throw new RangeError(`Expected 16-byte requestNonce, got ${input.requestNonce.byteLength}.`);
   }
 
+  const envelopeVersion: E2eeHttpEnvelopeVersion =
+    input.version ??
+    (input.response.bodyBytes !== undefined ? E2EE_HTTP_BINARY_VERSION : E2EE_PROTOCOL_VERSION);
+
   const header = new Uint8Array(E2EE_HTTP_RESPONSE_HEADER_BYTES);
-  header[0] = E2EE_PROTOCOL_VERSION;
+  header[0] = envelopeVersion;
   header[1] = E2EE_HTTP_KIND_RESPONSE;
   header.set(input.requestNonce, 2);
 
-  const wireResponse: E2eeHttpResponsePayload = {
-    status: input.response.status,
-    headers: input.response.headers,
-    ...(input.response.bodyBase64 !== undefined ? { bodyBase64: input.response.bodyBase64 } : {}),
-  };
-  const plaintext = utf8ToBytes(JSON.stringify(wireResponse));
+  let plaintext: Uint8Array;
+  if (envelopeVersion === E2EE_HTTP_BINARY_VERSION) {
+    const rawBody =
+      input.response.bodyBytes ??
+      (input.response.bodyBase64 !== undefined && input.response.bodyBase64.length > 0
+        ? decodeFlexibleBase64(input.response.bodyBase64)
+        : EMPTY_BYTES);
+    plaintext = encodeBinaryHttpFrame(
+      {
+        status: input.response.status,
+        headers: input.response.headers,
+      },
+      rawBody,
+    );
+  } else {
+    const bodyBase64 =
+      input.response.bodyBase64 ??
+      (input.response.bodyBytes !== undefined && input.response.bodyBytes.byteLength > 0
+        ? encodeBase64Url(input.response.bodyBytes)
+        : undefined);
+    const wireResponse = {
+      status: input.response.status,
+      headers: input.response.headers,
+      ...(bodyBase64 !== undefined ? { bodyBase64 } : {}),
+    };
+    plaintext = utf8ToBytes(JSON.stringify(wireResponse));
+  }
+
   const sealed = chacha20Poly1305Seal(input.resKey, input.resNonce, plaintext, header);
 
   const envelope = new Uint8Array(E2EE_HTTP_RESPONSE_HEADER_BYTES + sealed.byteLength);
@@ -1872,10 +2007,11 @@ export function unsealE2eeHttpResponse(input: {
       `HTTP response envelope too short: expected at least ${E2EE_MIN_HTTP_RESPONSE_ENVELOPE_BYTES} bytes, got ${input.envelope.byteLength}.`,
     );
   }
-  if (input.envelope[0] !== E2EE_PROTOCOL_VERSION) {
+  const versionByte = input.envelope[0];
+  if (versionByte !== E2EE_PROTOCOL_VERSION && versionByte !== E2EE_HTTP_BINARY_VERSION) {
     throw new E2eeVerificationError(
       "invalid_envelope",
-      `Unsupported E2EE HTTP response envelope version: ${input.envelope[0]}.`,
+      `Unsupported E2EE HTTP response envelope version: ${versionByte}.`,
     );
   }
   if (input.envelope[1] !== E2EE_HTTP_KIND_RESPONSE) {
@@ -1903,5 +2039,9 @@ export function unsealE2eeHttpResponse(input: {
     );
   }
 
-  return parseHttpResponsePayload(plaintext);
+  if (versionByte === E2EE_HTTP_BINARY_VERSION) {
+    const { metaBytes, bodyBytes } = decodeBinaryHttpFrame(plaintext);
+    return parseHttpResponseMeta(metaBytes, bodyBytes);
+  }
+  return parseHttpResponseMeta(plaintext);
 }

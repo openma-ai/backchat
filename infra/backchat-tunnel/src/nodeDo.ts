@@ -19,6 +19,7 @@ import {
   isCompressibleContentType,
   isNullBodyStatus,
   MAX_TUNNEL_BODY_BYTES,
+  maybeHandleEdgeCorsPreflight,
   parseControlMessage,
   parseTunnelCapabilities,
   parseTunnelLane,
@@ -43,7 +44,7 @@ const HTTP_HEADER_TIMEOUT_MS = 120_000;
 const WS_OPEN_TIMEOUT_MS = 15_000;
 const WS_READY_STATE_OPEN = 1;
 
-export const HOST_RECONNECT_GRACE_MS = 2_500;
+export const HOST_RECONNECT_GRACE_MS = 4_000;
 export const HOST_RECENT_DISCONNECT_WINDOW_MS = 15_000;
 
 export const RESUMABLE_WS_TTL_MS = 60_000;
@@ -1329,6 +1330,16 @@ export class TunnelNodeDO {
           message: "Gateway timeout",
         });
         this.streamLane.delete(id);
+        console.warn(
+          JSON.stringify({
+            event: "tunnel_timeout",
+            kind: "http",
+            slug: this.nodeSlug,
+            lane,
+            method,
+            path: pathname,
+          }),
+        );
         resolve(jsonResponse({ error: "gateway_timeout" }, 504));
       }, HTTP_HEADER_TIMEOUT_MS);
 
@@ -1615,14 +1626,26 @@ export class TunnelNodeDO {
       return jsonResponse({ error: "method_not_allowed" }, 405);
     }
 
+    const edgePreflight = maybeHandleEdgeCorsPreflight(request, url.pathname);
+    if (edgePreflight) {
+      return edgePreflight;
+    }
+
     const publicHost = request.headers.get("x-backchat-public-host") ?? url.host;
     const isWsUpgrade = request.headers.get("upgrade")?.toLowerCase() === "websocket";
     const preferredLane: TunnelLane = isWsUpgrade
       ? "interactive"
-      : selectPreferredLaneForHttp(request.method, url.pathname);
+      : selectPreferredLaneForHttp(
+          request.method,
+          url.pathname,
+          request.headers.get("x-backchat-lane"),
+        );
     let target = this.getHostSocket(preferredLane);
+    let waitMs = 0;
     if (!target) {
+      const waitStartedAt = Date.now();
       const reconnected = await this.waitForHostReconnect();
+      waitMs = Date.now() - waitStartedAt;
       target = reconnected ? this.getHostSocket(preferredLane) : null;
     }
 
@@ -1630,6 +1653,18 @@ export class TunnelNodeDO {
       if (this.shouldHoldOfflineWebhook(request, url)) {
         return this.holdOfflineWebhook(request, url, publicHost);
       }
+      console.warn(
+        JSON.stringify({
+          event: "tunnel_offline",
+          slug: this.nodeSlug,
+          method: request.method.toUpperCase(),
+          path: url.pathname,
+          isWsUpgrade,
+          preferredLane,
+          waitMs,
+          revoked: this.revoked,
+        }),
+      );
       return jsonResponse(
         {
           error: "tunnel_offline",
@@ -2018,6 +2053,7 @@ export class TunnelNodeDO {
     },
   ): void {
     const existing = this.hostSockets.get(lane);
+    const connectedAt = this.hostConnectedAtByLane.get(lane) ?? null;
     this.hostSockets.delete(lane);
     this.hostConnectedAtByLane.delete(lane);
     this.hostCapsByLane.delete(lane);
@@ -2035,10 +2071,12 @@ export class TunnelNodeDO {
       } catch {}
     }
 
+    let abortedPendingHttp = 0;
     for (const [id, stream] of this.pendingHttp) {
       if ((this.streamLane.get(id) ?? "interactive") !== lane) {
         continue;
       }
+      abortedPendingHttp += 1;
       clearTimeout(stream.timeoutId);
       stream.transportError = true;
       if (!stream.resolved) {
@@ -2057,10 +2095,12 @@ export class TunnelNodeDO {
       this.clientStreamQueues.delete(id);
     }
 
+    let abortedPendingWs = 0;
     for (const [id, pending] of this.pendingWs) {
       if (pending.lane !== lane) {
         continue;
       }
+      abortedPendingWs += 1;
       clearTimeout(pending.timeoutId);
       pending.resolve(jsonResponse({ error: "tunnel_disconnected", message: reason }, httpStatus));
       this.pendingWs.delete(id);
@@ -2084,10 +2124,12 @@ export class TunnelNodeDO {
     }
 
     this.syncClientSocketsFromHibernation();
+    let closedActiveWs = 0;
     for (const [id, ws] of this.activeWs) {
       if ((this.streamLane.get(id) ?? "interactive") !== lane) {
         continue;
       }
+      closedActiveWs += 1;
       try {
         ws.close(1001, reason.slice(0, 120));
       } catch {}
@@ -2103,6 +2145,24 @@ export class TunnelNodeDO {
         this.streamQueues.delete(id);
         this.clientStreamQueues.delete(id);
       }
+    }
+
+    if (options.markDisconnected && (existing || connectedAt !== null)) {
+      console.warn(
+        JSON.stringify({
+          event: "host_ws_closed",
+          slug: this.nodeSlug,
+          lane,
+          code: closeCode,
+          reason: reason.slice(0, 160),
+          httpStatus,
+          connectedMs: connectedAt === null ? null : Math.max(0, Date.now() - connectedAt),
+          abortedPendingHttp,
+          abortedPendingWs,
+          closedActiveWs,
+          remainingLanes: this.hostSockets.size,
+        }),
+      );
     }
   }
 
@@ -2496,6 +2556,16 @@ export class TunnelNodeDO {
           message: "Gateway timeout",
         });
         this.streamLane.delete(id);
+        console.warn(
+          JSON.stringify({
+            event: "tunnel_timeout",
+            kind: "http",
+            slug: this.nodeSlug,
+            lane,
+            method,
+            path: url.pathname,
+          }),
+        );
         resolve(jsonResponse({ error: "gateway_timeout" }, 504));
       }, HTTP_HEADER_TIMEOUT_MS);
 
@@ -2729,6 +2799,15 @@ export class TunnelNodeDO {
           reason: "Upgrade timed out",
         });
         this.streamLane.delete(id);
+        console.warn(
+          JSON.stringify({
+            event: "tunnel_timeout",
+            kind: "ws",
+            slug: this.nodeSlug,
+            lane,
+            path: url.pathname,
+          }),
+        );
         resolve(jsonResponse({ error: "websocket_upgrade_timeout" }, 504));
       }, WS_OPEN_TIMEOUT_MS);
 

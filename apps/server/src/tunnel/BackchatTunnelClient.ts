@@ -43,6 +43,7 @@ export type { TunnelLane };
 
 const HEARTBEAT_INTERVAL_MS = 20_000;
 const PONG_TIMEOUT_MS = 10_000;
+const DEFAULT_MAX_MISSED_PONGS = 2;
 const WATCHDOG_INTERVAL_MS = 5_000;
 const WATCHDOG_JUMP_THRESHOLD_MS = 15_000;
 const WAKE_PROBE_TIMEOUT_MS = 4_000;
@@ -157,6 +158,7 @@ export interface BackchatTunnelClientOptions {
   readonly logger?: BackchatTunnelLogger;
   readonly heartbeatIntervalMs?: number;
   readonly pongTimeoutMs?: number;
+  readonly maxMissedPongs?: number;
   readonly watchdogIntervalMs?: number;
   readonly initialReconnectDelayMs?: number;
   readonly wsBatchFlushMs?: number;
@@ -172,6 +174,7 @@ interface LaneState {
   heartbeatTimer: ReturnType<typeof setInterval> | null;
   pongTimeoutTimer: ReturnType<typeof setTimeout> | null;
   heartbeatCount: number;
+  missedPongs: number;
   pendingPingSentAt: number | null;
   pongDeadlineAt: number | null;
   lastPongAt: number | null;
@@ -364,6 +367,7 @@ function maybeCompressPayload(
 
 const STRICT_E2EE_ALLOWED_HTTP_PREFIXES = [
   "/.well-known/t3/environment",
+  "/api/e2ee/",
   "/api/tunnel/e2ee/",
   "/api/tunnel/p2p/",
   "/healthz",
@@ -466,6 +470,7 @@ export class BackchatTunnelClient {
   private readonly options: BackchatTunnelClientOptions;
   private readonly heartbeatIntervalMs: number;
   private readonly pongTimeoutMs: number;
+  private readonly maxMissedPongs: number;
   private readonly watchdogIntervalMs: number;
   private readonly initialReconnectDelayMs: number;
   private readonly wsBatchFlushMs: number;
@@ -513,6 +518,7 @@ export class BackchatTunnelClient {
     this.localHost = options.localHost ?? "127.0.0.1";
     this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS;
     this.pongTimeoutMs = options.pongTimeoutMs ?? PONG_TIMEOUT_MS;
+    this.maxMissedPongs = Math.max(1, options.maxMissedPongs ?? DEFAULT_MAX_MISSED_PONGS);
     this.watchdogIntervalMs = options.watchdogIntervalMs ?? WATCHDOG_INTERVAL_MS;
     this.initialReconnectDelayMs = options.initialReconnectDelayMs ?? INITIAL_RECONNECT_DELAY_MS;
     this.wsBatchFlushMs = options.wsBatchFlushMs ?? WS_BATCH_FLUSH_MS;
@@ -528,6 +534,7 @@ export class BackchatTunnelClient {
         heartbeatTimer: null,
         pongTimeoutTimer: null,
         heartbeatCount: 0,
+        missedPongs: 0,
         pendingPingSentAt: null,
         pongDeadlineAt: null,
         lastPongAt: null,
@@ -642,6 +649,7 @@ export class BackchatTunnelClient {
     }
     laneState.pendingPingSentAt = null;
     laneState.pongDeadlineAt = null;
+    laneState.missedPongs = 0;
   }
 
   private clearAllTimers(): void {
@@ -715,6 +723,12 @@ export class BackchatTunnelClient {
         laneState.pongTimeoutTimer = null;
         laneState.pongDeadlineAt = null;
         if (laneState.pendingPingSentAt === null || laneState.ws !== ws) {
+          return;
+        }
+        laneState.missedPongs += 1;
+        if (laneState.missedPongs < this.maxMissedPongs) {
+          laneState.pendingPingSentAt = null;
+          this.sendPing(laneState, true, Math.min(timeoutMs, 5_000));
           return;
         }
         this.handleZombieSocket(laneState, ws, "Pong timeout");
@@ -1222,6 +1236,17 @@ export class BackchatTunnelClient {
 
   private handleRelayMessage(laneState: LaneState, raw: unknown): void {
     const lane = laneState.lane;
+    // Any inbound traffic proves the relay socket is alive; clear grace timeout so heavy asset
+    // transfers do not trigger spurious pong-timeout disconnects.
+    if (laneState.missedPongs > 0 || laneState.pongTimeoutTimer !== null) {
+      laneState.missedPongs = 0;
+      if (laneState.pongTimeoutTimer !== null) {
+        clearTimeout(laneState.pongTimeoutTimer);
+        laneState.pongTimeoutTimer = null;
+      }
+      laneState.pendingPingSentAt = null;
+      laneState.pongDeadlineAt = null;
+    }
     if (typeof raw !== "string") {
       const bytes = toUint8ArraySync(raw);
       if (!bytes) {

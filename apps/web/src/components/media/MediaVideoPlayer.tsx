@@ -4,6 +4,7 @@ import { PlayIcon, RotateCwIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useState, type CSSProperties } from "react";
 
+import { useE2eeMediaSrc } from "../../assets/e2eeMediaUrl";
 import { observeIntersection } from "../../lib/observeIntersection";
 import { cn } from "../../lib/utils";
 import { prepareVideoFirstFrame } from "../../lib/videoFirstFrame";
@@ -58,20 +59,25 @@ export function MediaVideoPlayer({
   const [retrying, setRetrying] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [preloadedSrc, setPreloadedSrc] = useState<string | null>(null);
-  const src = playbackSource?.src ?? latestSrc;
+  const e2ee = useE2eeMediaSrc(latestSrc, loadAttempt);
+  const effectiveLatestSrc = e2ee.protected ? e2ee.resolvedSrc : latestSrc;
+  const effectiveSourceFailed = sourceFailed || (e2ee.protected && e2ee.failed);
+  const src = playbackSource?.src ?? effectiveLatestSrc;
   const sourceRevision = playbackSource === null ? revision : playbackSource.revision;
-  const failed = src !== null ? failedSrc === src : sourceFailed;
+  const failed = src !== null ? failedSrc === src : effectiveSourceFailed;
   const preloaded = preloadedSrc === src || typeof IntersectionObserver === "undefined";
 
   // Re-signing must not reload a loaded source. Changed files load once playback pauses.
   if (
     playbackSource !== null &&
     playbackSource.revision !== revision &&
-    (latestSrc !== null || sourceFailed) &&
+    (effectiveLatestSrc !== null || effectiveSourceFailed) &&
     !playing
   ) {
     setPlaybackSource(
-      revision !== null && latestSrc !== null ? { src: latestSrc, revision } : null,
+      revision !== null && effectiveLatestSrc !== null
+        ? { src: effectiveLatestSrc, revision }
+        : null,
     );
   }
 
@@ -196,7 +202,7 @@ export function MediaVideoPlayer({
           onError={() => {
             setPlaying(false);
             setPlaybackSource(null);
-            if (latestSrc === null || src === latestSrc) setFailedSrc(src);
+            if (effectiveLatestSrc === null || src === effectiveLatestSrc) setFailedSrc(src);
           }}
         />
       ) : (

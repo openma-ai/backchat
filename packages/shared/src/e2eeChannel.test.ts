@@ -811,4 +811,83 @@ describe("e2eeChannel — signed identity bundle & 0-RTT sealed HTTP", () => {
       expect((error as E2eeVerificationError).code).toBe("decryption_failed");
     }
   });
+
+  it("round-trips binary v2 E2EE HTTP envelopes without base64 bloat and authenticates version header", () => {
+    const serverId = generateEd25519Identity();
+    const serverHttpKeys = deriveHttpX25519KeyPair(serverId.privateKey);
+    const binaryPayload = new Uint8Array(4096);
+    for (let i = 0; i < binaryPayload.length; i += 1) {
+      binaryPayload[i] = (i * 31) & 0xff;
+    }
+
+    const v1Req = sealE2eeHttpRequest({
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+      environmentId: "env-v2-bin",
+      version: 1,
+      request: {
+        method: "POST",
+        path: "/api/assets/upload",
+        headers: [["content-type", "application/octet-stream"]],
+        bodyBytes: binaryPayload,
+      },
+    });
+    const v2Req = sealE2eeHttpRequest({
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+      environmentId: "env-v2-bin",
+      version: 2,
+      request: {
+        method: "POST",
+        path: "/api/assets/upload",
+        headers: [["content-type", "application/octet-stream"]],
+        bodyBytes: binaryPayload,
+      },
+    });
+
+    // Binary v2 eliminates ~33% base64 expansion on request bodies.
+    expect(v2Req.envelope[0]).toBe(2);
+    expect(v2Req.envelope.byteLength).toBeLessThan(v1Req.envelope.byteLength - 1200);
+
+    const unsealedReq = unsealE2eeHttpRequest({
+      envelope: v2Req.envelope,
+      serverHttpX25519Priv32: serverHttpKeys.privateKey,
+      serverHttpX25519Pub32: serverHttpKeys.publicKey,
+      environmentId: "env-v2-bin",
+    });
+    expect(unsealedReq.envelopeVersion).toBe(2);
+    expect(unsealedReq.request.bodyBytes).toEqual(binaryPayload);
+    expect(unsealedReq.request.bodyBase64).toBeUndefined();
+
+    const v2Res = sealE2eeHttpResponse({
+      resKey: unsealedReq.resKey,
+      resNonce: unsealedReq.resNonce,
+      requestNonce: unsealedReq.requestNonce,
+      version: 2,
+      response: {
+        status: 200,
+        headers: [["content-type", "image/png"]],
+        bodyBytes: binaryPayload,
+      },
+    });
+    expect(v2Res[0]).toBe(2);
+    const unsealedRes = unsealE2eeHttpResponse({
+      envelope: v2Res,
+      resKey: v2Req.resKey,
+      resNonce: v2Req.resNonce,
+      expectedRequestNonce: v2Req.requestNonce,
+    });
+    expect(unsealedRes.status).toBe(200);
+    expect(unsealedRes.bodyBytes).toEqual(binaryPayload);
+
+    // Flipping version byte 2 -> 1 must fail AEAD authentication (header is AAD).
+    const downgraded = v2Req.envelope.slice();
+    downgraded[0] = 1;
+    expect(() =>
+      unsealE2eeHttpRequest({
+        envelope: downgraded,
+        serverHttpX25519Priv32: serverHttpKeys.privateKey,
+        serverHttpX25519Pub32: serverHttpKeys.publicKey,
+        environmentId: "env-v2-bin",
+      }),
+    ).toThrow(E2eeVerificationError);
+  });
 });

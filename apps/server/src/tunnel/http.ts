@@ -189,6 +189,8 @@ function validateInnerHttpPath(
   }
   const normalizedPathname = parsed.pathname.toLowerCase();
   if (
+    normalizedPathname === "/api/e2ee/http" ||
+    normalizedPathname.startsWith("/api/e2ee/http/") ||
     normalizedPathname === "/api/tunnel/e2ee/http" ||
     normalizedPathname.startsWith("/api/tunnel/e2ee/http/")
   ) {
@@ -905,124 +907,138 @@ const e2eePolicyRoute = HttpRouter.add(
 
 const makeE2eeHttpRoute = () => {
   const replayCache = new E2eeHttpReplayCache();
-  return HttpRouter.add(
-    "POST",
-    "/api/tunnel/e2ee/http",
-    Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
-      const bodyResult = yield* readBoundedRequestBytes(request, MAX_E2EE_HTTP_ENVELOPE_BYTES).pipe(
-        Effect.result,
-      );
-      if (bodyResult._tag === "Failure") {
-        if (bodyResult.failure._tag === "E2eeHttpPayloadTooLargeError") {
-          return json({ error: "payload_too_large" }, 413);
+  const handleE2eeHttp = Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const bodyResult = yield* readBoundedRequestBytes(request, MAX_E2EE_HTTP_ENVELOPE_BYTES).pipe(
+      Effect.result,
+    );
+    if (bodyResult._tag === "Failure") {
+      if (bodyResult.failure._tag === "E2eeHttpPayloadTooLargeError") {
+        return json({ error: "payload_too_large" }, 413);
+      }
+      return json({ error: "invalid_request_body" }, 400);
+    }
+
+    const config = yield* ServerConfig.ServerConfig;
+    const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
+      .getEnvironmentId;
+    const httpServer = yield* HttpServer.HttpServer;
+    const address = httpServer.address;
+    if (typeof address === "string" || !("port" in address)) {
+      return json({ error: "local_listener_unavailable" }, 503);
+    }
+    const localHost = loopbackUrlHostForAddress(address).replace(/^\[|\]$/gu, "");
+    const localPort = address.port;
+
+    const identity = getOrCreateBackchatE2eeIdentity(config.stateDir);
+    const unsealedResult = yield* Effect.try({
+      try: () => {
+        const httpKeyPair = deriveHttpX25519KeyPair(identity.privateKey);
+        try {
+          return unsealE2eeHttpRequest({
+            envelope: bodyResult.success,
+            serverHttpX25519Priv32: httpKeyPair.privateKey,
+            serverHttpX25519Pub32: httpKeyPair.publicKey,
+            environmentId,
+          });
+        } finally {
+          httpKeyPair.privateKey.fill(0);
         }
-        return json({ error: "invalid_request_body" }, 400);
+      },
+      catch: (error) =>
+        new TunnelHttpOperationError({
+          detail: error instanceof E2eeVerificationError ? error.code : "invalid_e2ee_envelope",
+        }),
+    }).pipe(Effect.result);
+    if (unsealedResult._tag === "Failure") {
+      return json({ error: unsealedResult.failure.detail }, 400);
+    }
+    const unsealed = unsealedResult.success;
+
+    return yield* Effect.gen(function* () {
+      const nowMs = yield* Clock.currentTimeMillis;
+      if (!replayCache.checkAndRecord(unsealed.requestNonceId, nowMs)) {
+        return json({ error: "replay_detected" }, 409);
       }
 
-      const config = yield* ServerConfig.ServerConfig;
-      const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
-        .getEnvironmentId;
-      const httpServer = yield* HttpServer.HttpServer;
-      const address = httpServer.address;
-      if (typeof address === "string" || !("port" in address)) {
-        return json({ error: "local_listener_unavailable" }, 503);
+      const method = unsealed.request.method.trim().toUpperCase();
+      if (!ALLOWED_INNER_HTTP_METHODS.has(method)) {
+        return json({ error: "invalid_inner_method" }, 400);
       }
-      const localHost = loopbackUrlHostForAddress(address).replace(/^\[|\]$/gu, "");
-      const localPort = address.port;
 
-      const identity = getOrCreateBackchatE2eeIdentity(config.stateDir);
-      const unsealedResult = yield* Effect.try({
-        try: () => {
-          const httpKeyPair = deriveHttpX25519KeyPair(identity.privateKey);
-          try {
-            return unsealE2eeHttpRequest({
-              envelope: bodyResult.success,
-              serverHttpX25519Priv32: httpKeyPair.privateKey,
-              serverHttpX25519Pub32: httpKeyPair.publicKey,
-              environmentId,
-            });
-          } finally {
-            httpKeyPair.privateKey.fill(0);
-          }
-        },
-        catch: (error) =>
-          new TunnelHttpOperationError({
-            detail: error instanceof E2eeVerificationError ? error.code : "invalid_e2ee_envelope",
-          }),
+      const validatedPath = validateInnerHttpPath(unsealed.request.path);
+      if (!validatedPath.ok) {
+        return json({ error: validatedPath.error }, validatedPath.status);
+      }
+
+      const bodyBytes =
+        unsealed.request.bodyBytes !== undefined
+          ? unsealed.request.bodyBytes
+          : decodeInnerBodyBase64(unsealed.request.bodyBase64);
+      if (bodyBytes === null) {
+        return json({ error: "invalid_inner_body" }, 400);
+      }
+
+      const innerHeaders = buildLoopbackHeaders(
+        unsealed.request.headers,
+        request,
+        method,
+        bodyBytes.byteLength,
+      );
+      const innerResponse = yield* dispatchLoopbackHttpRequest({
+        localHost,
+        localPort,
+        method,
+        path: validatedPath.safePath,
+        headers: innerHeaders,
+        bodyBytes,
       }).pipe(Effect.result);
-      if (unsealedResult._tag === "Failure") {
-        return json({ error: unsealedResult.failure.detail }, 400);
+
+      if (innerResponse._tag === "Failure") {
+        return json({ error: "inner_dispatch_failed" }, 502);
       }
-      const unsealed = unsealedResult.success;
 
-      return yield* Effect.gen(function* () {
-        const nowMs = yield* Clock.currentTimeMillis;
-        if (!replayCache.checkAndRecord(unsealed.requestNonceId, nowMs)) {
-          return json({ error: "replay_detected" }, 409);
-        }
+      const sealedResponse = sealE2eeHttpResponse({
+        resKey: unsealed.resKey,
+        resNonce: unsealed.resNonce,
+        requestNonce: unsealed.requestNonce,
+        version: unsealed.envelopeVersion,
+        response:
+          unsealed.envelopeVersion === 2
+            ? {
+                status: innerResponse.success.status,
+                headers: innerResponse.success.headers,
+                ...(innerResponse.success.bodyBytes.byteLength > 0
+                  ? { bodyBytes: innerResponse.success.bodyBytes }
+                  : {}),
+              }
+            : {
+                status: innerResponse.success.status,
+                headers: innerResponse.success.headers,
+                ...(innerResponse.success.bodyBytes.byteLength > 0
+                  ? { bodyBase64: Buffer.from(innerResponse.success.bodyBytes).toString("base64") }
+                  : {}),
+              },
+      });
 
-        const method = unsealed.request.method.trim().toUpperCase();
-        if (!ALLOWED_INNER_HTTP_METHODS.has(method)) {
-          return json({ error: "invalid_inner_method" }, 400);
-        }
+      return HttpServerResponse.uint8Array(sealedResponse, {
+        status: 200,
+        contentType: "application/octet-stream",
+        headers: NO_STORE,
+      });
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          unsealed.resKey.fill(0);
+          unsealed.resNonce.fill(0);
+        }),
+      ),
+    );
+  });
 
-        const validatedPath = validateInnerHttpPath(unsealed.request.path);
-        if (!validatedPath.ok) {
-          return json({ error: validatedPath.error }, validatedPath.status);
-        }
-
-        const bodyBytes = decodeInnerBodyBase64(unsealed.request.bodyBase64);
-        if (bodyBytes === null) {
-          return json({ error: "invalid_inner_body" }, 400);
-        }
-
-        const innerHeaders = buildLoopbackHeaders(
-          unsealed.request.headers,
-          request,
-          method,
-          bodyBytes.byteLength,
-        );
-        const innerResponse = yield* dispatchLoopbackHttpRequest({
-          localHost,
-          localPort,
-          method,
-          path: validatedPath.safePath,
-          headers: innerHeaders,
-          bodyBytes,
-        }).pipe(Effect.result);
-
-        if (innerResponse._tag === "Failure") {
-          return json({ error: "inner_dispatch_failed" }, 502);
-        }
-
-        const sealedResponse = sealE2eeHttpResponse({
-          resKey: unsealed.resKey,
-          resNonce: unsealed.resNonce,
-          requestNonce: unsealed.requestNonce,
-          response: {
-            status: innerResponse.success.status,
-            headers: innerResponse.success.headers,
-            ...(innerResponse.success.bodyBytes.byteLength > 0
-              ? { bodyBase64: Buffer.from(innerResponse.success.bodyBytes).toString("base64") }
-              : {}),
-          },
-        });
-
-        return HttpServerResponse.uint8Array(sealedResponse, {
-          status: 200,
-          contentType: "application/octet-stream",
-          headers: NO_STORE,
-        });
-      }).pipe(
-        Effect.ensuring(
-          Effect.sync(() => {
-            unsealed.resKey.fill(0);
-            unsealed.resNonce.fill(0);
-          }),
-        ),
-      );
-    }),
+  return Layer.mergeAll(
+    HttpRouter.add("POST", "/api/e2ee/http", handleE2eeHttp),
+    HttpRouter.add("POST", "/api/tunnel/e2ee/http", handleE2eeHttp),
   );
 };
 
